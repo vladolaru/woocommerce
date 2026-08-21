@@ -5,6 +5,9 @@
  * @package WooCommerce\Payments\Tests
  */
 
+use Automattic\WooCommerce\Internal\WooPayments\PaymentRequestSession;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentRequestSessionHandler;
+
 /**
  * WC_Payments_Payment_Request_Session unit tests.
  */
@@ -50,7 +53,7 @@ class WC_Payments_Payment_Request_Session_Test extends WCPAY_UnitTestCase {
 		$request->set_header( 'X-WooPayments-Tokenized-Cart-Session-Nonce', wp_create_nonce( 'woopayments_tokenized_cart_session_nonce' ) );
 		$request->set_header( 'Content-Type', 'application/json' );
 
-		$session = new WC_Payments_Payment_Request_Session();
+		$session = new PaymentRequestSession();
 		$session->init();
 
 		// need to manually call this method, because otherwise WooCommerce hasn't instantiated the session when the request is made.
@@ -60,7 +63,7 @@ class WC_Payments_Payment_Request_Session_Test extends WCPAY_UnitTestCase {
 		// manually calling 'rest_post_dispatch' because it is not called within the context of unit tests.
 		$response = apply_filters( 'rest_post_dispatch', $response, rest_get_server(), $request ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.HookCommentWrongStyle
 
-		$this->assertSame( WC_Payments_Payment_Request_Session_Handler::class, apply_filters( 'woocommerce_session_handler', 'WC_Session_Handler' ) ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
+		$this->assertSame( PaymentRequestSessionHandler::class, apply_filters( 'woocommerce_session_handler', 'WC_Session_Handler' ) ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
 		$this->assertIsString( $response->get_headers()['X-WooPayments-Tokenized-Cart-Session'] );
 	}
 
@@ -73,7 +76,7 @@ class WC_Payments_Payment_Request_Session_Test extends WCPAY_UnitTestCase {
 		$request->set_header( 'X-WooPayments-Tokenized-Cart-Session-Nonce', 'invalid-nonce' );
 		$request->set_header( 'Content-Type', 'application/json' );
 
-		$session = new WC_Payments_Payment_Request_Session();
+		$session = new PaymentRequestSession();
 		$session->init();
 
 		// need to manually call this method, because otherwise WooCommerce hasn't instantiated the session when the request is made.
@@ -83,7 +86,7 @@ class WC_Payments_Payment_Request_Session_Test extends WCPAY_UnitTestCase {
 		// manually calling 'rest_post_dispatch' because it is not called within the context of unit tests.
 		$response = apply_filters( 'rest_post_dispatch', $response, rest_get_server(), $request ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.HookCommentWrongStyle
 
-		$this->assertNotSame( WC_Payments_Payment_Request_Session_Handler::class, apply_filters( 'woocommerce_session_handler', 'WC_Session_Handler' ) ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
+		$this->assertNotSame( PaymentRequestSessionHandler::class, apply_filters( 'woocommerce_session_handler', 'WC_Session_Handler' ) ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
 		$this->assertNotContains( 'X-WooPayments-Tokenized-Cart-Session', array_keys( $response->get_headers() ) );
 	}
 
@@ -96,10 +99,10 @@ class WC_Payments_Payment_Request_Session_Test extends WCPAY_UnitTestCase {
 		$request->set_header( 'X-WooPayments-Tokenized-Cart-Session-Nonce', 'invalid-nonce' );
 		$request->set_header( 'Content-Type', 'application/json' );
 
-		$session = new WC_Payments_Payment_Request_Session();
+		$session = new PaymentRequestSession();
 		$session->init();
 
-		$this->assertNotSame( WC_Payments_Payment_Request_Session_Handler::class, apply_filters( 'woocommerce_session_handler', 'WC_Session_Handler' ) ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
+		$this->assertNotSame( PaymentRequestSessionHandler::class, apply_filters( 'woocommerce_session_handler', 'WC_Session_Handler' ) ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
 	}
 
 	public function test_uses_custom_session_handler() {
@@ -111,7 +114,7 @@ class WC_Payments_Payment_Request_Session_Test extends WCPAY_UnitTestCase {
 		$request->set_header( 'X-WooPayments-Tokenized-Cart-Session-Nonce', wp_create_nonce( 'woopayments_tokenized_cart_session_nonce' ) );
 		$request->set_header( 'Content-Type', 'application/json' );
 
-		$session = new WC_Payments_Payment_Request_Session();
+		$session = new PaymentRequestSession();
 		$session->init();
 
 		// need to manually call this method, because otherwise WooCommerce hasn't instantiated the session when the request is made.
@@ -124,9 +127,9 @@ class WC_Payments_Payment_Request_Session_Test extends WCPAY_UnitTestCase {
 
 		rest_do_request( $request );
 
-		$this->assertSame( WC_Payments_Payment_Request_Session_Handler::class, apply_filters( 'woocommerce_session_handler', 'WC_Session_Handler' ) ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
+		$this->assertSame( PaymentRequestSessionHandler::class, apply_filters( 'woocommerce_session_handler', 'WC_Session_Handler' ) ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
 
-		$this->assertInstanceOf( WC_Payments_Payment_Request_Session_Handler::class, WC()->session );
+		$this->assertInstanceOf( PaymentRequestSessionHandler::class, WC()->session );
 		// cart contents are not cleared.
 		$this->assertCount( 1, WC()->cart->cart_contents );
 	}
@@ -141,7 +144,7 @@ class WC_Payments_Payment_Request_Session_Test extends WCPAY_UnitTestCase {
 		$request->set_header( 'X-WooPayments-Tokenized-Cart-Is-Ephemeral-Cart', '1' );
 		$request->set_header( 'Content-Type', 'application/json' );
 
-		$session = new WC_Payments_Payment_Request_Session();
+		$session = new PaymentRequestSession();
 		$session->init();
 
 		// need to manually call this method, because otherwise WooCommerce hasn't instantiated the session when the request is made.
@@ -163,7 +166,7 @@ class WC_Payments_Payment_Request_Session_Test extends WCPAY_UnitTestCase {
 	public function test_restores_cart_data_on_order_received_page() {
 		$_SERVER['REQUEST_URI'] = '/checkout/order-received/1/?key=wc_order_FFFFFFFFFFFFF&woopayments-custom-session=1';
 
-		$session = new WC_Payments_Payment_Request_Session();
+		$session = new PaymentRequestSession();
 		$session->init();
 
 		WC()->session->init();
@@ -181,7 +184,7 @@ class WC_Payments_Payment_Request_Session_Test extends WCPAY_UnitTestCase {
 	public function test_does_not_restore_cart_data_when_missing_query_parameter() {
 		$_SERVER['REQUEST_URI'] = '/checkout/order-received/1/?key=wc_order_FFFFFFFFFFFFF';
 
-		$session = new WC_Payments_Payment_Request_Session();
+		$session = new PaymentRequestSession();
 		$session->init();
 
 		WC()->session->init();

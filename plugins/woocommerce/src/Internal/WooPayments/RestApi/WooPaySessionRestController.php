@@ -5,16 +5,24 @@
  * @package WooCommerce\Payments\Admin
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments\RestApi;
+
 defined( 'ABSPATH' ) || exit;
 
-use WCPay\WooPay\WooPay_Session;
+use Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPaySession;
 use Automattic\Jetpack\Connection\Rest_Authentication;
-use WCPay\Logger;
+use Automattic\WooCommerce\Internal\WooPayments\Logger;
+use Exception;
+use WP_Error;
+use WP_REST_Controller;
+use WP_REST_Request;
+use WP_REST_Response;
+use WP_REST_Server;
 
 /**
  * REST controller to check get WooPay extension data for user.
  */
-class WC_REST_WooPay_Session_Controller extends WP_REST_Controller {
+class WooPaySessionRestController extends WP_REST_Controller {
 
 	/**
 	 * Endpoint namespace.
@@ -61,7 +69,7 @@ class WC_REST_WooPay_Session_Controller extends WP_REST_Controller {
 	 */
 	public function get_session_data( WP_REST_Request $request ): object {
 		try {
-			$response = WooPay_Session::get_init_session_request( null, null, null, $request );
+			$response = WooPaySession::get_init_session_request( null, null, null, $request );
 
 			return rest_ensure_response( $response );
 		} catch ( Exception $e ) {
@@ -107,3 +115,5 @@ class WC_REST_WooPay_Session_Controller extends WP_REST_Controller {
 		return isset( $_SERVER['HTTP_USER_AGENT'] ) && 'WooPay' === $_SERVER['HTTP_USER_AGENT'];
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_REST_WooPay_Session_Controller', false ) || \class_alias( WooPaySessionRestController::class, 'WC_REST_WooPay_Session_Controller', false );

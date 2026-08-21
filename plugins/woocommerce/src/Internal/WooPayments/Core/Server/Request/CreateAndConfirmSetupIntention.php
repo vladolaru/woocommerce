@@ -5,17 +5,17 @@
  * @package WooCommerce Payments
  */
 
-namespace WCPay\Core\Server\Request;
+namespace Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
 
-use WC_Payments;
-use WCPay\Core\Exceptions\Server\Request\Invalid_Request_Parameter_Exception;
-use WCPay\Core\Server\Request;
-use WC_Payments_API_Client;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Exceptions\Server\Request\InvalidRequestParameterException;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
 
 /**
  * Request class for creating setup intents.
  */
-class Create_And_Confirm_Setup_Intention extends Request {
+class CreateAndConfirmSetupIntention extends Request {
 	use Intention;
 	use Level3;
 
@@ -40,7 +40,7 @@ class Create_And_Confirm_Setup_Intention extends Request {
 	 * @return string
 	 */
 	public function get_api(): string {
-		return WC_Payments_API_Client::SETUP_INTENTS_API;
+		return ApiClient::SETUP_INTENTS_API;
 	}
 
 	/**
@@ -56,7 +56,7 @@ class Create_And_Confirm_Setup_Intention extends Request {
 	 * @param string $customer_id ID of the customer making the payment.
 	 * @return void
 	 *
-	 * @throws Invalid_Request_Parameter_Exception
+	 * @throws InvalidRequestParameterException
 	 */
 	public function set_customer( string $customer_id ) {
 		$this->validate_stripe_id( $customer_id, 'cus' );
@@ -93,7 +93,7 @@ class Create_And_Confirm_Setup_Intention extends Request {
 		// missing key, so default to an empty array rather than assume metadata is present.
 		try {
 			$metadata = $this->get_param( 'metadata' );
-		} catch ( Invalid_Request_Parameter_Exception $e ) {
+		} catch ( InvalidRequestParameterException $e ) {
 			$metadata = [];
 		}
 		$metadata = array_merge( $metadata, $this->get_fingerprint_metadata( $fingerprint ) );
@@ -106,7 +106,7 @@ class Create_And_Confirm_Setup_Intention extends Request {
 	 * @param string $payment_method_id ID of payment method to process charge with.
 	 *
 	 * @return void
-	 * @throws Invalid_Request_Parameter_Exception
+	 * @throws InvalidRequestParameterException
 	 */
 	public function set_payment_method( string $payment_method_id ) {
 		// Including the 'card' prefix to support subscription renewals using legacy payment method IDs.
@@ -123,7 +123,7 @@ class Create_And_Confirm_Setup_Intention extends Request {
 	 * @param string $confirmation_token The confirmation token.
 	 *
 	 * @return void
-	 * @throws Invalid_Request_Parameter_Exception
+	 * @throws InvalidRequestParameterException
 	 */
 	public function set_confirmation_token( string $confirmation_token ) {
 		$this->validate_stripe_id( $confirmation_token, 'ctoken' );
@@ -134,12 +134,12 @@ class Create_And_Confirm_Setup_Intention extends Request {
 	 * Payment methods setter.
 	 *
 	 * @param  array $payment_methods               An array of payment methods that might be used for the payment.
-	 * @throws Invalid_Request_Parameter_Exception  When there are no payment methods provided.
+	 * @throws InvalidRequestParameterException  When there are no payment methods provided.
 	 */
 	public function set_payment_method_types( array $payment_methods ) {
 		// Hard to validate without hardcoding a list here.
 		if ( empty( $payment_methods ) ) {
-			throw new Invalid_Request_Parameter_Exception(
+			throw new InvalidRequestParameterException(
 				esc_html__( 'Intentions require at least one payment method', 'woocommerce-payments' ),
 				'wcpay_core_invalid_request_parameter_missing_payment_method_types'
 			);
@@ -169,3 +169,5 @@ class Create_And_Confirm_Setup_Intention extends Request {
 		return $this->api_client->deserialize_setup_intention_object_from_array( $response );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Core\\Server\\Request\\Create_And_Confirm_Setup_Intention', false ) || \class_alias( CreateAndConfirmSetupIntention::class, 'WCPay\\Core\\Server\\Request\\Create_And_Confirm_Setup_Intention', false );

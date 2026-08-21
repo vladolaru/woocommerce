@@ -5,9 +5,9 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\Constants\Country_Code;
-use WCPay\Fraud_Prevention\Buyer_Fingerprinting_Service;
-use WCPay\Fraud_Prevention\Fraud_Prevention_Service;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CountryCode;
+use Automattic\WooCommerce\Internal\WooPayments\FraudPrevention\BuyerFingerprintingService;
+use Automattic\WooCommerce\Internal\WooPayments\FraudPrevention\FraudPreventionService;
 
 /**
  * Buyer_Fingerprinting_Service_Test unit tests.
@@ -17,24 +17,24 @@ class Buyer_Fingerprinting_Service_Test extends WCPAY_UnitTestCase {
 	/**
 	 * Fraud_Prevention_Service mock object.
 	 *
-	 * @var Fraud_Prevention_Service
+	 * @var FraudPreventionService
 	 */
 	private $fraud_prevention_service_mock;
 
 	/**
 	 * The service under test.
 	 *
-	 * @var Buyer_Fingerprinting_Service
+	 * @var BuyerFingerprintingService
 	 */
 	private $buyer_fingerprinting_service;
 
 	public function set_up() {
 		parent::set_up();
 
-		$this->fraud_prevention_service_mock = $this->createMock( Fraud_Prevention_Service::class );
+		$this->fraud_prevention_service_mock = $this->createMock( FraudPreventionService::class );
 
-		Buyer_Fingerprinting_Service::set_instance( null );
-		$this->buyer_fingerprinting_service = Buyer_Fingerprinting_Service::get_instance( $this->fraud_prevention_service_mock );
+		BuyerFingerprintingService::set_instance( null );
+		$this->buyer_fingerprinting_service = BuyerFingerprintingService::get_instance( $this->fraud_prevention_service_mock );
 	}
 
 	public function test_it_hashes_using_sha512() {
@@ -46,7 +46,7 @@ class Buyer_Fingerprinting_Service_Test extends WCPAY_UnitTestCase {
 
 	public function test_it_hashes_order_info() {
 		$fingerprint = 'abc123';
-		$ip_country  = Country_Code::UNITED_KINGDOM;
+		$ip_country  = CountryCode::UNITED_KINGDOM;
 		add_filter(
 			'woocommerce_geolocate_ip',
 			function () use ( $ip_country ) {

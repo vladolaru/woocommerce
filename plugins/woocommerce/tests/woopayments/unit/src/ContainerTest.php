@@ -5,20 +5,20 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Tests;
+namespace Automattic\WooCommerce\Internal\WooPayments\Tests;
 
 use WCPAY_UnitTestCase;
 use Automattic\WooCommerce\Proxies\LegacyProxy;
 use Automattic\WooCommerce\Utilities\PluginUtil;
 use stdClass;
-use WCPay\Container;
-use WCPay\Core\Mode;
-use WCPay\Vendor\League\Container\Exception\ContainerException;
-use WCPay\Internal\DependencyManagement\ExtendedContainer;
-use WCPay\Internal\DependencyManagement\DelegateContainer\WooContainer;
-use WCPay\Internal\DependencyManagement\DelegateContainer\LegacyContainer;
-use WCPay\Internal\Service\ExampleService;
-use WCPay\Internal\Service\ExampleServiceWithDependencies;
+use Automattic\WooCommerce\Internal\WooPayments\Container;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Mode;
+use Automattic\WooCommerce\Internal\WooPayments\Vendor\League\Container\Exception\ContainerException;
+use Automattic\WooCommerce\Internal\WooPayments\DependencyManagement\ExtendedContainer;
+use Automattic\WooCommerce\Internal\WooPayments\DependencyManagement\DelegateContainer\WooContainer;
+use Automattic\WooCommerce\Internal\WooPayments\DependencyManagement\DelegateContainer\LegacyContainer;
+use Automattic\WooCommerce\Internal\WooPayments\Service\ExampleService;
+use Automattic\WooCommerce\Internal\WooPayments\Service\ExampleServiceWithDependencies;
 use PHPUnit\Framework\MockObject\MockObject;
 
 /**

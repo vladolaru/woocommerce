@@ -5,7 +5,10 @@
  * @package WooCommerce/Tests
  */
 
-use WCPay\Constants\Intent_Status;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\IntentStatus;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\Models\ApiCharge;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\Models\ApiPaymentIntention;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\Models\ApiSetupIntention;
 
 /**
  * Class WC_Helper_Intention.
@@ -18,7 +21,7 @@ class WC_Helper_Intention {
 	 *
 	 * @param array $data Data to override defaults.
 	 *
-	 * @return WC_Payments_API_Charge
+	 * @return ApiCharge
 	 */
 	public static function create_charge( $data = [] ) {
 		$charge_data = wp_parse_args(
@@ -62,7 +65,7 @@ class WC_Helper_Intention {
 			]
 		);
 
-		return new WC_Payments_API_Charge(
+		return new ApiCharge(
 			$charge_data['id'],
 			$charge_data['amount'],
 			$charge_data['created'],
@@ -93,7 +96,7 @@ class WC_Helper_Intention {
 	 * @param array $data Data to override defaults.
 	 * @param bool  $has_charge Whether or not the intention has a charge.
 	 *
-	 * @return WC_Payments_API_Payment_Intention
+	 * @return ApiPaymentIntention
 	 */
 	public static function create_intention( $data = [], $has_charge = true ) {
 		$intent_data = wp_parse_args(
@@ -104,7 +107,7 @@ class WC_Helper_Intention {
 				'currency'               => 'usd',
 				'customer_id'            => 'cus_mock',
 				'payment_method_id'      => 'pm_mock',
-				'status'                 => Intent_Status::SUCCEEDED,
+				'status'                 => IntentStatus::SUCCEEDED,
 				'client_secret'          => 'cs_mock',
 				'charge'                 => [],
 				'created'                => new DateTime( '2022-05-20 19:05:38' ),
@@ -124,7 +127,7 @@ class WC_Helper_Intention {
 			]
 		);
 
-		$intention = new WC_Payments_API_Payment_Intention(
+		$intention = new ApiPaymentIntention(
 			$intent_data['id'],
 			$intent_data['amount'],
 			$intent_data['currency'],
@@ -150,16 +153,16 @@ class WC_Helper_Intention {
 	 *
 	 * @param array $data Data to override defaults.
 	 *
-	 * @return WC_Payments_API_Setup_Intention
+	 * @return ApiSetupIntention
 	 */
-	public static function create_setup_intention( $data = [] ): WC_Payments_API_Setup_Intention {
+	public static function create_setup_intention( $data = [] ): ApiSetupIntention {
 		$intent_data = wp_parse_args(
 			$data,
 			[
 				'id'                     => 'seti_mock',
 				'customer_id'            => 'cus_mock',
 				'payment_method_id'      => 'pm_mock',
-				'status'                 => Intent_Status::SUCCEEDED,
+				'status'                 => IntentStatus::SUCCEEDED,
 				'client_secret'          => 'cs_mock',
 				'created'                => new DateTime( '2022-05-20 19:05:38' ),
 				'next_action'            => [],
@@ -174,7 +177,7 @@ class WC_Helper_Intention {
 			]
 		);
 
-		$intention = new WC_Payments_API_Setup_Intention(
+		$intention = new ApiSetupIntention(
 			$intent_data['id'],
 			$intent_data['customer_id'],
 			$intent_data['payment_method_id'],

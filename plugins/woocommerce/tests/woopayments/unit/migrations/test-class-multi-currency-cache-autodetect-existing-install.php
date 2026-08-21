@@ -7,8 +7,8 @@
 
 namespace unit\migrations;
 
-use WCPay\Migrations\Multi_Currency_Cache_Autodetect_Existing_Install;
-use WCPay\MultiCurrency\MultiCurrency;
+use Automattic\WooCommerce\Internal\WooPayments\Migrations\MultiCurrencyCacheAutodetectExistingInstall;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency;
 use WCPAY_UnitTestCase;
 
 /**
@@ -20,13 +20,13 @@ class Multi_Currency_Cache_Autodetect_Existing_Install_Test extends WCPAY_UnitTe
 	const VERSION_OPTION = 'woocommerce_woocommerce_payments_version';
 
 	/**
-	 * @var Multi_Currency_Cache_Autodetect_Existing_Install
+	 * @var MultiCurrencyCacheAutodetectExistingInstall
 	 */
 	private $migration;
 
 	public function set_up() {
 		parent::set_up();
-		$this->migration = new Multi_Currency_Cache_Autodetect_Existing_Install();
+		$this->migration = new MultiCurrencyCacheAutodetectExistingInstall();
 		delete_option( self::DONE_OPTION );
 	}
 
@@ -75,7 +75,7 @@ class Multi_Currency_Cache_Autodetect_Existing_Install_Test extends WCPAY_UnitTe
 	public function test_option_name_matches_multi_currency_constant() {
 		$this->assertSame(
 			MultiCurrency::CACHE_AUTODETECT_DONE_OPTION,
-			Multi_Currency_Cache_Autodetect_Existing_Install::AUTODETECT_DONE_OPTION
+			MultiCurrencyCacheAutodetectExistingInstall::AUTODETECT_DONE_OPTION
 		);
 	}
 }

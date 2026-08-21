@@ -5,16 +5,25 @@
  * @package WooCommerce\Payments\Admin
  */
 
-use WCPay\Core\Server\Request\Add_Account_Tos_Agreement;
-use WCPay\Exceptions\Rest_Request_Exception;
-use WCPay\Logger;
+namespace Automattic\WooCommerce\Internal\WooPayments\RestApi;
+
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\AddAccountTosAgreement;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\RestRequestException;
+use Automattic\WooCommerce\Internal\WooPayments\Logger;
+use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Exception;
+use WP_REST_Request;
+use WP_REST_Response;
+use WP_REST_Server;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * REST controller for Terms of Services routes.
  */
-class WC_REST_Payments_Tos_Controller extends WC_Payments_REST_Controller {
+class TosRestController extends BaseRestController {
 
 	/**
 	 * Result codes for returning to the WCPay server API. They don't have any special meaning, but can will be logged
@@ -34,25 +43,25 @@ class WC_REST_Payments_Tos_Controller extends WC_Payments_REST_Controller {
 	/**
 	 * Instance of WC_Payment_Gateway_WCPay
 	 *
-	 * @var WC_Payment_Gateway_WCPay
+	 * @var Gateway
 	 */
 	private $gateway;
 
 	/**
 	 * WC Payments Account.
 	 *
-	 * @var WC_Payments_Account
+	 * @var Account
 	 */
 	private $account;
 
 	/**
 	 * WC_REST_Payments_Webhook_Controller constructor.
 	 *
-	 * @param WC_Payments_API_Client   $api_client WC_Payments_API_Client instance.
-	 * @param WC_Payment_Gateway_WCPay $gateway WC_Payment_Gateway_WCPay instance.
-	 * @param WC_Payments_Account      $account WC_Payments_Account instance.
+	 * @param ApiClient   $api_client WC_Payments_API_Client instance.
+	 * @param Gateway $gateway WC_Payment_Gateway_WCPay instance.
+	 * @param Account      $account WC_Payments_Account instance.
 	 */
-	public function __construct( WC_Payments_API_Client $api_client, WC_Payment_Gateway_WCPay $gateway, WC_Payments_Account $account ) {
+	public function __construct( ApiClient $api_client, Gateway $gateway, Account $account ) {
 		parent::__construct( $api_client );
 		$this->gateway = $gateway;
 		$this->account = $account;
@@ -99,14 +108,14 @@ class WC_REST_Payments_Tos_Controller extends WC_Payments_REST_Controller {
 	 * @param WP_REST_Request $request Full data about the request.
 	 *
 	 * @return WP_REST_Response
-	 * @throws Rest_Request_Exception Throw if accept param is missing.
+	 * @throws RestRequestException Throw if accept param is missing.
 	 */
 	public function handle_tos( $request ) {
 		$body = $request->get_json_params();
 
 		try {
 			if ( ! isset( $body['accept'] ) ) {
-				throw new Rest_Request_Exception( __( 'ToS accept parameter is missing', 'woocommerce-payments' ) );
+				throw new RestRequestException( __( 'ToS accept parameter is missing', 'woocommerce-payments' ) );
 			}
 
 			$is_accepted = (bool) $body['accept'];
@@ -118,7 +127,7 @@ class WC_REST_Payments_Tos_Controller extends WC_Payments_REST_Controller {
 			} else {
 				$this->handle_tos_declined();
 			}
-		} catch ( Rest_Request_Exception $e ) {
+		} catch ( RestRequestException $e ) {
 			Logger::error( $e );
 			return new WP_REST_Response( [ 'result' => self::RESULT_BAD_REQUEST ], 400 );
 		} catch ( Exception $e ) {
@@ -139,7 +148,7 @@ class WC_REST_Payments_Tos_Controller extends WC_Payments_REST_Controller {
 		$current_user = wp_get_current_user();
 		$user_name    = $current_user->user_login;
 
-		$request = Add_Account_Tos_Agreement::create();
+		$request = AddAccountTosAgreement::create();
 		$request->set_source( 'settings-popup' );
 		$request->set_user_name( $user_name );
 		$request->send();
@@ -186,3 +195,5 @@ class WC_REST_Payments_Tos_Controller extends WC_Payments_REST_Controller {
 		return new WP_REST_Response( [ 'result' => self::RESULT_SUCCESS ] );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_REST_Payments_Tos_Controller', false ) || \class_alias( TosRestController::class, 'WC_REST_Payments_Tos_Controller', false );

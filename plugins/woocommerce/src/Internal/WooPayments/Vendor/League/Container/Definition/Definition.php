@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace WCPay\Vendor\League\Container\Definition;
+namespace Automattic\WooCommerce\Internal\WooPayments\Vendor\League\Container\Definition;
 
-use WCPay\Vendor\League\Container\Argument\{
+use Automattic\WooCommerce\Internal\WooPayments\Vendor\League\Container\Argument\{
     ArgumentResolverInterface,
     ArgumentResolverTrait,
     ArgumentInterface,
     LiteralArgumentInterface
 };
-use WCPay\Vendor\League\Container\ContainerAwareTrait;
-use WCPay\Vendor\League\Container\Exception\ContainerException;
-use WCPay\Vendor\Psr\Container\ContainerInterface;
+use Automattic\WooCommerce\Internal\WooPayments\Vendor\League\Container\ContainerAwareTrait;
+use Automattic\WooCommerce\Internal\WooPayments\Vendor\League\Container\Exception\ContainerException;
+use Automattic\WooCommerce\Internal\WooPayments\Vendor\Psr\Container\ContainerInterface;
 use ReflectionClass;
 
 class Definition implements ArgumentResolverInterface, DefinitionInterface
@@ -223,3 +223,5 @@ class Definition implements ArgumentResolverInterface, DefinitionInterface
         return $instance;
     }
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Vendor\\League\\Container\\Definition\\Definition', false ) || \class_alias( Definition::class, 'WCPay\\Vendor\\League\\Container\\Definition\\Definition', false );

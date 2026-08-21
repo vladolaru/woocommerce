@@ -5,12 +5,16 @@
  * @package WooCommerce\Payments
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments\PaymentApi\Models;
+
+use DateTime;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
  * A charge object used by the WooCommerce Payments API.
  */
-class WC_Payments_API_Charge implements \JsonSerializable {
+class ApiCharge implements \JsonSerializable {
 	/**
 	 * Charge ID
 	 *
@@ -542,3 +546,5 @@ class WC_Payments_API_Charge implements \JsonSerializable {
 		];
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_API_Charge', false ) || \class_alias( ApiCharge::class, 'WC_Payments_API_Charge', false );

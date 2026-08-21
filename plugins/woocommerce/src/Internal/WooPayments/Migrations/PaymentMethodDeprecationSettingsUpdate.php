@@ -5,9 +5,9 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Migrations;
+namespace Automattic\WooCommerce\Internal\WooPayments\Migrations;
 
-use WC_Payment_Gateway_WCPay;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -16,11 +16,11 @@ defined( 'ABSPATH' ) || exit;
  *
  * Aligns settings object for every gateway to support new approach of settings handling without the need of using the settings controller.
  */
-class Payment_Method_Deprecation_Settings_Update {
+class PaymentMethodDeprecationSettingsUpdate {
 	/**
 	 * WCPay gateway.
 	 *
-	 * @var WC_Payment_Gateway_WCPay
+	 * @var Gateway
 	 */
 	private $main_gateway;
 
@@ -48,12 +48,12 @@ class Payment_Method_Deprecation_Settings_Update {
 	/**
 	 * Gateway_Settings_Sync constructor.
 	 *
-	 * @param WC_Payment_Gateway_WCPay $main_gateway WCPay gateway.
+	 * @param Gateway $main_gateway WCPay gateway.
 	 * @param array                    $all_registered_gateways All registered gateways.
 	 * @param string                   $payment_method_id Stripe payment method ID of payment method to deprecate.
 	 * @param string                   $migration_version Plugin version after which migration should run.
 	 */
-	public function __construct( WC_Payment_Gateway_WCPay $main_gateway, $all_registered_gateways, $payment_method_id, $migration_version ) {
+	public function __construct( Gateway $main_gateway, $all_registered_gateways, $payment_method_id, $migration_version ) {
 		$this->main_gateway            = $main_gateway;
 		$this->all_registered_gateways = $all_registered_gateways;
 		$this->payment_method_id       = $payment_method_id;
@@ -97,3 +97,5 @@ class Payment_Method_Deprecation_Settings_Update {
 		}
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Migrations\\Payment_Method_Deprecation_Settings_Update', false ) || \class_alias( PaymentMethodDeprecationSettingsUpdate::class, 'WCPay\\Migrations\\Payment_Method_Deprecation_Settings_Update', false );

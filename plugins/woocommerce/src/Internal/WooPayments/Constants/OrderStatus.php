@@ -5,7 +5,7 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Constants;
+namespace Automattic\WooCommerce\Internal\WooPayments\Constants;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @phpstan-immutable
  */
-class Order_Status extends Base_Constant {
+class OrderStatus extends BaseConstant {
 	const CANCELLED  = 'cancelled';
 	const COMPLETED  = 'completed';
 	const FAILED     = 'failed';
@@ -26,3 +26,5 @@ class Order_Status extends Base_Constant {
 	const REFUNDED   = 'refunded';
 	const TRASH      = 'trash';
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Constants\\Order_Status', false ) || \class_alias( OrderStatus::class, 'WCPay\\Constants\\Order_Status', false );

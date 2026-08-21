@@ -5,16 +5,16 @@
  * @package WooCommerce\Payments\Tests
  */
 
-namespace WCPay\Payment_Methods;
+namespace Automattic\WooCommerce\Internal\WooPayments\PaymentMethods;
 
 use PHPUnit\Framework\MockObject\MockObject;
-use WCPay\Constants\Country_Code;
-use WCPay\Constants\Currency_Code;
-use WCPay\Tests\PaymentMethods\Configs\MockPaymentMethodDefinition;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CountryCode;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CurrencyCode;
+use Automattic\WooCommerce\Internal\WooPayments\Tests\PaymentMethods\Configs\MockPaymentMethodDefinition;
 use WCPAY_UnitTestCase;
-use WC_Payments_Account;
-use WC_Payments_Token_Service;
-use WC_Payments;
+use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\TokenService;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 use WC_Subscriptions;
 
 /**
@@ -32,28 +32,28 @@ class UPE_Payment_Method_Test extends WCPAY_UnitTestCase {
 	/**
 	 * Mock WC_Payments_Token_Service.
 	 *
-	 * @var WC_Payments_Token_Service|MockObject
+	 * @var TokenService|MockObject
 	 */
 	private $mock_token_service;
 
 	/**
 	 * Array of mock UPE payment methods.
 	 *
-	 * @var array<UPE_Payment_Method|MockObject>
+	 * @var array<UpePaymentMethod|MockObject>
 	 */
 	private $mock_payment_methods;
 
 	/**
 	 * WC_Payments_Account mocked instance.
 	 *
-	 * @var WC_Payments_Account|MockObject
+	 * @var Account|MockObject
 	 */
 	private $mock_wcpay_account;
 
 	/**
 	 * WC_Payments_Account original instance.
 	 *
-	 * @var WC_Payments_Account
+	 * @var Account
 	 */
 	private $original_account_service;
 
@@ -70,33 +70,33 @@ class UPE_Payment_Method_Test extends WCPAY_UnitTestCase {
 	public function set_up() {
 		parent::set_up();
 
-		$this->mock_wcpay_account       = $this->createMock( WC_Payments_Account::class );
-		$this->original_account_service = WC_Payments::get_account_service();
-		WC_Payments::set_account_service( $this->mock_wcpay_account );
+		$this->mock_wcpay_account       = $this->createMock( Account::class );
+		$this->original_account_service = WooPayments::get_account_service();
+		WooPayments::set_account_service( $this->mock_wcpay_account );
 
 		// Arrange: Mock WC_Payments_Token_Service so its methods aren't called directly.
-		$this->mock_token_service = $this->getMockBuilder( 'WC_Payments_Token_Service' )
+		$this->mock_token_service = $this->getMockBuilder( 'Automattic\WooCommerce\Internal\WooPayments\TokenService' )
 			->disableOriginalConstructor()
 			->onlyMethods( [ 'add_payment_method_to_user' ] )
 			->getMock();
 
 		$payment_method_definitions = [
-			\WCPay\PaymentMethods\Configs\Definitions\AffirmDefinition::class,
-			\WCPay\PaymentMethods\Configs\Definitions\AfterpayDefinition::class,
-			\WCPay\PaymentMethods\Configs\Definitions\BancontactDefinition::class,
-			\WCPay\PaymentMethods\Configs\Definitions\BecsDefinition::class,
-			\WCPay\PaymentMethods\Configs\Definitions\CardDefinition::class,
-			\WCPay\PaymentMethods\Configs\Definitions\EpsDefinition::class,
-			\WCPay\PaymentMethods\Configs\Definitions\IdealDefinition::class,
-			\WCPay\PaymentMethods\Configs\Definitions\LinkDefinition::class,
-			\WCPay\PaymentMethods\Configs\Definitions\P24Definition::class,
-			\WCPay\PaymentMethods\Configs\Definitions\SepaDefinition::class,
-			\WCPay\PaymentMethods\Configs\Definitions\KlarnaDefinition::class,
+			\Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\AffirmDefinition::class,
+			\Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\AfterpayDefinition::class,
+			\Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\BancontactDefinition::class,
+			\Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\BecsDefinition::class,
+			\Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\CardDefinition::class,
+			\Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\EpsDefinition::class,
+			\Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\IdealDefinition::class,
+			\Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\LinkDefinition::class,
+			\Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\P24Definition::class,
+			\Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\SepaDefinition::class,
+			\Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\KlarnaDefinition::class,
 		];
 
 		foreach ( $payment_method_definitions as $definition_class ) {
-			/** @var UPE_Payment_Method|MockObject */
-			$mock_payment_method = $this->getMockBuilder( UPE_Payment_Method::class )
+			/** @var UpePaymentMethod|MockObject */
+			$mock_payment_method = $this->getMockBuilder( UpePaymentMethod::class )
 				->setConstructorArgs( [ $this->mock_token_service, $definition_class ] )
 				->onlyMethods( [] )
 				->getMock();
@@ -112,7 +112,7 @@ class UPE_Payment_Method_Test extends WCPAY_UnitTestCase {
 	public function tear_down() {
 		parent::tear_down();
 		wcpay_get_test_container()->reset_all_replacements();
-		WC_Payments::set_account_service( $this->original_account_service );
+		WooPayments::set_account_service( $this->original_account_service );
 		if ( null !== $this->currency_filter_callback ) {
 			remove_filter( 'woocommerce_currency', $this->currency_filter_callback, PHP_INT_MAX );
 			$this->currency_filter_callback = null;
@@ -138,7 +138,7 @@ class UPE_Payment_Method_Test extends WCPAY_UnitTestCase {
 
 	public function test_klarna_get_countries_with_eu_country_and_eu_currency() {
 		$this->currency_filter_callback = function () {
-			return Currency_Code::EURO;
+			return CurrencyCode::EURO;
 		};
 		add_filter( 'woocommerce_currency', $this->currency_filter_callback, PHP_INT_MAX );
 
@@ -168,7 +168,7 @@ class UPE_Payment_Method_Test extends WCPAY_UnitTestCase {
 
 	public function test_klarna_get_countries_with_eu_country_and_non_eu_currency() {
 		$this->currency_filter_callback = function () {
-			return Currency_Code::AUSTRALIAN_DOLLAR;
+			return CurrencyCode::AUSTRALIAN_DOLLAR;
 		};
 		add_filter( 'woocommerce_currency', $this->currency_filter_callback, PHP_INT_MAX );
 
@@ -196,17 +196,17 @@ class UPE_Payment_Method_Test extends WCPAY_UnitTestCase {
 			],
 			'Payment method supported in a single country' => [
 				'payment_method_id' => 'bancontact',
-				'expected_result'   => [ Country_Code::BELGIUM ],
+				'expected_result'   => [ CountryCode::BELGIUM ],
 			],
 			'Payment method with domestic restrictions (US)' => [
 				'payment_method_id' => 'affirm',
-				'expected_result'   => [ Country_Code::UNITED_STATES ],
-				'account_country'   => Country_Code::UNITED_STATES,
+				'expected_result'   => [ CountryCode::UNITED_STATES ],
+				'account_country'   => CountryCode::UNITED_STATES,
 			],
 			'Payment method with domestic restrictions (CA)' => [
 				'payment_method_id' => 'affirm',
-				'expected_result'   => [ Country_Code::CANADA ],
-				'account_country'   => Country_Code::CANADA,
+				'expected_result'   => [ CountryCode::CANADA ],
+				'account_country'   => CountryCode::CANADA,
 			],
 		];
 	}
@@ -216,7 +216,7 @@ class UPE_Payment_Method_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_is_enabled_at_checkout_allows_non_reusable_when_manual_renewals_accepted() {
 		// Arrange: Mock a non-reusable payment method (iDEAL).
-		$ideal_method = $this->getMockBuilder( UPE_Payment_Method::class )
+		$ideal_method = $this->getMockBuilder( UpePaymentMethod::class )
 			->onlyMethods( [ 'is_reusable', 'is_subscription_item_in_cart' ] )
 			->disableOriginalConstructor()
 			->getMock();
@@ -231,7 +231,7 @@ class UPE_Payment_Method_Test extends WCPAY_UnitTestCase {
 		);
 
 		// Act.
-		$result = $ideal_method->is_enabled_at_checkout( Country_Code::NETHERLANDS, true );
+		$result = $ideal_method->is_enabled_at_checkout( CountryCode::NETHERLANDS, true );
 
 		// Assert.
 		$this->assertTrue( $result, 'Non-reusable payment methods should be enabled when manual renewals are accepted' );
@@ -245,7 +245,7 @@ class UPE_Payment_Method_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_is_enabled_at_checkout_disables_non_reusable_without_manual_renewals() {
 		// Arrange: Mock a non-reusable payment method.
-		$ideal_method = $this->getMockBuilder( UPE_Payment_Method::class )
+		$ideal_method = $this->getMockBuilder( UpePaymentMethod::class )
 			->onlyMethods( [ 'is_reusable', 'is_subscription_item_in_cart' ] )
 			->disableOriginalConstructor()
 			->getMock();
@@ -260,7 +260,7 @@ class UPE_Payment_Method_Test extends WCPAY_UnitTestCase {
 		);
 
 		// Act.
-		$result = $ideal_method->is_enabled_at_checkout( Country_Code::NETHERLANDS, true );
+		$result = $ideal_method->is_enabled_at_checkout( CountryCode::NETHERLANDS, true );
 
 		// Assert.
 		$this->assertFalse( $result, 'Non-reusable payment methods should be disabled for subscriptions when manual renewals are not accepted' );
@@ -270,7 +270,7 @@ class UPE_Payment_Method_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_get_title_returns_dynamic_title_from_charge_details() {
-		$payment_method = new UPE_Payment_Method( $this->mock_token_service, MockPaymentMethodDefinition::class );
+		$payment_method = new UpePaymentMethod( $this->mock_token_service, MockPaymentMethodDefinition::class );
 
 		$payment_details = [ 'dynamic_title' => 'Dynamic Mock Title' ];
 
@@ -278,7 +278,7 @@ class UPE_Payment_Method_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_get_title_falls_back_to_default_when_charge_details_return_null() {
-		$payment_method = new UPE_Payment_Method( $this->mock_token_service, MockPaymentMethodDefinition::class );
+		$payment_method = new UpePaymentMethod( $this->mock_token_service, MockPaymentMethodDefinition::class );
 
 		$payment_details = [ 'some_key' => 'some_value' ];
 
@@ -286,7 +286,7 @@ class UPE_Payment_Method_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_get_title_uses_default_when_no_payment_details() {
-		$payment_method = new UPE_Payment_Method( $this->mock_token_service, MockPaymentMethodDefinition::class );
+		$payment_method = new UpePaymentMethod( $this->mock_token_service, MockPaymentMethodDefinition::class );
 
 		$this->assertSame( 'Mock Method', $payment_method->get_title( 'US' ) );
 	}

@@ -5,7 +5,8 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\MultiCurrency\Currency;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Currency;
+use Automattic\WooCommerce\Internal\WooPayments\LocalizationService;
 
 /**
  * WCPay\MultiCurrency\Tracking unit tests.
@@ -14,7 +15,7 @@ class WCPay_Multi_Currency_Tracking_Tests extends WCPAY_UnitTestCase {
 	/**
 	 * WCPay\MultiCurrency\Tracking instance.
 	 *
-	 * @var WCPay\MultiCurrency\Tracking
+	 * @var \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Tracking
 	 */
 	private $tracking;
 
@@ -90,14 +91,14 @@ class WCPay_Multi_Currency_Tracking_Tests extends WCPAY_UnitTestCase {
 	/**
 	 * Mock WCPay\MultiCurrency\MultiCurrency.
 	 *
-	 * @var WCPay\MultiCurrency\MultiCurrency|PHPUnit_Framework_MockObject_MockObject
+	 * @var \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency|PHPUnit_Framework_MockObject_MockObject
 	 */
 	private $mock_multi_currency;
 
 	/**
 	 * WC_Payments_Localization_Service.
 	 *
-	 * @var WC_Payments_Localization_Service
+	 * @var LocalizationService
 	 */
 	private $localization_service;
 
@@ -107,13 +108,13 @@ class WCPay_Multi_Currency_Tracking_Tests extends WCPAY_UnitTestCase {
 	public function set_up() {
 		parent::set_up();
 
-		$this->localization_service = new WC_Payments_Localization_Service();
+		$this->localization_service = new LocalizationService();
 
 		$this->set_up_mock_enabled_currencies();
 		$this->add_mock_orders_with_meta();
-		$this->mock_default_currency = new WCPay\MultiCurrency\Currency( $this->localization_service, get_woocommerce_currency(), 1 );
+		$this->mock_default_currency = new \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Currency( $this->localization_service, get_woocommerce_currency(), 1 );
 
-		$this->mock_multi_currency = $this->createMock( WCPay\MultiCurrency\MultiCurrency::class );
+		$this->mock_multi_currency = $this->createMock( \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency::class );
 		$this->mock_multi_currency
 			->method( 'get_enabled_currencies' )
 			->willReturn( $this->mock_enabled_currencies );
@@ -121,7 +122,7 @@ class WCPay_Multi_Currency_Tracking_Tests extends WCPAY_UnitTestCase {
 			->method( 'get_default_currency' )
 			->willReturn( $this->mock_default_currency );
 
-		$this->tracking = new WCPay\MultiCurrency\Tracking( $this->mock_multi_currency );
+		$this->tracking = new \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Tracking( $this->mock_multi_currency );
 		$this->tracking->init_hooks();
 	}
 
@@ -255,7 +256,7 @@ class WCPay_Multi_Currency_Tracking_Tests extends WCPAY_UnitTestCase {
 
 	private function set_up_mock_enabled_currencies() {
 		foreach ( $this->mock_currencies as $code => $settings ) {
-			$currency = new WCPay\MultiCurrency\Currency( $this->localization_service, $code, $settings['rate'] );
+			$currency = new \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Currency( $this->localization_service, $code, $settings['rate'] );
 
 			if ( isset( $settings['rate_type'] ) ) {
 				update_option( 'wcpay_multi_currency_exchange_rate_' . $currency->get_id(), $settings['rate_type'] );

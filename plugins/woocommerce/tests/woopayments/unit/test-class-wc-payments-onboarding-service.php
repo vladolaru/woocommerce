@@ -6,9 +6,16 @@
  */
 
 use PHPUnit\Framework\MockObject\MockObject;
-use WCPay\Constants\Country_Code;
-use WCPay\Database_Cache;
-use WCPay\Exceptions\API_Exception;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CountryCode;
+use Automattic\WooCommerce\Internal\WooPayments\DatabaseCache;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
+use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\Admin\AttachRate\TestToLiveNotice;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\OnboardingService;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\SessionService;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 
 /**
  * WC_Payments_Onboarding_Service unit tests.
@@ -17,14 +24,14 @@ class WC_Payments_Onboarding_Service_Test extends WCPAY_UnitTestCase {
 	/**
 	 * System under test.
 	 *
-	 * @var WC_Payments_Onboarding_Service
+	 * @var OnboardingService
 	 */
 	private $onboarding_service;
 
 	/**
 	 * Mock WC_Payments_API_Client.
 	 *
-	 * @var WC_Payments_API_Client|MockObject
+	 * @var ApiClient|MockObject
 	 */
 	private $mock_api_client;
 
@@ -49,7 +56,7 @@ class WC_Payments_Onboarding_Service_Test extends WCPAY_UnitTestCase {
 	 */
 	private $mock_business_types = [
 		[
-			'key'   => Country_Code::UNITED_STATES,
+			'key'   => CountryCode::UNITED_STATES,
 			'name'  => 'United States (US)',
 			'types' => [
 				[
@@ -137,11 +144,11 @@ class WC_Payments_Onboarding_Service_Test extends WCPAY_UnitTestCase {
 	public function set_up() {
 		parent::set_up();
 
-		$this->mock_api_client      = $this->createMock( WC_Payments_API_Client::class );
-		$this->mock_database_cache  = $this->createMock( Database_Cache::class );
-		$this->mock_session_service = $this->createMock( WC_Payments_Session_Service::class );
+		$this->mock_api_client      = $this->createMock( ApiClient::class );
+		$this->mock_database_cache  = $this->createMock( DatabaseCache::class );
+		$this->mock_session_service = $this->createMock( SessionService::class );
 
-		$this->onboarding_service = new WC_Payments_Onboarding_Service( $this->mock_api_client, $this->mock_database_cache, $this->mock_session_service );
+		$this->onboarding_service = new OnboardingService( $this->mock_api_client, $this->mock_database_cache, $this->mock_session_service );
 		$this->onboarding_service->init_hooks();
 	}
 
@@ -156,8 +163,8 @@ class WC_Payments_Onboarding_Service_Test extends WCPAY_UnitTestCase {
 			->expects( $this->exactly( 2 ) )
 			->method( 'delete' )
 			->withConsecutive(
-				[ Database_Cache::ONBOARDING_FIELDS_DATA_KEY ],
-				[ Database_Cache::BUSINESS_TYPES_KEY ]
+				[ DatabaseCache::ONBOARDING_FIELDS_DATA_KEY ],
+				[ DatabaseCache::BUSINESS_TYPES_KEY ]
 			);
 
 		$this->onboarding_service->clear_cached_onboarding_fields_data();
@@ -198,7 +205,7 @@ class WC_Payments_Onboarding_Service_Test extends WCPAY_UnitTestCase {
 
 		$this->onboarding_service->clear_embedded_kyc_in_progress();
 
-		delete_transient( WC_Payments_Account::WOOPAY_ENABLED_BY_DEFAULT_TRANSIENT );
+		delete_transient( Account::WOOPAY_ENABLED_BY_DEFAULT_TRANSIENT );
 
 		// Act.
 		$result = $this->onboarding_service->create_embedded_kyc_session( [] );
@@ -212,7 +219,7 @@ class WC_Payments_Onboarding_Service_Test extends WCPAY_UnitTestCase {
 		$this->assertEquals( $expected_account_session['publishable_key'], $result['publishableKey'] );
 
 		$this->assertTrue( $this->onboarding_service->is_embedded_kyc_in_progress() );
-		$this->assertTrue( get_transient( WC_Payments_Account::WOOPAY_ENABLED_BY_DEFAULT_TRANSIENT ) );
+		$this->assertTrue( get_transient( Account::WOOPAY_ENABLED_BY_DEFAULT_TRANSIENT ) );
 	}
 
 	public function test_create_embedded_kyc_session_no_wpcom_connection() {
@@ -284,7 +291,7 @@ class WC_Payments_Onboarding_Service_Test extends WCPAY_UnitTestCase {
 			->willReturn( [ 'success' => false ] );
 
 		// Assert.
-		$this->expectException( API_Exception::class );
+		$this->expectException( ApiException::class );
 		$this->expectExceptionMessage( 'Failed to finalize onboarding session.' );
 
 		// Act.
@@ -344,13 +351,13 @@ class WC_Payments_Onboarding_Service_Test extends WCPAY_UnitTestCase {
 	public function test_set_test_mode() {
 		$this->onboarding_service->set_test_mode( true );
 
-		$this->assertEquals( 'yes', get_option( WC_Payments_Onboarding_Service::TEST_MODE_OPTION, 'no' ) );
+		$this->assertEquals( 'yes', get_option( OnboardingService::TEST_MODE_OPTION, 'no' ) );
 
 		$this->onboarding_service->set_test_mode( false );
 
-		$this->assertEquals( 'no', get_option( WC_Payments_Onboarding_Service::TEST_MODE_OPTION, 'no' ) );
+		$this->assertEquals( 'no', get_option( OnboardingService::TEST_MODE_OPTION, 'no' ) );
 
-		delete_option( WC_Payments_Onboarding_Service::TEST_MODE_OPTION );
+		delete_option( OnboardingService::TEST_MODE_OPTION );
 	}
 
 	public function test_set_test_mode_records_enabled_date() {
@@ -358,94 +365,94 @@ class WC_Payments_Onboarding_Service_Test extends WCPAY_UnitTestCase {
 		$this->onboarding_service->set_test_mode( true );
 		$after = time();
 
-		$date = get_option( WC_Payments_Onboarding_Service::TEST_MODE_ENABLED_DATE_OPTION );
+		$date = get_option( OnboardingService::TEST_MODE_ENABLED_DATE_OPTION );
 		$this->assertGreaterThanOrEqual( $before, $date );
 		$this->assertLessThanOrEqual( $after, $date );
 
-		delete_option( WC_Payments_Onboarding_Service::TEST_MODE_ENABLED_DATE_OPTION );
-		delete_option( WC_Payments_Onboarding_Service::TEST_MODE_OPTION );
+		delete_option( OnboardingService::TEST_MODE_ENABLED_DATE_OPTION );
+		delete_option( OnboardingService::TEST_MODE_OPTION );
 	}
 
 	public function test_set_test_mode_preserves_original_enabled_date() {
 		$original_date = time() - 100;
-		update_option( WC_Payments_Onboarding_Service::TEST_MODE_ENABLED_DATE_OPTION, $original_date );
+		update_option( OnboardingService::TEST_MODE_ENABLED_DATE_OPTION, $original_date );
 
 		$this->onboarding_service->set_test_mode( true );
 
-		$this->assertEquals( $original_date, get_option( WC_Payments_Onboarding_Service::TEST_MODE_ENABLED_DATE_OPTION ) );
+		$this->assertEquals( $original_date, get_option( OnboardingService::TEST_MODE_ENABLED_DATE_OPTION ) );
 
-		delete_option( WC_Payments_Onboarding_Service::TEST_MODE_ENABLED_DATE_OPTION );
-		delete_option( WC_Payments_Onboarding_Service::TEST_MODE_OPTION );
+		delete_option( OnboardingService::TEST_MODE_ENABLED_DATE_OPTION );
+		delete_option( OnboardingService::TEST_MODE_OPTION );
 	}
 
 	public function test_set_test_mode_clears_enabled_date_when_disabled() {
 		$this->onboarding_service->set_test_mode( true );
-		$this->assertNotFalse( get_option( WC_Payments_Onboarding_Service::TEST_MODE_ENABLED_DATE_OPTION ) );
+		$this->assertNotFalse( get_option( OnboardingService::TEST_MODE_ENABLED_DATE_OPTION ) );
 
 		$this->onboarding_service->set_test_mode( false );
-		$this->assertFalse( get_option( WC_Payments_Onboarding_Service::TEST_MODE_ENABLED_DATE_OPTION ) );
+		$this->assertFalse( get_option( OnboardingService::TEST_MODE_ENABLED_DATE_OPTION ) );
 
-		delete_option( WC_Payments_Onboarding_Service::TEST_MODE_OPTION );
+		delete_option( OnboardingService::TEST_MODE_OPTION );
 	}
 
 	public function test_set_test_mode_invalidates_eligibility_transient() {
-		set_transient( WC_Payments_Test_To_Live_Notice::TRANSIENT_ELIGIBLE, '1', HOUR_IN_SECONDS );
+		set_transient( TestToLiveNotice::TRANSIENT_ELIGIBLE, '1', HOUR_IN_SECONDS );
 
 		$this->onboarding_service->set_test_mode( true );
 
 		$this->assertFalse(
-			get_transient( WC_Payments_Test_To_Live_Notice::TRANSIENT_ELIGIBLE ),
+			get_transient( TestToLiveNotice::TRANSIENT_ELIGIBLE ),
 			'set_test_mode() owns the eligibility transient cleanup so every flip site stays in sync.'
 		);
 
 		// Same on the way back to live.
-		set_transient( WC_Payments_Test_To_Live_Notice::TRANSIENT_ELIGIBLE, '1', HOUR_IN_SECONDS );
+		set_transient( TestToLiveNotice::TRANSIENT_ELIGIBLE, '1', HOUR_IN_SECONDS );
 		$this->onboarding_service->set_test_mode( false );
-		$this->assertFalse( get_transient( WC_Payments_Test_To_Live_Notice::TRANSIENT_ELIGIBLE ) );
+		$this->assertFalse( get_transient( TestToLiveNotice::TRANSIENT_ELIGIBLE ) );
 
-		delete_option( WC_Payments_Onboarding_Service::TEST_MODE_OPTION );
+		delete_option( OnboardingService::TEST_MODE_OPTION );
 	}
 
 	public function test_maybe_handle_gateway_test_mode_toggle_records_date_when_toggled_on() {
-		delete_option( WC_Payments_Onboarding_Service::TEST_MODE_ENABLED_DATE_OPTION );
+		delete_option( OnboardingService::TEST_MODE_ENABLED_DATE_OPTION );
 
 		$this->onboarding_service->maybe_handle_gateway_test_mode_toggle(
 			[ 'test_mode' => 'no' ],
 			[ 'test_mode' => 'yes' ]
 		);
 
-		$this->assertNotFalse( get_option( WC_Payments_Onboarding_Service::TEST_MODE_ENABLED_DATE_OPTION ) );
+		$this->assertNotFalse( get_option( OnboardingService::TEST_MODE_ENABLED_DATE_OPTION ) );
 
-		delete_option( WC_Payments_Onboarding_Service::TEST_MODE_ENABLED_DATE_OPTION );
+		delete_option( OnboardingService::TEST_MODE_ENABLED_DATE_OPTION );
 	}
 
 	public function test_maybe_handle_gateway_test_mode_toggle_preserves_existing_date() {
 		$original_date = time() - 5 * DAY_IN_SECONDS;
-		update_option( WC_Payments_Onboarding_Service::TEST_MODE_ENABLED_DATE_OPTION, $original_date );
+		update_option( OnboardingService::TEST_MODE_ENABLED_DATE_OPTION, $original_date );
 
 		$this->onboarding_service->maybe_handle_gateway_test_mode_toggle(
 			[ 'test_mode' => 'no' ],
 			[ 'test_mode' => 'yes' ]
 		);
 
-		$this->assertEquals( $original_date, get_option( WC_Payments_Onboarding_Service::TEST_MODE_ENABLED_DATE_OPTION ) );
+		$this->assertEquals( $original_date, get_option( OnboardingService::TEST_MODE_ENABLED_DATE_OPTION ) );
 
-		delete_option( WC_Payments_Onboarding_Service::TEST_MODE_ENABLED_DATE_OPTION );
+		delete_option( OnboardingService::TEST_MODE_ENABLED_DATE_OPTION );
 	}
 
 	public function test_maybe_handle_gateway_test_mode_toggle_clears_date_when_toggled_off() {
-		update_option( WC_Payments_Onboarding_Service::TEST_MODE_ENABLED_DATE_OPTION, time() );
+		update_option( OnboardingService::TEST_MODE_ENABLED_DATE_OPTION, time() );
 
 		$this->onboarding_service->maybe_handle_gateway_test_mode_toggle(
 			[ 'test_mode' => 'yes' ],
 			[ 'test_mode' => 'no' ]
 		);
 
-		$this->assertFalse( get_option( WC_Payments_Onboarding_Service::TEST_MODE_ENABLED_DATE_OPTION ) );
+		$this->assertFalse( get_option( OnboardingService::TEST_MODE_ENABLED_DATE_OPTION ) );
 	}
 
 	public function test_maybe_handle_gateway_test_mode_toggle_does_not_write_onboarding_test_mode_option() {
-		delete_option( WC_Payments_Onboarding_Service::TEST_MODE_OPTION );
+		delete_option( OnboardingService::TEST_MODE_OPTION );
 
 		$this->onboarding_service->maybe_handle_gateway_test_mode_toggle(
 			[ 'test_mode' => 'no' ],
@@ -453,43 +460,43 @@ class WC_Payments_Onboarding_Service_Test extends WCPAY_UnitTestCase {
 		);
 
 		$this->assertFalse(
-			get_option( WC_Payments_Onboarding_Service::TEST_MODE_OPTION ),
+			get_option( OnboardingService::TEST_MODE_OPTION ),
 			'Gateway toggle handler must not write TEST_MODE_OPTION — that flag is the higher-priority override and should only be flipped by set_test_mode() callers.'
 		);
 
-		delete_option( WC_Payments_Onboarding_Service::TEST_MODE_ENABLED_DATE_OPTION );
+		delete_option( OnboardingService::TEST_MODE_ENABLED_DATE_OPTION );
 	}
 
 	public function test_maybe_handle_gateway_test_mode_toggle_invalidates_eligibility_cache() {
-		set_transient( WC_Payments_Test_To_Live_Notice::TRANSIENT_ELIGIBLE, '1', HOUR_IN_SECONDS );
+		set_transient( TestToLiveNotice::TRANSIENT_ELIGIBLE, '1', HOUR_IN_SECONDS );
 
 		$this->onboarding_service->maybe_handle_gateway_test_mode_toggle(
 			[ 'test_mode' => 'no' ],
 			[ 'test_mode' => 'yes' ]
 		);
 
-		$this->assertFalse( get_transient( WC_Payments_Test_To_Live_Notice::TRANSIENT_ELIGIBLE ) );
+		$this->assertFalse( get_transient( TestToLiveNotice::TRANSIENT_ELIGIBLE ) );
 
-		delete_option( WC_Payments_Onboarding_Service::TEST_MODE_ENABLED_DATE_OPTION );
+		delete_option( OnboardingService::TEST_MODE_ENABLED_DATE_OPTION );
 	}
 
 	public function test_maybe_handle_gateway_test_mode_toggle_no_op_when_unchanged() {
-		set_transient( WC_Payments_Test_To_Live_Notice::TRANSIENT_ELIGIBLE, '1', HOUR_IN_SECONDS );
-		delete_option( WC_Payments_Onboarding_Service::TEST_MODE_ENABLED_DATE_OPTION );
+		set_transient( TestToLiveNotice::TRANSIENT_ELIGIBLE, '1', HOUR_IN_SECONDS );
+		delete_option( OnboardingService::TEST_MODE_ENABLED_DATE_OPTION );
 
 		$this->onboarding_service->maybe_handle_gateway_test_mode_toggle(
 			[ 'test_mode' => 'yes' ],
 			[ 'test_mode' => 'yes' ]
 		);
 
-		$this->assertSame( '1', get_transient( WC_Payments_Test_To_Live_Notice::TRANSIENT_ELIGIBLE ) );
-		$this->assertFalse( get_option( WC_Payments_Onboarding_Service::TEST_MODE_ENABLED_DATE_OPTION ) );
+		$this->assertSame( '1', get_transient( TestToLiveNotice::TRANSIENT_ELIGIBLE ) );
+		$this->assertFalse( get_option( OnboardingService::TEST_MODE_ENABLED_DATE_OPTION ) );
 
-		delete_transient( WC_Payments_Test_To_Live_Notice::TRANSIENT_ELIGIBLE );
+		delete_transient( TestToLiveNotice::TRANSIENT_ELIGIBLE );
 	}
 
 	public function test_maybe_handle_gateway_test_mode_toggle_treats_non_array_old_value_as_off() {
-		delete_option( WC_Payments_Onboarding_Service::TEST_MODE_ENABLED_DATE_OPTION );
+		delete_option( OnboardingService::TEST_MODE_ENABLED_DATE_OPTION );
 
 		// First save: $old_value comes through as '' from update_option_<option> when the option didn't exist.
 		$this->onboarding_service->maybe_handle_gateway_test_mode_toggle(
@@ -497,9 +504,9 @@ class WC_Payments_Onboarding_Service_Test extends WCPAY_UnitTestCase {
 			[ 'test_mode' => 'yes' ]
 		);
 
-		$this->assertNotFalse( get_option( WC_Payments_Onboarding_Service::TEST_MODE_ENABLED_DATE_OPTION ) );
+		$this->assertNotFalse( get_option( OnboardingService::TEST_MODE_ENABLED_DATE_OPTION ) );
 
-		delete_option( WC_Payments_Onboarding_Service::TEST_MODE_ENABLED_DATE_OPTION );
+		delete_option( OnboardingService::TEST_MODE_ENABLED_DATE_OPTION );
 	}
 
 	public function test_is_embedded_kyc_in_progress() {
@@ -518,7 +525,7 @@ class WC_Payments_Onboarding_Service_Test extends WCPAY_UnitTestCase {
 	 * @dataProvider data_get_from
 	 */
 	public function test_get_from( $expected, $referer, $get_params ) {
-		$this->assertEquals( $expected, WC_Payments_Onboarding_Service::get_from( $referer, $get_params ) );
+		$this->assertEquals( $expected, OnboardingService::get_from( $referer, $get_params ) );
 	}
 
 	/**
@@ -685,7 +692,7 @@ class WC_Payments_Onboarding_Service_Test extends WCPAY_UnitTestCase {
 	 * @dataProvider data_get_source
 	 */
 	public function test_get_source( $expected, $referer, $get_params ) {
-		$this->assertEquals( $expected, WC_Payments_Onboarding_Service::get_source( $referer, $get_params ) );
+		$this->assertEquals( $expected, OnboardingService::get_source( $referer, $get_params ) );
 	}
 
 	/**
@@ -829,7 +836,7 @@ class WC_Payments_Onboarding_Service_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_create_embedded_kyc_session_explicit_live_mode_overrides_auto_detection() {
 		// Arrange: Force test mode via the onboarding test mode option (simulates leftover from test drive).
-		WC_Payments_Onboarding_Service::set_test_mode( true );
+		OnboardingService::set_test_mode( true );
 
 		$this->mock_api_client
 			->method( 'is_server_connected' )
@@ -858,7 +865,7 @@ class WC_Payments_Onboarding_Service_Test extends WCPAY_UnitTestCase {
 
 		// Assert: The session was created and the test mode flag was cleared.
 		$this->assertNotEmpty( $result );
-		$this->assertFalse( WC_Payments_Onboarding_Service::is_test_mode_enabled() );
+		$this->assertFalse( OnboardingService::is_test_mode_enabled() );
 	}
 
 	/**
@@ -866,7 +873,7 @@ class WC_Payments_Onboarding_Service_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_create_embedded_kyc_session_dev_mode_forces_test_despite_explicit_live() {
 		// Arrange: Force dev mode.
-		WC_Payments::mode()->dev();
+		WooPayments::mode()->dev();
 
 		$this->mock_api_client
 			->method( 'is_server_connected' )
@@ -895,10 +902,10 @@ class WC_Payments_Onboarding_Service_Test extends WCPAY_UnitTestCase {
 
 		// Assert.
 		$this->assertNotEmpty( $result );
-		$this->assertTrue( WC_Payments_Onboarding_Service::is_test_mode_enabled() );
+		$this->assertTrue( OnboardingService::is_test_mode_enabled() );
 
 		// Clean up: Reset mode to avoid affecting other tests.
-		WC_Payments::mode()->live();
+		WooPayments::mode()->live();
 	}
 
 	/**
@@ -906,8 +913,8 @@ class WC_Payments_Onboarding_Service_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_create_embedded_kyc_session_no_explicit_mode_uses_auto_detection() {
 		// Arrange: Ensure live mode (no test mode flag, no dev mode).
-		WC_Payments_Onboarding_Service::set_test_mode( false );
-		WC_Payments::mode()->live();
+		OnboardingService::set_test_mode( false );
+		WooPayments::mode()->live();
 
 		$this->mock_api_client
 			->method( 'is_server_connected' )
@@ -1014,7 +1021,7 @@ class WC_Payments_Onboarding_Service_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_update_enabled_payment_methods_ids_keeps_woopay_off_when_link_explicitly_enabled() {
-		$mock_gateway = $this->createMock( WC_Payment_Gateway_WCPay::class );
+		$mock_gateway = $this->createMock( Gateway::class );
 		$mock_gateway->method( 'get_upe_enabled_payment_method_ids' )->willReturn( [ 'card', 'link' ] );
 
 		$mock_gateway->expects( $this->once() )->method( 'update_is_woopay_enabled' )->with( false );
@@ -1023,7 +1030,7 @@ class WC_Payments_Onboarding_Service_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_update_enabled_payment_methods_ids_keeps_woopay_off_when_link_enabled_via_capabilities() {
-		$mock_gateway = $this->createMock( WC_Payment_Gateway_WCPay::class );
+		$mock_gateway = $this->createMock( Gateway::class );
 		$mock_gateway->method( 'get_upe_enabled_payment_method_ids' )->willReturn( [ 'card' ] );
 
 		$mock_gateway->expects( $this->once() )->method( 'update_is_woopay_enabled' )->with( false );
@@ -1038,7 +1045,7 @@ class WC_Payments_Onboarding_Service_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_update_enabled_payment_methods_ids_enables_woopay_when_link_not_enabled() {
-		$mock_gateway = $this->createMock( WC_Payment_Gateway_WCPay::class );
+		$mock_gateway = $this->createMock( Gateway::class );
 		$mock_gateway->method( 'get_upe_enabled_payment_method_ids' )->willReturn( [ 'card' ] );
 
 		$mock_gateway->expects( $this->once() )->method( 'update_is_woopay_enabled' )->with( true );
@@ -1047,7 +1054,7 @@ class WC_Payments_Onboarding_Service_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_update_enabled_payment_methods_ids_disables_woopay_when_capability_absent() {
-		$mock_gateway = $this->createMock( WC_Payment_Gateway_WCPay::class );
+		$mock_gateway = $this->createMock( Gateway::class );
 		$mock_gateway->method( 'get_upe_enabled_payment_method_ids' )->willReturn( [ 'card', 'link' ] );
 
 		$mock_gateway->expects( $this->once() )->method( 'update_is_woopay_enabled' )->with( false );
@@ -1057,7 +1064,7 @@ class WC_Payments_Onboarding_Service_Test extends WCPAY_UnitTestCase {
 
 	public function test_maybe_add_test_drive_settings_adds_capabilities_and_keeps_transient() {
 		set_transient(
-			WC_Payments_Account::ONBOARDING_TEST_DRIVE_SETTINGS_FOR_LIVE_ACCOUNT,
+			Account::ONBOARDING_TEST_DRIVE_SETTINGS_FOR_LIVE_ACCOUNT,
 			[
 				'capabilities'            => [ 'link_payments' => [ 'requested' => 'true' ] ],
 				'enabled_payment_methods' => [ 'card', 'link' ],
@@ -1068,8 +1075,8 @@ class WC_Payments_Onboarding_Service_Test extends WCPAY_UnitTestCase {
 		$args = $this->onboarding_service->maybe_add_test_drive_settings_to_new_account_request( [ 'account_data' => [] ] );
 
 		$this->assertSame( [ 'link_payments' => [ 'requested' => 'true' ] ], $args['account_data']['capabilities'] );
-		$this->assertNotFalse( get_transient( WC_Payments_Account::ONBOARDING_TEST_DRIVE_SETTINGS_FOR_LIVE_ACCOUNT ) );
+		$this->assertNotFalse( get_transient( Account::ONBOARDING_TEST_DRIVE_SETTINGS_FOR_LIVE_ACCOUNT ) );
 
-		delete_transient( WC_Payments_Account::ONBOARDING_TEST_DRIVE_SETTINGS_FOR_LIVE_ACCOUNT );
+		delete_transient( Account::ONBOARDING_TEST_DRIVE_SETTINGS_FOR_LIVE_ACCOUNT );
 	}
 }

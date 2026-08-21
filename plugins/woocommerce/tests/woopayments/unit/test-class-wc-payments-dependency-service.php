@@ -5,6 +5,8 @@
  * @package WooCommerce\Payments\Tests
  */
 
+use Automattic\WooCommerce\Internal\WooPayments\DependencyService;
+
 /**
  * WC_Payments_Dependency_Service_Test class.
  */
@@ -16,13 +18,13 @@ class WC_Payments_Dependency_Service_Test extends WCPAY_UnitTestCase {
 	public function set_up() {
 		parent::set_up();
 
-		$this->dependency_service = new WC_Payments_Dependency_Service();
+		$this->dependency_service = new DependencyService();
 	}
 
 	public function test_get_invalid_dependencies() {
 
 		// Create a partial mock, leaving out the method under test.
-		$dependency_service = $this->getMockBuilder( WC_Payments_Dependency_Service::class )
+		$dependency_service = $this->getMockBuilder( DependencyService::class )
 			->setConstructorArgs( [] )
 			->setMethodsExcept( [ 'get_invalid_dependencies' ] )
 			->getMock();
@@ -55,17 +57,17 @@ class WC_Payments_Dependency_Service_Test extends WCPAY_UnitTestCase {
 		// Perform assertions...
 		$this->assertIsArray( $invalid_deps );
 		$this->assertEquals( 3, count( $invalid_deps ) );
-		$this->assertContains( WC_Payments_Dependency_Service::WOOCORE_NOT_FOUND, $invalid_deps );
-		$this->assertNotContains( WC_Payments_Dependency_Service::WOOCORE_INCOMPATIBLE, $invalid_deps );
-		$this->assertContains( WC_Payments_Dependency_Service::WOOADMIN_NOT_FOUND, $invalid_deps );
-		$this->assertNotContains( WC_Payments_Dependency_Service::WOOADMIN_INCOMPATIBLE, $invalid_deps );
-		$this->assertContains( WC_Payments_Dependency_Service::WP_INCOMPATIBLE, $invalid_deps );
+		$this->assertContains( DependencyService::WOOCORE_NOT_FOUND, $invalid_deps );
+		$this->assertNotContains( DependencyService::WOOCORE_INCOMPATIBLE, $invalid_deps );
+		$this->assertContains( DependencyService::WOOADMIN_NOT_FOUND, $invalid_deps );
+		$this->assertNotContains( DependencyService::WOOADMIN_INCOMPATIBLE, $invalid_deps );
+		$this->assertContains( DependencyService::WP_INCOMPATIBLE, $invalid_deps );
 	}
 
 	public function test_display_admin_notices() {
 
 		// Create a partial mock, leaving out the method under test.
-		$dependency_service = $this->getMockBuilder( WC_Payments_Dependency_Service::class )
+		$dependency_service = $this->getMockBuilder( DependencyService::class )
 			->setConstructorArgs( [] )
 			->setMethodsExcept( [ 'display_admin_notices' ] )
 			->getMock();
@@ -73,7 +75,7 @@ class WC_Payments_Dependency_Service_Test extends WCPAY_UnitTestCase {
 		$dependency_service
 			->expects( $this->once() )
 			->method( 'get_invalid_dependencies' )
-			->willReturn( [ WC_Payments_Dependency_Service::WOOADMIN_NOT_FOUND, WC_Payments_Dependency_Service::WP_INCOMPATIBLE ] );
+			->willReturn( [ DependencyService::WOOADMIN_NOT_FOUND, DependencyService::WP_INCOMPATIBLE ] );
 
 		// Call the unmocked method.
 		ob_start();
@@ -87,7 +89,7 @@ class WC_Payments_Dependency_Service_Test extends WCPAY_UnitTestCase {
 
 	public function test_display_admin_notices_assets_not_built() {
 		// Create a partial mock, leaving out the method under test.
-		$dependency_service = $this->getMockBuilder( WC_Payments_Dependency_Service::class )
+		$dependency_service = $this->getMockBuilder( DependencyService::class )
 			->setConstructorArgs( [] )
 			->setMethodsExcept( [ 'display_admin_notices' ] )
 			->getMock();

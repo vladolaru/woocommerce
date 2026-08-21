@@ -5,10 +5,10 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Internal\Abilities\Domain;
+namespace Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain;
 
 use Automattic\WooCommerce\Abilities\AbilityDefinition;
-use WCPay\Internal\Abilities\AbilitiesRegistrar;
+use Automattic\WooCommerce\Internal\WooPayments\Abilities\AbilitiesRegistrar;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -20,7 +20,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * @internal Only loaded when WooCommerce 10.9+ is active.
  *
- * @see \WC_REST_Payments_Reports_Balance_Controller::get_balance_summary()
+ * @see \Automattic\WooCommerce\Internal\WooPayments\RestApi\Reports\ReportsBalanceRestController::get_balance_summary()
  */
 class GetBalance extends AbstractWCPayAbility implements AbilityDefinition {
 
@@ -83,7 +83,7 @@ class GetBalance extends AbstractWCPayAbility implements AbilityDefinition {
 	/**
 	 * Execute the get-balance ability.
 	 *
-	 * @see \WC_REST_Payments_Reports_Balance_Controller::get_balance_summary()
+	 * @see \Automattic\WooCommerce\Internal\WooPayments\RestApi\Reports\ReportsBalanceRestController::get_balance_summary()
 	 *
 	 * @param array<string, mixed> $input Required: date_start, date_end, currency.
 	 * @return array|\WP_Error
@@ -115,3 +115,5 @@ class GetBalance extends AbstractWCPayAbility implements AbilityDefinition {
 		);
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Internal\\Abilities\\Domain\\GetBalance', false ) || \class_alias( GetBalance::class, 'WCPay\\Internal\\Abilities\\Domain\\GetBalance', false );

@@ -5,18 +5,25 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\WC_Payments_Checkout;
+use Automattic\WooCommerce\Internal\WooPayments\Checkout;
 use PHPUnit\Framework\MockObject\MockObject;
-use WCPay\Constants\Currency_Code;
-use WCPay\Constants\Payment_Method;
-use WCPay\WooPay\WooPay_Utilities;
-use WCPay\Payment_Methods\UPE_Payment_Method;
-use WCPay\PaymentMethods\Configs\Definitions\CardDefinition;
-use WCPay\PaymentMethods\Configs\Definitions\BancontactDefinition;
-use WCPay\PaymentMethods\Configs\Definitions\EpsDefinition;
-use WCPay\PaymentMethods\Configs\Definitions\IdealDefinition;
-use WCPay\PaymentMethods\Configs\Definitions\LinkDefinition;
-use WCPay\PaymentMethods\Configs\Definitions\P24Definition;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CurrencyCode;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentMethod;
+use Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPayUtilities;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\UpePaymentMethod;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\CardDefinition;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\BancontactDefinition;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\EpsDefinition;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\IdealDefinition;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\LinkDefinition;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\P24Definition;
+use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\CustomerService;
+use Automattic\WooCommerce\Internal\WooPayments\Features;
+use Automattic\WooCommerce\Internal\WooPayments\FraudService;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\TokenService;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 
 /**
  * Class WC_Payments_Checkout_Test
@@ -28,28 +35,28 @@ class WC_Payments_Checkout_Test extends WP_UnitTestCase {
 	/**
 	 * Holds the object, which will be tested.
 	 *
-	 * @var WC_Payments_Checkout
+	 * @var Checkout
 	 */
 	private $system_under_test;
 
 	/**
 	 * WC_Payment_Gateway_WCPay instance.
 	 *
-	 * @var WC_Payment_Gateway_WCPay|MockObject
+	 * @var Gateway|MockObject
 	 */
 	private $mock_wcpay_gateway;
 
 	/**
 	 * WooPay_Utilities instance.
 	 *
-	 * @var WooPay_Utilities|MockObject
+	 * @var WooPayUtilities|MockObject
 	 */
 	private $mock_woopay_utilities;
 
 	/**
 	 * WC_Payments_Account instance.
 	 *
-	 * @var WC_Payments_Account|MockObject
+	 * @var Account|MockObject
 	 */
 	private $mock_wcpay_account;
 
@@ -57,28 +64,28 @@ class WC_Payments_Checkout_Test extends WP_UnitTestCase {
 	/**
 	 * Mock WC_Payments_Customer_Service.
 	 *
-	 * @var WC_Payments_Customer_Service|MockObject
+	 * @var CustomerService|MockObject
 	 */
 	private $mock_customer_service;
 
 	/**
 	 * Mock Fraud Service.
 	 *
-	 * @var WC_Payments_Fraud_Service|MockObject
+	 * @var FraudService|MockObject
 	 */
 	private $mock_fraud_service;
 
 	/**
 	 * Mock Token Service.
 	 *
-	 * @var WC_Payments_Token_Service|MockObject
+	 * @var TokenService|MockObject
 	 */
 	private $mock_token_service;
 
 	/**
 	 * Default gateway.
 	 *
-	 * @var WC_Payment_Gateway_WCPay
+	 * @var Gateway
 	 */
 	private $default_gateway;
 
@@ -86,7 +93,7 @@ class WC_Payments_Checkout_Test extends WP_UnitTestCase {
 		parent::set_up();
 
 		// Setup the gateway mock.
-		$this->mock_wcpay_gateway     = $this->getMockBuilder( WC_Payment_Gateway_WCPay::class )
+		$this->mock_wcpay_gateway     = $this->getMockBuilder( Gateway::class )
 			->onlyMethods(
 				[
 					'get_account_domestic_currency',
@@ -109,16 +116,16 @@ class WC_Payments_Checkout_Test extends WP_UnitTestCase {
 		$this->mock_wcpay_gateway->id = 'woocommerce_payments';
 		$this->mock_wcpay_gateway
 			->method( 'get_account_domestic_currency' )
-			->willReturn( Currency_Code::UNITED_STATES_DOLLAR );
+			->willReturn( CurrencyCode::UNITED_STATES_DOLLAR );
 
-		$this->mock_woopay_utilities = $this->createMock( WooPay_Utilities::class );
-		$this->mock_woopay_utilities = $this->getMockBuilder( WooPay_Utilities::class )
+		$this->mock_woopay_utilities = $this->createMock( WooPayUtilities::class );
+		$this->mock_woopay_utilities = $this->getMockBuilder( WooPayUtilities::class )
 			->onlyMethods( [ 'should_enable_woopay', 'should_enable_woopay_on_guest_checkout' ] )
 			->disableOriginalConstructor()
 			->getMock();
-		$this->mock_wcpay_account    = $this->createMock( WC_Payments_Account::class );
-		$this->mock_customer_service = $this->createMock( WC_Payments_Customer_Service::class );
-		$this->mock_fraud_service    = $this->createMock( WC_Payments_Fraud_Service::class );
+		$this->mock_wcpay_account    = $this->createMock( Account::class );
+		$this->mock_customer_service = $this->createMock( CustomerService::class );
+		$this->mock_fraud_service    = $this->createMock( FraudService::class );
 
 		$this->mock_wcpay_gateway
 			->method( 'get_account_statement_descriptor' )
@@ -129,11 +136,11 @@ class WC_Payments_Checkout_Test extends WP_UnitTestCase {
 			->method( 'get_payment_method_ids_enabled_at_checkout_filtered_by_fees' )
 			->willReturn( [] );
 
-		$this->mock_token_service = $this->createMock( WC_Payments_Token_Service::class );
+		$this->mock_token_service = $this->createMock( TokenService::class );
 
 		// This is needed to ensure that only the mocked gateway is always used by the checkout class.
-		$this->default_gateway = WC_Payments::get_gateway();
-		WC_Payments::set_gateway( $this->mock_wcpay_gateway );
+		$this->default_gateway = WooPayments::get_gateway();
+		WooPayments::set_gateway( $this->mock_wcpay_gateway );
 
 		// Use a callback to suppresses the output buffering being printed to the CLI.
 		$this->setOutputCallback(
@@ -142,12 +149,12 @@ class WC_Payments_Checkout_Test extends WP_UnitTestCase {
 			}
 		);
 
-		$this->system_under_test = new WC_Payments_Checkout( $this->mock_wcpay_gateway, $this->mock_woopay_utilities, $this->mock_wcpay_account, $this->mock_customer_service, $this->mock_fraud_service );
+		$this->system_under_test = new Checkout( $this->mock_wcpay_gateway, $this->mock_woopay_utilities, $this->mock_wcpay_account, $this->mock_customer_service, $this->mock_fraud_service );
 	}
 
 	public function tear_down() {
 		parent::tear_down();
-		WC_Payments::set_gateway( $this->default_gateway );
+		WooPayments::set_gateway( $this->default_gateway );
 	}
 
 	public function test_save_payment_method_checkbox_not_called_when_saved_cards_disabled() {
@@ -345,12 +352,12 @@ class WC_Payments_Checkout_Test extends WP_UnitTestCase {
 			],
 		];
 
-		$card_pm = $this->getMockBuilder( UPE_Payment_Method::class )
+		$card_pm = $this->getMockBuilder( UpePaymentMethod::class )
 			->setConstructorArgs( [ $this->mock_token_service, CardDefinition::class ] )
 			->onlyMethods( [ 'get_icon', 'get_dark_icon' ] )
 			->getMock();
 
-		$link_pm = $this->getMockBuilder( UPE_Payment_Method::class )
+		$link_pm = $this->getMockBuilder( UpePaymentMethod::class )
 			->setConstructorArgs( [ $this->mock_token_service, LinkDefinition::class ] )
 			->onlyMethods( [ 'get_icon', 'get_dark_icon' ] )
 			->getMock();
@@ -444,7 +451,7 @@ class WC_Payments_Checkout_Test extends WP_UnitTestCase {
 		$this->mock_wcpay_gateway
 			->method( 'wc_payments_get_payment_method_by_id' )
 			->willReturn(
-				new UPE_Payment_Method( $this->mock_token_service, $payment_method_class )
+				new UpePaymentMethod( $this->mock_token_service, $payment_method_class )
 			);
 
 		$this->assertSame( false, $this->system_under_test->get_payment_fields_js_config()['paymentMethodsConfig'][ $payment_method_id ]['showSaveOption'] );
@@ -452,10 +459,10 @@ class WC_Payments_Checkout_Test extends WP_UnitTestCase {
 
 	public function non_reusable_payment_method_provider() {
 		return [
-			[ Payment_Method::BANCONTACT, BancontactDefinition::class ],
-			[ Payment_Method::EPS, EpsDefinition::class ],
-			[ Payment_Method::IDEAL, IdealDefinition::class ],
-			[ Payment_Method::P24, P24Definition::class ],
+			[ PaymentMethod::BANCONTACT, BancontactDefinition::class ],
+			[ PaymentMethod::EPS, EpsDefinition::class ],
+			[ PaymentMethod::IDEAL, IdealDefinition::class ],
+			[ PaymentMethod::P24, P24Definition::class ],
 		];
 	}
 
@@ -476,16 +483,16 @@ class WC_Payments_Checkout_Test extends WP_UnitTestCase {
 			->method( 'get_payment_method_ids_enabled_at_checkout' )
 			->willReturn(
 				[
-					Payment_Method::CARD,
+					PaymentMethod::CARD,
 				]
 			);
 
 		$this->mock_wcpay_gateway
 			->method( 'wc_payments_get_payment_method_by_id' )
 			->willReturn(
-				new UPE_Payment_Method( $this->mock_token_service, CardDefinition::class )
+				new UpePaymentMethod( $this->mock_token_service, CardDefinition::class )
 			);
-			$this->assertSame( false, $this->system_under_test->get_payment_fields_js_config()['paymentMethodsConfig'][ Payment_Method::CARD ]['showSaveOption'] );
+			$this->assertSame( false, $this->system_under_test->get_payment_fields_js_config()['paymentMethodsConfig'][ PaymentMethod::CARD ]['showSaveOption'] );
 	}
 
 	public function test_no_save_option_for_reusable_payment_payment_but_with_saved_cards_disabled() {
@@ -505,16 +512,16 @@ class WC_Payments_Checkout_Test extends WP_UnitTestCase {
 				->method( 'get_payment_method_ids_enabled_at_checkout' )
 				->willReturn(
 					[
-						Payment_Method::CARD,
+						PaymentMethod::CARD,
 					]
 				);
 
 		$this->mock_wcpay_gateway
 			->method( 'wc_payments_get_payment_method_by_id' )
 			->willReturn(
-				new UPE_Payment_Method( $this->mock_token_service, CardDefinition::class )
+				new UpePaymentMethod( $this->mock_token_service, CardDefinition::class )
 			);
-			$this->assertSame( false, $this->system_under_test->get_payment_fields_js_config()['paymentMethodsConfig'][ Payment_Method::CARD ]['showSaveOption'] );
+			$this->assertSame( false, $this->system_under_test->get_payment_fields_js_config()['paymentMethodsConfig'][ PaymentMethod::CARD ]['showSaveOption'] );
 	}
 
 	public function test_save_option_for_reusable_payment_payment() {
@@ -534,16 +541,16 @@ class WC_Payments_Checkout_Test extends WP_UnitTestCase {
 				->method( 'get_payment_method_ids_enabled_at_checkout' )
 				->willReturn(
 					[
-						Payment_Method::CARD,
+						PaymentMethod::CARD,
 					]
 				);
 
 		$this->mock_wcpay_gateway
 			->method( 'wc_payments_get_payment_method_by_id' )
 			->willReturn(
-				new UPE_Payment_Method( $this->mock_token_service, CardDefinition::class )
+				new UpePaymentMethod( $this->mock_token_service, CardDefinition::class )
 			);
-			$this->assertSame( true, $this->system_under_test->get_payment_fields_js_config()['paymentMethodsConfig'][ Payment_Method::CARD ]['showSaveOption'] );
+			$this->assertSame( true, $this->system_under_test->get_payment_fields_js_config()['paymentMethodsConfig'][ PaymentMethod::CARD ]['showSaveOption'] );
 	}
 
 	/**
@@ -574,7 +581,7 @@ class WC_Payments_Checkout_Test extends WP_UnitTestCase {
 	 * @dataProvider country_test_cards_provider
 	 */
 	public function test_credit_card_testing_instructions_by_country( string $country, string $expected_card ) {
-		$cc_payment_method = new UPE_Payment_Method( $this->mock_token_service, CardDefinition::class );
+		$cc_payment_method = new UpePaymentMethod( $this->mock_token_service, CardDefinition::class );
 
 		$this->mock_wcpay_account
 			->expects( $this->once() )
@@ -618,7 +625,7 @@ class WC_Payments_Checkout_Test extends WP_UnitTestCase {
 			->method( 'get_payment_method_ids_enabled_at_checkout' )
 			->willReturn( [ 'card' ] );
 
-		$card_pm = new UPE_Payment_Method( $this->mock_token_service, CardDefinition::class );
+		$card_pm = new UpePaymentMethod( $this->mock_token_service, CardDefinition::class );
 
 		$this->mock_wcpay_gateway
 			->method( 'wc_payments_get_payment_method_by_id' )
@@ -653,7 +660,7 @@ class WC_Payments_Checkout_Test extends WP_UnitTestCase {
 			->method( 'get_payment_method_ids_enabled_at_checkout' )
 			->willReturn( [ 'card' ] );
 
-		$card_pm = new UPE_Payment_Method( $this->mock_token_service, CardDefinition::class );
+		$card_pm = new UpePaymentMethod( $this->mock_token_service, CardDefinition::class );
 
 		$this->mock_wcpay_gateway
 			->method( 'wc_payments_get_payment_method_by_id' )
@@ -681,9 +688,9 @@ class WC_Payments_Checkout_Test extends WP_UnitTestCase {
 
 	public function test_payment_fields_js_config_includes_is_express_checkout_in_payment_methods_enabled_when_feature_and_option_enabled() {
 		// Requires WooCommerce 10.6.0+ for the feature flag (or dev mode).
-		WC_Payments::mode()->dev();
+		WooPayments::mode()->dev();
 
-		update_option( WC_Payments_Features::WCPAY_DYNAMIC_CHECKOUT_PLACE_ORDER_BUTTON_FLAG_NAME, '1' );
+		update_option( Features::WCPAY_DYNAMIC_CHECKOUT_PLACE_ORDER_BUTTON_FLAG_NAME, '1' );
 
 		$this->mock_wcpay_gateway
 			->expects( $this->any() )
@@ -696,8 +703,8 @@ class WC_Payments_Checkout_Test extends WP_UnitTestCase {
 
 		$this->assertTrue( $js_config['isExpressCheckoutInPaymentMethodsEnabled'] );
 
-		delete_option( WC_Payments_Features::WCPAY_DYNAMIC_CHECKOUT_PLACE_ORDER_BUTTON_FLAG_NAME );
-		WC_Payments::mode()->live();
+		delete_option( Features::WCPAY_DYNAMIC_CHECKOUT_PLACE_ORDER_BUTTON_FLAG_NAME );
+		WooPayments::mode()->live();
 	}
 
 	public function test_payment_fields_js_config_includes_is_express_checkout_in_payment_methods_enabled_false_when_option_is_no() {
@@ -714,8 +721,8 @@ class WC_Payments_Checkout_Test extends WP_UnitTestCase {
 	}
 
 	public function test_payment_fields_js_config_includes_is_express_checkout_in_payment_methods_enabled_false_when_feature_disabled() {
-		delete_option( WC_Payments_Features::WCPAY_DYNAMIC_CHECKOUT_PLACE_ORDER_BUTTON_FLAG_NAME );
-		WC_Payments::mode()->live();
+		delete_option( Features::WCPAY_DYNAMIC_CHECKOUT_PLACE_ORDER_BUTTON_FLAG_NAME );
+		WooPayments::mode()->live();
 
 		$this->mock_wcpay_gateway
 			->expects( $this->any() )
@@ -731,8 +738,8 @@ class WC_Payments_Checkout_Test extends WP_UnitTestCase {
 	}
 
 	public function test_get_enabled_payment_method_config_includes_express_methods_when_feature_enabled() {
-		WC_Payments::mode()->dev();
-		update_option( WC_Payments_Features::WCPAY_DYNAMIC_CHECKOUT_PLACE_ORDER_BUTTON_FLAG_NAME, '1' );
+		WooPayments::mode()->dev();
+		update_option( Features::WCPAY_DYNAMIC_CHECKOUT_PLACE_ORDER_BUTTON_FLAG_NAME, '1' );
 		$this->mock_wcpay_gateway->update_option( 'express_checkout_in_payment_methods', 'yes' );
 
 		$this->mock_wcpay_account
@@ -745,19 +752,19 @@ class WC_Payments_Checkout_Test extends WP_UnitTestCase {
 			->willReturn( [ 'card' ] );
 
 		// Set up payment gateway map so is_payment_request_enabled() returns true.
-		$mock_google_pay_gateway = $this->createMock( WC_Payment_Gateway_WCPay::class );
+		$mock_google_pay_gateway = $this->createMock( Gateway::class );
 		$mock_google_pay_gateway->method( 'is_enabled' )->willReturn( true );
 
-		$reflection = new \ReflectionClass( WC_Payments::class );
+		$reflection = new \ReflectionClass( WooPayments::class );
 		$property   = $reflection->getProperty( 'payment_gateway_map' );
 		$property->setAccessible( true );
 		$original_map = $property->getValue( null );
 
 		// Add gateways for card, google_pay, and apple_pay.
-		$mock_card_gateway     = $this->createMock( WC_Payment_Gateway_WCPay::class );
+		$mock_card_gateway     = $this->createMock( Gateway::class );
 		$mock_card_gateway->id = 'woocommerce_payments';
 		$mock_card_gateway->method( 'should_use_stripe_platform_on_checkout_page' )->willReturn( false );
-		$mock_apple_pay_gateway     = $this->createMock( WC_Payment_Gateway_WCPay::class );
+		$mock_apple_pay_gateway     = $this->createMock( Gateway::class );
 		$mock_apple_pay_gateway->id = 'woocommerce_payments_apple_pay';
 		$mock_apple_pay_gateway->method( 'should_use_stripe_platform_on_checkout_page' )->willReturn( false );
 		$mock_google_pay_gateway->id = 'woocommerce_payments_google_pay';
@@ -773,9 +780,9 @@ class WC_Payments_Checkout_Test extends WP_UnitTestCase {
 		);
 
 		// Mock payment method lookups.
-		$card_pm = new UPE_Payment_Method( $this->mock_token_service, CardDefinition::class );
+		$card_pm = new UpePaymentMethod( $this->mock_token_service, CardDefinition::class );
 
-		$mock_apple_pay_pm = $this->createMock( UPE_Payment_Method::class );
+		$mock_apple_pay_pm = $this->createMock( UpePaymentMethod::class );
 		$mock_apple_pay_pm->method( 'is_reusable' )->willReturn( false );
 		$mock_apple_pay_pm->method( 'is_bnpl' )->willReturn( false );
 		$mock_apple_pay_pm->method( 'is_express_checkout' )->willReturn( true );
@@ -785,7 +792,7 @@ class WC_Payments_Checkout_Test extends WP_UnitTestCase {
 		$mock_apple_pay_pm->method( 'get_countries' )->willReturn( [] );
 		$mock_apple_pay_pm->method( 'get_testing_instructions' )->willReturn( '' );
 
-		$mock_google_pay_pm = $this->createMock( UPE_Payment_Method::class );
+		$mock_google_pay_pm = $this->createMock( UpePaymentMethod::class );
 		$mock_google_pay_pm->method( 'is_reusable' )->willReturn( false );
 		$mock_google_pay_pm->method( 'is_bnpl' )->willReturn( false );
 		$mock_google_pay_pm->method( 'is_express_checkout' )->willReturn( true );
@@ -818,13 +825,13 @@ class WC_Payments_Checkout_Test extends WP_UnitTestCase {
 
 		$property->setValue( null, $original_map );
 		$property->setAccessible( false );
-		delete_option( WC_Payments_Features::WCPAY_DYNAMIC_CHECKOUT_PLACE_ORDER_BUTTON_FLAG_NAME );
-		WC_Payments::mode()->live();
+		delete_option( Features::WCPAY_DYNAMIC_CHECKOUT_PLACE_ORDER_BUTTON_FLAG_NAME );
+		WooPayments::mode()->live();
 	}
 
 	public function test_get_enabled_payment_method_config_excludes_express_methods_when_feature_disabled() {
-		delete_option( WC_Payments_Features::WCPAY_DYNAMIC_CHECKOUT_PLACE_ORDER_BUTTON_FLAG_NAME );
-		WC_Payments::mode()->live();
+		delete_option( Features::WCPAY_DYNAMIC_CHECKOUT_PLACE_ORDER_BUTTON_FLAG_NAME );
+		WooPayments::mode()->live();
 
 		$this->mock_wcpay_account
 			->method( 'get_account_country' )
@@ -835,7 +842,7 @@ class WC_Payments_Checkout_Test extends WP_UnitTestCase {
 			->method( 'get_payment_method_ids_enabled_at_checkout' )
 			->willReturn( [ 'card' ] );
 
-		$card_pm = new UPE_Payment_Method( $this->mock_token_service, CardDefinition::class );
+		$card_pm = new UpePaymentMethod( $this->mock_token_service, CardDefinition::class );
 		$this->mock_wcpay_gateway
 			->method( 'wc_payments_get_payment_method_by_id' )
 			->willReturn( $card_pm );
@@ -858,7 +865,7 @@ class WC_Payments_Checkout_Test extends WP_UnitTestCase {
 			->willReturn( [ 'nonexistent_method' ] );
 
 		// Return a valid payment method object so we pass the first null guard.
-		$mock_pm = $this->createMock( UPE_Payment_Method::class );
+		$mock_pm = $this->createMock( UpePaymentMethod::class );
 		$mock_pm->method( 'is_reusable' )->willReturn( false );
 		$mock_pm->method( 'is_bnpl' )->willReturn( false );
 		$mock_pm->method( 'is_express_checkout' )->willReturn( false );
@@ -881,8 +888,8 @@ class WC_Payments_Checkout_Test extends WP_UnitTestCase {
 	}
 
 	public function test_update_order_review_fragments_include_express_methods_when_feature_enabled() {
-		WC_Payments::mode()->dev();
-		update_option( WC_Payments_Features::WCPAY_DYNAMIC_CHECKOUT_PLACE_ORDER_BUTTON_FLAG_NAME, '1' );
+		WooPayments::mode()->dev();
+		update_option( Features::WCPAY_DYNAMIC_CHECKOUT_PLACE_ORDER_BUTTON_FLAG_NAME, '1' );
 		$this->mock_wcpay_gateway->update_option( 'express_checkout_in_payment_methods', 'yes' );
 
 		$this->mock_wcpay_account
@@ -895,21 +902,21 @@ class WC_Payments_Checkout_Test extends WP_UnitTestCase {
 			->willReturn( [ 'card' ] );
 
 		// Set up payment gateway map so is_payment_request_enabled() returns true.
-		$reflection = new \ReflectionClass( WC_Payments::class );
+		$reflection = new \ReflectionClass( WooPayments::class );
 		$property   = $reflection->getProperty( 'payment_gateway_map' );
 		$property->setAccessible( true );
 		$original_map = $property->getValue( null );
 
-		$mock_google_pay_gateway     = $this->createMock( WC_Payment_Gateway_WCPay::class );
+		$mock_google_pay_gateway     = $this->createMock( Gateway::class );
 		$mock_google_pay_gateway->id = 'woocommerce_payments_google_pay';
 		$mock_google_pay_gateway->method( 'is_enabled' )->willReturn( true );
 		$mock_google_pay_gateway->method( 'should_use_stripe_platform_on_checkout_page' )->willReturn( false );
 
-		$mock_apple_pay_gateway     = $this->createMock( WC_Payment_Gateway_WCPay::class );
+		$mock_apple_pay_gateway     = $this->createMock( Gateway::class );
 		$mock_apple_pay_gateway->id = 'woocommerce_payments_apple_pay';
 		$mock_apple_pay_gateway->method( 'should_use_stripe_platform_on_checkout_page' )->willReturn( false );
 
-		$mock_card_gateway     = $this->createMock( WC_Payment_Gateway_WCPay::class );
+		$mock_card_gateway     = $this->createMock( Gateway::class );
 		$mock_card_gateway->id = 'woocommerce_payments';
 		$mock_card_gateway->method( 'should_use_stripe_platform_on_checkout_page' )->willReturn( false );
 
@@ -923,9 +930,9 @@ class WC_Payments_Checkout_Test extends WP_UnitTestCase {
 		);
 
 		// Mock payment method lookups.
-		$card_pm = new UPE_Payment_Method( $this->mock_token_service, CardDefinition::class );
+		$card_pm = new UpePaymentMethod( $this->mock_token_service, CardDefinition::class );
 
-		$mock_express_pm = $this->createMock( UPE_Payment_Method::class );
+		$mock_express_pm = $this->createMock( UpePaymentMethod::class );
 		$mock_express_pm->method( 'is_reusable' )->willReturn( false );
 		$mock_express_pm->method( 'is_bnpl' )->willReturn( false );
 		$mock_express_pm->method( 'is_express_checkout' )->willReturn( true );
@@ -960,8 +967,8 @@ class WC_Payments_Checkout_Test extends WP_UnitTestCase {
 
 		$property->setValue( null, $original_map );
 		$property->setAccessible( false );
-		delete_option( WC_Payments_Features::WCPAY_DYNAMIC_CHECKOUT_PLACE_ORDER_BUTTON_FLAG_NAME );
-		WC_Payments::mode()->live();
+		delete_option( Features::WCPAY_DYNAMIC_CHECKOUT_PLACE_ORDER_BUTTON_FLAG_NAME );
+		WooPayments::mode()->live();
 	}
 
 	public function test_payment_method_config_includes_is_express_checkout() {
@@ -974,7 +981,7 @@ class WC_Payments_Checkout_Test extends WP_UnitTestCase {
 			->method( 'get_payment_method_ids_enabled_at_checkout' )
 			->willReturn( [ 'card' ] );
 
-		$card_pm = new UPE_Payment_Method( $this->mock_token_service, CardDefinition::class );
+		$card_pm = new UpePaymentMethod( $this->mock_token_service, CardDefinition::class );
 
 		$this->mock_wcpay_gateway
 			->method( 'wc_payments_get_payment_method_by_id' )

@@ -6,16 +6,25 @@
  */
 
 use PHPUnit\Framework\MockObject\MockObject;
-use WCPay\Constants\Currency_Code;
-use WCPay\Core\Server\Request\Create_And_Confirm_Intention;
-use WCPay\Duplicate_Payment_Prevention_Service;
-use WCPay\Duplicates_Detection_Service;
-use WCPay\Exceptions\API_Exception;
-use WCPay\Internal\Service\Level3Service;
-use WCPay\Internal\Service\OrderService;
-use WCPay\PaymentMethods\Configs\Definitions\CardDefinition;
-use WCPay\Payment_Methods\UPE_Payment_Method;
-use WCPay\Session_Rate_Limiter;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CurrencyCode;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\CreateAndConfirmIntention;
+use Automattic\WooCommerce\Internal\WooPayments\DuplicatePaymentPreventionService;
+use Automattic\WooCommerce\Internal\WooPayments\DuplicatesDetectionService;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
+use Automattic\WooCommerce\Internal\WooPayments\Service\Level3Service;
+use Automattic\WooCommerce\Internal\WooPayments\Service\OrderService;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\CardDefinition;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\UpePaymentMethod;
+use Automattic\WooCommerce\Internal\WooPayments\SessionRateLimiter;
+use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\ActionSchedulerService;
+use Automattic\WooCommerce\Internal\WooPayments\CustomerService;
+use Automattic\WooCommerce\Internal\WooPayments\FraudService;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\LocalizationService;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\TokenService;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 
 /**
  * WC_Payment_Gateway_WCPay unit tests.
@@ -38,77 +47,77 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Test extends WCPAY_UnitTestCase {
 	/**
 	 * Mock WC_Payments_Customer_Service.
 	 *
-	 * @var WC_Payments_Customer_Service|MockObject
+	 * @var CustomerService|MockObject
 	 */
 	private $mock_customer_service;
 
 	/**
 	 * Mock WC_Payments_Token_Service.
 	 *
-	 * @var WC_Payments_Token_Service|MockObject
+	 * @var TokenService|MockObject
 	 */
 	private $mock_token_service;
 
 	/**
 	 * Mock WC_Payments_API_Client.
 	 *
-	 * @var WC_Payments_API_Client|MockObject
+	 * @var ApiClient|MockObject
 	 */
 	private $mock_api_client;
 
 	/**
 	 * Mock WC_Payments_Action_Scheduler_Service.
 	 *
-	 * @var WC_Payments_Action_Scheduler_Service|MockObject
+	 * @var ActionSchedulerService|MockObject
 	 */
 	private $mock_action_scheduler_service;
 
 	/**
 	 * Mock Session_Rate_Limiter.
 	 *
-	 * @var Session_Rate_Limiter|MockObject
+	 * @var SessionRateLimiter|MockObject
 	 */
 	private $mock_session_rate_limiter;
 
 	/**
 	 * WC_Payments_Order_Service.
 	 *
-	 * @var WC_Payments_Order_Service
+	 * @var \Automattic\WooCommerce\Internal\WooPayments\OrderService
 	 */
 	private $order_service;
 
 	/**
 	 * Duplicate_Payment_Prevention_Service instance.
 	 *
-	 * @var Duplicate_Payment_Prevention_Service|MockObject
+	 * @var DuplicatePaymentPreventionService|MockObject
 	 */
 	private $mock_dpps;
 
 	/**
 	 * Mock WC_Payments_Account.
 	 *
-	 * @var WC_Payments_Account|MockObject
+	 * @var Account|MockObject
 	 */
 	private $mock_wcpay_account;
 
 	/**
 	 * WC_Payments_Localization_Service instance.
 	 *
-	 * @var WC_Payments_Localization_Service|MockObject
+	 * @var LocalizationService|MockObject
 	 */
 	private $mock_localization_service;
 
 	/**
 	 * Mock Fraud Service.
 	 *
-	 * @var WC_Payments_Fraud_Service|MockObject;
+	 * @var FraudService|MockObject;
 	 */
 	private $mock_fraud_service;
 
 	/**
 	 * Mock Duplicates Detection Service.
 	 *
-	 * @var Duplicates_Detection_Service
+	 * @var DuplicatesDetectionService
 	 */
 	private $mock_duplicates_detection_service;
 
@@ -117,45 +126,45 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Test extends WCPAY_UnitTestCase {
 
 		wp_set_current_user( self::USER_ID );
 
-		$this->mock_api_client = $this->getMockBuilder( 'WC_Payments_API_Client' )
+		$this->mock_api_client = $this->getMockBuilder( 'Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient' )
 			->disableOriginalConstructor()
 			->getMock();
 
-		$this->mock_wcpay_account = $this->createMock( WC_Payments_Account::class );
+		$this->mock_wcpay_account = $this->createMock( Account::class );
 		$this->mock_wcpay_account
 			->method( 'get_account_default_currency' )
 			->willReturn( 'usd' );
 
-		$this->mock_customer_service = $this->getMockBuilder( 'WC_Payments_Customer_Service' )
+		$this->mock_customer_service = $this->getMockBuilder( 'Automattic\WooCommerce\Internal\WooPayments\CustomerService' )
 			->disableOriginalConstructor()
 			->getMock();
 
-		$this->mock_token_service = $this->getMockBuilder( 'WC_Payments_Token_Service' )
+		$this->mock_token_service = $this->getMockBuilder( 'Automattic\WooCommerce\Internal\WooPayments\TokenService' )
 			->disableOriginalConstructor()
 			->getMock();
 
-		$this->mock_action_scheduler_service = $this->getMockBuilder( 'WC_Payments_Action_Scheduler_Service' )
+		$this->mock_action_scheduler_service = $this->getMockBuilder( 'Automattic\WooCommerce\Internal\WooPayments\ActionSchedulerService' )
 			->disableOriginalConstructor()
 			->getMock();
 
-		$this->mock_session_rate_limiter = $this->getMockBuilder( Session_Rate_Limiter::class )
+		$this->mock_session_rate_limiter = $this->getMockBuilder( SessionRateLimiter::class )
 			->disableOriginalConstructor()
 			->getMock();
 
-		$this->order_service = new WC_Payments_Order_Service( $this->mock_api_client );
+		$this->order_service = new \Automattic\WooCommerce\Internal\WooPayments\OrderService( $this->mock_api_client );
 
-		$this->mock_dpps = $this->createMock( Duplicate_Payment_Prevention_Service::class );
+		$this->mock_dpps = $this->createMock( DuplicatePaymentPreventionService::class );
 
-		$this->mock_localization_service         = $this->createMock( WC_Payments_Localization_Service::class );
-		$this->mock_fraud_service                = $this->createMock( WC_Payments_Fraud_Service::class );
-		$this->mock_duplicates_detection_service = $this->createMock( Duplicates_Detection_Service::class );
+		$this->mock_localization_service         = $this->createMock( LocalizationService::class );
+		$this->mock_fraud_service                = $this->createMock( FraudService::class );
+		$this->mock_duplicates_detection_service = $this->createMock( DuplicatesDetectionService::class );
 
-		$mock_payment_method = $this->getMockBuilder( UPE_Payment_Method::class )
+		$mock_payment_method = $this->getMockBuilder( UpePaymentMethod::class )
 			->setConstructorArgs( [ $this->mock_token_service, CardDefinition::class ] )
 			->onlyMethods( [ 'is_subscription_item_in_cart' ] )
 			->getMock();
 
-		$this->wcpay_gateway = new \WC_Payment_Gateway_WCPay(
+		$this->wcpay_gateway = new \Automattic\WooCommerce\Internal\WooPayments\Gateway(
 			$this->mock_api_client,
 			$this->mock_wcpay_account,
 			$this->mock_customer_service,
@@ -171,7 +180,7 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Test extends WCPAY_UnitTestCase {
 			$this->mock_session_rate_limiter
 		);
 		$this->wcpay_gateway->init_hooks();
-		WC_Payments::set_gateway( $this->wcpay_gateway );
+		WooPayments::set_gateway( $this->wcpay_gateway );
 
 		// Mock the level3 service to always return an empty array.
 		$mock_level3_service = $this->createMock( Level3Service::class );
@@ -331,7 +340,7 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Test extends WCPAY_UnitTestCase {
 			->with( self::USER_ID )
 			->willReturn( self::CUSTOMER_ID );
 
-		$request = $this->mock_wcpay_request( Create_And_Confirm_Intention::class );
+		$request = $this->mock_wcpay_request( CreateAndConfirmIntention::class );
 
 		$request->expects( $this->once() )
 			->method( 'set_customer' )
@@ -401,7 +410,7 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Test extends WCPAY_UnitTestCase {
 			->with( self::USER_ID )
 			->willReturn( self::CUSTOMER_ID );
 
-		$request = $this->mock_wcpay_request( Create_And_Confirm_Intention::class );
+		$request = $this->mock_wcpay_request( CreateAndConfirmIntention::class );
 
 		$request->expects( $this->once() )
 			->method( 'set_customer' )
@@ -509,7 +518,7 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Test extends WCPAY_UnitTestCase {
 			->method( 'update_customer_for_user' )
 			->willReturn( self::CUSTOMER_ID );
 
-		$request = $this->mock_wcpay_request( Create_And_Confirm_Intention::class );
+		$request = $this->mock_wcpay_request( CreateAndConfirmIntention::class );
 		$request->method( 'set_amount' )->willReturn( $request );
 		$request->method( 'set_currency_code' )->willReturn( $request );
 		$request->method( 'format_response' )->willReturn( WC_Helper_Intention::create_intention() );
@@ -558,7 +567,7 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Test extends WCPAY_UnitTestCase {
 			->expects( $this->never() )
 			->method( 'get_customer_id_by_user_id' );
 
-		$request = $this->mock_wcpay_request( Create_And_Confirm_Intention::class );
+		$request = $this->mock_wcpay_request( CreateAndConfirmIntention::class );
 
 		$request->expects( $this->once() )
 			->method( 'set_customer' )
@@ -655,7 +664,7 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Test extends WCPAY_UnitTestCase {
 		$this->mock_customer_service
 			->expects( $this->once() )
 			->method( 'get_customer_id_by_user_id' )
-			->willThrowException( new API_Exception( 'Error', 'error', 500 ) );
+			->willThrowException( new ApiException( 'Error', 'error', 500 ) );
 
 		$this->wcpay_gateway->scheduled_subscription_payment( $renewal_order->get_total(), $renewal_order );
 
@@ -667,7 +676,7 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Test extends WCPAY_UnitTestCase {
 
 		$token = WC_Helper_Token::create_token( 'new_payment_method', self::USER_ID );
 		$renewal_order->add_payment_token( $token );
-		$renewal_order->set_currency( Currency_Code::EURO );
+		$renewal_order->set_currency( CurrencyCode::EURO );
 
 		$mock_subscription = new WC_Subscription();
 
@@ -680,7 +689,7 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Test extends WCPAY_UnitTestCase {
 		$this->mock_customer_service
 			->expects( $this->once() )
 			->method( 'get_customer_id_by_user_id' )
-			->willThrowException( new API_Exception( 'Error', 'error', 500 ) );
+			->willThrowException( new ApiException( 'Error', 'error', 500 ) );
 
 		$this->wcpay_gateway->scheduled_subscription_payment( $renewal_order->get_total(), $renewal_order );
 
@@ -698,32 +707,32 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_scheduled_subscription_payment_normalizes_unusable_pm_error_by_code() {
-		$note = $this->get_failed_renewal_note_for_exception( new API_Exception( 'Raw platform error text', 'payment_method_no_longer_available', 400 ) );
+		$note = $this->get_failed_renewal_note_for_exception( new ApiException( 'Raw platform error text', 'payment_method_no_longer_available', 400 ) );
 
 		$this->assertStringContainsString( 'A new payment method is required', $note );
 		$this->assertStringNotContainsString( 'Raw platform error text', $note );
 	}
 
 	public function test_scheduled_subscription_payment_normalizes_detached_payment_method_message() {
-		$note = $this->get_failed_renewal_note_for_exception( new API_Exception( 'The provided PaymentMethod was detached from a Customer. It may not be used again.', 'invalid_request_error', 400 ) );
+		$note = $this->get_failed_renewal_note_for_exception( new ApiException( 'The provided PaymentMethod was detached from a Customer. It may not be used again.', 'invalid_request_error', 400 ) );
 
 		$this->assertStringContainsString( 'A new payment method is required', $note );
 	}
 
 	public function test_scheduled_subscription_payment_normalizes_must_save_payment_method_message() {
-		$note = $this->get_failed_renewal_note_for_exception( new API_Exception( 'You must save this PaymentMethod to a customer before you can update it', 'invalid_request_error', 400 ) );
+		$note = $this->get_failed_renewal_note_for_exception( new ApiException( 'You must save this PaymentMethod to a customer before you can update it', 'invalid_request_error', 400 ) );
 
 		$this->assertStringContainsString( 'A new payment method is required', $note );
 	}
 
 	public function test_scheduled_subscription_payment_normalizes_unusable_pm_message_case_insensitively() {
-		$note = $this->get_failed_renewal_note_for_exception( new API_Exception( 'no such paymentmethod: pm_123', 'invalid_request_error', 400 ) );
+		$note = $this->get_failed_renewal_note_for_exception( new ApiException( 'no such paymentmethod: pm_123', 'invalid_request_error', 400 ) );
 
 		$this->assertStringContainsString( 'A new payment method is required', $note );
 	}
 
 	public function test_scheduled_subscription_payment_keeps_raw_message_for_unrelated_error() {
-		$note = $this->get_failed_renewal_note_for_exception( new API_Exception( 'Your card was declined', 'card_declined', 402 ) );
+		$note = $this->get_failed_renewal_note_for_exception( new ApiException( 'Your card was declined', 'card_declined', 402 ) );
 
 		$this->assertStringContainsString( 'Your card was declined', $note );
 		$this->assertStringNotContainsString( 'A new payment method is required', $note );
@@ -732,7 +741,7 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Test extends WCPAY_UnitTestCase {
 	public function test_scheduled_subscription_payment_keeps_raw_message_for_resource_missing_non_payment_method() {
 		// `resource_missing` is generic (e.g. a missing customer); it must not be treated as an unusable
 		// payment method. The payment-method case is covered by the `No such PaymentMethod` message instead.
-		$note = $this->get_failed_renewal_note_for_exception( new API_Exception( 'No such customer: cus_123', 'resource_missing', 400 ) );
+		$note = $this->get_failed_renewal_note_for_exception( new ApiException( 'No such customer: cus_123', 'resource_missing', 400 ) );
 
 		$this->assertStringContainsString( 'No such customer', $note );
 		$this->assertStringNotContainsString( 'A new payment method is required', $note );
@@ -748,7 +757,7 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Test extends WCPAY_UnitTestCase {
 		$this->mock_customer_service
 			->expects( $this->once() )
 			->method( 'get_customer_id_by_user_id' )
-			->willThrowException( new API_Exception( 'Raw platform error text', 'payment_method_no_longer_available', 400 ) );
+			->willThrowException( new ApiException( 'Raw platform error text', 'payment_method_no_longer_available', 400 ) );
 
 		$this->wcpay_gateway->scheduled_subscription_payment( $renewal_order->get_total(), $renewal_order );
 
@@ -784,7 +793,7 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Test extends WCPAY_UnitTestCase {
 			->with( self::USER_ID )
 			->willReturn( self::CUSTOMER_ID );
 
-		$request = $this->mock_wcpay_request( Create_And_Confirm_Intention::class );
+		$request = $this->mock_wcpay_request( CreateAndConfirmIntention::class );
 
 		$request->expects( $this->once() )
 			->method( 'set_customer' )
@@ -1247,18 +1256,18 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Test extends WCPAY_UnitTestCase {
 		$subscription->add_payment_token( WC_Helper_Token::create_token( self::PAYMENT_METHOD_ID, self::USER_ID ) );
 
 		$this->wcpay_gateway->add_subscription_payment_meta( [], $subscription );
-		$this->assertTrue( has_action( 'woocommerce_subscription_payment_meta_input_' . WC_Payment_Gateway_WCPay::GATEWAY_ID . '_wc_order_tokens_token' ) );
+		$this->assertTrue( has_action( 'woocommerce_subscription_payment_meta_input_' . Gateway::GATEWAY_ID . '_wc_order_tokens_token' ) );
 	}
 
 	public function test_adds_custom_payment_meta_input_for_all_versions() {
 		remove_all_actions( 'woocommerce_admin_order_data_after_billing_address' );
 
-		$mock_payment_method = $this->getMockBuilder( UPE_Payment_Method::class )
+		$mock_payment_method = $this->getMockBuilder( UpePaymentMethod::class )
 			->setConstructorArgs( [ $this->mock_token_service, CardDefinition::class ] )
 			->onlyMethods( [ 'is_subscription_item_in_cart' ] )
 			->getMock();
 
-		$payment_gateway = new \WC_Payment_Gateway_WCPay(
+		$payment_gateway = new \Automattic\WooCommerce\Internal\WooPayments\Gateway(
 			$this->mock_api_client,
 			$this->mock_wcpay_account,
 			$this->mock_customer_service,
@@ -1530,10 +1539,10 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Test extends WCPAY_UnitTestCase {
 	 * Runs a scheduled renewal whose payment processing throws $exception, and returns the latest
 	 * order note content. Used to exercise the unusable-saved-payment-method detection. TRAPLAT-3995.
 	 *
-	 * @param API_Exception $exception The exception thrown while processing the renewal payment.
+	 * @param ApiException $exception The exception thrown while processing the renewal payment.
 	 * @return string The content of the latest order note on the renewal order.
 	 */
-	private function get_failed_renewal_note_for_exception( API_Exception $exception ): string {
+	private function get_failed_renewal_note_for_exception( ApiException $exception ): string {
 		$renewal_order = WC_Helper_Order::create_order( self::USER_ID );
 		$token         = WC_Helper_Token::create_token( 'new_payment_method', self::USER_ID );
 		$renewal_order->add_payment_token( $token );

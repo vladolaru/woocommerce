@@ -5,10 +5,10 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Internal\Abilities\Domain;
+namespace Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain;
 
 use Automattic\WooCommerce\Abilities\AbilityDefinition;
-use WCPay\Internal\Abilities\AbilitiesRegistrar;
+use Automattic\WooCommerce\Internal\WooPayments\Abilities\AbilitiesRegistrar;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -19,7 +19,7 @@ defined( 'ABSPATH' ) || exit;
  * summary. Answers "how much do I still owe on my Capital loan and what
  * is the daily repayment rate?".
  *
- * @see \WC_REST_Payments_Capital_Controller::get_active_loan_summary()
+ * @see \Automattic\WooCommerce\Internal\WooPayments\RestApi\CapitalRestController::get_active_loan_summary()
  */
 class GetActiveLoanSummary implements AbilityDefinition {
 
@@ -67,7 +67,7 @@ class GetActiveLoanSummary implements AbilityDefinition {
 	/**
 	 * Execute the get-active-loan-summary ability.
 	 *
-	 * @see \WC_REST_Payments_Capital_Controller::get_active_loan_summary()
+	 * @see \Automattic\WooCommerce\Internal\WooPayments\RestApi\CapitalRestController::get_active_loan_summary()
 	 *
 	 * @param mixed $_unused_input Unused (zero-arg ability).
 	 * @return array|\WP_Error
@@ -76,3 +76,5 @@ class GetActiveLoanSummary implements AbilityDefinition {
 		return AbilitiesRegistrar::delegate_to_rest_controller( 'GET', '/wc/v3/payments/capital/active_loan_summary' );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Internal\\Abilities\\Domain\\GetActiveLoanSummary', false ) || \class_alias( GetActiveLoanSummary::class, 'WCPay\\Internal\\Abilities\\Domain\\GetActiveLoanSummary', false );

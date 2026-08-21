@@ -5,9 +5,9 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\MultiCurrency\Compatibility\WooCommerceDeposits;
-use WCPay\MultiCurrency\MultiCurrency;
-use WCPay\MultiCurrency\Utils;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Compatibility\WooCommerceDeposits;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Utils;
 
 /**
  * WCPay\MultiCurrency\Compatibility\WooCommerceDeposits unit tests.
@@ -17,21 +17,21 @@ class WCPay_Multi_Currency_WooCommerceDeposits_Tests extends WCPAY_UnitTestCase 
 	/**
 	 * Mock WCPay\MultiCurrency\MultiCurrency.
 	 *
-	 * @var WCPay\MultiCurrency\MultiCurrency|PHPUnit_Framework_MockObject_MockObject
+	 * @var \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency|PHPUnit_Framework_MockObject_MockObject
 	 */
 	private $mock_multi_currency;
 
 	/**
 	 * Mock WCPay\MultiCurrency\Utils.
 	 *
-	 * @var WCPay\MultiCurrency\Utils|PHPUnit_Framework_MockObject_MockObject
+	 * @var \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Utils|PHPUnit_Framework_MockObject_MockObject
 	 */
 	private $mock_utils;
 
 	/**
 	 * WCPay\MultiCurrency\Compatibility\WooCommerceDeposits instance.
 	 *
-	 * @var WCPay\MultiCurrency\Compatibility\WooCommerceDeposits
+	 * @var \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Compatibility\WooCommerceDeposits
 	 */
 	private $woocommerce_deposits;
 

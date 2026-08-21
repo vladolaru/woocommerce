@@ -5,9 +5,9 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\MultiCurrency\Compatibility\WooCommerceProductAddOns;
-use WCPay\MultiCurrency\MultiCurrency;
-use WCPay\MultiCurrency\Utils;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Compatibility\WooCommerceProductAddOns;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Utils;
 
 /**
  * WCPay\MultiCurrency\Compatibility\WooCommerceProductAddOns unit tests.
@@ -17,21 +17,21 @@ class WCPay_Multi_Currency_WooCommerceProductAddOns_Tests extends WCPAY_UnitTest
 	/**
 	 * Mock WCPay\MultiCurrency\MultiCurrency.
 	 *
-	 * @var WCPay\MultiCurrency\MultiCurrency|PHPUnit_Framework_MockObject_MockObject
+	 * @var \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency|PHPUnit_Framework_MockObject_MockObject
 	 */
 	private $mock_multi_currency;
 
 	/**
 	 * Mock WCPay\MultiCurrency\Utils.
 	 *
-	 * @var WCPay\MultiCurrency\Utils|PHPUnit_Framework_MockObject_MockObject
+	 * @var \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Utils|PHPUnit_Framework_MockObject_MockObject
 	 */
 	private $mock_utils;
 
 	/**
 	 * WCPay\MultiCurrency\Compatibility\WooCommerceProductAddOns instance.
 	 *
-	 * @var WCPay\MultiCurrency\Compatibility\WooCommerceProductAddOns
+	 * @var \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Compatibility\WooCommerceProductAddOns
 	 */
 	private $woocommerce_product_add_ons;
 

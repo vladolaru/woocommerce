@@ -5,18 +5,30 @@
  * @package WooCommerce\Payments
  */
 
-use WCPay\Core\Server\Request\Get_Intention;
-use WCPay\Exceptions\API_Exception;
-use WCPay\Exceptions\Rest_Request_Exception;
-use WCPay\Exceptions\Order_Not_Found_Exception;
-use WCPay\Logger;
+namespace Automattic\WooCommerce\Internal\WooPayments\Subscriptions;
+
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\GetIntention;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\RestRequestException;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\OrderNotFoundException;
+use Automattic\WooCommerce\Internal\WooPayments\Logger;
+use Automattic\WooCommerce\Internal\WooPayments\Features;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\OrderService;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\Utils;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use WC_Order;
+use WC_Order_Item;
+use WC_Subscription;
+use WP_Http;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * Class handling any subscription invoice functionality.
  */
-class WC_Payments_Invoice_Service {
+class InvoiceService {
 
 	/**
 	 * Subscription meta key used to store subscription's last invoice ID.
@@ -35,26 +47,26 @@ class WC_Payments_Invoice_Service {
 	/**
 	 * Client for making requests to the WooCommerce Payments API.
 	 *
-	 * @var WC_Payments_API_Client
+	 * @var ApiClient
 	 */
 	private $payments_api_client;
 
 	/**
 	 * Order Service
 	 *
-	 * @var WC_Payments_Order_Service
+	 * @var OrderService
 	 */
 	private $order_service;
 
 	/**
 	 * Constructor.
 	 *
-	 * @param WC_Payments_API_Client    $payments_api_client  WooCommerce Payments API client.
-	 * @param WC_Payments_Order_Service $order_service         WC payments Order Service.
+	 * @param ApiClient    $payments_api_client  WooCommerce Payments API client.
+	 * @param OrderService $order_service         WC payments Order Service.
 	 */
 	public function __construct(
-		WC_Payments_API_Client $payments_api_client,
-		WC_Payments_Order_Service $order_service
+		ApiClient $payments_api_client,
+		OrderService $order_service
 	) {
 		$this->payments_api_client = $payments_api_client;
 		$this->order_service       = $order_service;
@@ -71,11 +83,11 @@ class WC_Payments_Invoice_Service {
 		 * renewal order's status on a duplicate site, would lead to the corrisponding subscription being marked as paid in the live
 		 * account at Stripe.
 		 */
-		if ( WC_Payments_Subscriptions::is_duplicate_site() ) {
+		if ( Subscriptions::is_duplicate_site() ) {
 			return;
 		}
 
-		if ( WC_Payments_Features::should_use_stripe_billing() ) {
+		if ( Features::should_use_stripe_billing() ) {
 			add_action( 'woocommerce_order_payment_status_changed', [ $this, 'maybe_record_invoice_payment' ], 10, 1 );
 			add_action( 'woocommerce_renewal_order_payment_complete', [ $this, 'maybe_record_invoice_payment' ], 11, 1 );
 		}
@@ -134,7 +146,7 @@ class WC_Payments_Invoice_Service {
 		];
 
 		// On HPOS environments we can pass meta_query directly to get_orders() as WC doesn't override it.
-		if ( WC_Payments_Utils::is_hpos_tables_usage_enabled() ) {
+		if ( Utils::is_hpos_tables_usage_enabled() ) {
 			$order_ids = wc_get_orders( $query_args );
 		} else {
 			$meta_query = $query_args['meta_query'];
@@ -182,7 +194,7 @@ class WC_Payments_Invoice_Service {
 	 * Note: this function has no impact on staging sites to prevent corrupting the live subscriptions on the WCPay account.
 	 *
 	 * @param int $order_id The WC order ID.
-	 * @throws API_Exception If the request to mark the invoice as paid fails.
+	 * @throws ApiException If the request to mark the invoice as paid fails.
 	 */
 	public function maybe_record_invoice_payment( int $order_id ) {
 		if ( ! function_exists( 'wcs_get_subscriptions_for_order' ) ) {
@@ -198,14 +210,14 @@ class WC_Payments_Invoice_Service {
 		foreach ( wcs_get_subscriptions_for_order( $order, [ 'order_type' => [ 'parent', 'renewal' ] ] ) as $subscription ) {
 			$invoice_id = self::get_subscription_invoice_id( $subscription );
 
-			if ( ! $invoice_id || ! WC_Payments_Subscription_Service::is_wcpay_subscription( $subscription ) ) {
+			if ( ! $invoice_id || ! SubscriptionService::is_wcpay_subscription( $subscription ) ) {
 				continue;
 			}
 
 			try {
 				// Set the invoice status to paid but don't charge the customer by using paid_out_of_band parameter.
 				$this->payments_api_client->charge_invoice( $invoice_id, [ 'paid_out_of_band' => 'true' ] );
-			} catch ( API_Exception $e ) {
+			} catch ( ApiException $e ) {
 				// If the invoice was already paid, silently handle that error. Throw all other exceptions.
 				if ( WP_Http::BAD_REQUEST === $e->get_http_code() && false !== stripos( $e->getMessage(), 'invoice is already paid' ) ) {
 					Logger::info( sprintf( 'Invoice for subscription #%s has already been paid.', $subscription->get_id() ) );
@@ -216,10 +228,10 @@ class WC_Payments_Invoice_Service {
 
 			if ( $subscription->is_manual() ) {
 				$subscription->set_requires_manual_renewal( false );
-				$subscription->set_payment_method( WC_Payment_Gateway_WCPay::GATEWAY_ID );
+				$subscription->set_payment_method( Gateway::GATEWAY_ID );
 
 				// Copy the payment token used to pay for the order to the subscription.
-				WC_Payments::get_gateway()->update_failing_payment_method( $subscription, $order );
+				WooPayments::get_gateway()->update_failing_payment_method( $subscription, $order );
 				$subscription->save();
 			}
 		}
@@ -232,8 +244,8 @@ class WC_Payments_Invoice_Service {
 	 * @param array           $wcpay_discount_data The WCPay invoice discounts.
 	 * @param WC_Subscription $subscription        The WC Subscription object.
 	 *
-	 * @throws API_Exception          If updating the WCPay subscription or items fails.
-	 * @throws Rest_Request_Exception If WCPay invoice items do not match WC subscription items.
+	 * @throws ApiException          If updating the WCPay subscription or items fails.
+	 * @throws RestRequestException If WCPay invoice items do not match WC subscription items.
 	 */
 	public function validate_invoice( array $wcpay_item_data, array $wcpay_discount_data, WC_Subscription $subscription ) {
 		$item_data = $this->get_repair_data_for_wcpay_items( $wcpay_item_data, $subscription );
@@ -248,11 +260,11 @@ class WC_Payments_Invoice_Service {
 
 		if ( isset( $discount_data ) ) {
 			$response = $this->payments_api_client->update_subscription(
-				WC_Payments_Subscription_Service::get_wcpay_subscription_id( $subscription ),
+				SubscriptionService::get_wcpay_subscription_id( $subscription ),
 				[ 'discounts' => $discount_data ]
 			);
 
-			WC_Payments_Subscription_Service::set_wcpay_discount_ids( $subscription, $response['discounts'] );
+			SubscriptionService::set_wcpay_discount_ids( $subscription, $response['discounts'] );
 		}
 	}
 
@@ -284,15 +296,15 @@ class WC_Payments_Invoice_Service {
 	 * @param WC_Order $order The order to update.
 	 * @param string   $intent_id The intent ID.
 	 *
-	 * @throws Order_Not_Found_Exception
+	 * @throws OrderNotFoundException
 	 */
 	public function get_and_attach_intent_info_to_order( $order, $intent_id ) {
 		try {
-			$request = Get_Intention::create( $intent_id );
+			$request = GetIntention::create( $intent_id );
 			$request->set_hook_args( $order );
 			$intent_object = $request->send();
 
-		} catch ( API_Exception $e ) {
+		} catch ( ApiException $e ) {
 			$order->add_order_note( __( 'The payment info couldn\'t be added to the order.', 'woocommerce-payments' ) );
 			return;
 		}
@@ -306,13 +318,13 @@ class WC_Payments_Invoice_Service {
 	 * @param string $invoice_id The subscription invoice ID.
 	 *
 	 * @return array
-	 * @throws API_Exception
+	 * @throws ApiException
 	 */
 	public function record_subscription_payment_context( string $invoice_id ) {
 		return $this->payments_api_client->update_invoice(
 			$invoice_id,
 			[
-				'subscription_context' => class_exists( 'WC_Subscriptions' ) && WC_Payments_Features::is_stripe_billing_enabled() ? 'stripe_billing' : 'legacy_wcpay_subscription',
+				'subscription_context' => class_exists( 'WC_Subscriptions' ) && Features::is_stripe_billing_enabled() ? 'stripe_billing' : 'legacy_wcpay_subscription',
 			]
 		);
 	}
@@ -324,7 +336,7 @@ class WC_Payments_Invoice_Service {
 	 * @param WC_Order $order Order details.
 	 *
 	 * @return void
-	 * @throws API_Exception
+	 * @throws ApiException
 	 */
 	public function update_transaction_details( array $invoice, WC_Order $order ) {
 		if ( ! isset( $invoice['charge'] ) ) {
@@ -354,7 +366,7 @@ class WC_Payments_Invoice_Service {
 	 * @param int   $order_id Order ID.
 	 *
 	 * @return void
-	 * @throws API_Exception
+	 * @throws ApiException
 	 */
 	public function update_charge_details( array $invoice, int $order_id ) {
 		if ( ! isset( $invoice['charge'] ) ) {
@@ -378,7 +390,7 @@ class WC_Payments_Invoice_Service {
 	public function get_recurring_items( $item ) {
 		// Subscription service has this service as a dependency, so we can't inject it via constructor.
 		// With this we can mock this function in tests to return whatever we want.
-		return WC_Payments_Subscriptions::get_subscription_service()->get_recurring_item_data_for_subscription( $item );
+		return Subscriptions::get_subscription_service()->get_recurring_item_data_for_subscription( $item );
 	}
 
 	/**
@@ -389,7 +401,7 @@ class WC_Payments_Invoice_Service {
 	 * @return string The WCPay subscription item ID.
 	 */
 	public function get_wcpay_item_id( $item ) {
-		return WC_Payments_Subscription_Service::get_wcpay_subscription_item_id( $item );
+		return SubscriptionService::get_wcpay_subscription_item_id( $item );
 	}
 
 	/**
@@ -411,7 +423,7 @@ class WC_Payments_Invoice_Service {
 	 *
 	 * @return array Repair data.
 	 *
-	 * @throws Rest_Request_Exception WCPay invoice items do not match WC subscription items.
+	 * @throws RestRequestException WCPay invoice items do not match WC subscription items.
 	 */
 	private function get_repair_data_for_wcpay_items( array $wcpay_item_data, WC_Subscription $subscription ): array {
 		$repair_data        = [];
@@ -440,7 +452,7 @@ class WC_Payments_Invoice_Service {
 			if ( ! isset( $wcpay_items[ $wcpay_item_id ] ) ) {
 				$message = __( 'The WooPayments invoice items do not match WC subscription items.', 'woocommerce-payments' );
 				Logger::error( $message );
-				throw new Rest_Request_Exception( $message );
+				throw new RestRequestException( $message );
 			}
 
 			// Check the quantity matches between WC and WCPay.
@@ -478,15 +490,15 @@ class WC_Payments_Invoice_Service {
 	 */
 	private function get_repair_data_for_wcpay_discounts( array $wcpay_discount_data, WC_Subscription $subscription ) {
 		$repair_data               = null;
-		$subscription_discount_ids = WC_Payments_Subscription_Service::get_wcpay_discount_ids( $subscription );
+		$subscription_discount_ids = SubscriptionService::get_wcpay_discount_ids( $subscription );
 
 		if ( ! empty( $subscription_discount_ids ) || ! empty( $wcpay_discount_data ) ) {
 			if ( count( $subscription_discount_ids ) !== count( $wcpay_discount_data ) ) {
-				$repair_data = WC_Payments_Subscription_Service::get_discount_item_data_for_subscription( $subscription );
+				$repair_data = SubscriptionService::get_discount_item_data_for_subscription( $subscription );
 			} else {
 				foreach ( $subscription_discount_ids as $discount_id ) {
 					if ( ! in_array( $discount_id, $wcpay_discount_data, true ) ) {
-						$repair_data = WC_Payments_Subscription_Service::get_discount_item_data_for_subscription( $subscription );
+						$repair_data = SubscriptionService::get_discount_item_data_for_subscription( $subscription );
 						break;
 					}
 				}
@@ -496,3 +508,5 @@ class WC_Payments_Invoice_Service {
 		return $repair_data;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Invoice_Service', false ) || \class_alias( InvoiceService::class, 'WC_Payments_Invoice_Service', false );

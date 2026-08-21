@@ -5,7 +5,7 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Migrations;
+namespace Automattic\WooCommerce\Internal\WooPayments\Migrations;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -16,7 +16,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * @since 8.1.0
  */
-class Erase_Bnpl_Announcement_Meta {
+class EraseBnplAnnouncementMeta {
 	/**
 	 * Checks whether it's worth doing the migration.
 	 */
@@ -38,3 +38,5 @@ class Erase_Bnpl_Announcement_Meta {
 		$wpdb->query( "DELETE FROM $wpdb->usermeta WHERE meta_key = '_wcpay_bnpl_april15_viewed'" );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Migrations\\Erase_Bnpl_Announcement_Meta', false ) || \class_alias( EraseBnplAnnouncementMeta::class, 'WCPay\\Migrations\\Erase_Bnpl_Announcement_Meta', false );

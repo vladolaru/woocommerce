@@ -5,6 +5,10 @@
  * @package WooCommerce\Payments
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments;
+
+use WP_Block_Patterns_Registry;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
@@ -17,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * frontend to invalidate localStorage appearance caches when the site's visual
  * configuration changes.
  */
-class WC_Payments_Styles_Cache {
+class StylesCache {
 
 	/**
 	 * Font CDN domains allowed for WooPay appearance font rules.
@@ -1232,3 +1236,5 @@ class WC_Payments_Styles_Cache {
 		return md5( $parts );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Styles_Cache', false ) || \class_alias( StylesCache::class, 'WC_Payments_Styles_Cache', false );

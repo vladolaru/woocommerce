@@ -6,13 +6,14 @@
  */
 
 use PHPUnit\Framework\MockObject\MockObject;
-use WCPay\MultiCurrency\Currency;
-use WCPay\MultiCurrency\Interfaces\MultiCurrencyAccountInterface;
-use WCPay\MultiCurrency\Interfaces\MultiCurrencyApiClientInterface;
-use WCPay\MultiCurrency\Interfaces\MultiCurrencyCacheInterface;
-use WCPay\MultiCurrency\Interfaces\MultiCurrencyLocalizationInterface;
-use WCPay\MultiCurrency\MultiCurrency;
-use WCPay\MultiCurrency\RestController;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Currency;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Interfaces\MultiCurrencyAccountInterface;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Interfaces\MultiCurrencyApiClientInterface;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Interfaces\MultiCurrencyCacheInterface;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Interfaces\MultiCurrencyLocalizationInterface;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\RestController;
+use Automattic\WooCommerce\Internal\WooPayments\SettingsService;
 
 /**
  * WC_REST_Payments_Tos_Controller unit tests.
@@ -65,7 +66,7 @@ class WCPay_Multi_Currency_Rest_Controller_Tests extends WCPAY_UnitTestCase {
 		$mock_account      = $this->createMock( MultiCurrencyAccountInterface::class );
 		$mock_localization = $this->createMock( MultiCurrencyLocalizationInterface::class );
 		$mock_cache        = $this->createMock( MultiCurrencyCacheInterface::class );
-		$mock_settings     = $this->createMock( WC_Payments_Settings_Service::class );
+		$mock_settings     = $this->createMock( SettingsService::class );
 
 		$mock_account->method( 'is_provider_connected' )->willReturn( true );
 		$mock_api_client->method( 'is_server_connected' )->willReturn( true );

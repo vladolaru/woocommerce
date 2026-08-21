@@ -5,11 +5,11 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Internal\DependencyManagement;
+namespace Automattic\WooCommerce\Internal\WooPayments\DependencyManagement;
 
-use WCPay\Vendor\League\Container\Container;
-use WCPay\Vendor\League\Container\Definition\Definition;
-use WCPay\Vendor\League\Container\Exception\ContainerException;
+use Automattic\WooCommerce\Internal\WooPayments\Vendor\League\Container\Container;
+use Automattic\WooCommerce\Internal\WooPayments\Vendor\League\Container\Definition\Definition;
+use Automattic\WooCommerce\Internal\WooPayments\Vendor\League\Container\Exception\ContainerException;
 
 /**
  * Extends the League container to allow WCPay customizations.
@@ -89,3 +89,5 @@ class ExtendedContainer extends Container {
 		return parent::get( $id );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Internal\\DependencyManagement\\ExtendedContainer', false ) || \class_alias( ExtendedContainer::class, 'WCPay\\Internal\\DependencyManagement\\ExtendedContainer', false );

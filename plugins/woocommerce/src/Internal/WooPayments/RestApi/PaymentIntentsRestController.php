@@ -5,24 +5,33 @@
  * @package WooCommerce\Payments\Admin
  */
 
-use WCPay\Core\Server\Request\Create_And_Confirm_Intention;
-use WCPay\Logger;
-use WCPay\Exceptions\Rest_Request_Exception;
-use WCPay\Constants\Payment_Type;
-use WCPay\Internal\Service\Level3Service;
-use WCPay\Internal\Service\OrderService;
+namespace Automattic\WooCommerce\Internal\WooPayments\RestApi;
+
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\CreateAndConfirmIntention;
+use Automattic\WooCommerce\Internal\WooPayments\Logger;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\RestRequestException;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentType;
+use Automattic\WooCommerce\Internal\WooPayments\Service\Level3Service;
+use Automattic\WooCommerce\Internal\WooPayments\Service\OrderService;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\Utils;
+use WP_Error;
+use WP_REST_Request;
+use WP_REST_Response;
+use WP_REST_Server;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * REST controller for charges.
  */
-class WC_REST_Payments_Payment_Intents_Controller extends WC_Payments_REST_Controller {
+class PaymentIntentsRestController extends BaseRestController {
 
 	/**
 	 * Instance of WC_Payment_Gateway_WCPay
 	 *
-	 * @var WC_Payment_Gateway_WCPay
+	 * @var Gateway
 	 */
 	private $gateway;
 
@@ -50,14 +59,14 @@ class WC_REST_Payments_Payment_Intents_Controller extends WC_Payments_REST_Contr
 	/**
 	 * WC_REST_Payments_Payment_Intents_Controller constructor.
 	 *
-	 * @param WC_Payments_API_Client   $api_client       WooCommerce Payments API client.
-	 * @param WC_Payment_Gateway_WCPay $gateway          WooCommerce Payments payment gateway.
+	 * @param ApiClient   $api_client       WooCommerce Payments API client.
+	 * @param Gateway $gateway          WooCommerce Payments payment gateway.
 	 * @param OrderService             $order_service    The new order service.
 	 * @param Level3Service            $level3_service   Level3 service instance.
 	 */
 	public function __construct(
-		WC_Payments_API_Client $api_client,
-		WC_Payment_Gateway_WCPay $gateway,
+		ApiClient $api_client,
+		Gateway $gateway,
 		OrderService $order_service,
 		Level3Service $level3_service
 	) {
@@ -97,7 +106,7 @@ class WC_REST_Payments_Payment_Intents_Controller extends WC_Payments_REST_Contr
 	/**
 	 * Retrieve charge to respond with via API.
 	 *
-	 * @see \WCPay\Internal\Abilities\Domain\GetPaymentIntent
+	 * @see \Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\GetPaymentIntent
 	 *
 	 * @param WP_REST_Request $request Full data about the request.
 	 */
@@ -112,7 +121,7 @@ class WC_REST_Payments_Payment_Intents_Controller extends WC_Payments_REST_Contr
 	 *
 	 * @param WP_REST_Request $request data about the request.
 	 *
-	 * @throws Rest_Request_Exception
+	 * @throws RestRequestException
 	 */
 	public function create_payment_intent( $request ) {
 		try {
@@ -120,17 +129,17 @@ class WC_REST_Payments_Payment_Intents_Controller extends WC_Payments_REST_Contr
 			$order_id = $request->get_param( 'order_id' );
 			$order    = wc_get_order( $order_id );
 			if ( ! $order ) {
-				throw new Rest_Request_Exception( __( 'Order not found', 'woocommerce-payments' ) );
+				throw new RestRequestException( __( 'Order not found', 'woocommerce-payments' ) );
 			}
 
-			$wcpay_server_request = Create_And_Confirm_Intention::create();
+			$wcpay_server_request = CreateAndConfirmIntention::create();
 
 			$currency = strtolower( $order->get_currency() );
-			$amount   = WC_Payments_Utils::prepare_amount( $order->get_total(), $currency );
+			$amount   = Utils::prepare_amount( $order->get_total(), $currency );
 			$wcpay_server_request->set_currency_code( $currency );
 			$wcpay_server_request->set_amount( $amount );
 
-			$metadata = $this->order_service->get_payment_metadata( $order_id, Payment_Type::SINGLE() );
+			$metadata = $this->order_service->get_payment_metadata( $order_id, PaymentType::SINGLE() );
 			$wcpay_server_request->set_metadata( $metadata );
 
 			$wcpay_server_request->set_customer( $request->get_param( 'customer' ) );
@@ -395,3 +404,5 @@ class WC_REST_Payments_Payment_Intents_Controller extends WC_Payments_REST_Contr
 		return rest_ensure_response( $prepared_item );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_REST_Payments_Payment_Intents_Controller', false ) || \class_alias( PaymentIntentsRestController::class, 'WC_REST_Payments_Payment_Intents_Controller', false );

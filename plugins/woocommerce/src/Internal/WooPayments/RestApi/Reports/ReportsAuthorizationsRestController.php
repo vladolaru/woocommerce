@@ -5,15 +5,22 @@
  * @package WooCommerce\Payments\Reports
  */
 
-use WCPay\Core\Server\Request\List_Authorizations;
-use WCPay\Core\Server\Request\Request_Utils;
+namespace Automattic\WooCommerce\Internal\WooPayments\RestApi\Reports;
+
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\ListAuthorizations;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\RequestUtils;
+use Automattic\WooCommerce\Internal\WooPayments\RestApi\BaseRestController;
+use WP_Error;
+use WP_REST_Request;
+use WP_REST_Response;
+use WP_REST_Server;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * REST controller for the authorization reports.
  */
-class WC_REST_Payments_Reports_Authorizations_Controller extends WC_Payments_REST_Controller {
+class ReportsAuthorizationsRestController extends BaseRestController {
 	/**
 	 * Endpoint path.
 	 *
@@ -59,7 +66,7 @@ class WC_REST_Payments_Reports_Authorizations_Controller extends WC_Payments_RES
 	 */
 	public function get_authorizations( $request ) {
 
-		$wcpay_request = List_Authorizations::from_rest_request( $request );
+		$wcpay_request = ListAuthorizations::from_rest_request( $request );
 		$wcpay_request->set_page_size( $request->get_param( 'per_page' ) ?? 25 );
 
 		$user_timezone = $request->get_param( 'user_timezone' );
@@ -72,15 +79,15 @@ class WC_REST_Payments_Reports_Authorizations_Controller extends WC_Payments_RES
 
 		if ( $request->get_param( 'date_between' ) ) {
 			$date_between_filter  = $request->get_param( 'date_between' );
-			$filters['from_date'] = strtotime( Request_Utils::format_transaction_date_by_timezone( $date_between_filter[0], $user_timezone ) );
-			$filters['to_date']   = strtotime( Request_Utils::format_transaction_date_by_timezone( $date_between_filter[1], $user_timezone ) );
+			$filters['from_date'] = strtotime( RequestUtils::format_transaction_date_by_timezone( $date_between_filter[0], $user_timezone ) );
+			$filters['to_date']   = strtotime( RequestUtils::format_transaction_date_by_timezone( $date_between_filter[1], $user_timezone ) );
 		}
 
 		if ( $request->get_param( 'date_before' ) ) {
-			$filters['from_date'] = strtotime( Request_Utils::format_transaction_date_by_timezone( $request->get_param( 'date_before' ), $user_timezone ) );
+			$filters['from_date'] = strtotime( RequestUtils::format_transaction_date_by_timezone( $request->get_param( 'date_before' ), $user_timezone ) );
 		}
 		if ( $request->get_param( 'date_after' ) ) {
-			$filters['to_date'] = strtotime( Request_Utils::format_transaction_date_by_timezone( $request->get_param( 'date_after' ), $user_timezone ) );
+			$filters['to_date'] = strtotime( RequestUtils::format_transaction_date_by_timezone( $request->get_param( 'date_after' ), $user_timezone ) );
 		}
 		$wcpay_request->set_filters( $filters );
 
@@ -103,7 +110,7 @@ class WC_REST_Payments_Reports_Authorizations_Controller extends WC_Payments_RES
 	 * @param WP_REST_Request $request Full data about the request.
 	 */
 	public function get_authorization( $request ) {
-		$wcpay_request = List_Authorizations::create();
+		$wcpay_request = ListAuthorizations::create();
 		$wcpay_request->set_filters( [ 'charge_id_is' => $request->get_param( 'id' ) ] );
 		$wcpay_request->set_page_size( 1 ); // Set page size to limit to only one record.
 
@@ -392,3 +399,5 @@ class WC_REST_Payments_Reports_Authorizations_Controller extends WC_Payments_RES
 		return $this->add_additional_fields_schema( $schema );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_REST_Payments_Reports_Authorizations_Controller', false ) || \class_alias( ReportsAuthorizationsRestController::class, 'WC_REST_Payments_Reports_Authorizations_Controller', false );

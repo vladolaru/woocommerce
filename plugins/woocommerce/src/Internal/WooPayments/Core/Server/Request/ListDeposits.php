@@ -5,17 +5,17 @@
  * @package WooCommerce Payments
  */
 
-namespace WCPay\Core\Server\Request;
+namespace Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
 
-use WC_Payments_API_Client;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
 use WP_REST_Request;
 
 /**
  * Request class for paginated requests.
  */
-class List_Deposits extends Paginated {
+class ListDeposits extends Paginated {
 
-	use Date_Parameters;
+	use DateParameters;
 
 	/**
 	 * Specifies the WordPress hook name that will be triggered upon calling the send() method.
@@ -30,7 +30,7 @@ class List_Deposits extends Paginated {
 	 * @return string
 	 */
 	public function get_api(): string {
-		return WC_Payments_API_Client::DEPOSITS_API;
+		return ApiClient::DEPOSITS_API;
 	}
 
 	/**
@@ -99,3 +99,5 @@ class List_Deposits extends Paginated {
 		$this->set_param( 'status_is_not', $status_is_not );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Core\\Server\\Request\\List_Deposits', false ) || \class_alias( ListDeposits::class, 'WCPay\\Core\\Server\\Request\\List_Deposits', false );

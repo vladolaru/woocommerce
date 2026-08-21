@@ -6,6 +6,9 @@
  */
 
 use PHPUnit\Framework\MockObject\MockObject;
+use Automattic\WooCommerce\Internal\WooPayments\ExpressCheckout\ExpressCheckoutButtonHelper;
+use Automattic\WooCommerce\Internal\WooPayments\ExpressCheckout\ExpressCheckoutStoreApiExtension;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
 
 /**
  * Unit tests for the Store API cart extension that surfaces the ECE method
@@ -16,29 +19,29 @@ class WC_Payments_Express_Checkout_Store_API_Extension_Test extends WCPAY_UnitTe
 	/**
 	 * Mock helper.
 	 *
-	 * @var WC_Payments_Express_Checkout_Button_Helper|MockObject
+	 * @var ExpressCheckoutButtonHelper|MockObject
 	 */
 	private $mock_helper;
 
 	/**
 	 * Mock gateway.
 	 *
-	 * @var WC_Payment_Gateway_WCPay|MockObject
+	 * @var Gateway|MockObject
 	 */
 	private $mock_gateway;
 
 	/**
 	 * System under test.
 	 *
-	 * @var WC_Payments_Express_Checkout_Store_API_Extension
+	 * @var ExpressCheckoutStoreApiExtension
 	 */
 	private $extension;
 
 	public function set_up() {
 		parent::set_up();
-		$this->mock_helper  = $this->createMock( WC_Payments_Express_Checkout_Button_Helper::class );
-		$this->mock_gateway = $this->createMock( WC_Payment_Gateway_WCPay::class );
-		$this->extension    = new WC_Payments_Express_Checkout_Store_API_Extension(
+		$this->mock_helper  = $this->createMock( ExpressCheckoutButtonHelper::class );
+		$this->mock_gateway = $this->createMock( Gateway::class );
+		$this->extension    = new ExpressCheckoutStoreApiExtension(
 			$this->mock_helper,
 			$this->mock_gateway
 		);

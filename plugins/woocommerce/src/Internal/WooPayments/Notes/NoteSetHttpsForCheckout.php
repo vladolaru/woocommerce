@@ -5,6 +5,8 @@
  * @package WooCommerce\Payments\Admin
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments\Notes;
+
 use Automattic\WooCommerce\Admin\Notes\Note;
 use Automattic\WooCommerce\Admin\Notes\NoteTraits;
 
@@ -13,7 +15,7 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Class WC_Payments_Notes_Set_Https_For_Checkout
  */
-class WC_Payments_Notes_Set_Https_For_Checkout {
+class NoteSetHttpsForCheckout {
 	use NoteTraits {
 		can_be_added as protected trait_can_be_added;
 	}
@@ -65,3 +67,5 @@ class WC_Payments_Notes_Set_Https_For_Checkout {
 		return $note;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Notes_Set_Https_For_Checkout', false ) || \class_alias( NoteSetHttpsForCheckout::class, 'WC_Payments_Notes_Set_Https_For_Checkout', false );

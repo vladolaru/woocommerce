@@ -5,10 +5,10 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Tests\Internal\Proxy;
+namespace Automattic\WooCommerce\Internal\WooPayments\Tests\Internal\Proxy;
 
 use WCPAY_UnitTestCase;
-use WCPay\Internal\Proxy\HooksProxy;
+use Automattic\WooCommerce\Internal\WooPayments\Proxy\HooksProxy;
 use PHPUnit\Framework\MockObject\MockObject;
 
 // We'll have a helper here, which is not used outside of this file.

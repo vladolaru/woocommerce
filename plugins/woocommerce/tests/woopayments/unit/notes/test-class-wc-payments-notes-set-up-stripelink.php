@@ -5,6 +5,8 @@
  * @package WooCommerce\Payments\Tests
  */
 
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+
 /**
  * Class WC_Payments_Notes_Set_Up_StripeLink tests.
  */
@@ -12,16 +14,16 @@ class WC_Payments_Notes_Set_Up_StripeLink_Test extends WCPAY_UnitTestCase {
 	/**
 	 * System under test.
 	 *
-	 * @var WC_Payment_Gateway_WCPay
+	 * @var Gateway
 	 */
 	private $mock_wcpay_gateway;
 
 	public function set_up() {
 		parent::set_up();
 
-		require_once WCPAY_ABSPATH . 'includes/notes/class-wc-payments-notes-set-up-stripelink.php';
+		require_once WCPAY_ABSPATH . '../src/Internal/WooPayments/Notes/NoteSetUpStripeLink.php';
 
-		$this->mock_wcpay_gateway = $this->getMockBuilder( '\WC_Payment_Gateway_WCPay' )
+		$this->mock_wcpay_gateway = $this->getMockBuilder( '\Automattic\WooCommerce\Internal\WooPayments\Gateway' )
 			->disableOriginalConstructor()
 			->setMethods(
 				[
@@ -35,7 +37,7 @@ class WC_Payments_Notes_Set_Up_StripeLink_Test extends WCPAY_UnitTestCase {
 	public function test_stripelink_setup_get_note() {
 		$this->mock_gateway_data( '1', [ 'card', 'link' ], [ 'card' ] );
 
-		$note = \WC_Payments_Notes_Set_Up_StripeLink::get_note();
+		$note = \Automattic\WooCommerce\Internal\WooPayments\Notes\NoteSetUpStripeLink::get_note();
 
 		$this->assertSame( 'Increase conversion at checkout', $note->get_title() );
 		$this->assertSame( 'Reduce cart abandonment and create a frictionless checkout experience with Link by Stripe. Link autofills your customer’s payment and shipping details, so they can check out in just six seconds with the Link optimized experience.', $note->get_content() );
@@ -52,7 +54,7 @@ class WC_Payments_Notes_Set_Up_StripeLink_Test extends WCPAY_UnitTestCase {
 	public function test_stripelink_setup_note_null_when_link_not_available() {
 		$this->mock_gateway_data( '1', [ 'card' ], [ 'card' ] );
 
-		$note = \WC_Payments_Notes_Set_Up_StripeLink::get_note();
+		$note = \Automattic\WooCommerce\Internal\WooPayments\Notes\NoteSetUpStripeLink::get_note();
 
 		$this->assertNull( $note );
 	}
@@ -60,7 +62,7 @@ class WC_Payments_Notes_Set_Up_StripeLink_Test extends WCPAY_UnitTestCase {
 	public function test_stripelink_setup_note_null_when_link_enabled() {
 		$this->mock_gateway_data( '1', [ 'card', 'link' ], [ 'card', 'link' ] );
 
-		$note = \WC_Payments_Notes_Set_Up_StripeLink::get_note();
+		$note = \Automattic\WooCommerce\Internal\WooPayments\Notes\NoteSetUpStripeLink::get_note();
 
 		$this->assertNull( $note );
 	}
@@ -76,8 +78,8 @@ class WC_Payments_Notes_Set_Up_StripeLink_Test extends WCPAY_UnitTestCase {
 			->method( 'get_payment_method_ids_enabled_at_checkout_filtered_by_fees' )
 			->willReturn( $enabled_methods );
 
-		\WC_Payments_Notes_Set_Up_StripeLink::set_gateway( $this->mock_wcpay_gateway );
+		\Automattic\WooCommerce\Internal\WooPayments\Notes\NoteSetUpStripeLink::set_gateway( $this->mock_wcpay_gateway );
 
-		\WC_Payments_Notes_Set_Up_StripeLink::possibly_add_note();
+		\Automattic\WooCommerce\Internal\WooPayments\Notes\NoteSetUpStripeLink::possibly_add_note();
 	}
 }

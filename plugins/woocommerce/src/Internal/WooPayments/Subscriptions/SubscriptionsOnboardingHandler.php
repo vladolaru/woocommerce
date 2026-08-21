@@ -5,17 +5,26 @@
  * @package WooCommerce\Payments
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments\Subscriptions;
+
 defined( 'ABSPATH' ) || exit;
 
-use WCPay\Tracker;
+use Automattic\WooCommerce\Internal\WooPayments\Tracker;
+use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\Compatibility\Subscriptions\SubscriptionsUtilities;
+use Automattic\WooCommerce\Internal\WooPayments\Features;
+use Automattic\WooCommerce\Internal\WooPayments\Utils;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use WC_Product;
+use WC_Subscriptions_Product;
 
 /**
  * A class to handle the onboarding of subscriptions products. Created subscription products will be set to draft until
  *   onboarding is completed.
  */
-class WC_Payments_Subscriptions_Onboarding_Handler {
+class SubscriptionsOnboardingHandler {
 
-	use WC_Payments_Subscriptions_Utilities;
+	use SubscriptionsUtilities;
 
 	/**
 	 * Option for holding an array of product id's to publish post onboarding.
@@ -27,16 +36,16 @@ class WC_Payments_Subscriptions_Onboarding_Handler {
 	/**
 	 * The account service instance.
 	 *
-	 * @var WC_Payments_Account
+	 * @var Account
 	 */
 	private $account;
 
 	/**
 	 * Constructor
 	 *
-	 * @param WC_Payments_Account $account account service instance.
+	 * @param Account $account account service instance.
 	 */
-	public function __construct( WC_Payments_Account $account ) {
+	public function __construct( Account $account ) {
 		$this->account = $account;
 	}
 
@@ -44,7 +53,7 @@ class WC_Payments_Subscriptions_Onboarding_Handler {
 	 * Registers the hooks for this class.
 	 */
 	public function init_hooks() {
-		if ( ! WC_Payments_Features::should_use_stripe_billing() ) {
+		if ( ! Features::should_use_stripe_billing() ) {
 			return;
 		}
 
@@ -59,9 +68,9 @@ class WC_Payments_Subscriptions_Onboarding_Handler {
 	/**
 	 * Sets the account service instance reference on the class.
 	 *
-	 * @param WC_Payments_Account $account account service instance.
+	 * @param Account $account account service instance.
 	 */
-	public function set_account( WC_Payments_Account $account ) {
+	public function set_account( Account $account ) {
 		$this->account = $account;
 	}
 
@@ -189,22 +198,22 @@ class WC_Payments_Subscriptions_Onboarding_Handler {
 			return;
 		}
 
-		WC_Payments::register_script_with_dependencies( 'wcpay-subscription-product-onboarding-modal', 'dist/subscription-product-onboarding-modal' );
+		WooPayments::register_script_with_dependencies( 'wcpay-subscription-product-onboarding-modal', 'dist/subscription-product-onboarding-modal' );
 
 		wp_localize_script(
 			'wcpay-subscription-product-onboarding-modal',
 			'wcpaySubscriptionProductOnboardingModal',
 			[
-				'connectUrl'  => WC_Payments_Account::get_connect_url( 'WC_SUBSCRIPTIONS_PUBLISH_PRODUCT_' . $post->ID ),
+				'connectUrl'  => Account::get_connect_url( 'WC_SUBSCRIPTIONS_PUBLISH_PRODUCT_' . $post->ID ),
 				'pluginScope' => ( defined( 'WC_VERSION' ) && version_compare( WC_VERSION, '6.5', '>=' ) ) ? 'woocommerce-admin' : 'woocommerce',
 			]
 		);
 
-		WC_Payments_Utils::register_style(
+		Utils::register_style(
 			'wcpay-subscription-product-onboarding-modal',
 			plugins_url( 'dist/subscription-product-onboarding-modal.css', WCPAY_PLUGIN_FILE ),
 			[],
-			WC_Payments::get_file_version( 'dist/subscription-product-onboarding-modal.css' ),
+			WooPayments::get_file_version( 'dist/subscription-product-onboarding-modal.css' ),
 			'all'
 		);
 
@@ -238,7 +247,7 @@ class WC_Payments_Subscriptions_Onboarding_Handler {
 			return;
 		}
 
-		WC_Payments::register_script_with_dependencies( 'wcpay-subscription-product-onboarding-toast', 'dist/subscription-product-onboarding-toast' );
+		WooPayments::register_script_with_dependencies( 'wcpay-subscription-product-onboarding-toast', 'dist/subscription-product-onboarding-toast' );
 
 		wp_localize_script(
 			'wcpay-subscription-product-onboarding-toast',
@@ -269,3 +278,5 @@ class WC_Payments_Subscriptions_Onboarding_Handler {
 		return $pointer_params;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Subscriptions_Onboarding_Handler', false ) || \class_alias( SubscriptionsOnboardingHandler::class, 'WC_Payments_Subscriptions_Onboarding_Handler', false );

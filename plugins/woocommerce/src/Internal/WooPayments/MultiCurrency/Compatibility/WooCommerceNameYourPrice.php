@@ -5,9 +5,9 @@
  * @package WCPay\MultiCurrency\Compatibility
  */
 
-namespace WCPay\MultiCurrency\Compatibility;
+namespace Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Compatibility;
 
-use WCPay\MultiCurrency\MultiCurrency;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency;
 
 /**
  * Class that controls Multi Currency Compatibility with WooCommerce Name Your Price Plugin.
@@ -176,3 +176,5 @@ class WooCommerceNameYourPrice extends BaseCompatibility {
 		return $initial_price;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\MultiCurrency\\Compatibility\\WooCommerceNameYourPrice', false ) || \class_alias( WooCommerceNameYourPrice::class, 'WCPay\\MultiCurrency\\Compatibility\\WooCommerceNameYourPrice', false );

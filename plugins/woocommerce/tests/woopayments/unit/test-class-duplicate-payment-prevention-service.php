@@ -5,11 +5,14 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\Constants\Intent_Status;
-use WCPay\Constants\Order_Status;
-use WCPay\Core\Server\Request\Get_Intention;
-use WCPay\Duplicate_Payment_Prevention_Service;
-use WCPay\Exceptions\Process_Payment_Exception;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\IntentStatus;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\OrderStatus;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\GetIntention;
+use Automattic\WooCommerce\Internal\WooPayments\DuplicatePaymentPreventionService;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ProcessPaymentException;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\OrderService;
+use Automattic\WooCommerce\Internal\WooPayments\Utils;
 
 /**
  * WCPay\Duplicate_Payment_Prevention_Service unit tests.
@@ -18,21 +21,21 @@ class Duplicate_Payment_Prevention_Service_Test extends WCPAY_UnitTestCase {
 	/**
 	 * System under test.
 	 *
-	 * @var Duplicate_Payment_Prevention_Service
+	 * @var DuplicatePaymentPreventionService
 	 */
 	private $service;
 
 	/**
 	 * Order service mock.
 	 *
-	 * @var WC_Payments_Order_Service
+	 * @var OrderService
 	 */
 	private $mock_order_service;
 
 	/**
 	 * Gateway mock.
 	 *
-	 * @var WC_Payment_Gateway_WCPay
+	 * @var Gateway
 	 */
 	private $mock_gateway;
 
@@ -42,9 +45,9 @@ class Duplicate_Payment_Prevention_Service_Test extends WCPAY_UnitTestCase {
 	public function set_up() {
 		parent::set_up();
 
-		$this->mock_order_service = $this->createMock( WC_Payments_Order_Service::class );
-		$this->mock_gateway       = $this->createMock( WC_Payment_Gateway_WCPay::class );
-		$this->service            = new Duplicate_Payment_Prevention_Service();
+		$this->mock_order_service = $this->createMock( OrderService::class );
+		$this->mock_gateway       = $this->createMock( Gateway::class );
+		$this->service            = new DuplicatePaymentPreventionService();
 		$this->service->init( $this->mock_gateway, $this->mock_order_service );
 	}
 
@@ -55,10 +58,10 @@ class Duplicate_Payment_Prevention_Service_Test extends WCPAY_UnitTestCase {
 		// Arrange the order saved in the session.
 		$session_order = WC_Helper_Order::create_order();
 		$session_order->set_cart_hash( $same_cart_hash );
-		$session_order->set_status( Order_Status::COMPLETED );
+		$session_order->set_status( OrderStatus::COMPLETED );
 		$session_order->save();
 		WC()->session->set(
-			Duplicate_Payment_Prevention_Service::SESSION_KEY_PROCESSING_ORDER,
+			DuplicatePaymentPreventionService::SESSION_KEY_PROCESSING_ORDER,
 			$session_order->get_id()
 		);
 
@@ -87,17 +90,17 @@ class Duplicate_Payment_Prevention_Service_Test extends WCPAY_UnitTestCase {
 			'WooCommerce Payments: detected and deleted order ID ' . $current_order_id,
 			$notes[0]->content
 		);
-		$this->assertSame( Order_Status::TRASH, wc_get_order( $current_order_id )->get_status() );
+		$this->assertSame( OrderStatus::TRASH, wc_get_order( $current_order_id )->get_status() );
 		$this->assertSame(
 			null,
-			WC()->session->get( Duplicate_Payment_Prevention_Service::SESSION_KEY_PROCESSING_ORDER )
+			WC()->session->get( DuplicatePaymentPreventionService::SESSION_KEY_PROCESSING_ORDER )
 		);
 	}
 
 	public function test_maybe_update_session_processing_order_stores_order() {
 		// Arrange the order saved in the session.
 		WC()->session->set(
-			Duplicate_Payment_Prevention_Service::SESSION_KEY_PROCESSING_ORDER,
+			DuplicatePaymentPreventionService::SESSION_KEY_PROCESSING_ORDER,
 			null
 		);
 
@@ -111,12 +114,12 @@ class Duplicate_Payment_Prevention_Service_Test extends WCPAY_UnitTestCase {
 		// Assert: maybe_update_session_processing_order takes action and its value is kept.
 		$this->assertSame(
 			$current_order_id,
-			WC()->session->get( Duplicate_Payment_Prevention_Service::SESSION_KEY_PROCESSING_ORDER )
+			WC()->session->get( DuplicatePaymentPreventionService::SESSION_KEY_PROCESSING_ORDER )
 		);
 
 		// Destroy the session value after running test.
 		WC()->session->set(
-			Duplicate_Payment_Prevention_Service::SESSION_KEY_PROCESSING_ORDER,
+			DuplicatePaymentPreventionService::SESSION_KEY_PROCESSING_ORDER,
 			null
 		);
 	}
@@ -131,7 +134,7 @@ class Duplicate_Payment_Prevention_Service_Test extends WCPAY_UnitTestCase {
 		$session_order->set_status( $session_order_status );
 		$session_order->save();
 		WC()->session->set(
-			Duplicate_Payment_Prevention_Service::SESSION_KEY_PROCESSING_ORDER,
+			DuplicatePaymentPreventionService::SESSION_KEY_PROCESSING_ORDER,
 			$session_order->get_id()
 		);
 
@@ -149,10 +152,10 @@ class Duplicate_Payment_Prevention_Service_Test extends WCPAY_UnitTestCase {
 
 	public function provider_process_payment_check_session_and_continue_processing() {
 		return [
-			'Different cart hash with session order status completed'   => [ 'SESSION_ORDER_HASH', Order_Status::COMPLETED, 'CURRENT_ORDER_HASH' ],
-			'Different cart hash  with session order status processing' => [ 'SESSION_ORDER_HASH', Order_Status::PROCESSING, 'CURRENT_ORDER_HASH' ],
-			'Same cart hash with session order status pending'          => [ 'SAME_CART_HASH', Order_Status::PENDING, 'SAME_CART_HASH' ],
-			'Same cart hash with session order status cancelled'        => [ 'SAME_CART_HASH', Order_Status::CANCELLED, 'SAME_CART_HASH' ],
+			'Different cart hash with session order status completed'   => [ 'SESSION_ORDER_HASH', OrderStatus::COMPLETED, 'CURRENT_ORDER_HASH' ],
+			'Different cart hash  with session order status processing' => [ 'SESSION_ORDER_HASH', OrderStatus::PROCESSING, 'CURRENT_ORDER_HASH' ],
+			'Same cart hash with session order status pending'          => [ 'SAME_CART_HASH', OrderStatus::PENDING, 'SAME_CART_HASH' ],
+			'Same cart hash with session order status cancelled'        => [ 'SAME_CART_HASH', OrderStatus::CANCELLED, 'SAME_CART_HASH' ],
 		];
 	}
 
@@ -167,7 +170,7 @@ class Duplicate_Payment_Prevention_Service_Test extends WCPAY_UnitTestCase {
 		$order->save();
 
 		// Assert: get_intent is not called.
-		$this->mock_wcpay_request( Get_Intention::class, 0 );
+		$this->mock_wcpay_request( GetIntention::class, 0 );
 
 		// Act: process the order.
 		$result = $this->service->check_payment_intent_attached_to_order_succeeded( $order );
@@ -212,7 +215,7 @@ class Duplicate_Payment_Prevention_Service_Test extends WCPAY_UnitTestCase {
 				'metadata' => [ 'order_id' => $meta_order_id ],
 			]
 		);
-		$this->mock_wcpay_request( Get_Intention::class, 1, $attached_intent_id )
+		$this->mock_wcpay_request( GetIntention::class, 1, $attached_intent_id )
 			->expects( $this->once() )
 			->method( 'format_response' )
 			->willReturn( $attached_intent );
@@ -258,7 +261,7 @@ class Duplicate_Payment_Prevention_Service_Test extends WCPAY_UnitTestCase {
 			]
 		);
 
-		$this->mock_wcpay_request( Get_Intention::class, 1, $attached_intent_id )
+		$this->mock_wcpay_request( GetIntention::class, 1, $attached_intent_id )
 			->expects( $this->once() )
 			->method( 'format_response' )
 			->willReturn( $attached_intent );
@@ -273,7 +276,7 @@ class Duplicate_Payment_Prevention_Service_Test extends WCPAY_UnitTestCase {
 
 	public function provider_check_payment_intent_attached_to_order_succeeded_return_redirection(): array {
 		$ret = [];
-		foreach ( Intent_Status::AUTHORIZED_STATUSES as $status ) {
+		foreach ( IntentStatus::AUTHORIZED_STATUSES as $status ) {
 			$ret[ 'Intent status ' . $status ] = [ $status ];
 		}
 
@@ -309,7 +312,7 @@ class Duplicate_Payment_Prevention_Service_Test extends WCPAY_UnitTestCase {
 		$attached_intent = WC_Helper_Intention::create_intention(
 			[
 				'id'       => $attached_intent_id,
-				'status'   => Intent_Status::SUCCEEDED,
+				'status'   => IntentStatus::SUCCEEDED,
 				'metadata' => [ 'order_id' => $order_id ],
 				'amount'   => $original_amount,
 				'charge'   => [
@@ -319,13 +322,13 @@ class Duplicate_Payment_Prevention_Service_Test extends WCPAY_UnitTestCase {
 			]
 		);
 
-		$this->mock_wcpay_request( Get_Intention::class, 1, $attached_intent_id )
+		$this->mock_wcpay_request( GetIntention::class, 1, $attached_intent_id )
 			->expects( $this->once() )
 			->method( 'format_response' )
 			->willReturn( $attached_intent );
 
 		// Act & Assert: Exception should be thrown when amount mismatch is detected.
-		$this->expectException( Process_Payment_Exception::class );
+		$this->expectException( ProcessPaymentException::class );
 		$this->expectExceptionMessage( 'This order was already paid for' );
 
 		$this->service->check_payment_intent_attached_to_order_succeeded( $order );
@@ -369,8 +372,8 @@ class Duplicate_Payment_Prevention_Service_Test extends WCPAY_UnitTestCase {
 
 	public function provider_check_order_already_paid_returns_redirection(): array {
 		return [
-			'Order is processing' => [ Order_Status::PROCESSING ],
-			'Order is completed'  => [ Order_Status::COMPLETED ],
+			'Order is processing' => [ OrderStatus::PROCESSING ],
+			'Order is completed'  => [ OrderStatus::COMPLETED ],
 		];
 	}
 
@@ -393,10 +396,10 @@ class Duplicate_Payment_Prevention_Service_Test extends WCPAY_UnitTestCase {
 
 	public function provider_check_order_already_paid_returns_null(): array {
 		return [
-			'Order is pending'   => [ Order_Status::PENDING ],
-			'Order is failed'    => [ Order_Status::FAILED ],
-			'Order is on hold'   => [ Order_Status::ON_HOLD ],
-			'Order is cancelled' => [ Order_Status::CANCELLED ],
+			'Order is pending'   => [ OrderStatus::PENDING ],
+			'Order is failed'    => [ OrderStatus::FAILED ],
+			'Order is on hold'   => [ OrderStatus::ON_HOLD ],
+			'Order is cancelled' => [ OrderStatus::CANCELLED ],
 		];
 	}
 
@@ -421,7 +424,7 @@ class Duplicate_Payment_Prevention_Service_Test extends WCPAY_UnitTestCase {
 
 		// Arrange an unpaid order, as process_payment() would have loaded it.
 		$order = WC_Helper_Order::create_order();
-		$order->set_status( Order_Status::PENDING );
+		$order->set_status( OrderStatus::PENDING );
 		$order->save();
 		$order_id = $order->get_id();
 
@@ -429,7 +432,7 @@ class Duplicate_Payment_Prevention_Service_Test extends WCPAY_UnitTestCase {
 		wc_get_order( $order_id );
 
 		// Arrange a concurrent request marking the order paid, without touching our caches.
-		if ( WC_Payments_Utils::is_hpos_tables_usage_enabled() ) {
+		if ( Utils::is_hpos_tables_usage_enabled() ) {
 			// Mirrors the fallback in the code under test: get_table_for_orders() only exists
 			// from WooCommerce 7.9, and the plugin supports 7.6.
 			$orders_table = method_exists( \Automattic\WooCommerce\Utilities\OrderUtil::class, 'get_table_for_orders' )
@@ -473,14 +476,14 @@ class Duplicate_Payment_Prevention_Service_Test extends WCPAY_UnitTestCase {
 
 		// Arrange a store that treats a paid status as still awaiting payment.
 		$declare_payable = function ( $statuses ) {
-			$statuses[] = Order_Status::PROCESSING;
+			$statuses[] = OrderStatus::PROCESSING;
 			return $statuses;
 		};
 		add_filter( 'woocommerce_valid_order_statuses_for_payment', $declare_payable );
 
 		// Arrange an order in that status.
 		$order = WC_Helper_Order::create_order();
-		$order->set_status( Order_Status::PROCESSING );
+		$order->set_status( OrderStatus::PROCESSING );
 		$order->save();
 
 		// Act: the balance payment must be allowed through.
@@ -505,7 +508,7 @@ class Duplicate_Payment_Prevention_Service_Test extends WCPAY_UnitTestCase {
 
 		// Arrange a paid order, which would otherwise be blocked.
 		$order = WC_Helper_Order::create_order();
-		$order->set_status( Order_Status::PROCESSING );
+		$order->set_status( OrderStatus::PROCESSING );
 		$order->save();
 
 		// Act & Assert: processing continues.
@@ -523,7 +526,7 @@ class Duplicate_Payment_Prevention_Service_Test extends WCPAY_UnitTestCase {
 
 		// Arrange a paid order, which would otherwise be blocked.
 		$order = WC_Helper_Order::create_order();
-		$order->set_status( Order_Status::PROCESSING );
+		$order->set_status( OrderStatus::PROCESSING );
 		$order->save();
 
 		// Arrange an extension that lets this payment through, recording what it was handed.
@@ -551,10 +554,10 @@ class Duplicate_Payment_Prevention_Service_Test extends WCPAY_UnitTestCase {
 
 		// Arrange a paid order that is also the session's processing order.
 		$order = WC_Helper_Order::create_order();
-		$order->set_status( Order_Status::PROCESSING );
+		$order->set_status( OrderStatus::PROCESSING );
 		$order->save();
 		WC()->session->set(
-			Duplicate_Payment_Prevention_Service::SESSION_KEY_PROCESSING_ORDER,
+			DuplicatePaymentPreventionService::SESSION_KEY_PROCESSING_ORDER,
 			$order->get_id()
 		);
 
@@ -563,7 +566,7 @@ class Duplicate_Payment_Prevention_Service_Test extends WCPAY_UnitTestCase {
 
 		// Assert: the stale session entry is cleared so it cannot mislead a later submission.
 		$this->assertNull(
-			WC()->session->get( Duplicate_Payment_Prevention_Service::SESSION_KEY_PROCESSING_ORDER )
+			WC()->session->get( DuplicatePaymentPreventionService::SESSION_KEY_PROCESSING_ORDER )
 		);
 	}
 }

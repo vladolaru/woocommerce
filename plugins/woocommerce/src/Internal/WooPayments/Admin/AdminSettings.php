@@ -5,22 +5,28 @@
  * @package WooCommerce\Payments\Admin
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments\Admin;
+
+use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+
 /**
  * WC_Payments_Admin_Settings class.
  */
-class WC_Payments_Admin_Settings {
+class AdminSettings {
 
 	/**
 	 * WC_Payment_Gateway_WCPay.
 	 *
-	 * @var WC_Payment_Gateway_WCPay
+	 * @var Gateway
 	 */
 	private $gateway;
 
 	/**
 	 * Instance of WC_Payments_Account
 	 *
-	 * @var WC_Payments_Account
+	 * @var Account
 	 */
 	private $account;
 
@@ -32,16 +38,16 @@ class WC_Payments_Admin_Settings {
 	private static $settings_url_params = [
 		'page'    => 'wc-settings',
 		'tab'     => 'checkout',
-		'section' => WC_Payment_Gateway_WCPay::GATEWAY_ID,
+		'section' => Gateway::GATEWAY_ID,
 	];
 
 	/**
 	 * Initialize class actions.
 	 *
-	 * @param WC_Payment_Gateway_WCPay $gateway Payment Gateway.
-	 * @param WC_Payments_Account      $account The account service.
+	 * @param Gateway $gateway Payment Gateway.
+	 * @param Account      $account The account service.
 	 */
-	public function __construct( WC_Payment_Gateway_WCPay $gateway, WC_Payments_Account $account ) {
+	public function __construct( Gateway $gateway, Account $account ) {
 		$this->gateway = $gateway;
 		$this->account = $account;
 	}
@@ -79,7 +85,7 @@ class WC_Payments_Admin_Settings {
 		}
 
 		// If the test mode is not enabled, bail.
-		if ( ! WC_Payments::mode()->is_test() ) {
+		if ( ! WooPayments::mode()->is_test() ) {
 			return;
 		}
 
@@ -97,7 +103,7 @@ class WC_Payments_Admin_Settings {
 					?>
 				</b>
 				<?php
-				if ( WC_Payments::mode()->is_dev() ) {
+				if ( WooPayments::mode()->is_dev() ) {
 					printf(
 						/* translators: 1: Anchor opening tag; 2: Anchor closing tag; 3: Anchor opening tag; 4: Anchor closing tag */
 						esc_html__( 'Test mode is active because your store is running in a development or staging environment. To disable it, switch to a production %1$sWordPress environment%2$s or remove the WCPAY_DEV_MODE constant. %3$sLearn more%4$s', 'woocommerce-payments' ),
@@ -151,7 +157,7 @@ class WC_Payments_Admin_Settings {
 			<p>
 				<b><?php echo esc_html__( 'You are using a test account.', 'woocommerce-payments' ) . ' '; ?></b>
 				<?php
-				if ( ! WC_Payments::mode()->is_dev() ) {
+				if ( ! WooPayments::mode()->is_dev() ) {
 					printf(
 						/* translators: %s: URL to learn more */
 						esc_html__( 'Provide additional details about your business so you can begin accepting real payments. %1$sLearn more%2$s', 'woocommerce-payments' ),
@@ -172,7 +178,7 @@ class WC_Payments_Admin_Settings {
 				}
 				?>
 			</p>
-			<?php if ( ! WC_Payments::mode()->is_dev() ) { ?>
+			<?php if ( ! WooPayments::mode()->is_dev() ) { ?>
 				<p>
 					<a id="wcpay-activate-payments-button" href="#" class="button button-secondary">
 						<?php esc_html_e( 'Activate payments', 'woocommerce-payments' ); ?>
@@ -180,7 +186,7 @@ class WC_Payments_Admin_Settings {
 				</p>
 			<?php } ?>
 		</div>
-		<?php if ( ! WC_Payments::mode()->is_dev() ) { ?>
+		<?php if ( ! WooPayments::mode()->is_dev() ) { ?>
 			<script type="text/javascript">
 				// We dispatch an event to trigger the modal.
 				// The listener is in the general-settings/index.js file.
@@ -230,7 +236,7 @@ class WC_Payments_Admin_Settings {
 			<p>
 				<b><?php echo esc_html__( 'You are using a sandbox test account.', 'woocommerce-payments' ) . ' '; ?></b>
 				<?php
-				if ( ! WC_Payments::mode()->is_dev() ) {
+				if ( ! WooPayments::mode()->is_dev() ) {
 					printf(
 					/* translators: 1: Anchor opening tag; 2: Anchor closing tag; 3: Anchor opening tag; 4: Anchor closing tag */
 						esc_html__( 'To begin accepting real payments you will need to first %1$sreset your account%2$s and, then, provide additional details about your business. %3$sLearn more%4$s', 'woocommerce-payments' ),
@@ -337,3 +343,5 @@ class WC_Payments_Admin_Settings {
 		return admin_url( add_query_arg( array_merge( self::$settings_url_params, $query_args ), 'admin.php' ) ); // nosemgrep: audit.php.wp.security.xss.query-arg -- constant string is passed in.
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Admin_Settings', false ) || \class_alias( AdminSettings::class, 'WC_Payments_Admin_Settings', false );

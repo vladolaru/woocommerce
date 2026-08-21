@@ -5,13 +5,17 @@
  * @package WooCommerce\Payments
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments\PaymentApi\Models;
+
+use DateTime;
+
 /**
  * Payment Intent object used by the WooCommerce Payments API.
  *
  * Only add getters and properties existing in payment intent object https://stripe.com/docs/api/payment_intents/object.
  * Otherwise, add them in the (abstract) parent class.
  */
-class WC_Payments_API_Payment_Intention extends WC_Payments_API_Abstract_Intention {
+class ApiPaymentIntention extends AbstractApiIntention {
 	/**
 	 * Charge amount
 	 *
@@ -36,7 +40,7 @@ class WC_Payments_API_Payment_Intention extends WC_Payments_API_Abstract_Intenti
 	/**
 	 * The latest charge object
 	 *
-	 * @var WC_Payments_API_Charge
+	 * @var ApiCharge
 	 */
 	private $charge;
 
@@ -58,7 +62,7 @@ class WC_Payments_API_Payment_Intention extends WC_Payments_API_Abstract_Intenti
 	 * @param DateTime               $created              - Time charge created.
 	 * @param string                 $status               - Intention status.
 	 * @param string                 $client_secret        - The client secret of the intention.
-	 * @param WC_Payments_API_Charge $charge               - An array containing payment method details of associated charge.
+	 * @param ApiCharge $charge               - An array containing payment method details of associated charge.
 	 * @param array                  $next_action          - An array containing information for next action to take.
 	 * @param array                  $last_payment_error   - An array containing details of any errors.
 	 * @param array                  $metadata             - An array containing additional metadata of associated charge or order.
@@ -133,7 +137,7 @@ class WC_Payments_API_Payment_Intention extends WC_Payments_API_Abstract_Intenti
 	/**
 	 * Returns the charge associated with this intention
 	 *
-	 * @return WC_Payments_API_Charge
+	 * @return ApiCharge
 	 */
 	public function get_charge() {
 		return $this->charge;
@@ -168,3 +172,5 @@ class WC_Payments_API_Payment_Intention extends WC_Payments_API_Abstract_Intenti
 		];
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_API_Payment_Intention', false ) || \class_alias( ApiPaymentIntention::class, 'WC_Payments_API_Payment_Intention', false );

@@ -5,16 +5,22 @@
  * @package WooCommerce\Payments
  */
 
-use WCPay\Constants\Payment_Method;
-use WCPay\Duplicate_Payment_Prevention_Service;
-use WCPay\Core\Server\Request\Get_Intention;
-use WCPay\Constants\Intent_Status;
-use WCPay\Constants\Order_Status;
+namespace Automattic\WooCommerce\Internal\WooPayments;
+
+use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentMethod;
+use Automattic\WooCommerce\Internal\WooPayments\DuplicatePaymentPreventionService;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\GetIntention;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\IntentStatus;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\OrderStatus;
+use WC_Abstract_Order;
+use WC_Email;
+use WC_Email_Customer_On_Hold_Order;
+use WC_Order;
 
 /**
  * Class handling order success page.
  */
-class WC_Payments_Order_Success_Page {
+class OrderSuccessPage {
 
 	/**
 	 * Whether to hide the blocks status description.
@@ -62,11 +68,11 @@ class WC_Payments_Order_Success_Page {
 
 		$order = wc_get_order( $order_id );
 
-		if ( ! $order || $order->get_payment_method() !== 'woocommerce_payments_' . Payment_Method::MULTIBANCO || 'on-hold' !== $order->get_status() ) {
+		if ( ! $order || $order->get_payment_method() !== 'woocommerce_payments_' . PaymentMethod::MULTIBANCO || 'on-hold' !== $order->get_status() ) {
 			return;
 		}
 
-		$order_service         = WC_Payments::get_order_service();
+		$order_service         = WooPayments::get_order_service();
 		$multibanco_info       = $order_service->get_multibanco_info_from_order( $order );
 		$unix_expiry           = $multibanco_info['expiry'];
 		$expiry_date           = date_i18n( wc_date_format() . ' ' . wc_time_format(), $unix_expiry );
@@ -93,7 +99,7 @@ class WC_Payments_Order_Success_Page {
 						<div class="payment-expiry">
 						<?php
 						printf(
-							WC_Payments_Utils::esc_interpolated_html( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+							Utils::esc_interpolated_html( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 							/* translators: %s: expiry date */
 								__( 'Expires <strong>%s</strong>', 'woocommerce-payments' ),
 								[
@@ -204,12 +210,12 @@ class WC_Payments_Order_Success_Page {
 
 		// Link payments go through the card gateway (woocommerce_payments), so the gateway's
 		// payment method is 'card'. Detect Link by checking the order's payment tokens.
-		if ( Payment_Method::CARD === $payment_method->get_id() ) {
+		if ( PaymentMethod::CARD === $payment_method->get_id() ) {
 			$token_ids = $order->get_payment_tokens();
 			if ( ! empty( $token_ids ) ) {
 				$last_token = \WC_Payment_Tokens::get( end( $token_ids ) );
-				if ( $last_token instanceof \WC_Payment_Token_WCPay_Link ) {
-					$link_pm = WC_Payments::get_payment_method_by_id( Payment_Method::LINK );
+				if ( $last_token instanceof \Automattic\WooCommerce\Internal\WooPayments\PaymentTokens\LinkToken ) {
+					$link_pm = WooPayments::get_payment_method_by_id( PaymentMethod::LINK );
 					if ( $link_pm ) {
 						$payment_method = $link_pm;
 					}
@@ -218,7 +224,7 @@ class WC_Payments_Order_Success_Page {
 		}
 
 		// Handle card payments.
-		if ( Payment_Method::CARD === $payment_method->get_id() ) {
+		if ( PaymentMethod::CARD === $payment_method->get_id() ) {
 			return $this->show_card_payment_method_name( $order, $payment_method );
 		}
 
@@ -242,7 +248,7 @@ class WC_Payments_Order_Success_Page {
 	 * @return string
 	 */
 	public function show_express_checkout_payment_method_name( $order, $express_checkout_payment_method ) {
-		$payment_method = WC_Payments::get_payment_method_by_id( $express_checkout_payment_method );
+		$payment_method = WooPayments::get_payment_method_by_id( $express_checkout_payment_method );
 
 		if ( ! $payment_method ) {
 			return 'Payment Request';
@@ -272,7 +278,7 @@ class WC_Payments_Order_Success_Page {
 	 * payment method name on the order received page.
 	 *
 	 * @param WC_Order                                 $order the order being shown.
-	 * @param WCPay\Payment_Methods\UPE_Payment_Method $payment_method the payment method being shown.
+	 * @param \Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\UpePaymentMethod $payment_method the payment method being shown.
 	 *
 	 * @return string
 	 */
@@ -325,8 +331,8 @@ class WC_Payments_Order_Success_Page {
 	/**
 	 * Add the LPM logo to the payment method name on the order received page.
 	 *
-	 * @param WC_Payment_Gateway_WCPay                 $gateway the gateway being shown.
-	 * @param WCPay\Payment_Methods\UPE_Payment_Method $payment_method the payment method being shown.
+	 * @param Gateway                 $gateway the gateway being shown.
+	 * @param \Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\UpePaymentMethod $payment_method the payment method being shown.
 	 *
 	 * @return string|false
 	 */
@@ -380,7 +386,7 @@ class WC_Payments_Order_Success_Page {
 	 * @return string
 	 */
 	public function add_notice_previous_paid_order( $text ) {
-		if ( isset( $_GET[ Duplicate_Payment_Prevention_Service::FLAG_PREVIOUS_ORDER_PAID ] ) ) { // phpcs:disable WordPress.Security.NonceVerification.Recommended
+		if ( isset( $_GET[ DuplicatePaymentPreventionService::FLAG_PREVIOUS_ORDER_PAID ] ) ) { // phpcs:disable WordPress.Security.NonceVerification.Recommended
 			$text .= $this->format_addtional_thankyou_order_received_text(
 				__( 'We detected and prevented an attempt to pay for a duplicate order. If this was a mistake and you wish to try again, please create a new order.', 'woocommerce-payments' )
 			);
@@ -397,7 +403,7 @@ class WC_Payments_Order_Success_Page {
 	 * @return string
 	 */
 	public function add_notice_previous_successful_intent( $text ) {
-		if ( isset( $_GET[ Duplicate_Payment_Prevention_Service::FLAG_PREVIOUS_SUCCESSFUL_INTENT ] ) ) { // phpcs:disable WordPress.Security.NonceVerification.Recommended
+		if ( isset( $_GET[ DuplicatePaymentPreventionService::FLAG_PREVIOUS_SUCCESSFUL_INTENT ] ) ) { // phpcs:disable WordPress.Security.NonceVerification.Recommended
 			$text .= $this->format_addtional_thankyou_order_received_text(
 				__( 'We prevented multiple payments for the same order. If this was a mistake and you wish to try again, please create a new order.', 'woocommerce-payments' )
 			);
@@ -428,7 +434,7 @@ class WC_Payments_Order_Success_Page {
 
 		if ( ! $order ||
 			! $order->needs_payment() ||
-			0 !== strpos( $order->get_payment_method(), WC_Payment_Gateway_WCPay::GATEWAY_ID )
+			0 !== strpos( $order->get_payment_method(), Gateway::GATEWAY_ID )
 		) {
 			return $text;
 		}
@@ -437,23 +443,23 @@ class WC_Payments_Order_Success_Page {
 		$payment_method = $order->get_payment_method();
 
 		// Strip the gateway ID prefix from the payment method.
-		$payment_method_type = str_replace( WC_Payment_Gateway_WCPay::GATEWAY_ID . '_', '', $payment_method );
+		$payment_method_type = str_replace( Gateway::GATEWAY_ID . '_', '', $payment_method );
 
 		$should_show_failure = false;
 
 		// Check order status first to avoid unnecessary API calls.
-		if ( $order->has_status( Order_Status::FAILED ) ) {
+		if ( $order->has_status( OrderStatus::FAILED ) ) {
 			$should_show_failure = true;
-		} elseif ( ! empty( $intent_id ) && ! empty( $payment_method_type ) && in_array( $payment_method_type, Payment_Method::REDIRECT_PAYMENT_METHODS, true ) ) {
+		} elseif ( ! empty( $intent_id ) && ! empty( $payment_method_type ) && in_array( $payment_method_type, PaymentMethod::REDIRECT_PAYMENT_METHODS, true ) ) {
 			// For redirect-based payment methods that haven't been marked as failed yet, check the intent status.
 			// Add a small delay to allow the intent to be updated.
 			sleep( 1 );
 
-			$intent        = Get_Intention::create( $intent_id );
+			$intent        = GetIntention::create( $intent_id );
 			$intent        = $intent->send();
 			$intent_status = $intent->get_status();
 
-			if ( Intent_Status::REQUIRES_PAYMENT_METHOD === $intent_status && $intent->get_last_payment_error() ) {
+			if ( IntentStatus::REQUIRES_PAYMENT_METHOD === $intent_status && $intent->get_last_payment_error() ) {
 				$should_show_failure = true;
 			}
 		}
@@ -501,15 +507,15 @@ class WC_Payments_Order_Success_Page {
 			return;
 		}
 
-		WC_Payments_Utils::enqueue_style(
+		Utils::enqueue_style(
 			'wcpay-success-css',
 			plugins_url( 'assets/css/success.css', WCPAY_PLUGIN_FILE ),
 			[],
-			WC_Payments::get_file_version( 'assets/css/success.css' ),
+			WooPayments::get_file_version( 'assets/css/success.css' ),
 			'all',
 		);
 
-		WC_Payments::register_script_with_dependencies( 'WCPAY_SUCCESS_PAGE', 'dist/success', [] );
+		WooPayments::register_script_with_dependencies( 'WCPAY_SUCCESS_PAGE', 'dist/success', [] );
 		wp_set_script_translations( 'WCPAY_SUCCESS_PAGE', 'woocommerce-payments' );
 		wp_enqueue_script( 'WCPAY_SUCCESS_PAGE' );
 	}
@@ -573,7 +579,7 @@ class WC_Payments_Order_Success_Page {
 			return $required;
 		}
 
-		$session_intent_id = (string) $session->get( WC_Payments_Order_Service::PAID_INTENT_ID_SESSION_KEY );
+		$session_intent_id = (string) $session->get( OrderService::PAID_INTENT_ID_SESSION_KEY );
 		$order_intent_id   = (string) $order->get_meta( '_intent_id', true );
 		if ( '' === $session_intent_id || '' === $order_intent_id || ! hash_equals( $order_intent_id, $session_intent_id ) ) {
 			return $required;
@@ -591,11 +597,11 @@ class WC_Payments_Order_Success_Page {
 	 * @param WC_Email|string $email The email object.
 	 */
 	public function add_multibanco_payment_instructions_to_order_on_hold_email( $order, $sent_to_admin = false, $plain_text = false, $email = '' ): void {
-		if ( ! $email instanceof WC_Email_Customer_On_Hold_Order || ! $order || $order->get_payment_method() !== 'woocommerce_payments_' . Payment_Method::MULTIBANCO ) {
+		if ( ! $email instanceof WC_Email_Customer_On_Hold_Order || ! $order || $order->get_payment_method() !== 'woocommerce_payments_' . PaymentMethod::MULTIBANCO ) {
 			return;
 		}
 
-		$order_service         = WC_Payments::get_order_service();
+		$order_service         = WooPayments::get_order_service();
 		$multibanco_info       = $order_service->get_multibanco_info_from_order( $order );
 		$unix_expiry           = $multibanco_info['expiry'];
 		$expiry_date           = date_i18n( wc_date_format() . ' ' . wc_time_format(), $unix_expiry );
@@ -643,7 +649,7 @@ class WC_Payments_Order_Success_Page {
 								<td style="padding: 0;">
 									<?php
 									printf(
-										WC_Payments_Utils::esc_interpolated_html( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+										Utils::esc_interpolated_html( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 											/* translators: %s: expiry date */
 											__( 'Expires <strong>%s</strong>', 'woocommerce-payments' ),
 											[
@@ -773,3 +779,5 @@ class WC_Payments_Order_Success_Page {
 		return sprintf( '<div class="woocommerce-info">%s</div>', $additional_text );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Order_Success_Page', false ) || \class_alias( OrderSuccessPage::class, 'WC_Payments_Order_Success_Page', false );

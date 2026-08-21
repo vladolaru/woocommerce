@@ -5,10 +5,13 @@
  * @package WooCommerce\Payments\Admin
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments\Notes;
+
 use Automattic\WooCommerce\Admin\Notes\Note;
 use Automattic\WooCommerce\Admin\Notes\NoteTraits;
-use WCPay\PaymentMethods\Configs\Definitions\CardDefinition;
-use WCPay\PaymentMethods\Configs\Definitions\LinkDefinition;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\CardDefinition;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\LinkDefinition;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
 
 
 defined( 'ABSPATH' ) || exit;
@@ -16,7 +19,7 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Class WC_Payments_Notes_Setup_StripeLink
  */
-class WC_Payments_Notes_Set_Up_StripeLink {
+class NoteSetUpStripeLink {
 	use NoteTraits;
 
 	/**
@@ -32,7 +35,7 @@ class WC_Payments_Notes_Set_Up_StripeLink {
 	/**
 	 * The account service instance.
 	 *
-	 * @var WC_Payment_Gateway_WCPay
+	 * @var Gateway
 	 */
 	private static $gateway;
 
@@ -89,9 +92,11 @@ class WC_Payments_Notes_Set_Up_StripeLink {
 	/**
 	 * Sets the WCPay gateway instance reference on the class.
 	 *
-	 * @param WC_Payment_Gateway_WCPay $gateway WCPay gateway instance.
+	 * @param Gateway $gateway WCPay gateway instance.
 	 */
-	public static function set_gateway( WC_Payment_Gateway_WCPay $gateway ) {
+	public static function set_gateway( Gateway $gateway ) {
 		self::$gateway = $gateway;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Notes_Set_Up_StripeLink', false ) || \class_alias( NoteSetUpStripeLink::class, 'WC_Payments_Notes_Set_Up_StripeLink', false );

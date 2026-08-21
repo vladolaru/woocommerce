@@ -5,7 +5,8 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\Exceptions\Rest_Request_Exception;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\RestRequestException;
+use Automattic\WooCommerce\Internal\WooPayments\Notes\RemoteNoteService;
 
 /**
  * Class WC_Payments_Remote_Note_Service tests.
@@ -15,7 +16,7 @@ class WC_Payments_Remote_Note_Service_Test extends WCPAY_UnitTestCase {
 	/**
 	 * Instance of WC_Payments_Remote_Note_Service under test.
 	 *
-	 * @var WC_Payments_Remote_Note_Service
+	 * @var RemoteNoteService
 	 */
 	private $note_service;
 
@@ -33,7 +34,7 @@ class WC_Payments_Remote_Note_Service_Test extends WCPAY_UnitTestCase {
 			->disableOriginalConstructor()
 			->setMethods( [ 'get_notes_with_name', 'create' ] )
 			->getMock();
-		$this->note_service    = new WC_Payments_Remote_Note_Service( $this->mock_data_store );
+		$this->note_service    = new RemoteNoteService( $this->mock_data_store );
 	}
 
 	public function test_puts_simple_note() {
@@ -137,7 +138,7 @@ class WC_Payments_Remote_Note_Service_Test extends WCPAY_UnitTestCase {
 			->expects( $this->never() )
 			->method( 'create' );
 
-		$this->expectException( Rest_Request_Exception::class );
+		$this->expectException( RestRequestException::class );
 		$this->note_service->put_note( $note_data );
 	}
 
@@ -145,7 +146,7 @@ class WC_Payments_Remote_Note_Service_Test extends WCPAY_UnitTestCase {
 		global $wpdb;
 
 		$real_data_store = WC_Data_Store::load( 'admin-note' );
-		$note_service    = new WC_Payments_Remote_Note_Service( $real_data_store );
+		$note_service    = new RemoteNoteService( $real_data_store );
 
 		$note_data = [
 			'title'   => 'test',

@@ -6,8 +6,11 @@
  */
 
 use PHPUnit\Framework\MockObject\MockObject;
-use WCPay\Constants\Country_Code;
-use WCPay\Exceptions\API_Exception;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CountryCode;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
+use Automattic\WooCommerce\Internal\WooPayments\OnboardingService;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\RestApi\OnboardingRestController;
 
 /**
  * WC_REST_Payments_Onboarding_Controller unit tests.
@@ -16,17 +19,17 @@ class WC_REST_Payments_Onboarding_Controller_Test extends WCPAY_UnitTestCase {
 	/**
 	 * Controller under test.
 	 *
-	 * @var WC_REST_Payments_Onboarding_Controller
+	 * @var OnboardingRestController
 	 */
 	private $controller;
 
 	/**
-	 * @var WC_Payments_API_Client|MockObject
+	 * @var ApiClient|MockObject
 	 */
 	private $mock_api_client;
 
 	/**
-	 * @var WC_Payments_Onboarding_Service|MockObject
+	 * @var OnboardingService|MockObject
 	 */
 	private $mock_onboarding_service;
 
@@ -36,10 +39,10 @@ class WC_REST_Payments_Onboarding_Controller_Test extends WCPAY_UnitTestCase {
 		// Set the user so that we can pass the authentication.
 		wp_set_current_user( 1 );
 
-		$this->mock_api_client         = $this->createMock( WC_Payments_API_Client::class );
-		$this->mock_onboarding_service = $this->createMock( WC_Payments_Onboarding_Service::class );
+		$this->mock_api_client         = $this->createMock( ApiClient::class );
+		$this->mock_onboarding_service = $this->createMock( OnboardingService::class );
 
-		$this->controller = new WC_REST_Payments_Onboarding_Controller(
+		$this->controller = new OnboardingRestController(
 			$this->mock_api_client,
 			$this->mock_onboarding_service
 		);
@@ -159,7 +162,7 @@ class WC_REST_Payments_Onboarding_Controller_Test extends WCPAY_UnitTestCase {
 			->expects( $this->once() )
 			->method( 'init_test_drive_account' )
 			->willThrowException(
-				new API_Exception(
+				new ApiException(
 					"Error: The statement descriptor matches a common term or website URL, and can't be used.",
 					'account_country_invalid',
 					409,
@@ -185,7 +188,7 @@ class WC_REST_Payments_Onboarding_Controller_Test extends WCPAY_UnitTestCase {
 			->expects( $this->once() )
 			->method( 'init_test_drive_account' )
 			->willThrowException(
-				new API_Exception(
+				new ApiException(
 					'Something went wrong',
 					'wcpay_account_creation_failed',
 					0,

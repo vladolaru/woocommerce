@@ -5,20 +5,27 @@
  * @package WooCommerce\Payments
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
 
 use Automattic\WooCommerce\Admin\Notes\DataStore;
 use Automattic\WooCommerce\Admin\Notes\Note;
-use WCPay\Database_Cache;
-use WCPay\Exceptions\API_Exception;
-use WCPay\Logger;
+use Automattic\WooCommerce\Internal\WooPayments\DatabaseCache;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
+use Automattic\WooCommerce\Internal\WooPayments\Logger;
+use Automattic\WooCommerce\Internal\WooPayments\Admin\AttachRate\PostKycActivationNotice;
+use Automattic\WooCommerce\Internal\WooPayments\Admin\AttachRate\TestToLiveNotice;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Exception;
+use WC_Data_Store;
 
 /**
  * Class handling onboarding related business logic.
  */
-class WC_Payments_Onboarding_Service {
+class OnboardingService {
 
 	const TEST_MODE_OPTION                           = 'wcpay_onboarding_test_mode';
 	const TEST_MODE_ENABLED_DATE_OPTION              = 'wcpay_test_mode_enabled_date';
@@ -78,32 +85,32 @@ class WC_Payments_Onboarding_Service {
 	/**
 	 * Client for making requests to the WooCommerce Payments API
 	 *
-	 * @var WC_Payments_API_Client
+	 * @var ApiClient
 	 */
 	private $payments_api_client;
 
 	/**
 	 * Cache util for managing onboarding data.
 	 *
-	 * @var Database_Cache
+	 * @var DatabaseCache
 	 */
 	private $database_cache;
 
 	/**
 	 * Session service.
 	 *
-	 * @var WC_Payments_Session_Service instance for working with session information
+	 * @var SessionService instance for working with session information
 	 */
 	private $session_service;
 
 	/**
 	 * Class constructor
 	 *
-	 * @param WC_Payments_API_Client      $payments_api_client Payments API client.
-	 * @param Database_Cache              $database_cache      Database cache util.
-	 * @param WC_Payments_Session_Service $session_service     Session service.
+	 * @param ApiClient      $payments_api_client Payments API client.
+	 * @param DatabaseCache              $database_cache      Database cache util.
+	 * @param SessionService $session_service     Session service.
 	 */
-	public function __construct( WC_Payments_API_Client $payments_api_client, Database_Cache $database_cache, WC_Payments_Session_Service $session_service ) {
+	public function __construct( ApiClient $payments_api_client, DatabaseCache $database_cache, SessionService $session_service ) {
 		$this->payments_api_client = $payments_api_client;
 		$this->database_cache      = $database_cache;
 		$this->session_service     = $session_service;
@@ -119,7 +126,7 @@ class WC_Payments_Onboarding_Service {
 		add_filter( 'wc_payments_get_onboarding_data_args', [ $this, 'maybe_add_test_drive_settings_to_new_account_request' ] );
 		add_filter( 'wc_payments_get_onboarding_data_args', [ $this, 'add_woocommerce_store_id_to_request' ] );
 		add_action(
-			'update_option_woocommerce_' . WC_Payment_Gateway_WCPay::GATEWAY_ID . '_settings',
+			'update_option_woocommerce_' . Gateway::GATEWAY_ID . '_settings',
 			[ $this, 'maybe_handle_gateway_test_mode_toggle' ],
 			10,
 			2
@@ -143,16 +150,16 @@ class WC_Payments_Onboarding_Service {
 
 		// If we don't have a server connection, return what data we currently have, regardless of expiry.
 		if ( ! $this->payments_api_client->is_server_connected() ) {
-			return $this->database_cache->get( Database_Cache::ONBOARDING_FIELDS_DATA_KEY, true );
+			return $this->database_cache->get( DatabaseCache::ONBOARDING_FIELDS_DATA_KEY, true );
 		}
 
 		return $this->database_cache->get_or_add(
-			Database_Cache::ONBOARDING_FIELDS_DATA_KEY,
+			DatabaseCache::ONBOARDING_FIELDS_DATA_KEY,
 			function () use ( $locale ) {
 				try {
 					// We will use the language for the current user (defaults to the site language).
 					$fields_data = $this->payments_api_client->get_onboarding_fields_data( $locale );
-				} catch ( API_Exception $e ) {
+				} catch ( ApiException $e ) {
 					// Return NULL to signal retrieval error.
 					return null;
 				}
@@ -183,8 +190,8 @@ class WC_Payments_Onboarding_Service {
 	 *                NULL on retrieval or validation error.
 	 */
 	public function get_recommended_payment_methods( string $country_code, string $locale = '' ): ?array {
-		$cached_data = \WC_Payments::get_database_cache()->get_or_add(
-			Database_Cache::RECOMMENDED_PAYMENT_METHODS,
+		$cached_data = \Automattic\WooCommerce\Internal\WooPayments\WooPayments::get_database_cache()->get_or_add(
+			DatabaseCache::RECOMMENDED_PAYMENT_METHODS,
 			function () use ( $country_code, $locale ) {
 				try {
 					$payment_methods = $this->payments_api_client->get_recommended_payment_methods( $country_code, $locale );
@@ -195,7 +202,7 @@ class WC_Payments_Onboarding_Service {
 						'__locale'        => $locale,
 						'__country_code'  => $country_code,
 					];
-				} catch ( API_Exception $e ) {
+				} catch ( ApiException $e ) {
 					// Return NULL to signal retrieval error.
 					return null;
 				}
@@ -315,11 +322,11 @@ class WC_Payments_Onboarding_Service {
 	 *
 	 * @return array Session data.
 	 *
-	 * @throws API_Exception|Exception
+	 * @throws ApiException|Exception
 	 */
 	public function create_embedded_kyc_session( array $self_assessment_data, array $capabilities = [], ?string $explicit_mode = null ): array {
 		if ( ! $this->payments_api_client->is_server_connected() ) {
-			WC_Payments_Utils::log_to_wc( 'Failed to create embedded KYC session: Jetpack connection not available.' );
+			Utils::log_to_wc( 'Failed to create embedded KYC session: Jetpack connection not available.' );
 			return [];
 		}
 
@@ -332,12 +339,12 @@ class WC_Payments_Onboarding_Service {
 		$this->set_onboarding_init_in_progress();
 
 		// Determine setup mode: dev mode always forces test; explicit user selection overrides auto-detection.
-		if ( WC_Payments::mode()->is_dev() ) {
+		if ( WooPayments::mode()->is_dev() ) {
 			$setup_mode = 'test';
 		} elseif ( null !== $explicit_mode && in_array( strtolower( $explicit_mode ), [ 'live', 'test' ], true ) ) {
 			$setup_mode = $explicit_mode;
 		} else {
-			$setup_mode = WC_Payments::mode()->is_live() ? 'live' : 'test';
+			$setup_mode = WooPayments::mode()->is_live() ? 'live' : 'test';
 		}
 
 		// Make sure the onboarding test mode DB flag is set.
@@ -363,7 +370,7 @@ class WC_Payments_Onboarding_Service {
 		 * @see self::update_enabled_payment_methods_ids
 		 * ==================
 		 */
-		$gateway = WC_Payments::get_gateway();
+		$gateway = WooPayments::get_gateway();
 
 		// Activate enabled Payment Methods IDs.
 		if ( ! empty( $capabilities ) ) {
@@ -374,15 +381,15 @@ class WC_Payments_Onboarding_Service {
 			$account_session = $this->payments_api_client->initialize_onboarding_embedded_kyc(
 				'live' === $setup_mode,
 				$site_data,
-				WC_Payments_Utils::array_filter_recursive( $user_data ), // nosemgrep: audit.php.lang.misc.array-filter-no-callback -- output of array_filter is escaped.
-				WC_Payments_Utils::array_filter_recursive( $account_data ), // nosemgrep: audit.php.lang.misc.array-filter-no-callback -- output of array_filter is escaped.
+				Utils::array_filter_recursive( $user_data ), // nosemgrep: audit.php.lang.misc.array-filter-no-callback -- output of array_filter is escaped.
+				Utils::array_filter_recursive( $account_data ), // nosemgrep: audit.php.lang.misc.array-filter-no-callback -- output of array_filter is escaped.
 				$actioned_notes,
 				$this->get_referral_code()
 			);
-		} catch ( API_Exception $e ) {
+		} catch ( ApiException $e ) {
 			$this->clear_onboarding_init_in_progress();
 
-			WC_Payments_Utils::log_to_wc( 'Failed to create embedded KYC session: ' . $e->getMessage() );
+			Utils::log_to_wc( 'Failed to create embedded KYC session: ' . $e->getMessage() );
 
 			// If we fail to create the session, return an empty array.
 			return [];
@@ -395,14 +402,14 @@ class WC_Payments_Onboarding_Service {
 
 		// Remember if we should enable WooPay by default.
 		set_transient(
-			WC_Payments_Account::WOOPAY_ENABLED_BY_DEFAULT_TRANSIENT,
+			Account::WOOPAY_ENABLED_BY_DEFAULT_TRANSIENT,
 			filter_var( $account_session['woopay_enabled_by_default'] ?? false, FILTER_VALIDATE_BOOLEAN ),
 			DAY_IN_SECONDS
 		);
 
 		// If we have a new account, clear the account cache to force a refresh.
 		if ( ! empty( $account_session['account_created'] ) ) {
-			WC_Payments::get_account_service()->clear_cache();
+			WooPayments::get_account_service()->clear_cache();
 		}
 
 		return [
@@ -424,11 +431,11 @@ class WC_Payments_Onboarding_Service {
 	 *
 	 * @return array Containing the following keys: success, account_id, mode.
 	 *
-	 * @throws API_Exception
+	 * @throws ApiException
 	 */
 	public function finalize_embedded_kyc( string $locale, string $source, array $actioned_notes ): array {
 		if ( ! $this->payments_api_client->is_server_connected() ) {
-			WC_Payments_Utils::log_to_wc( 'Failed to finalize embedded KYC: Jetpack connection not available.' );
+			Utils::log_to_wc( 'Failed to finalize embedded KYC: Jetpack connection not available.' );
 			return [
 				'success' => false,
 			];
@@ -440,7 +447,7 @@ class WC_Payments_Onboarding_Service {
 		$details_submitted = $result['details_submitted'] ?? false;
 
 		if ( ! $result || ! $success ) {
-			throw new API_Exception( __( 'Failed to finalize onboarding session.', 'woocommerce-payments' ), 'wcpay-onboarding-finalize-error', 400 );
+			throw new ApiException( __( 'Failed to finalize onboarding session.', 'woocommerce-payments' ), 'wcpay-onboarding-finalize-error', 400 );
 		}
 
 		// Clear the embedded KYC in progress option, since the onboarding flow is now complete.
@@ -448,7 +455,7 @@ class WC_Payments_Onboarding_Service {
 
 		// Clear the account cache to make sure the account data is fresh
 		// and not depend on webhooks that might not have been received yet.
-		WC_Payments::get_account_service()->clear_cache();
+		WooPayments::get_account_service()->clear_cache();
 
 		return [
 			'success'           => $success,
@@ -470,11 +477,11 @@ class WC_Payments_Onboarding_Service {
 		}
 
 		$business_types = $this->database_cache->get_or_add(
-			Database_Cache::BUSINESS_TYPES_KEY,
+			DatabaseCache::BUSINESS_TYPES_KEY,
 			function () {
 				try {
 					$business_types = $this->payments_api_client->get_onboarding_business_types();
-				} catch ( API_Exception $e ) {
+				} catch ( ApiException $e ) {
 					// Return false to signal retrieval error.
 					return false;
 				}
@@ -620,7 +627,7 @@ class WC_Payments_Onboarding_Service {
 
 		if ( ! empty( $self_assessment_data ) ) {
 			$business_type = $self_assessment_data['business_type'] ?? null;
-			$account_data  = WC_Payments_Utils::array_merge_recursive_distinct(
+			$account_data  = Utils::array_merge_recursive_distinct(
 				$account_data,
 				[
 					// Overwrite the country if the merchant chose a different one than the Woo base location.
@@ -641,7 +648,7 @@ class WC_Payments_Onboarding_Service {
 				]
 			);
 		} elseif ( 'test_drive' === $setup_mode ) {
-			$account_data = WC_Payments_Utils::array_merge_recursive_distinct(
+			$account_data = Utils::array_merge_recursive_distinct(
 				$account_data,
 				[
 					'individual' => [
@@ -651,7 +658,7 @@ class WC_Payments_Onboarding_Service {
 				]
 			);
 		} elseif ( 'test' === $setup_mode ) {
-			$account_data = WC_Payments_Utils::array_merge_recursive_distinct(
+			$account_data = Utils::array_merge_recursive_distinct(
 				$account_data,
 				[
 					'business_type' => 'individual',
@@ -700,7 +707,7 @@ class WC_Payments_Onboarding_Service {
 	 * @param array  $additional_account_data  Optional. Additional account data to merge into the account data sent to the platform.
 	 *
 	 * @return bool Whether the account was created.
-	 * @throws API_Exception When the API request fails.
+	 * @throws ApiException When the API request fails.
 	 * @throws Exception When an onboarding initialization is already in progress.
 	 */
 	public function init_test_drive_account( string $country, array $capabilities = [], array $additional_account_data = [] ): bool {
@@ -714,8 +721,8 @@ class WC_Payments_Onboarding_Service {
 		}
 
 		// Since there should be no Stripe KYC needed, make sure we start with a clean state.
-		delete_transient( WC_Payments_Account::ONBOARDING_STATE_TRANSIENT );
-		delete_option( WC_Payments_Account::EMBEDDED_KYC_IN_PROGRESS_OPTION );
+		delete_transient( Account::ONBOARDING_STATE_TRANSIENT );
+		delete_option( Account::EMBEDDED_KYC_IN_PROGRESS_OPTION );
 
 		$this->set_onboarding_init_in_progress();
 
@@ -745,17 +752,17 @@ class WC_Payments_Onboarding_Service {
 		// Attempt to create the account.
 		// Filter out empty values first, then merge additional data so that
 		// boolean `false` values (e.g. `extra_bootstrapping: false`) are preserved.
-		$account_data = WC_Payments_Utils::array_filter_recursive( $account_data );
+		$account_data = Utils::array_filter_recursive( $account_data );
 
 		if ( ! empty( $additional_account_data ) ) {
-			$account_data = WC_Payments_Utils::array_merge_recursive_distinct( $account_data, $additional_account_data );
+			$account_data = Utils::array_merge_recursive_distinct( $account_data, $additional_account_data );
 		}
 
 		$onboarding_data = $this->payments_api_client->get_onboarding_data(
 			false,
-			WC_Payments_Account::get_connect_url(),
+			Account::get_connect_url(),
 			$site_data,
-			WC_Payments_Utils::array_filter_recursive( $user_data ),
+			Utils::array_filter_recursive( $user_data ),
 			$account_data,
 			self::get_actioned_notes(),
 		);
@@ -768,7 +775,7 @@ class WC_Payments_Onboarding_Service {
 		);
 
 		if ( $should_enable_woopay ) {
-			set_transient( WC_Payments_Account::WOOPAY_ENABLED_BY_DEFAULT_TRANSIENT, true, DAY_IN_SECONDS );
+			set_transient( Account::WOOPAY_ENABLED_BY_DEFAULT_TRANSIENT, true, DAY_IN_SECONDS );
 		}
 
 		// Our platform will respond with a URL set to false if the account was created and
@@ -776,7 +783,7 @@ class WC_Payments_Onboarding_Service {
 		$account_created = isset( $onboarding_data['url'] ) && false === $onboarding_data['url'];
 		if ( $account_created ) {
 			// Set the gateway options.
-			$gateway = WC_Payments::get_gateway();
+			$gateway = WooPayments::get_gateway();
 			$gateway->update_option( 'enabled', 'yes' );
 			$gateway->update_option( 'test_mode', empty( $onboarding_data['is_live'] ) ? 'yes' : 'no' );
 
@@ -793,7 +800,7 @@ class WC_Payments_Onboarding_Service {
 		$this->clear_onboarding_init_in_progress();
 
 		// Clear the account cache to force a refresh.
-		WC_Payments::get_account_service()->clear_cache();
+		WooPayments::get_account_service()->clear_cache();
 
 		return $account_created;
 	}
@@ -811,7 +818,7 @@ class WC_Payments_Onboarding_Service {
 	 *
 	 * @return bool Whether the onboarding was reset successfully.
 	 *
-	 * @throws API_Exception When the platform API request fails or is not successful.
+	 * @throws ApiException When the platform API request fails or is not successful.
 	 */
 	public function reset_onboarding( array $context ): bool {
 		if ( ! $this->payments_api_client->is_server_connected() ) {
@@ -819,23 +826,23 @@ class WC_Payments_Onboarding_Service {
 		}
 
 		// If the account does not exist, there's nothing to reset.
-		if ( ! WC_Payments::get_account_service()->is_stripe_connected() ) {
-			throw new API_Exception( __( 'Failed to reset the account: account does not exist.', 'woocommerce-payments' ), 'wcpay-onboarding-account-error', 400 );
+		if ( ! WooPayments::get_account_service()->is_stripe_connected() ) {
+			throw new ApiException( __( 'Failed to reset the account: account does not exist.', 'woocommerce-payments' ), 'wcpay-onboarding-account-error', 400 );
 		}
 
 		// Immediately change the account cache to avoid API requests during the time it takes for
 		// the Transact Platform to actually delete the account.
-		WC_Payments::get_account_service()->overwrite_cache_with_no_account();
+		WooPayments::get_account_service()->overwrite_cache_with_no_account();
 		// Delete the currently connected Stripe account, in the onboarding mode we are currently in.
 		$test_mode_onboarding = self::is_test_mode_enabled();
 		$result               = $this->payments_api_client->delete_account( $test_mode_onboarding );
 		if ( ! isset( $result['result'] ) || 'success' !== $result['result'] ) {
-			WC_Payments::get_account_service()->refresh_account_data();
-			throw new API_Exception( __( 'Failed to delete account.', 'woocommerce-payments' ), 'wcpay-onboarding-account-error', 400 );
+			WooPayments::get_account_service()->refresh_account_data();
+			throw new ApiException( __( 'Failed to delete account.', 'woocommerce-payments' ), 'wcpay-onboarding-account-error', 400 );
 		}
 
 		$this->cleanup_on_account_reset();
-		delete_transient( WC_Payments_Account::ONBOARDING_TEST_DRIVE_SETTINGS_FOR_LIVE_ACCOUNT );
+		delete_transient( Account::ONBOARDING_TEST_DRIVE_SETTINGS_FOR_LIVE_ACCOUNT );
 
 		// Track onboarding reset.
 		$event_properties = [
@@ -866,7 +873,7 @@ class WC_Payments_Onboarding_Service {
 	 *
 	 * @return bool Whether the test drive account was disabled successfully.
 	 *
-	 * @throws API_Exception When the platform API request fails or is not successful.
+	 * @throws ApiException When the platform API request fails or is not successful.
 	 */
 	public function disable_test_drive_account( array $context ): bool {
 		if ( ! $this->payments_api_client->is_server_connected() ) {
@@ -874,8 +881,8 @@ class WC_Payments_Onboarding_Service {
 		}
 
 		// If the account does not exist, there's nothing to disable.
-		if ( ! WC_Payments::get_account_service()->is_stripe_connected() ) {
-			throw new API_Exception( __( 'Failed to activate the account: account does not exist.', 'woocommerce-payments' ), 'wcpay-onboarding-account-error', 400 );
+		if ( ! WooPayments::get_account_service()->is_stripe_connected() ) {
+			throw new ApiException( __( 'Failed to activate the account: account does not exist.', 'woocommerce-payments' ), 'wcpay-onboarding-account-error', 400 );
 		}
 
 		// If the test mode onboarding is not enabled, we don't need to do anything.
@@ -890,16 +897,16 @@ class WC_Payments_Onboarding_Service {
 			// If we're in test mode and dealing with a test-drive account,
 			// we need to collect the test drive settings before we delete the test-drive account,
 			// and apply those settings to the live account.
-			WC_Payments::get_account_service()->save_test_drive_settings();
+			WooPayments::get_account_service()->save_test_drive_settings();
 
 			// Immediately change the account cache to avoid API requests during the time it takes for
 			// the Transact Platform to actually delete the account.
-			WC_Payments::get_account_service()->overwrite_cache_with_no_account();
+			WooPayments::get_account_service()->overwrite_cache_with_no_account();
 			// Delete the currently connected Stripe account.
 			$this->payments_api_client->delete_account( true );
-		} catch ( API_Exception $e ) {
-			WC_Payments::get_account_service()->refresh_account_data();
-			throw new API_Exception( __( 'Failed to disable test drive account.', 'woocommerce-payments' ), 'wcpay-onboarding-account-error', 400 );
+		} catch ( ApiException $e ) {
+			WooPayments::get_account_service()->refresh_account_data();
+			throw new ApiException( __( 'Failed to disable test drive account.', 'woocommerce-payments' ), 'wcpay-onboarding-account-error', 400 );
 		}
 
 		$this->cleanup_on_account_reset();
@@ -925,7 +932,7 @@ class WC_Payments_Onboarding_Service {
 	 * @return void
 	 */
 	public function cleanup_on_account_reset() {
-		$gateway = WC_Payments::get_gateway();
+		$gateway = WooPayments::get_gateway();
 		$gateway->update_option( 'enabled', 'no' );
 		$gateway->update_option( 'test_mode', 'no' );
 		$gateway->update_option( 'upe_enabled_payment_method_ids', [ 'card' ] );
@@ -939,13 +946,13 @@ class WC_Payments_Onboarding_Service {
 		// Deleting is safe even though WooCommerce core shares these options: if an
 		// older core copy re-freezes a stale positive from test-mode usage, the logic
 		// version marker gets it re-determined on the next evaluation. See WOOPMNT-6320.
-		delete_option( WC_Payments_Incentives_Service::STORE_HAD_WOOPAYMENTS_OPTION_NAME );
-		delete_option( WC_Payments_Incentives_Service::STORE_HAD_WOOPAYMENTS_VERSION_OPTION_NAME );
+		delete_option( IncentivesService::STORE_HAD_WOOPAYMENTS_OPTION_NAME );
+		delete_option( IncentivesService::STORE_HAD_WOOPAYMENTS_VERSION_OPTION_NAME );
 
 		// Discard any ongoing onboarding session.
-		delete_transient( WC_Payments_Account::ONBOARDING_STATE_TRANSIENT );
+		delete_transient( Account::ONBOARDING_STATE_TRANSIENT );
 		$this->clear_embedded_kyc_in_progress();
-		delete_transient( WC_Payments_Account::WOOPAY_ENABLED_BY_DEFAULT_TRANSIENT );
+		delete_transient( Account::WOOPAY_ENABLED_BY_DEFAULT_TRANSIENT );
 		$this->clear_onboarding_init_in_progress();
 
 		// Clear the entire database cache since everything hinges on the account.
@@ -965,8 +972,8 @@ class WC_Payments_Onboarding_Service {
 	 * @return void
 	 */
 	public function clear_cached_onboarding_fields_data() {
-		$this->database_cache->delete( Database_Cache::ONBOARDING_FIELDS_DATA_KEY );
-		$this->database_cache->delete( Database_Cache::BUSINESS_TYPES_KEY );
+		$this->database_cache->delete( DatabaseCache::ONBOARDING_FIELDS_DATA_KEY );
+		$this->database_cache->delete( DatabaseCache::BUSINESS_TYPES_KEY );
 	}
 
 	/**
@@ -981,7 +988,7 @@ class WC_Payments_Onboarding_Service {
 		// Delete the onboarding fields and recommended payment methods data since they are used only
 		// during the initial onboarding.
 		$this->clear_cached_onboarding_fields_data();
-		$this->database_cache->delete( Database_Cache::RECOMMENDED_PAYMENT_METHODS );
+		$this->database_cache->delete( DatabaseCache::RECOMMENDED_PAYMENT_METHODS );
 	}
 
 	/**
@@ -990,7 +997,7 @@ class WC_Payments_Onboarding_Service {
 	 * @return bool True if embedded KYC is in progress, false otherwise.
 	 */
 	public function is_embedded_kyc_in_progress(): bool {
-		return filter_var( get_option( WC_Payments_Account::EMBEDDED_KYC_IN_PROGRESS_OPTION, 'no' ), FILTER_VALIDATE_BOOLEAN );
+		return filter_var( get_option( Account::EMBEDDED_KYC_IN_PROGRESS_OPTION, 'no' ), FILTER_VALIDATE_BOOLEAN );
 	}
 
 	/**
@@ -999,7 +1006,7 @@ class WC_Payments_Onboarding_Service {
 	 * @return bool Whether we successfully marked the flow as in progress.
 	 */
 	public function set_embedded_kyc_in_progress(): bool {
-		return update_option( WC_Payments_Account::EMBEDDED_KYC_IN_PROGRESS_OPTION, 'yes' );
+		return update_option( Account::EMBEDDED_KYC_IN_PROGRESS_OPTION, 'yes' );
 	}
 
 	/**
@@ -1008,7 +1015,7 @@ class WC_Payments_Onboarding_Service {
 	 * @return boolean Whether we successfully cleared the flags.
 	 */
 	public function clear_embedded_kyc_in_progress(): bool {
-		return delete_option( WC_Payments_Account::EMBEDDED_KYC_IN_PROGRESS_OPTION );
+		return delete_option( Account::EMBEDDED_KYC_IN_PROGRESS_OPTION );
 	}
 
 	/**
@@ -1086,9 +1093,9 @@ class WC_Payments_Onboarding_Service {
 		update_option( self::TEST_MODE_OPTION, $test_mode ? 'yes' : 'no', true );
 
 		if ( $test_mode ) {
-			\WC_Payments::mode()->test_mode_onboarding();
+			\Automattic\WooCommerce\Internal\WooPayments\WooPayments::mode()->test_mode_onboarding();
 		} else {
-			\WC_Payments::mode()->live_mode_onboarding();
+			\Automattic\WooCommerce\Internal\WooPayments\WooPayments::mode()->live_mode_onboarding();
 		}
 
 		self::sync_notice_state( $test_mode );
@@ -1466,7 +1473,7 @@ class WC_Payments_Onboarding_Service {
 	 * @return array The request args, possible updated with the test drive account settings, used to create new account.
 	 */
 	public function maybe_add_test_drive_settings_to_new_account_request( array $args ): array {
-		$test_drive_settings = get_transient( WC_Payments_Account::ONBOARDING_TEST_DRIVE_SETTINGS_FOR_LIVE_ACCOUNT );
+		$test_drive_settings = get_transient( Account::ONBOARDING_TEST_DRIVE_SETTINGS_FOR_LIVE_ACCOUNT );
 
 		if ( is_array( $test_drive_settings ) && ! empty( $test_drive_settings['capabilities'] ) ) {
 			// Only the requested capabilities belong in the account creation request. The transient is
@@ -1509,7 +1516,7 @@ class WC_Payments_Onboarding_Service {
 	 *   ...
 	 * ]
 	 *
-	 * @param WC_Payment_Gateway_WCPay $gateway Payment gateway instance.
+	 * @param Gateway $gateway Payment gateway instance.
 	 * @param array                    $capabilities Provided capabilities.
 	 */
 	public function update_enabled_payment_methods_ids( $gateway, $capabilities = [] ): void {
@@ -1530,7 +1537,7 @@ class WC_Payments_Onboarding_Service {
 		 * `woocommerce_woocommerce_payments_settings` and duplicates in individual gateway settings.
 		 */
 		foreach ( $enabled_payment_methods as $payment_method_id ) {
-			$payment_gateway = WC_Payments::get_payment_gateway_by_id( $payment_method_id );
+			$payment_gateway = WooPayments::get_payment_gateway_by_id( $payment_method_id );
 			if ( $payment_gateway ) {
 				$payment_gateway->enable();
 				$payment_gateway->update_option( 'upe_enabled_payment_method_ids', $enabled_payment_methods );
@@ -1542,7 +1549,7 @@ class WC_Payments_Onboarding_Service {
 		// editable, and silently discard a payment method the merchant deliberately turned on. Link is
 		// read from the merged list because it can be enabled either from existing settings or from this
 		// same capabilities payload. See #9404.
-		$is_link_enabled = in_array( \WCPay\PaymentMethods\Configs\Definitions\LinkDefinition::get_id(), $enabled_payment_methods, true );
+		$is_link_enabled = in_array( \Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\LinkDefinition::get_id(), $enabled_payment_methods, true );
 		if ( ! empty( $capabilities['woopay'] ) ) {
 			// Link wins when both would be on, so WooPay is only enabled when Link is not.
 			$gateway->update_is_woopay_enabled( ! $is_link_enabled );
@@ -1551,8 +1558,8 @@ class WC_Payments_Onboarding_Service {
 		}
 
 		// Update Apple/Google Pay gateway enabled state.
-		$google_pay_gateway = WC_Payments::get_payment_gateway_by_id( \WCPay\PaymentMethods\Configs\Definitions\GooglePayDefinition::get_id() );
-		$apple_pay_gateway  = WC_Payments::get_payment_gateway_by_id( \WCPay\PaymentMethods\Configs\Definitions\ApplePayDefinition::get_id() );
+		$google_pay_gateway = WooPayments::get_payment_gateway_by_id( \Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\GooglePayDefinition::get_id() );
+		$apple_pay_gateway  = WooPayments::get_payment_gateway_by_id( \Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\ApplePayDefinition::get_id() );
 		if ( ! empty( $capabilities['apple_google'] ) || ( ! empty( $capabilities['apple_pay'] ) || ! empty( $capabilities['google_pay'] ) ) ) {
 			if ( $apple_pay_gateway ) {
 				$apple_pay_gateway->enable();
@@ -1643,13 +1650,13 @@ class WC_Payments_Onboarding_Service {
 		}
 
 		// Add default properties to every event.
-		$account_service = WC_Payments::get_account_service();
+		$account_service = WooPayments::get_account_service();
 		$tracking_info   = $account_service ? $account_service->get_tracking_info() : [];
 
 		$properties = array_merge(
 			$properties,
 			[
-				'is_test_mode'      => WC_Payments::mode()->is_test(),
+				'is_test_mode'      => WooPayments::mode()->is_test(),
 				'jetpack_connected' => $this->payments_api_client->is_server_connected(),
 				'wcpay_version'     => WCPAY_VERSION_NUMBER,
 				'woo_country_code'  => WC()->countries->get_base_country(),
@@ -1659,7 +1666,7 @@ class WC_Payments_Onboarding_Service {
 
 		wc_admin_record_tracks_event( $name, $properties );
 
-		Logger::info( 'Tracks event: ' . $name . ' with data: ' . wp_json_encode( WC_Payments_Utils::redact_array( $properties, [ 'woo_country_code' ] ) ) );
+		Logger::info( 'Tracks event: ' . $name . ' with data: ' . wp_json_encode( Utils::redact_array( $properties, [ 'woo_country_code' ] ) ) );
 	}
 
 	/**
@@ -1681,7 +1688,9 @@ class WC_Payments_Onboarding_Service {
 			delete_option( self::TEST_MODE_ENABLED_DATE_OPTION );
 		}
 
-		delete_transient( WC_Payments_Test_To_Live_Notice::TRANSIENT_ELIGIBLE );
-		delete_transient( WC_Payments_Post_Kyc_Activation_Notice::TRANSIENT_ELIGIBLE );
+		delete_transient( TestToLiveNotice::TRANSIENT_ELIGIBLE );
+		delete_transient( PostKycActivationNotice::TRANSIENT_ELIGIBLE );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Onboarding_Service', false ) || \class_alias( OnboardingService::class, 'WC_Payments_Onboarding_Service', false );

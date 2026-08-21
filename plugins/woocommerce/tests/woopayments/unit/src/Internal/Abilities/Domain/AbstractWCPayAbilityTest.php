@@ -5,13 +5,13 @@
  * @package WooCommerce\Payments\Tests
  */
 
-namespace WCPay\Tests\Internal\Abilities\Domain;
+namespace Automattic\WooCommerce\Internal\WooPayments\Tests\Internal\Abilities\Domain;
 
 use WCPAY_UnitTestCase;
-use WCPay\Internal\Abilities\Domain\AbstractWCPayAbility;
+use Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\AbstractWCPayAbility;
 
 /**
- * @coversDefaultClass \WCPay\Internal\Abilities\Domain\AbstractWCPayAbility
+ * @coversDefaultClass \Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\AbstractWCPayAbility
  */
 class AbstractWCPayAbilityTest extends WCPAY_UnitTestCase {
 

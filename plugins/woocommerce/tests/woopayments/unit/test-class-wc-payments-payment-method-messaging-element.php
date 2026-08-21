@@ -6,9 +6,12 @@
  */
 
 use PHPUnit\Framework\MockObject\MockObject;
-use WCPay\Constants\Payment_Method;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentMethod;
+use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethodMessagingElement;
 
-require_once WCPAY_ABSPATH . 'includes/class-wc-payments-payment-method-messaging-element.php';
+require_once WCPAY_ABSPATH . '../src/Internal/WooPayments/PaymentMethodMessagingElement.php';
 
 /**
  * WC_Payments_Payment_Method_Messaging_Element unit tests.
@@ -18,21 +21,21 @@ class WC_Payments_Payment_Method_Messaging_Element_Test extends WCPAY_UnitTestCa
 	/**
 	 * Mock WC_Payments_Account.
 	 *
-	 * @var MockObject|WC_Payments_Account
+	 * @var MockObject|Account
 	 */
 	private $mock_account;
 
 	/**
 	 * Mock WC_Payment_Gateway_WCPay.
 	 *
-	 * @var MockObject|WC_Payment_Gateway_WCPay
+	 * @var MockObject|Gateway
 	 */
 	private $mock_gateway;
 
 	/**
 	 * Payment method messaging element instance.
 	 *
-	 * @var WC_Payments_Payment_Method_Messaging_Element
+	 * @var PaymentMethodMessagingElement
 	 */
 	private $messaging_element;
 
@@ -42,10 +45,10 @@ class WC_Payments_Payment_Method_Messaging_Element_Test extends WCPAY_UnitTestCa
 	public function set_up() {
 		parent::set_up();
 
-		$this->mock_account = $this->createMock( WC_Payments_Account::class );
-		$this->mock_gateway = $this->createMock( WC_Payment_Gateway_WCPay::class );
+		$this->mock_account = $this->createMock( Account::class );
+		$this->mock_gateway = $this->createMock( Gateway::class );
 
-		$this->messaging_element = new WC_Payments_Payment_Method_Messaging_Element(
+		$this->messaging_element = new PaymentMethodMessagingElement(
 			$this->mock_account,
 			$this->mock_gateway
 		);
@@ -71,13 +74,13 @@ class WC_Payments_Payment_Method_Messaging_Element_Test extends WCPAY_UnitTestCa
 		$this->mock_account->method( 'get_stripe_account_id' )->willReturn( 'acct_test' );
 		$this->mock_account->method( 'get_publishable_key' )->willReturn( 'pk_test_key' );
 		$this->mock_gateway->method( 'get_upe_enabled_payment_method_ids' )->willReturn(
-			[ Payment_Method::AFFIRM ]
+			[ PaymentMethod::AFFIRM ]
 		);
 		$this->mock_gateway->method( 'get_upe_enabled_payment_method_statuses' )->willReturn(
 			[ 'affirm_payments' => [ 'status' => 'active' ] ]
 		);
 		$this->mock_gateway->method( 'get_payment_method_capability_key_map' )->willReturn(
-			[ Payment_Method::AFFIRM => 'affirm_payments' ]
+			[ PaymentMethod::AFFIRM => 'affirm_payments' ]
 		);
 	}
 
@@ -105,11 +108,11 @@ class WC_Payments_Payment_Method_Messaging_Element_Test extends WCPAY_UnitTestCa
 		$this->mock_account->method( 'get_publishable_key' )->willReturn( 'pk_test_key' );
 		$this->mock_gateway->method( 'get_upe_enabled_payment_method_ids' )->willReturn(
 			[
-				Payment_Method::CARD,
-				Payment_Method::AFFIRM,
-				Payment_Method::AFTERPAY,
-				Payment_Method::KLARNA,
-				Payment_Method::IDEAL,
+				PaymentMethod::CARD,
+				PaymentMethod::AFFIRM,
+				PaymentMethod::AFTERPAY,
+				PaymentMethod::KLARNA,
+				PaymentMethod::IDEAL,
 			]
 		);
 		$this->mock_gateway->method( 'get_upe_enabled_payment_method_statuses' )->willReturn(
@@ -122,10 +125,10 @@ class WC_Payments_Payment_Method_Messaging_Element_Test extends WCPAY_UnitTestCa
 		);
 		$this->mock_gateway->method( 'get_payment_method_capability_key_map' )->willReturn(
 			[
-				Payment_Method::AFFIRM   => 'affirm_payments',
-				Payment_Method::AFTERPAY => 'afterpay_clearpay_payments',
-				Payment_Method::KLARNA   => 'klarna_payments',
-				Payment_Method::IDEAL    => 'ideal_payments',
+				PaymentMethod::AFFIRM   => 'affirm_payments',
+				PaymentMethod::AFTERPAY => 'afterpay_clearpay_payments',
+				PaymentMethod::KLARNA   => 'klarna_payments',
+				PaymentMethod::IDEAL    => 'ideal_payments',
 			]
 		);
 
@@ -134,11 +137,11 @@ class WC_Payments_Payment_Method_Messaging_Element_Test extends WCPAY_UnitTestCa
 		$script_data = $this->get_script_data();
 
 		// only active BNPLs should be included.
-		$this->assertContains( Payment_Method::AFFIRM, $script_data['paymentMethods'], 'Affirm should be included' );
-		$this->assertContains( Payment_Method::KLARNA, $script_data['paymentMethods'], 'Klarna should be included' );
-		$this->assertNotContains( Payment_Method::AFTERPAY, $script_data['paymentMethods'], 'Afterpay should not be included' );
-		$this->assertNotContains( Payment_Method::CARD, $script_data['paymentMethods'], 'Card should not be included' );
-		$this->assertNotContains( Payment_Method::IDEAL, $script_data['paymentMethods'], 'iDEAL should not be included' );
+		$this->assertContains( PaymentMethod::AFFIRM, $script_data['paymentMethods'], 'Affirm should be included' );
+		$this->assertContains( PaymentMethod::KLARNA, $script_data['paymentMethods'], 'Klarna should be included' );
+		$this->assertNotContains( PaymentMethod::AFTERPAY, $script_data['paymentMethods'], 'Afterpay should not be included' );
+		$this->assertNotContains( PaymentMethod::CARD, $script_data['paymentMethods'], 'Card should not be included' );
+		$this->assertNotContains( PaymentMethod::IDEAL, $script_data['paymentMethods'], 'iDEAL should not be included' );
 	}
 
 	/**
@@ -149,9 +152,9 @@ class WC_Payments_Payment_Method_Messaging_Element_Test extends WCPAY_UnitTestCa
 		$this->mock_account->method( 'get_publishable_key' )->willReturn( 'pk_test_key' );
 		$this->mock_gateway->method( 'get_upe_enabled_payment_method_ids' )->willReturn(
 			[
-				Payment_Method::AFFIRM,
-				Payment_Method::AFTERPAY,
-				Payment_Method::KLARNA,
+				PaymentMethod::AFFIRM,
+				PaymentMethod::AFTERPAY,
+				PaymentMethod::KLARNA,
 			]
 		);
 		$this->mock_gateway->method( 'get_upe_enabled_payment_method_statuses' )->willReturn(
@@ -163,9 +166,9 @@ class WC_Payments_Payment_Method_Messaging_Element_Test extends WCPAY_UnitTestCa
 		);
 		$this->mock_gateway->method( 'get_payment_method_capability_key_map' )->willReturn(
 			[
-				Payment_Method::AFFIRM   => 'affirm_payments',
-				Payment_Method::AFTERPAY => 'afterpay_clearpay_payments',
-				Payment_Method::KLARNA   => 'klarna_payments',
+				PaymentMethod::AFFIRM   => 'affirm_payments',
+				PaymentMethod::AFTERPAY => 'afterpay_clearpay_payments',
+				PaymentMethod::KLARNA   => 'klarna_payments',
 			]
 		);
 

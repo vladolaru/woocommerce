@@ -8,7 +8,12 @@
  */
 
 use PHPUnit\Framework\MockObject\MockObject;
-use WCPay\Core\Server\Request\Activate_PM_Promotion;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\ActivatePaymentMethodPromotion;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethodPromotionsService;
+use Automattic\WooCommerce\Internal\WooPayments\RestApi\PaymentMethodPromotionsRestController;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 
 /**
  * WC_REST_Payments_PM_Promotions_Controller integration tests.
@@ -19,34 +24,34 @@ class WC_REST_Payments_PM_Promotions_Controller_Integration_Test extends WCPAY_U
 	/**
 	 * Controller under test.
 	 *
-	 * @var WC_REST_Payments_PM_Promotions_Controller
+	 * @var PaymentMethodPromotionsRestController
 	 */
 	private $controller;
 
 	/**
 	 * Controller with mocked service for isolated endpoint testing.
 	 *
-	 * @var WC_REST_Payments_PM_Promotions_Controller
+	 * @var PaymentMethodPromotionsRestController
 	 */
 	private $controller_with_mock;
 
 	/**
-	 * @var WC_Payments_API_Client|MockObject
+	 * @var ApiClient|MockObject
 	 */
 	private $mock_api_client;
 
 	/**
-	 * @var WC_Payments_PM_Promotions_Service|MockObject
+	 * @var PaymentMethodPromotionsService|MockObject
 	 */
 	private $mock_promotions_service;
 
 	/**
-	 * @var WC_Payments_PM_Promotions_Service
+	 * @var PaymentMethodPromotionsService
 	 */
 	private $promotions_service;
 
 	/**
-	 * @var WC_Payment_Gateway_WCPay|MockObject
+	 * @var Gateway|MockObject
 	 */
 	private $mock_gateway;
 
@@ -71,7 +76,7 @@ class WC_REST_Payments_PM_Promotions_Controller_Integration_Test extends WCPAY_U
 		$this->setExpectedIncorrectUsage( 'register_rest_route' );
 
 		// Store original gateway map to restore in tear_down.
-		$reflection = new ReflectionClass( WC_Payments::class );
+		$reflection = new ReflectionClass( WooPayments::class );
 		$property   = $reflection->getProperty( 'payment_gateway_map' );
 		$property->setAccessible( true );
 		$this->original_gateway_map = $property->getValue();
@@ -79,27 +84,27 @@ class WC_REST_Payments_PM_Promotions_Controller_Integration_Test extends WCPAY_U
 		// Set the user so that we can pass the authentication.
 		wp_set_current_user( 1 );
 
-		$this->mock_api_client         = $this->createMock( WC_Payments_API_Client::class );
-		$this->mock_promotions_service = $this->createMock( WC_Payments_PM_Promotions_Service::class );
+		$this->mock_api_client         = $this->createMock( ApiClient::class );
+		$this->mock_promotions_service = $this->createMock( PaymentMethodPromotionsService::class );
 
 		// Create mock gateway with available payment methods for integration tests.
-		$this->mock_gateway = $this->createMock( WC_Payment_Gateway_WCPay::class );
+		$this->mock_gateway = $this->createMock( Gateway::class );
 		$this->mock_gateway->method( 'get_upe_available_payment_methods' )
 			->willReturn( [ 'card', 'klarna', 'affirm', 'afterpay_clearpay' ] );
 		$this->mock_gateway->method( 'get_upe_enabled_payment_method_ids' )
 			->willReturn( [] ); // No PMs enabled, so promotions will show.
 
 		// Real service with mock gateway for integration tests.
-		$this->promotions_service = new WC_Payments_PM_Promotions_Service( $this->mock_gateway );
+		$this->promotions_service = new PaymentMethodPromotionsService( $this->mock_gateway );
 
 		// Controller with real service for integration tests.
-		$this->controller = new WC_REST_Payments_PM_Promotions_Controller(
+		$this->controller = new PaymentMethodPromotionsRestController(
 			$this->mock_api_client,
 			$this->promotions_service
 		);
 
 		// Controller with mocked service for isolated endpoint tests.
-		$this->controller_with_mock = new WC_REST_Payments_PM_Promotions_Controller(
+		$this->controller_with_mock = new PaymentMethodPromotionsRestController(
 			$this->mock_api_client,
 			$this->mock_promotions_service
 		);
@@ -113,13 +118,13 @@ class WC_REST_Payments_PM_Promotions_Controller_Integration_Test extends WCPAY_U
 		parent::tear_down();
 
 		// Restore original gateway map to prevent test pollution.
-		$reflection = new ReflectionClass( WC_Payments::class );
+		$reflection = new ReflectionClass( WooPayments::class );
 		$property   = $reflection->getProperty( 'payment_gateway_map' );
 		$property->setAccessible( true );
 		$property->setValue( null, $this->original_gateway_map );
 
-		delete_transient( WC_Payments_PM_Promotions_Service::PROMOTIONS_CACHE_KEY );
-		delete_option( WC_Payments_PM_Promotions_Service::PROMOTION_DISMISSALS_OPTION );
+		delete_transient( PaymentMethodPromotionsService::PROMOTIONS_CACHE_KEY );
+		delete_option( PaymentMethodPromotionsService::PROMOTION_DISMISSALS_OPTION );
 		$this->promotions_service->reset_memo();
 	}
 
@@ -169,7 +174,7 @@ class WC_REST_Payments_PM_Promotions_Controller_Integration_Test extends WCPAY_U
 		);
 
 		set_transient(
-			WC_Payments_PM_Promotions_Service::PROMOTIONS_CACHE_KEY,
+			PaymentMethodPromotionsService::PROMOTIONS_CACHE_KEY,
 			[
 				'promotions'   => $promotions,
 				'context_hash' => $context_hash,
@@ -188,7 +193,7 @@ class WC_REST_Payments_PM_Promotions_Controller_Integration_Test extends WCPAY_U
 	 */
 	private function set_payment_gateway_for_testing( string $payment_method_id, $gateway_mock = null, bool $enabled = true ): void {
 		if ( null === $gateway_mock ) {
-			$gateway_mock = $this->createMock( WC_Payment_Gateway_WCPay::class );
+			$gateway_mock = $this->createMock( Gateway::class );
 			$gateway_mock->method( 'enable' )->willReturn( true );
 			$gateway_mock->method( 'get_option' )
 				->willReturnCallback(
@@ -203,7 +208,7 @@ class WC_REST_Payments_PM_Promotions_Controller_Integration_Test extends WCPAY_U
 		}
 
 		// Use reflection to access the private static property.
-		$reflection = new ReflectionClass( WC_Payments::class );
+		$reflection = new ReflectionClass( WooPayments::class );
 		$property   = $reflection->getProperty( 'payment_gateway_map' );
 		$property->setAccessible( true );
 
@@ -218,7 +223,7 @@ class WC_REST_Payments_PM_Promotions_Controller_Integration_Test extends WCPAY_U
 	 * @param string $payment_method_id The payment method ID to remove.
 	 */
 	private function clear_payment_gateway_for_testing( string $payment_method_id ): void {
-		$reflection = new ReflectionClass( WC_Payments::class );
+		$reflection = new ReflectionClass( WooPayments::class );
 		$property   = $reflection->getProperty( 'payment_gateway_map' );
 		$property->setAccessible( true );
 
@@ -555,7 +560,7 @@ class WC_REST_Payments_PM_Promotions_Controller_Integration_Test extends WCPAY_U
 		$id = 'test-promo__spotlight';
 
 		// Mock the API request to return success.
-		$this->mock_wcpay_request( Activate_PM_Promotion::class, 1, $id, [] );
+		$this->mock_wcpay_request( ActivatePaymentMethodPromotion::class, 1, $id, [] );
 
 		// Set up the payment gateway in WC_Payments so enable_payment_method_gateway can find it.
 		$this->set_payment_gateway_for_testing( 'klarna' );

@@ -5,6 +5,8 @@
  * @package WooCommerce\Payments\Tests
  */
 
+use Automattic\WooCommerce\Internal\WooPayments\LocalizationService;
+
 /**
  * WCPay\MultiCurrency\FrontendPrices unit tests.
  */
@@ -12,28 +14,28 @@ class WCPay_Multi_Currency_Frontend_Prices_Tests extends WCPAY_UnitTestCase {
 	/**
 	 * Mock WCPay\MultiCurrency\Compatibility.
 	 *
-	 * @var WCPay\MultiCurrency\Compatibility|PHPUnit_Framework_MockObject_MockObject
+	 * @var \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Compatibility|PHPUnit_Framework_MockObject_MockObject
 	 */
 	private $mock_compatibility;
 
 	/**
 	 * Mock WCPay\MultiCurrency\MultiCurrency.
 	 *
-	 * @var WCPay\MultiCurrency\MultiCurrency|PHPUnit_Framework_MockObject_MockObject
+	 * @var \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency|PHPUnit_Framework_MockObject_MockObject
 	 */
 	private $mock_multi_currency;
 
 	/**
 	 * WCPay\MultiCurrency\FrontendPrices instance.
 	 *
-	 * @var WCPay\MultiCurrency\FrontendPrices
+	 * @var \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\FrontendPrices
 	 */
 	private $frontend_prices;
 
 	/**
 	 * WC_Payments_Localization_Service.
 	 *
-	 * @var WC_Payments_Localization_Service
+	 * @var LocalizationService
 	 */
 	private $localization_service;
 
@@ -43,11 +45,11 @@ class WCPay_Multi_Currency_Frontend_Prices_Tests extends WCPAY_UnitTestCase {
 	public function set_up() {
 		parent::set_up();
 
-		$this->mock_compatibility   = $this->createMock( WCPay\MultiCurrency\Compatibility::class );
-		$this->mock_multi_currency  = $this->createMock( WCPay\MultiCurrency\MultiCurrency::class );
-		$this->localization_service = new WC_Payments_Localization_Service();
+		$this->mock_compatibility   = $this->createMock( \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Compatibility::class );
+		$this->mock_multi_currency  = $this->createMock( \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency::class );
+		$this->localization_service = new LocalizationService();
 
-		$this->frontend_prices = new WCPay\MultiCurrency\FrontendPrices( $this->mock_multi_currency, $this->mock_compatibility );
+		$this->frontend_prices = new \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\FrontendPrices( $this->mock_multi_currency, $this->mock_compatibility );
 		$this->frontend_prices->init_hooks();
 	}
 
@@ -369,7 +371,7 @@ class WCPay_Multi_Currency_Frontend_Prices_Tests extends WCPAY_UnitTestCase {
 	}
 
 	public function test_add_order_meta_skips_default_currency() {
-		$this->mock_multi_currency->method( 'get_default_currency' )->willReturn( new WCPay\MultiCurrency\Currency( $this->localization_service, 'USD' ) );
+		$this->mock_multi_currency->method( 'get_default_currency' )->willReturn( new \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Currency( $this->localization_service, 'USD' ) );
 
 		$order = wc_create_order();
 		$order->set_currency( 'USD' );
@@ -384,7 +386,7 @@ class WCPay_Multi_Currency_Frontend_Prices_Tests extends WCPAY_UnitTestCase {
 	}
 
 	public function test_add_order_meta() {
-		$this->mock_multi_currency->method( 'get_default_currency' )->willReturn( new WCPay\MultiCurrency\Currency( $this->localization_service, 'USD' ) );
+		$this->mock_multi_currency->method( 'get_default_currency' )->willReturn( new \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Currency( $this->localization_service, 'USD' ) );
 		$this->mock_multi_currency->method( 'get_price' )->with( 1, 'exchange_rate' )->willReturn( 0.71 );
 
 		$order = wc_create_order();
@@ -450,10 +452,10 @@ class WCPay_Multi_Currency_Frontend_Prices_Tests extends WCPAY_UnitTestCase {
 		// Store currency = USD, selected currency = USD.
 		$this->mock_multi_currency
 			->method( 'get_default_currency' )
-			->willReturn( new \WCPay\MultiCurrency\Currency( $this->localization_service, 'USD' ) );
+			->willReturn( new \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Currency( $this->localization_service, 'USD' ) );
 		$this->mock_multi_currency
 			->method( 'get_selected_currency' )
-			->willReturn( new \WCPay\MultiCurrency\Currency( $this->localization_service, 'USD' ) );
+			->willReturn( new \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Currency( $this->localization_service, 'USD' ) );
 
 		$request  = $this->createMock( \WP_REST_Request::class );
 		$server   = $this->createMock( \WP_REST_Server::class );
@@ -480,10 +482,10 @@ class WCPay_Multi_Currency_Frontend_Prices_Tests extends WCPAY_UnitTestCase {
 		// Store currency = USD, selected currency = EUR.
 		$this->mock_multi_currency
 			->method( 'get_default_currency' )
-			->willReturn( new \WCPay\MultiCurrency\Currency( $this->localization_service, 'USD' ) );
+			->willReturn( new \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Currency( $this->localization_service, 'USD' ) );
 		$this->mock_multi_currency
 			->method( 'get_selected_currency' )
-			->willReturn( new \WCPay\MultiCurrency\Currency( $this->localization_service, 'EUR' ) );
+			->willReturn( new \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Currency( $this->localization_service, 'EUR' ) );
 
 		// Mock the get_price() conversion to always multiply by 2.5 for easy checking.
 		$this->mock_multi_currency
@@ -560,10 +562,10 @@ class WCPay_Multi_Currency_Frontend_Prices_Tests extends WCPAY_UnitTestCase {
 	public function test_maybe_modify_price_ranges_query_var_same_currency() {
 		$this->mock_multi_currency
 			->method( 'get_default_currency' )
-			->willReturn( new \WCPay\MultiCurrency\Currency( $this->localization_service, 'USD' ) );
+			->willReturn( new \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Currency( $this->localization_service, 'USD' ) );
 		$this->mock_multi_currency
 			->method( 'get_selected_currency' )
-			->willReturn( new \WCPay\MultiCurrency\Currency( $this->localization_service, 'USD' ) );
+			->willReturn( new \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Currency( $this->localization_service, 'USD' ) );
 
 		$query = [
 			'post_type'  => 'product',
@@ -591,10 +593,10 @@ class WCPay_Multi_Currency_Frontend_Prices_Tests extends WCPAY_UnitTestCase {
 	public function test_maybe_modify_price_ranges_query_var_converts_price_filters() {
 		$this->mock_multi_currency
 			->method( 'get_default_currency' )
-			->willReturn( new \WCPay\MultiCurrency\Currency( $this->localization_service, 'USD' ) );
+			->willReturn( new \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Currency( $this->localization_service, 'USD' ) );
 		$this->mock_multi_currency
 			->method( 'get_selected_currency' )
-			->willReturn( new \WCPay\MultiCurrency\Currency( $this->localization_service, 'EUR' ) );
+			->willReturn( new \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Currency( $this->localization_service, 'EUR' ) );
 
 		// Suppose 1 USD = 0.75 EUR, for test convenience.
 		// We'll detect floors or ceilings based on 'compare'.

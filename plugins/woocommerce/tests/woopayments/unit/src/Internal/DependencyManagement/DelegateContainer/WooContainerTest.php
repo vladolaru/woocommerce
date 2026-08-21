@@ -5,10 +5,10 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Tests\Internal\DependencyManagement\DelegateContainer;
+namespace Automattic\WooCommerce\Internal\WooPayments\Tests\Internal\DependencyManagement\DelegateContainer;
 
 use WCPAY_UnitTestCase;
-use WCPay\Internal\DependencyManagement\DelegateContainer\WooContainer;
+use Automattic\WooCommerce\Internal\WooPayments\DependencyManagement\DelegateContainer\WooContainer;
 use Automattic\WooCommerce\Utilities\PluginUtil;
 
 /**

@@ -5,6 +5,8 @@
  * @package WooCommerce\Payments\Admin
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments\Admin\AttachRate;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -14,7 +16,7 @@ defined( 'ABSPATH' ) || exit;
  * constructor override keyed by the getter name, so the exception lives as data
  * rather than as a method override on a subclass.
  */
-class WC_Payments_Notice_Naming {
+class NoticeNaming {
 
 	/**
 	 * Snake_case identifier the rest of the names derive from.
@@ -251,3 +253,5 @@ class WC_Payments_Notice_Naming {
 		return str_replace( '_', '-', $this->slug );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Notice_Naming', false ) || \class_alias( NoticeNaming::class, 'WC_Payments_Notice_Naming', false );

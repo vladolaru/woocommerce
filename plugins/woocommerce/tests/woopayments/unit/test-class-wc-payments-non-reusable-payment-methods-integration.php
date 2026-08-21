@@ -5,6 +5,15 @@
  * @package WooCommerce\Payments\Tests
  */
 
+use Automattic\WooCommerce\Internal\WooPayments\Compatibility\Subscriptions\GatewaySubscriptionsTrait;
+use Automattic\WooCommerce\Internal\WooPayments\CustomerService;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\OrderService;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\Subscriptions\InvoiceService;
+use Automattic\WooCommerce\Internal\WooPayments\Subscriptions\ProductService;
+use Automattic\WooCommerce\Internal\WooPayments\Subscriptions\SubscriptionService;
+
 /**
  * Integration tests for non-reusable payment methods with subscriptions.
  * Tests the complete flow from checkout to renewal using real service instances.
@@ -14,21 +23,21 @@ class WC_Payments_Non_Reusable_Payment_Methods_Integration_Test extends WCPAY_Un
 	/**
 	 * Payment gateway trait instance.
 	 *
-	 * @var WC_Payment_Gateway_WCPay_Subscriptions_Trait
+	 * @var GatewaySubscriptionsTrait
 	 */
 	private $payment_gateway_trait;
 
 	/**
 	 * Invoice service instance.
 	 *
-	 * @var WC_Payments_Invoice_Service
+	 * @var InvoiceService
 	 */
 	private $invoice_service;
 
 	/**
 	 * Subscription service instance.
 	 *
-	 * @var WC_Payments_Subscription_Service
+	 * @var SubscriptionService
 	 */
 	private $subscription_service;
 
@@ -43,10 +52,10 @@ class WC_Payments_Non_Reusable_Payment_Methods_Integration_Test extends WCPAY_Un
 		parent::set_up();
 
 		// Set up real service instances for integration testing.
-		$mock_api_client       = $this->createMock( WC_Payments_API_Client::class );
-		$mock_order_service    = $this->createMock( WC_Payments_Order_Service::class );
-		$mock_product_service  = $this->createMock( WC_Payments_Product_Service::class );
-		$mock_customer_service = $this->createMock( WC_Payments_Customer_Service::class );
+		$mock_api_client       = $this->createMock( ApiClient::class );
+		$mock_order_service    = $this->createMock( OrderService::class );
+		$mock_product_service  = $this->createMock( ProductService::class );
+		$mock_customer_service = $this->createMock( CustomerService::class );
 
 		$this->mock_subscription_product = new WC_Subscriptions_Product();
 		$this->mock_subscription_product->set_props(
@@ -93,9 +102,9 @@ class WC_Payments_Non_Reusable_Payment_Methods_Integration_Test extends WCPAY_Un
 			->method( 'charge_invoice' )
 			->willReturn( [ 'status' => 'paid' ] );
 
-		$this->invoice_service       = new WC_Payments_Invoice_Service( $mock_api_client, $mock_order_service );
-		$this->subscription_service  = new WC_Payments_Subscription_Service( $mock_api_client, $mock_customer_service, $mock_product_service, $this->invoice_service );
-		$this->payment_gateway_trait = $this->getMockForTrait( WC_Payment_Gateway_WCPay_Subscriptions_Trait::class );
+		$this->invoice_service       = new InvoiceService( $mock_api_client, $mock_order_service );
+		$this->subscription_service  = new SubscriptionService( $mock_api_client, $mock_customer_service, $mock_product_service, $this->invoice_service );
+		$this->payment_gateway_trait = $this->getMockForTrait( GatewaySubscriptionsTrait::class );
 	}
 
 	/**
@@ -107,11 +116,11 @@ class WC_Payments_Non_Reusable_Payment_Methods_Integration_Test extends WCPAY_Un
 		$subscription = new WC_Subscription();
 		$subscription->set_requires_manual_renewal( true );
 		$subscription->set_parent( $order );
-		$subscription->set_payment_method( WC_Payment_Gateway_WCPay::GATEWAY_ID );
+		$subscription->set_payment_method( Gateway::GATEWAY_ID );
 		$subscription->set_payment_tokens( [ uniqid( 'pm_' ) ] );
 		// Mock subscription meta for WCPay checks.
-		$subscription->update_meta_data( WC_Payments_Subscription_Service::SUBSCRIPTION_ID_META_KEY, uniqid( 'sub_test_' ) );
-		$subscription->update_meta_data( WC_Payments_Invoice_Service::ORDER_INVOICE_ID_KEY, 'inv_test123' );
+		$subscription->update_meta_data( SubscriptionService::SUBSCRIPTION_ID_META_KEY, uniqid( 'sub_test_' ) );
+		$subscription->update_meta_data( InvoiceService::ORDER_INVOICE_ID_KEY, 'inv_test123' );
 		$subscription->save();
 
 		// Mock required functions.

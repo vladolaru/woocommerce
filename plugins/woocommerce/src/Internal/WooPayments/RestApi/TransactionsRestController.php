@@ -5,15 +5,21 @@
  * @package WooCommerce\Payments\Admin
  */
 
-use WCPay\Core\Server\Request\List_Transactions;
-use WCPay\Core\Server\Request\List_Fraud_Outcome_Transactions;
+namespace Automattic\WooCommerce\Internal\WooPayments\RestApi;
+
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\ListTransactions;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\ListFraudOutcomeTransactions;
+use DateTime;
+use DateTimeZone;
+use WP_REST_Request;
+use WP_REST_Server;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * REST controller for transactions.
  */
-class WC_REST_Payments_Transactions_Controller extends WC_Payments_REST_Controller {
+class TransactionsRestController extends BaseRestController {
 
 	/**
 	 * Endpoint path.
@@ -112,13 +118,13 @@ class WC_REST_Payments_Transactions_Controller extends WC_Payments_REST_Controll
 	/**
 	 * Retrieve transactions to respond with via API.
 	 *
-	 * @see \WCPay\Internal\Abilities\Domain\GetTransactions
+	 * @see \Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\GetTransactions
 	 *
 	 * @param WP_REST_Request $request Full data about the request.
 	 */
 	public function get_transactions( $request ) {
 
-		$wcpay_request = List_Transactions::from_rest_request( $request );
+		$wcpay_request = ListTransactions::from_rest_request( $request );
 
 		return $wcpay_request->handle_rest_request();
 	}
@@ -126,12 +132,12 @@ class WC_REST_Payments_Transactions_Controller extends WC_Payments_REST_Controll
 	/**
 	 * Retrieve fraud outcome transactions to respond with via API.
 	 *
-	 * @see \WCPay\Internal\Abilities\Domain\GetFraudOutcomes
+	 * @see \Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\GetFraudOutcomes
 	 *
 	 * @param WP_REST_Request $request Full data about the request.
 	 */
 	public function get_fraud_outcome_transactions( $request ) {
-		$wcpay_request = List_Fraud_Outcome_Transactions::from_rest_request( $request );
+		$wcpay_request = ListFraudOutcomeTransactions::from_rest_request( $request );
 
 		return $this->forward_request( 'list_fraud_outcome_transactions', [ $wcpay_request ] );
 	}
@@ -142,7 +148,7 @@ class WC_REST_Payments_Transactions_Controller extends WC_Payments_REST_Controll
 	 * @param WP_REST_Request $request Full data about the request.
 	 */
 	public function get_fraud_outcome_transactions_summary( $request ) {
-		$wcpay_request = List_Fraud_Outcome_Transactions::from_rest_request( $request );
+		$wcpay_request = ListFraudOutcomeTransactions::from_rest_request( $request );
 
 		return $this->forward_request( 'list_fraud_outcome_transactions_summary', [ $wcpay_request ] );
 	}
@@ -153,7 +159,7 @@ class WC_REST_Payments_Transactions_Controller extends WC_Payments_REST_Controll
 	 * @param WP_REST_Request $request Full data about the request.
 	 */
 	public function get_fraud_outcome_transactions_search_autocomplete( $request ) {
-		$wcpay_request = List_Fraud_Outcome_Transactions::from_rest_request( $request );
+		$wcpay_request = ListFraudOutcomeTransactions::from_rest_request( $request );
 
 		return $this->forward_request( 'get_fraud_outcome_transactions_search_autocomplete', [ $wcpay_request ] );
 	}
@@ -164,7 +170,7 @@ class WC_REST_Payments_Transactions_Controller extends WC_Payments_REST_Controll
 	 * @param WP_REST_Request $request Full data about the request.
 	 */
 	public function get_fraud_outcome_transactions_export( $request ) {
-		$wcpay_request = List_Fraud_Outcome_Transactions::from_rest_request( $request );
+		$wcpay_request = ListFraudOutcomeTransactions::from_rest_request( $request );
 
 		return $this->forward_request( 'get_fraud_outcome_transactions_export', [ $wcpay_request ] );
 	}
@@ -196,7 +202,7 @@ class WC_REST_Payments_Transactions_Controller extends WC_Payments_REST_Controll
 	/**
 	 * Retrieve transactions summary to respond with via API.
 	 *
-	 * @see \WCPay\Internal\Abilities\Domain\GetTransactionsSummary
+	 * @see \Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\GetTransactionsSummary
 	 *
 	 * @param WP_REST_Request $request Full data about the request.
 	 */
@@ -295,3 +301,5 @@ class WC_REST_Payments_Transactions_Controller extends WC_Payments_REST_Controll
 		return $formatted_date->format( 'Y-m-d H:i:s' );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_REST_Payments_Transactions_Controller', false ) || \class_alias( TransactionsRestController::class, 'WC_REST_Payments_Transactions_Controller', false );

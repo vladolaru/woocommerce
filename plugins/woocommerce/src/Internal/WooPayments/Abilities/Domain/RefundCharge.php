@@ -5,11 +5,11 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Internal\Abilities\Domain;
+namespace Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain;
 
 use Automattic\WooCommerce\Abilities\AbilityDefinition;
-use WCPay\Internal\Abilities\AbilitiesRegistrar;
-use WCPay\Internal\Service\RefundService;
+use Automattic\WooCommerce\Internal\WooPayments\Abilities\AbilitiesRegistrar;
+use Automattic\WooCommerce\Internal\WooPayments\Service\RefundService;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -24,7 +24,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * @internal Only loaded when WooCommerce 10.9+ is active.
  *
- * @see \WCPay\Internal\Service\RefundService::refund_charge()
+ * @see \Automattic\WooCommerce\Internal\WooPayments\Service\RefundService::refund_charge()
  */
 class RefundCharge extends AbstractWCPayAbility implements AbilityDefinition {
 
@@ -127,3 +127,5 @@ class RefundCharge extends AbstractWCPayAbility implements AbilityDefinition {
 		return \wcpay_get_container()->get( RefundService::class );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Internal\\Abilities\\Domain\\RefundCharge', false ) || \class_alias( RefundCharge::class, 'WCPay\\Internal\\Abilities\\Domain\\RefundCharge', false );

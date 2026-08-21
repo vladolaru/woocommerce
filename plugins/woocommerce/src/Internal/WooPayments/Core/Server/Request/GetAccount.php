@@ -5,16 +5,16 @@
  * @package WooCommerce Payments
  */
 
-namespace WCPay\Core\Server\Request;
+namespace Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
 
-use WCPay\Core\Server\Request;
-use WC_Payments_API_Client;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
 
 /**
  * Request class for getting account data.
  */
-class Get_Account extends Request {
-	use Use_Test_Mode_Only_When_Test_Mode_Onboarding;
+class GetAccount extends Request {
+	use UseTestModeOnlyWhenTestModeOnboarding;
 
 	/**
 	 * Specifies the WordPress hook name that will be triggered upon calling the send() method.
@@ -29,7 +29,7 @@ class Get_Account extends Request {
 	 * @return string
 	 */
 	public function get_api(): string {
-		return WC_Payments_API_Client::ACCOUNTS_API;
+		return ApiClient::ACCOUNTS_API;
 	}
 
 	/**
@@ -48,3 +48,5 @@ class Get_Account extends Request {
 		$this->set_param( 'woocommerce_store_id', $woocommerce_store_id );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Core\\Server\\Request\\Get_Account', false ) || \class_alias( GetAccount::class, 'WCPay\\Core\\Server\\Request\\Get_Account', false );

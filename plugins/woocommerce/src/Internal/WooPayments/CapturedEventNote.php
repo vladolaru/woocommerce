@@ -5,6 +5,10 @@
  * @package WooCommerce\Payments
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments;
+
+use Exception;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
@@ -12,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Utility class generating detailed captured note for successful payments.
  */
-class WC_Payments_Captured_Event_Note {
+class CapturedEventNote {
 	const HTML_BLACK_BULLET = '<span style="font-size: 7px;vertical-align: middle;">&#9679;</span>';
 	const HTML_WHITE_BULLET = '<span style="font-size: 7px;vertical-align: middle;">&#9675;</span>';
 	const HTML_SPACE        = '&nbsp;';
@@ -144,8 +148,8 @@ class WC_Payments_Captured_Event_Note {
 		}
 
 		$total_rate_text = self::format_rate_text( $breakdown['totals']['fee']['rate'] ?? null, $store_currency );
-		$fee_amount_text = WC_Payments_Utils::format_explicit_currency(
-			WC_Payments_Utils::interpret_stripe_amount( $total_fee_amount, $store_currency ),
+		$fee_amount_text = Utils::format_explicit_currency(
+			Utils::interpret_stripe_amount( $total_fee_amount, $store_currency ),
 			$store_currency,
 			false
 		);
@@ -230,8 +234,8 @@ class WC_Payments_Captured_Event_Note {
 			if ( null !== $tax_row && isset( $tax_row['rate']['percentage'] ) && 0.0 !== (float) $tax_row['rate']['percentage'] ) {
 				$tax_percentage = ' (' . number_format( (float) $tax_row['rate']['percentage'] * 100, 2 ) . '%)';
 			}
-			$tax_amount_text = WC_Payments_Utils::format_currency(
-				-abs( WC_Payments_Utils::interpret_stripe_amount( $total_tax_amount, $breakdown['totals']['tax']['currency'] ) ),
+			$tax_amount_text = Utils::format_currency(
+				-abs( Utils::interpret_stripe_amount( $total_tax_amount, $breakdown['totals']['tax']['currency'] ) ),
 				$breakdown['totals']['tax']['currency']
 			);
 			$lines[]         = sprintf(
@@ -247,8 +251,8 @@ class WC_Payments_Captured_Event_Note {
 			/* translators: %s is a monetary amount */
 			__( 'Net payout: %s', 'woocommerce-payments' ),
 			esc_html(
-				WC_Payments_Utils::format_explicit_currency(
-					WC_Payments_Utils::interpret_stripe_amount( $total_net_amount, $net_currency ),
+				Utils::format_explicit_currency(
+					Utils::interpret_stripe_amount( $total_net_amount, $net_currency ),
 					$net_currency,
 					false
 				)
@@ -398,8 +402,8 @@ class WC_Payments_Captured_Event_Note {
 
 		$label         = self::label_from_row( $row );
 		$variable_text = self::format_fee( $percentage ) . '%';
-		$fixed_text    = WC_Payments_Utils::format_currency(
-			WC_Payments_Utils::interpret_stripe_amount( $fixed_minor, $row_curr ),
+		$fixed_text    = Utils::format_currency(
+			Utils::interpret_stripe_amount( $fixed_minor, $row_curr ),
 			$row_curr
 		);
 
@@ -448,8 +452,8 @@ class WC_Payments_Captured_Event_Note {
 			return sprintf(
 				/* translators: %s is a monetary amount */
 				__( 'capped at %s', 'woocommerce-payments' ),
-				WC_Payments_Utils::format_currency(
-					WC_Payments_Utils::interpret_stripe_amount( $cap_amount, $cap_curr ),
+				Utils::format_currency(
+					Utils::interpret_stripe_amount( $cap_amount, $cap_curr ),
 					$cap_curr
 				)
 			);
@@ -463,8 +467,8 @@ class WC_Payments_Captured_Event_Note {
 			$parts[] = self::format_fee( $percentage ) . '%';
 		}
 		if ( 0 !== $fixed_minor ) {
-			$parts[] = WC_Payments_Utils::format_currency(
-				WC_Payments_Utils::interpret_stripe_amount( $fixed_minor, $fixed_curr ),
+			$parts[] = Utils::format_currency(
+				Utils::interpret_stripe_amount( $fixed_minor, $fixed_curr ),
 				$fixed_curr
 			);
 		}
@@ -500,8 +504,8 @@ class WC_Payments_Captured_Event_Note {
 				// meaning a hostile `refunded_currency` would concatenate
 				// raw. Escape the final composed string so this can't reach
 				// the `<p>`-wrapped order note verbatim.
-				$formatted = WC_Payments_Utils::format_explicit_currency(
-					WC_Payments_Utils::interpret_stripe_amount( $refunded_amount, $refunded_currency ),
+				$formatted = Utils::format_explicit_currency(
+					Utils::interpret_stripe_amount( $refunded_amount, $refunded_currency ),
 					$refunded_currency,
 					false
 				);
@@ -551,7 +555,7 @@ class WC_Payments_Captured_Event_Note {
 		$fee_rates      = $data['fee_rates'];
 		$percentage     = $fee_rates['percentage'];
 		$fixed_currency = $fee_rates['fixed_currency'];
-		$fixed          = WC_Payments_Utils::interpret_stripe_amount( (int) $fee_rates['fixed'], $fixed_currency );
+		$fixed          = Utils::interpret_stripe_amount( (int) $fee_rates['fixed'], $fixed_currency );
 		$history        = $fee_rates['history'];
 
 		if ( $this->has_tax() ) {
@@ -575,7 +579,7 @@ class WC_Payments_Captured_Event_Note {
 			return sprintf(
 				'%1$s (capped at %2$s): %3$s',
 				$base_fee_label,
-				WC_Payments_Utils::format_currency( $fixed, $fixed_currency ),
+				Utils::format_currency( $fixed, $fixed_currency ),
 				$formatted_fee_amount
 			);
 		}
@@ -585,7 +589,7 @@ class WC_Payments_Captured_Event_Note {
 			'%1$s (%2$s%% + %3$s%4$s): %5$s%6$s',
 			$base_fee_label,
 			self::format_fee( $percentage ),
-			WC_Payments_Utils::format_currency( $fixed, $fixed_currency ),
+			Utils::format_currency( $fixed, $fixed_currency ),
 			$is_same_symbol ? ' ' . $data['transaction_details']['customer_currency'] : '',
 			$formatted_fee_amount,
 			$is_same_symbol ? " {$data['transaction_details']['store_currency']}" : ''
@@ -648,13 +652,13 @@ class WC_Payments_Captured_Event_Note {
 		}
 
 		$gross_amount = $captured_amount ?? $amount;
-		$net          = WC_Payments_Utils::interpret_stripe_amount( (int) ( $gross_amount - $fee ), $currency );
+		$net          = Utils::interpret_stripe_amount( (int) ( $gross_amount - $fee ), $currency );
 
 		// Format and return the net string.
 		return sprintf(
 			/* translators: %s is a monetary amount */
 			__( 'Net payout: %s', 'woocommerce-payments' ),
-			WC_Payments_Utils::format_explicit_currency( $net, $currency )
+			Utils::format_explicit_currency( $net, $currency )
 		);
 	}
 
@@ -692,8 +696,8 @@ class WC_Payments_Captured_Event_Note {
 			$is_capped       = isset( $fee['capped'] ) && true === $fee['capped'];
 
 			$percentage_rate_formatted = self::format_fee( $percentage_rate );
-			$fix_rate_formatted        = WC_Payments_Utils::format_currency(
-				WC_Payments_Utils::interpret_stripe_amount( $fixed_rate ),
+			$fix_rate_formatted        = Utils::format_currency(
+				Utils::interpret_stripe_amount( $fixed_rate ),
 				$currency
 			);
 
@@ -869,21 +873,21 @@ class WC_Payments_Captured_Event_Note {
 			? $to_amount / $from_amount
 			: 0 );
 
-		if ( WC_Payments_Utils::is_zero_decimal_currency( strtolower( $to_currency ) ) ) {
+		if ( Utils::is_zero_decimal_currency( strtolower( $to_currency ) ) ) {
 			$exchange_rate *= 100;
 		}
 
-		if ( WC_Payments_Utils::is_zero_decimal_currency( strtolower( $from_currency ) ) ) {
+		if ( Utils::is_zero_decimal_currency( strtolower( $from_currency ) ) ) {
 			$exchange_rate /= 100;
 		}
 
-		$to_display_amount = WC_Payments_Utils::interpret_stripe_amount( $to_amount, $to_currency );
+		$to_display_amount = Utils::interpret_stripe_amount( $to_amount, $to_currency );
 
 		return sprintf(
 			'%1$s → %2$s: %3$s',
 			self::format_explicit_currency_with_base( 1, $from_currency, $to_currency, true ),
 			self::format_exchange_rate( $exchange_rate, $to_currency ),
-			WC_Payments_Utils::format_explicit_currency( $to_display_amount, $to_currency, false )
+			Utils::format_explicit_currency( $to_display_amount, $to_currency, false )
 		);
 	}
 
@@ -897,7 +901,7 @@ class WC_Payments_Captured_Event_Note {
 	 */
 	private function format_exchange_rate( float $rate, string $currency ): string {
 		$num_decimals = $rate > 1 ? 5 : 6;
-		$formatted    = WC_Payments_Utils::format_explicit_currency(
+		$formatted    = Utils::format_explicit_currency(
 			$rate,
 			$currency,
 			true,
@@ -929,13 +933,13 @@ class WC_Payments_Captured_Event_Note {
 	 * @return string
 	 */
 	private function format_explicit_currency_with_base( float $amount, string $currency, string $base_currency, bool $skip_symbol = false ) {
-		$custom_format = WC_Payments_Utils::get_currency_format_for_wc_price( $base_currency );
+		$custom_format = Utils::get_currency_format_for_wc_price( $base_currency );
 		unset( $custom_format['currency'] );
 
 		// Given this is used to display the $amount, the decimals for $base_currency shouldn't interfere with decimals for $currency.
-		$custom_format['decimals'] = WC_Payments_Utils::get_currency_format_for_wc_price( $currency )['decimals'];
+		$custom_format['decimals'] = Utils::get_currency_format_for_wc_price( $currency )['decimals'];
 
-		return WC_Payments_Utils::format_explicit_currency( $amount, $currency, $skip_symbol, $custom_format );
+		return Utils::format_explicit_currency( $amount, $currency, $skip_symbol, $custom_format );
 	}
 
 	/**
@@ -1038,8 +1042,8 @@ class WC_Payments_Captured_Event_Note {
 		$fee_exchange_rate = $this->captured_event['fee_rates']['fee_exchange_rate'] ?? null;
 		$store_currency    = $this->captured_event['transaction_details']['store_currency'] ?? null;
 		if ( ( strtoupper( $fee_currency ) === strtoupper( $store_currency ) ) || ! $this->is_fx_event() || ! $fee_exchange_rate ) {
-			return WC_Payments_Utils::format_currency(
-				-abs( WC_Payments_Utils::interpret_stripe_amount( $fee_amount, $fee_currency ) ),
+			return Utils::format_currency(
+				-abs( Utils::interpret_stripe_amount( $fee_amount, $fee_currency ) ),
 				$fee_currency
 			);
 		}
@@ -1053,9 +1057,11 @@ class WC_Payments_Captured_Event_Note {
 			? $fee_amount / $rate // Converting from store currency to customer currency.
 			: $fee_amount * $rate; // Converting from customer currency to store currency.
 
-		return WC_Payments_Utils::format_currency(
-			-abs( WC_Payments_Utils::interpret_stripe_amount( $converted_amount, $store_currency ) ),
+		return Utils::format_currency(
+			-abs( Utils::interpret_stripe_amount( $converted_amount, $store_currency ) ),
 			$store_currency
 		);
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Captured_Event_Note', false ) || \class_alias( CapturedEventNote::class, 'WC_Payments_Captured_Event_Note', false );

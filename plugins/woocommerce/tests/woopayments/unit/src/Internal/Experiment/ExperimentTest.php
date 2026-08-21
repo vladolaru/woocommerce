@@ -5,12 +5,12 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Tests\Internal\Experiment;
+namespace Automattic\WooCommerce\Internal\WooPayments\Tests\Internal\Experiment;
 
 use WCPAY_UnitTestCase;
-use WCPay\Experimental_Abtest;
-use WCPay\Internal\Experiment\Experiment;
-use WCPay\Internal\Proxy\LegacyProxy;
+use Automattic\WooCommerce\Internal\WooPayments\ExperimentalAbtest;
+use Automattic\WooCommerce\Internal\WooPayments\Experiment\Experiment;
+use Automattic\WooCommerce\Internal\WooPayments\Proxy\LegacyProxy;
 
 /**
  * Tests for the abstract Experiment base class via a concrete test double.
@@ -39,7 +39,7 @@ class ExperimentTest extends WCPAY_UnitTestCase {
 	 */
 	private function build_experiment( $abtest_variation, string $assignment_key, &$captured_anon_id = null, &$abtest_calls = null ) {
 		$abtest_calls = 0;
-		$mock_abtest  = $this->createMock( Experimental_Abtest::class );
+		$mock_abtest  = $this->createMock( ExperimentalAbtest::class );
 		$mock_abtest->method( 'get_variation' )->with( 'test_experiment' )->willReturn( $abtest_variation );
 
 		return new class( $this->mock_legacy_proxy, $mock_abtest, $assignment_key, $captured_anon_id, $abtest_calls ) extends Experiment {
@@ -53,7 +53,7 @@ class ExperimentTest extends WCPAY_UnitTestCase {
 			/**
 			 * Stubbed abtest client.
 			 *
-			 * @var Experimental_Abtest
+			 * @var ExperimentalAbtest
 			 */
 			private $abtest;
 
@@ -99,7 +99,7 @@ class ExperimentTest extends WCPAY_UnitTestCase {
 				return [ self::VARIANT_CONTROL, 'treatment_a' ];
 			}
 
-			protected function create_abtest( string $anon_id ): Experimental_Abtest {
+			protected function create_abtest( string $anon_id ): ExperimentalAbtest {
 				$this->captured = $anon_id;
 				++$this->calls;
 				return $this->abtest;

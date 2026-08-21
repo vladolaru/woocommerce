@@ -6,17 +6,30 @@
  */
 
 use PHPUnit\Framework\MockObject\MockObject;
-use WCPay\Constants\Currency_Code;
-use WCPay\Constants\Order_Status;
-use WCPay\Constants\Intent_Status;
-use WCPay\Constants\Payment_Method;
-use WCPay\Constants\Refund_Status;
-use WCPay\Constants\Refund_Failure_Reason;
-use WCPay\Database_Cache;
-use WCPay\Exceptions\Invalid_Payment_Method_Exception;
-use WCPay\Exceptions\Invalid_Webhook_Data_Exception;
-use WCPay\Exceptions\Order_Not_Found_Exception;
-use WCPay\Exceptions\Rest_Request_Exception;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CurrencyCode;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\OrderStatus;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\IntentStatus;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentMethod;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\RefundStatus;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\RefundFailureReason;
+use Automattic\WooCommerce\Internal\WooPayments\DatabaseCache;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\InvalidPaymentMethodException;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\InvalidWebhookDataException;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\OrderNotFoundException;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\RestRequestException;
+use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\CustomerService;
+use Automattic\WooCommerce\Internal\WooPayments\Db;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\InPersonPayments\InPersonPaymentsReceiptsService;
+use Automattic\WooCommerce\Internal\WooPayments\Notes\RemoteNoteService;
+use Automattic\WooCommerce\Internal\WooPayments\OnboardingService;
+use Automattic\WooCommerce\Internal\WooPayments\OrderService;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\TokenService;
+use Automattic\WooCommerce\Internal\WooPayments\Utils;
+use Automattic\WooCommerce\Internal\WooPayments\WebhookProcessingService;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 
 // Need to use WC_Mock_Data_Store.
 require_once __DIR__ . '/helpers/class-wc-mock-wc-data-store.php';
@@ -29,64 +42,64 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 	/**
 	 * System under test.
 	 *
-	 * @var WC_Payments_Webhook_Processing_Service
+	 * @var WebhookProcessingService
 	 */
 	private $webhook_processing_service;
 
 	/**
-	 * @var WC_Payments_DB&MockObject
+	 * @var Db&MockObject
 	 */
 	private $mock_db_wrapper;
 
 	/**
-	 * @var WC_Payments_Remote_Note_Service&MockObject
+	 * @var RemoteNoteService&MockObject
 	 */
 	private $mock_remote_note_service;
 
 	/**
-	 * @var WC_Payments_Order_Service&MockObject
+	 * @var OrderService&MockObject
 	 */
 	private $order_service;
 
 	/**
 	 * receipt_service
 	 *
-	 * @var WC_Payments_In_Person_Payments_Receipts_Service&MockObject
+	 * @var InPersonPaymentsReceiptsService&MockObject
 	 */
 	private $mock_receipt_service;
 
 	/**
 	 * mock_wcpay_gateway
 	 *
-	 * @var WC_Payment_Gateway_WCPay&MockObject
+	 * @var Gateway&MockObject
 	 */
 	private $mock_wcpay_gateway;
 
 	/**
 	 * Mock customer service
 	 *
-	 * @var WC_Payments_Customer_Service&MockObject
+	 * @var CustomerService&MockObject
 	 */
 	private $mock_customer_service;
 
 	/**
 	 * Mock database cache
 	 *
-	 * @var Database_Cache&MockObject
+	 * @var DatabaseCache&MockObject
 	 */
 	private $mock_database_cache;
 
 	/**
 	 * Mock onboarding service.
 	 *
-	 * @var WC_Payments_Onboarding_Service&MockObject
+	 * @var OnboardingService&MockObject
 	 */
 	private $mock_onboarding_service;
 
 	/**
 	 * Mock token service.
 	 *
-	 * @var WC_Payments_Token_Service&MockObject
+	 * @var TokenService&MockObject
 	 */
 	private $mock_token_service;
 
@@ -101,7 +114,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 	private $mock_order;
 
 	/**
-	 * @var WC_Payments_API_Client&MockObject
+	 * @var ApiClient&MockObject
 	 */
 	private $mock_api_client;
 
@@ -111,13 +124,13 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 	public function set_up() {
 		parent::set_up();
 
-		/** @var WC_Payments_API_Client|MockObject $mock_api_client */
-		$this->mock_api_client = $this->getMockBuilder( WC_Payments_API_Client::class )
+		/** @var ApiClient|MockObject $mock_api_client */
+		$this->mock_api_client = $this->getMockBuilder( ApiClient::class )
 			->disableOriginalConstructor()
 			->getMock();
 
-		$this->order_service = $this->getMockBuilder( 'WC_Payments_Order_Service' )
-			->setConstructorArgs( [ $this->createMock( WC_Payments_API_Client::class ) ] )
+		$this->order_service = $this->getMockBuilder( 'Automattic\WooCommerce\Internal\WooPayments\OrderService' )
+			->setConstructorArgs( [ $this->createMock( ApiClient::class ) ] )
 			->onlyMethods(
 				[
 					'get_wcpay_refund_id_for_order',
@@ -130,29 +143,29 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 			)
 			->getMock();
 
-		$this->mock_db_wrapper = $this->getMockBuilder( WC_Payments_DB::class )
+		$this->mock_db_wrapper = $this->getMockBuilder( Db::class )
 			->disableOriginalConstructor()
 			->onlyMethods( [ 'order_from_charge_id', 'order_from_intent_id', 'order_from_order_id' ] )
 			->getMock();
 
-		$this->mock_remote_note_service = $this->createMock( WC_Payments_Remote_Note_Service::class );
+		$this->mock_remote_note_service = $this->createMock( RemoteNoteService::class );
 
-		$this->mock_receipt_service = $this->createMock( WC_Payments_In_Person_Payments_Receipts_Service::class );
+		$this->mock_receipt_service = $this->createMock( InPersonPaymentsReceiptsService::class );
 
-		$this->mock_wcpay_gateway = $this->createMock( WC_Payment_Gateway_WCPay::class );
+		$this->mock_wcpay_gateway = $this->createMock( Gateway::class );
 
-		$this->mock_customer_service = $this->createMock( WC_Payments_Customer_Service::class );
+		$this->mock_customer_service = $this->createMock( CustomerService::class );
 
-		$this->mock_database_cache = $this->createMock( Database_Cache::class );
+		$this->mock_database_cache = $this->createMock( DatabaseCache::class );
 
-		$this->mock_onboarding_service = $this->createMock( WC_Payments_Onboarding_Service::class );
+		$this->mock_onboarding_service = $this->createMock( OnboardingService::class );
 
-		$this->mock_token_service = $this->createMock( WC_Payments_Token_Service::class );
+		$this->mock_token_service = $this->createMock( TokenService::class );
 
-		$this->webhook_processing_service = new WC_Payments_Webhook_Processing_Service(
+		$this->webhook_processing_service = new WebhookProcessingService(
 			$this->mock_api_client,
 			$this->mock_db_wrapper,
-			$this->createMock( WC_Payments_Account::class ),
+			$this->createMock( Account::class ),
 			$this->mock_remote_note_service,
 			$this->order_service,
 			$this->mock_receipt_service,
@@ -176,7 +189,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 			->expects( $this->any() )
 			->method( 'get_id' )
 			->willReturn( 1234 );
-		WC_Payments::mode()->live();
+		WooPayments::mode()->live();
 	}
 
 	/**
@@ -199,7 +212,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_webhook_with_no_type_property() {
 
-		$this->expectException( Invalid_Webhook_Data_Exception::class );
+		$this->expectException( InvalidWebhookDataException::class );
 		$this->expectExceptionMessage( 'type not found in array' );
 
 		// Run the test.
@@ -241,7 +254,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 			'content' => 'hello',
 		];
 
-		WC_Payments::mode()->test();
+		WooPayments::mode()->test();
 
 		$this->mock_remote_note_service
 			->expects( $this->never() )
@@ -266,7 +279,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 		$this->event_body['livemode'] = true;
 		unset( $this->event_body['data']['object'] );
 
-		$this->expectException( Invalid_Webhook_Data_Exception::class );
+		$this->expectException( InvalidWebhookDataException::class );
 		$this->expectExceptionMessage( 'object not found in array' );
 
 		// Run the test.
@@ -282,7 +295,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 		$this->event_body['livemode'] = true;
 		unset( $this->event_body['data'] );
 
-		$this->expectException( Invalid_Webhook_Data_Exception::class );
+		$this->expectException( InvalidWebhookDataException::class );
 		$this->expectExceptionMessage( 'data not found in array' );
 
 		// Run the test.
@@ -377,7 +390,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 		$this->event_body['type']           = 'charge.refund.updated';
 		$this->event_body['livemode']       = true;
 		$this->event_body['data']['object'] = [
-			'status'   => Refund_Status::CANCELED,
+			'status'   => RefundStatus::CANCELED,
 			'charge'   => 'test_charge_id',
 			'id'       => 'test_refund_id',
 			'amount'   => 999,
@@ -457,7 +470,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 		$this->event_body['type']           = 'charge.refund.updated';
 		$this->event_body['livemode']       = true;
 		$this->event_body['data']['object'] = [
-			'status'   => Refund_Status::SUCCEEDED,
+			'status'   => RefundStatus::SUCCEEDED,
 			'charge'   => 'test_charge_id',
 			'id'       => 'test_refund_id',
 			'amount'   => 999,
@@ -550,7 +563,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 			->with( 'unknown_charge_id' )
 			->willReturn( false );
 
-		$this->expectException( Invalid_Payment_Method_Exception::class );
+		$this->expectException( InvalidPaymentMethodException::class );
 		$this->expectExceptionMessage( 'Could not find order via charge ID: unknown_charge_id' );
 
 		// Run the test.
@@ -578,7 +591,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 			->with( 'test_charge_id' )
 			->willReturn( $this->mock_order );
 
-		$this->expectException( Invalid_Webhook_Data_Exception::class );
+		$this->expectException( InvalidWebhookDataException::class );
 		$this->expectExceptionMessage( 'Invalid refund update status: invalid_status' );
 
 		// Run the test.
@@ -623,9 +636,9 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 		$this->mock_remote_note_service
 			->expects( $this->once() )
 			->method( 'put_note' )
-			->willThrowException( new Rest_Request_Exception( 'Invalid note.' ) );
+			->willThrowException( new RestRequestException( 'Invalid note.' ) );
 
-		$this->expectException( Invalid_Webhook_Data_Exception::class );
+		$this->expectException( InvalidWebhookDataException::class );
 		$this->expectExceptionMessage( 'Invalid note.' );
 
 		$this->webhook_processing_service->process( $this->event_body );
@@ -691,7 +704,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 				],
 			],
 			'currency' => $currency      = 'eur',
-			'status'   => $intent_status = Intent_Status::SUCCEEDED,
+			'status'   => $intent_status = IntentStatus::SUCCEEDED,
 			'metadata' => [],
 		];
 
@@ -715,7 +728,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 				[ '_intent_id', $id ],
 				[ '_charge_id', $charge_id ],
 				[ '_payment_method_id', $payment_method_id ],
-				[ WC_Payments_Utils::ORDER_INTENT_CURRENCY_META_KEY, $currency ],
+				[ Utils::ORDER_INTENT_CURRENCY_META_KEY, $currency ],
 				[ '_intention_status', $intent_status ]
 			);
 
@@ -732,8 +745,8 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 			->method( 'has_status' )
 			->with(
 				[
-					Order_Status::PROCESSING,
-					Order_Status::COMPLETED,
+					OrderStatus::PROCESSING,
+					OrderStatus::COMPLETED,
 				]
 			)
 			->willReturn( false );
@@ -790,7 +803,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 				],
 			],
 			'currency' => 'eur',
-			'status'   => Intent_Status::SUCCEEDED,
+			'status'   => IntentStatus::SUCCEEDED,
 			'metadata' => [],
 		];
 		$user                               = new WP_User( self::factory()->user->create() );
@@ -803,7 +816,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 			->willReturn(
 				WC_Helper_Intention::create_intention(
 					[
-						'status'                 => Intent_Status::SUCCEEDED,
+						'status'                 => IntentStatus::SUCCEEDED,
 						'payment_method_options' => [ 'card' => [ 'request_three_d_secure' => 'automatic' ] ],
 					]
 				)
@@ -879,7 +892,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 				],
 			],
 			'currency' => 'eur',
-			'status'   => Intent_Status::SUCCEEDED,
+			'status'   => IntentStatus::SUCCEEDED,
 			'metadata' => [],
 		];
 
@@ -890,7 +903,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 			->willReturn(
 				WC_Helper_Intention::create_intention(
 					[
-						'status'                 => Intent_Status::SUCCEEDED,
+						'status'                 => IntentStatus::SUCCEEDED,
 						'payment_method_options' => [ 'card' => [ 'request_three_d_secure' => 'automatic' ] ],
 					]
 				)
@@ -953,7 +966,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 				],
 			],
 			'currency' => 'eur',
-			'status'   => Intent_Status::SUCCEEDED,
+			'status'   => IntentStatus::SUCCEEDED,
 			'metadata' => [],
 		];
 
@@ -964,7 +977,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 			->willReturn(
 				WC_Helper_Intention::create_intention(
 					[
-						'status'                 => Intent_Status::SUCCEEDED,
+						'status'                 => IntentStatus::SUCCEEDED,
 						'payment_method_options' => [ 'card' => [ 'request_three_d_secure' => 'automatic' ] ],
 					]
 				)
@@ -1032,7 +1045,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 				'id'     => 'pm_expanded',
 				'object' => 'payment_method',
 			],
-			'status'         => Intent_Status::SUCCEEDED,
+			'status'         => IntentStatus::SUCCEEDED,
 			'metadata'       => [],
 		];
 		$user                               = new WP_User( self::factory()->user->create() );
@@ -1045,7 +1058,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 			->willReturn(
 				WC_Helper_Intention::create_intention(
 					[
-						'status'                 => Intent_Status::SUCCEEDED,
+						'status'                 => IntentStatus::SUCCEEDED,
 						'payment_method_options' => [ 'card' => [ 'request_three_d_secure' => 'automatic' ] ],
 					]
 				)
@@ -1123,7 +1136,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 				],
 			],
 			'currency' => 'eur',
-			'status'   => Intent_Status::SUCCEEDED,
+			'status'   => IntentStatus::SUCCEEDED,
 			'metadata' => [],
 		];
 		$user                               = new WP_User( self::factory()->user->create() );
@@ -1141,7 +1154,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 			->willReturn(
 				WC_Helper_Intention::create_intention(
 					[
-						'status'                 => Intent_Status::SUCCEEDED,
+						'status'                 => IntentStatus::SUCCEEDED,
 						'payment_method_options' => [ 'card' => [ 'request_three_d_secure' => 'automatic' ] ],
 					]
 				)
@@ -1222,7 +1235,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 				],
 			],
 			'currency' => 'eur',
-			'status'   => Intent_Status::SUCCEEDED,
+			'status'   => IntentStatus::SUCCEEDED,
 			'metadata' => [],
 		];
 		$user                               = new WP_User( self::factory()->user->create() );
@@ -1233,7 +1246,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 			->willReturn(
 				WC_Helper_Intention::create_intention(
 					[
-						'status'                 => Intent_Status::SUCCEEDED,
+						'status'                 => IntentStatus::SUCCEEDED,
 						'payment_method_options' => [ 'card' => [ 'request_three_d_secure' => 'automatic' ] ],
 					]
 				)
@@ -1349,7 +1362,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 				],
 			],
 			'currency' => $currency      = 'eur',
-			'status'   => $intent_status = Intent_Status::SUCCEEDED,
+			'status'   => $intent_status = IntentStatus::SUCCEEDED,
 			'metadata' => [],
 		];
 
@@ -1373,7 +1386,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 				[ '_intent_id', $id ],
 				[ '_charge_id', $charge_id ],
 				[ '_payment_method_id', $payment_method_id ],
-				[ WC_Payments_Utils::ORDER_INTENT_CURRENCY_META_KEY, $currency ],
+				[ Utils::ORDER_INTENT_CURRENCY_META_KEY, $currency ],
 				[ '_wcpay_transaction_fee', 1.0 ],
 				[ '_wcpay_net', 14.00 ],
 				[ '_intention_status', $intent_status ],
@@ -1392,8 +1405,8 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 			->method( 'has_status' )
 			->with(
 				[
-					Order_Status::PROCESSING,
-					Order_Status::COMPLETED,
+					OrderStatus::PROCESSING,
+					OrderStatus::COMPLETED,
 				]
 			)
 			->willReturn( false );
@@ -1450,7 +1463,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 				],
 			],
 			'currency' => $currency      = 'eur',
-			'status'   => $intent_status = Intent_Status::SUCCEEDED,
+			'status'   => $intent_status = IntentStatus::SUCCEEDED,
 			'metadata' => [ 'order_id' => 'id_1323' ], // Using order_id inside of the intent metadata to find the order.
 		];
 
@@ -1474,7 +1487,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 				[ '_intent_id', $id ],
 				[ '_charge_id', $charge_id ],
 				[ '_payment_method_id', $payment_method_id ],
-				[ WC_Payments_Utils::ORDER_INTENT_CURRENCY_META_KEY, $currency ],
+				[ Utils::ORDER_INTENT_CURRENCY_META_KEY, $currency ],
 				[ '_intention_status', $intent_status ]
 			);
 
@@ -1491,8 +1504,8 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 			->method( 'has_status' )
 			->with(
 				[
-					Order_Status::PROCESSING,
-					Order_Status::COMPLETED,
+					OrderStatus::PROCESSING,
+					OrderStatus::COMPLETED,
 				]
 			)
 			->willReturn( false );
@@ -1553,7 +1566,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 				],
 			],
 			'currency' => $currency      = 'eur',
-			'status'   => $intent_status = Intent_Status::SUCCEEDED,
+			'status'   => $intent_status = IntentStatus::SUCCEEDED,
 			'metadata' => [],
 		];
 
@@ -1576,7 +1589,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 				[ '_intent_id', $id ],
 				[ '_charge_id', $charge_id ],
 				[ '_payment_method_id', $payment_method_id ],
-				[ WC_Payments_Utils::ORDER_INTENT_CURRENCY_META_KEY, $currency ]
+				[ Utils::ORDER_INTENT_CURRENCY_META_KEY, $currency ]
 			);
 
 		$this->mock_order
@@ -1588,8 +1601,8 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 			->method( 'has_status' )
 			->with(
 				[
-					Order_Status::PROCESSING,
-					Order_Status::COMPLETED,
+					OrderStatus::PROCESSING,
+					OrderStatus::COMPLETED,
 				]
 			)
 			->willReturn( true );
@@ -1642,7 +1655,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 				],
 			],
 			'currency' => 'eur',
-			'status'   => $intent_status    = Intent_Status::SUCCEEDED,
+			'status'   => $intent_status    = IntentStatus::SUCCEEDED,
 			'metadata' => [],
 		];
 
@@ -1672,8 +1685,8 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 			->method( 'has_status' )
 			->with(
 				[
-					Order_Status::PROCESSING,
-					Order_Status::COMPLETED,
+					OrderStatus::PROCESSING,
+					OrderStatus::COMPLETED,
 				]
 			)
 			->willReturn( false );
@@ -1754,7 +1767,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 				],
 			],
 			'currency' => $currency      = 'eur',
-			'status'   => $intent_status = Intent_Status::SUCCEEDED,
+			'status'   => $intent_status = IntentStatus::SUCCEEDED,
 			'metadata' => [],
 		];
 
@@ -1778,7 +1791,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 				[ '_intent_id', $id ],
 				[ '_charge_id', $charge_id ],
 				[ '_payment_method_id', $payment_method_id ],
-				[ WC_Payments_Utils::ORDER_INTENT_CURRENCY_META_KEY, $currency ],
+				[ Utils::ORDER_INTENT_CURRENCY_META_KEY, $currency ],
 				[ '_stripe_mandate_id', $mandate_id ],
 				[ '_intention_status', $intent_status ]
 			);
@@ -1796,8 +1809,8 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 			->method( 'has_status' )
 			->with(
 				[
-					Order_Status::PROCESSING,
-					Order_Status::COMPLETED,
+					OrderStatus::PROCESSING,
+					OrderStatus::COMPLETED,
 				]
 			)
 			->willReturn( false );
@@ -1862,7 +1875,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 				],
 			],
 			'currency'           => 'usd',
-			'status'             => Intent_Status::REQUIRES_PAYMENT_METHOD,
+			'status'             => IntentStatus::REQUIRES_PAYMENT_METHOD,
 		];
 
 		$this->mock_order
@@ -1879,9 +1892,9 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 			->expects( $this->exactly( 3 ) )
 			->method( 'has_status' )
 			->withConsecutive(
-				[ [ Order_Status::PROCESSING, Order_Status::COMPLETED ] ],
-				[ [ Order_Status::PROCESSING, Order_Status::COMPLETED ] ],
-				[ [ Order_Status::FAILED ] ]
+				[ [ OrderStatus::PROCESSING, OrderStatus::COMPLETED ] ],
+				[ [ OrderStatus::PROCESSING, OrderStatus::COMPLETED ] ],
+				[ [ OrderStatus::FAILED ] ]
 			)
 			->willReturn( false );
 
@@ -1897,7 +1910,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 		$this->mock_order
 			->expects( $this->once() )
 			->method( 'update_status' )
-			->with( Order_Status::FAILED );
+			->with( OrderStatus::FAILED );
 
 		$this->mock_order
 			->method( 'get_data_store' )
@@ -1934,7 +1947,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 				],
 			],
 			'currency'           => 'usd',
-			'status'             => Intent_Status::REQUIRES_PAYMENT_METHOD,
+			'status'             => IntentStatus::REQUIRES_PAYMENT_METHOD,
 		];
 
 		$this->mock_order
@@ -1951,9 +1964,9 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 			->expects( $this->exactly( 3 ) )
 			->method( 'has_status' )
 			->withConsecutive(
-				[ [ Order_Status::PROCESSING, Order_Status::COMPLETED ] ],
-				[ [ Order_Status::PROCESSING, Order_Status::COMPLETED ] ],
-				[ [ Order_Status::FAILED ] ]
+				[ [ OrderStatus::PROCESSING, OrderStatus::COMPLETED ] ],
+				[ [ OrderStatus::PROCESSING, OrderStatus::COMPLETED ] ],
+				[ [ OrderStatus::FAILED ] ]
 			)
 			->willReturn( false );
 
@@ -1969,7 +1982,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 		$this->mock_order
 			->expects( $this->once() )
 			->method( 'update_status' )
-			->with( Order_Status::FAILED );
+			->with( OrderStatus::FAILED );
 
 		$this->mock_order
 			->method( 'get_data_store' )
@@ -2003,7 +2016,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 			],
 		];
 
-		$this->mock_order->method( 'get_currency' )->willReturn( Currency_Code::UNITED_STATES_DOLLAR );
+		$this->mock_order->method( 'get_currency' )->willReturn( CurrencyCode::UNITED_STATES_DOLLAR );
 
 		$this->mock_order
 			->expects( $this->once() )
@@ -2017,7 +2030,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 		$this->mock_order
 			->expects( $this->once() )
 			->method( 'update_status' )
-			->with( Order_Status::ON_HOLD );
+			->with( OrderStatus::ON_HOLD );
 
 		$this->mock_db_wrapper
 			->expects( $this->once() )
@@ -2053,7 +2066,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 			->with( 'unknown_charge_id' )
 			->willReturn( false );
 
-		$this->expectException( Invalid_Webhook_Data_Exception::class );
+		$this->expectException( InvalidWebhookDataException::class );
 		$this->expectExceptionMessage( 'Could not find order via charge ID: unknown_charge_id' );
 
 		$this->webhook_processing_service->process( $this->event_body );
@@ -2084,7 +2097,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 		$this->mock_order
 			->expects( $this->once() )
 			->method( 'update_status' )
-			->with( Order_Status::COMPLETED );
+			->with( OrderStatus::COMPLETED );
 
 		$this->mock_db_wrapper
 			->expects( $this->once() )
@@ -2553,7 +2566,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 			->with( 'unknown_charge_id' )
 			->willReturn( false );
 
-		$this->expectException( Invalid_Webhook_Data_Exception::class );
+		$this->expectException( InvalidWebhookDataException::class );
 		$this->expectExceptionMessage( 'Could not find order via charge ID: unknown_charge_id' );
 
 		// Run the test.
@@ -2581,7 +2594,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 			->expects( $this->never() )
 			->method( 'order_from_charge_id' );
 
-		$this->expectException( Invalid_Webhook_Data_Exception::class );
+		$this->expectException( InvalidWebhookDataException::class );
 		$this->expectExceptionMessage( 'charge not found in array' );
 
 		// Run the test.
@@ -2597,7 +2610,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 				'data' => [
 					[
 						'id'                  => 'test_refund_id',
-						'status'              => Refund_Status::SUCCEEDED,
+						'status'              => RefundStatus::SUCCEEDED,
 						'amount'              => 1800,
 						'currency'            => 'usd',
 						'reason'              => 'requested_by_customer',
@@ -2655,7 +2668,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 				'data' => [
 					[
 						'id'                  => 'test_refund_id',
-						'status'              => Refund_Status::SUCCEEDED,
+						'status'              => RefundStatus::SUCCEEDED,
 						'amount'              => 900,
 						'currency'            => 'usd',
 						'reason'              => 'requested_by_customer',
@@ -2825,7 +2838,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 			->method( 'order_from_charge_id' )
 			->willReturn( false );
 
-		$this->expectException( Order_Not_Found_Exception::class );
+		$this->expectException( OrderNotFoundException::class );
 
 		$this->webhook_processing_service->process( $this->event_body );
 	}
@@ -2860,7 +2873,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 			->method( 'order_from_charge_id' )
 			->willReturn( $this->mock_order );
 
-		$this->expectException( Invalid_Webhook_Data_Exception::class );
+		$this->expectException( InvalidWebhookDataException::class );
 
 		$this->webhook_processing_service->process( $this->event_body );
 	}
@@ -2896,7 +2909,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 			->method( 'order_from_charge_id' )
 			->willReturn( $this->mock_order );
 
-		$this->expectException( Invalid_Webhook_Data_Exception::class );
+		$this->expectException( InvalidWebhookDataException::class );
 
 		$this->webhook_processing_service->process( $this->event_body );
 	}
@@ -2910,7 +2923,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 				'data' => [
 					[
 						'id'                  => 'test_refund_id',
-						'status'              => Refund_Status::SUCCEEDED,
+						'status'              => RefundStatus::SUCCEEDED,
 						'amount'              => 1800,
 						'currency'            => 'usd',
 						'reason'              => 'requested_by_customer',
@@ -2994,7 +3007,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 			->expects( $this->never() )
 			->method( 'save' );
 
-		$this->expectException( WCPay\Exceptions\Invalid_Payment_Method_Exception::class );
+		$this->expectException( \Automattic\WooCommerce\Internal\WooPayments\Exceptions\InvalidPaymentMethodException::class );
 		$this->expectExceptionMessage( 'Could not find order via intent ID: unresolvable_intent_id' );
 
 		$this->webhook_processing_service->process( $this->event_body );
@@ -3022,7 +3035,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 			->expects( $this->never() )
 			->method( 'save' );
 
-		$this->expectException( WCPay\Exceptions\Invalid_Payment_Method_Exception::class );
+		$this->expectException( \Automattic\WooCommerce\Internal\WooPayments\Exceptions\InvalidPaymentMethodException::class );
 		$this->expectExceptionMessage( 'Could not find order via intent ID: intent_id' );
 
 		$this->webhook_processing_service->process( $this->event_body );
@@ -3052,7 +3065,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 						'message'        => 'Card declined',
 						'payment_method' => [
 							'id'   => 'pm_123',
-							'type' => Payment_Method::CARD_PRESENT,
+							'type' => PaymentMethod::CARD_PRESENT,
 						],
 					],
 				],
@@ -3123,27 +3136,27 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 	public function refund_failure_reason_data_provider(): array {
 		return [
 			'insufficient_funds'  => [
-				Refund_Failure_Reason::INSUFFICIENT_FUNDS,
+				RefundFailureReason::INSUFFICIENT_FUNDS,
 				'Insufficient funds to process the refund',
 			],
 			'declined'            => [
-				Refund_Failure_Reason::DECLINED,
+				RefundFailureReason::DECLINED,
 				'The refund was declined',
 			],
 			'expired_card'        => [
-				Refund_Failure_Reason::EXPIRED_OR_CANCELED_CARD,
+				RefundFailureReason::EXPIRED_OR_CANCELED_CARD,
 				'The card used for the original payment has expired or been canceled',
 			],
 			'lost_or_stolen_card' => [
-				Refund_Failure_Reason::LOST_OR_STOLEN_CARD,
+				RefundFailureReason::LOST_OR_STOLEN_CARD,
 				'The card used for the original payment was reported as lost or stolen',
 			],
 			'merchant_request'    => [
-				Refund_Failure_Reason::MERCHANT_REQUEST,
+				RefundFailureReason::MERCHANT_REQUEST,
 				'The refund was canceled at your request',
 			],
 			'unknown'             => [
-				Refund_Failure_Reason::UNKNOWN,
+				RefundFailureReason::UNKNOWN,
 				'An unknown error occurred while processing the refund',
 			],
 		];
@@ -3163,7 +3176,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 		];
 
 		// Mock expectations.
-		$mock_account = $this->createMock( WC_Payments_Account::class );
+		$mock_account = $this->createMock( Account::class );
 		$mock_account
 			->expects( $this->once() )
 			->method( 'refresh_account_data' );
@@ -3173,7 +3186,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 			->method( 'clear_all_cached_payment_methods' );
 
 		// Create webhook processing service with the mocked account.
-		$webhook_processing_service = new WC_Payments_Webhook_Processing_Service(
+		$webhook_processing_service = new WebhookProcessingService(
 			$this->mock_api_client,
 			$this->mock_db_wrapper,
 			$mock_account,
@@ -3203,11 +3216,11 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 			],
 		];
 
-		update_option( WC_Payments_Account::NOX_PROFILE_OPTION_KEY, 'test_value' );
-		update_option( WC_Payments_Account::NOX_ONBOARDING_LOCKED_KEY, 'yes' );
+		update_option( Account::NOX_PROFILE_OPTION_KEY, 'test_value' );
+		update_option( Account::NOX_ONBOARDING_LOCKED_KEY, 'yes' );
 
 		// Mock expectations.
-		$mock_account = $this->createMock( WC_Payments_Account::class );
+		$mock_account = $this->createMock( Account::class );
 		$mock_account
 			->expects( $this->once() )
 			->method( 'refresh_account_data' );
@@ -3217,7 +3230,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 			->method( 'cleanup_on_account_reset' );
 
 		// Create webhook processing service with the mocked account.
-		$webhook_processing_service = new WC_Payments_Webhook_Processing_Service(
+		$webhook_processing_service = new WebhookProcessingService(
 			$this->mock_api_client,
 			$this->mock_db_wrapper,
 			$mock_account,
@@ -3236,7 +3249,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 		// Verify that the options were deleted.
 		// Note: These are integration tests since we can't easily mock WordPress delete_option function
 		// but the important behavior (method calls) is tested above.
-		$this->assertFalse( get_option( WC_Payments_Account::NOX_PROFILE_OPTION_KEY ) );
-		$this->assertFalse( get_option( WC_Payments_Account::NOX_ONBOARDING_LOCKED_KEY ) );
+		$this->assertFalse( get_option( Account::NOX_PROFILE_OPTION_KEY ) );
+		$this->assertFalse( get_option( Account::NOX_ONBOARDING_LOCKED_KEY ) );
 	}
 }

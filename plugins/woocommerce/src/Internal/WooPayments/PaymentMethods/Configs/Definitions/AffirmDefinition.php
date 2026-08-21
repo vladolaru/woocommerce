@@ -5,13 +5,13 @@
  * @package WCPay\PaymentMethods\Configs\Definitions
  */
 
-namespace WCPay\PaymentMethods\Configs\Definitions;
+namespace Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions;
 
-use WCPay\PaymentMethods\Configs\Interfaces\PaymentMethodDefinitionInterface;
-use WCPay\PaymentMethods\Configs\Constants\PaymentMethodCapability;
-use WCPay\Constants\Country_Code;
-use WCPay\Constants\Currency_Code;
-use WCPay\PaymentMethods\Configs\Utils\PaymentMethodUtils;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Interfaces\PaymentMethodDefinitionInterface;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Constants\PaymentMethodCapability;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CountryCode;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CurrencyCode;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Utils\PaymentMethodUtils;
 
 /**
  * Class implementing the Affirm payment method definition.
@@ -105,8 +105,8 @@ class AffirmDefinition implements PaymentMethodDefinitionInterface {
 	 */
 	public static function get_supported_currencies(): array {
 		return [
-			Currency_Code::UNITED_STATES_DOLLAR,
-			Currency_Code::CANADIAN_DOLLAR,
+			CurrencyCode::UNITED_STATES_DOLLAR,
+			CurrencyCode::CANADIAN_DOLLAR,
 		];
 	}
 
@@ -121,8 +121,8 @@ class AffirmDefinition implements PaymentMethodDefinitionInterface {
 	 */
 	public static function get_supported_countries( ?string $account_country = null ): array {
 		$supported_countries = [
-			Country_Code::UNITED_STATES,
-			Country_Code::CANADA,
+			CountryCode::UNITED_STATES,
+			CountryCode::CANADA,
 		];
 
 		// Affirm only supports domestic transactions.
@@ -196,14 +196,14 @@ class AffirmDefinition implements PaymentMethodDefinitionInterface {
 	 */
 	public static function get_limits_per_currency(): array {
 		return [
-			Currency_Code::CANADIAN_DOLLAR      => [
-				Country_Code::CANADA => [
+			CurrencyCode::CANADIAN_DOLLAR      => [
+				CountryCode::CANADA => [
 					'min' => 3500,
 					'max' => 3000000,
 				], // Represents CAD 35 - 30,000 CAD.
 			],
-			Currency_Code::UNITED_STATES_DOLLAR => [
-				Country_Code::UNITED_STATES => [
+			CurrencyCode::UNITED_STATES_DOLLAR => [
+				CountryCode::UNITED_STATES => [
 					'min' => 3500,
 					'max' => 3000000,
 				],
@@ -259,3 +259,5 @@ class AffirmDefinition implements PaymentMethodDefinitionInterface {
 		return null;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\PaymentMethods\\Configs\\Definitions\\AffirmDefinition', false ) || \class_alias( AffirmDefinition::class, 'WCPay\\PaymentMethods\\Configs\\Definitions\\AffirmDefinition', false );

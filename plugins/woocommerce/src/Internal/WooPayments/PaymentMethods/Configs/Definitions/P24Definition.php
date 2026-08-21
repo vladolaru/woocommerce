@@ -5,13 +5,13 @@
  * @package WCPay\PaymentMethods\Configs\Definitions
  */
 
-namespace WCPay\PaymentMethods\Configs\Definitions;
+namespace Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions;
 
-use WCPay\PaymentMethods\Configs\Interfaces\PaymentMethodDefinitionInterface;
-use WCPay\PaymentMethods\Configs\Constants\PaymentMethodCapability;
-use WCPay\Constants\Country_Code;
-use WCPay\Constants\Currency_Code;
-use WCPay\PaymentMethods\Configs\Utils\PaymentMethodUtils;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Interfaces\PaymentMethodDefinitionInterface;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Constants\PaymentMethodCapability;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CountryCode;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CurrencyCode;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Utils\PaymentMethodUtils;
 
 /**
  * Class implementing the Przelewy24 (P24) payment method definition.
@@ -105,8 +105,8 @@ class P24Definition implements PaymentMethodDefinitionInterface {
 	 */
 	public static function get_supported_currencies(): array {
 		return [
-			Currency_Code::EURO,
-			Currency_Code::POLISH_ZLOTY,
+			CurrencyCode::EURO,
+			CurrencyCode::POLISH_ZLOTY,
 		];
 	}
 
@@ -117,7 +117,7 @@ class P24Definition implements PaymentMethodDefinitionInterface {
 	 * @return string[] Array of country codes
 	 */
 	public static function get_supported_countries( ?string $_unused_account_country = null ): array {
-		return [ Country_Code::POLAND ];
+		return [ CountryCode::POLAND ];
 	}
 
 	/**
@@ -219,3 +219,5 @@ class P24Definition implements PaymentMethodDefinitionInterface {
 		return null;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\PaymentMethods\\Configs\\Definitions\\P24Definition', false ) || \class_alias( P24Definition::class, 'WCPay\\PaymentMethods\\Configs\\Definitions\\P24Definition', false );

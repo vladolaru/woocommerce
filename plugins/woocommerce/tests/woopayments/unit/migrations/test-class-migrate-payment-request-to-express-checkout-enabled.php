@@ -7,7 +7,7 @@
 
 namespace unit\migrations;
 
-use WCPay\Migrations\Migrate_Payment_Request_To_Express_Checkout_Enabled;
+use Automattic\WooCommerce\Internal\WooPayments\Migrations\MigratePaymentRequestToExpressCheckoutEnabled;
 use WCPAY_UnitTestCase;
 
 /**
@@ -20,14 +20,14 @@ class Migrate_Payment_Request_To_Express_Checkout_Enabled_Test extends WCPAY_Uni
 	const APPLE_PAY_OPTION_KEY     = 'woocommerce_woocommerce_payments_apple_pay_settings';
 
 	/**
-	 * @var Migrate_Payment_Request_To_Express_Checkout_Enabled
+	 * @var MigratePaymentRequestToExpressCheckoutEnabled
 	 */
 	private $migration;
 
 	public function set_up() {
 		parent::set_up();
 
-		$this->migration = new Migrate_Payment_Request_To_Express_Checkout_Enabled();
+		$this->migration = new MigratePaymentRequestToExpressCheckoutEnabled();
 
 		delete_option( self::GOOGLE_PAY_OPTION_KEY );
 		delete_option( self::APPLE_PAY_OPTION_KEY );

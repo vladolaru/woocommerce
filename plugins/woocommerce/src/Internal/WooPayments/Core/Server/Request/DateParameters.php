@@ -5,16 +5,16 @@
  * @package WooCommerce Payments
  */
 
-namespace WCPay\Core\Server\Request;
+namespace Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
 
 use Automattic\WooCommerce\Admin\API\Reports\Customers\DataStore;
 use WC_Order;
-use WCPay\Core\Exceptions\Server\Request\Invalid_Request_Parameter_Exception;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Exceptions\Server\Request\InvalidRequestParameterException;
 
 /**
  * Tait for request date parameters.
  */
-trait Date_Parameters {
+trait DateParameters {
 
 	/**
 	 * Set date after.
@@ -22,7 +22,7 @@ trait Date_Parameters {
 	 * @param string $date_after Date after.
 	 *
 	 * @return void
-	 * @throws \WCPay\Core\Exceptions\Server\Request\Invalid_Request_Parameter_Exception
+	 * @throws \Automattic\WooCommerce\Internal\WooPayments\Core\Exceptions\Server\Request\InvalidRequestParameterException
 	 */
 	public function set_date_after( string $date_after ) {
 		$this->validate_date( $date_after );
@@ -35,7 +35,7 @@ trait Date_Parameters {
 	 * @param string $date_before Date before.
 	 *
 	 * @return void
-	 * @throws \WCPay\Core\Exceptions\Server\Request\Invalid_Request_Parameter_Exception
+	 * @throws \Automattic\WooCommerce\Internal\WooPayments\Core\Exceptions\Server\Request\InvalidRequestParameterException
 	 */
 	public function set_date_before( string $date_before ) {
 		$this->validate_date( $date_before );
@@ -48,7 +48,7 @@ trait Date_Parameters {
 	 * @param array $date_between Date between.
 	 *
 	 * @return void
-	 * @throws Invalid_Request_Parameter_Exception
+	 * @throws InvalidRequestParameterException
 	 */
 	public function set_date_between( array $date_between ) {
 		if ( ! empty( $date_between ) ) {
@@ -59,3 +59,5 @@ trait Date_Parameters {
 		}
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \trait_exists( 'WCPay\\Core\\Server\\Request\\Date_Parameters', false ) || \class_alias( DateParameters::class, 'WCPay\\Core\\Server\\Request\\Date_Parameters', false );

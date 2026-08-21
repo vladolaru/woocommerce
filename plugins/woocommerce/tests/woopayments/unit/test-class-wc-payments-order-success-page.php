@@ -5,9 +5,12 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\Payment_Methods\UPE_Payment_Method;
-use WCPay\Core\Server\Request\Get_Intention;
-use WCPay\Constants\Payment_Method;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\UpePaymentMethod;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\GetIntention;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentMethod;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\OrderService;
+use Automattic\WooCommerce\Internal\WooPayments\OrderSuccessPage;
 
 /**
  * WC_Payments_Order_Success_Page unit tests.
@@ -16,14 +19,14 @@ class WC_Payments_Order_Success_Page_Test extends WCPAY_UnitTestCase {
 	/**
 	 * WC_Payments_Order_Success_Page Instance.
 	 *
-	 * @var WC_Payments_Order_Success_Page
+	 * @var OrderSuccessPage
 	 */
 	private $payments_order_success_page;
 
 	public function set_up() {
 		parent::set_up();
 
-		$this->payments_order_success_page = new WC_Payments_Order_Success_Page();
+		$this->payments_order_success_page = new OrderSuccessPage();
 		$this->payments_order_success_page->init_hooks();
 	}
 
@@ -32,7 +35,7 @@ class WC_Payments_Order_Success_Page_Test extends WCPAY_UnitTestCase {
 		unset( $_GET['key'] );
 		unset( $wp->query_vars['order-received'] );
 		if ( WC()->session ) {
-			WC()->session->set( WC_Payments_Order_Service::PAID_INTENT_ID_SESSION_KEY, null );
+			WC()->session->set( OrderService::PAID_INTENT_ID_SESSION_KEY, null );
 		}
 		parent::tear_down();
 	}
@@ -59,7 +62,7 @@ class WC_Payments_Order_Success_Page_Test extends WCPAY_UnitTestCase {
 	 * @param string $intent_id The paid intent id.
 	 */
 	private function set_session_paid_intent_id( $intent_id ) {
-		WC()->session->set( WC_Payments_Order_Service::PAID_INTENT_ID_SESSION_KEY, $intent_id );
+		WC()->session->set( OrderService::PAID_INTENT_ID_SESSION_KEY, $intent_id );
 	}
 
 	public function test_skips_email_verification_for_the_session_that_paid() {
@@ -103,7 +106,7 @@ class WC_Payments_Order_Success_Page_Test extends WCPAY_UnitTestCase {
 		$order->set_payment_method( 'woocommerce_payments' );
 		$order->save();
 
-		$payment_method = $this->getMockBuilder( '\WCPay\Payment_Methods\UPE_Payment_Method' )
+		$payment_method = $this->getMockBuilder( '\Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\UpePaymentMethod' )
 			->disableOriginalConstructor()
 			->getMock();
 		$payment_method->method( 'get_title' )->willReturn( 'Credit Card' );
@@ -120,7 +123,7 @@ class WC_Payments_Order_Success_Page_Test extends WCPAY_UnitTestCase {
 		$order->set_payment_method( 'woocommerce_payments' );
 		$order->save();
 
-		$payment_method = $this->getMockBuilder( '\WCPay\Payment_Methods\UPE_Payment_Method' )
+		$payment_method = $this->getMockBuilder( '\Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\UpePaymentMethod' )
 			->disableOriginalConstructor()
 			->getMock();
 		$payment_method->method( 'get_title' )->willReturn( 'Credit Card' );
@@ -139,7 +142,7 @@ class WC_Payments_Order_Success_Page_Test extends WCPAY_UnitTestCase {
 		$order->set_payment_method( 'woocommerce_payments' );
 		$order->save();
 
-		$payment_method = $this->getMockBuilder( '\WCPay\Payment_Methods\UPE_Payment_Method' )
+		$payment_method = $this->getMockBuilder( '\Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\UpePaymentMethod' )
 			->disableOriginalConstructor()
 			->getMock();
 		$payment_method->method( 'get_title' )->willReturn( 'Credit Card' );
@@ -170,10 +173,10 @@ class WC_Payments_Order_Success_Page_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_show_lpm_payment_method_name() {
-		$gateway = $this->createMock( WC_Payment_Gateway_WCPay::class );
+		$gateway = $this->createMock( Gateway::class );
 		$gateway->method( 'get_account_country' )->willReturn( 'SG' );
 
-		$payment_method = $this->createMock( UPE_Payment_Method::class );
+		$payment_method = $this->createMock( UpePaymentMethod::class );
 		$payment_method->method( 'get_title' )->willReturn( 'GrabPay' );
 		$payment_method->method( 'get_id' )->willReturn( 'grabpay' );
 		$payment_method->method( 'get_icon' )->willReturn( '/grabpay.svg' );
@@ -188,10 +191,10 @@ class WC_Payments_Order_Success_Page_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_show_lpm_payment_method_name_with_dark_icon() {
-		$gateway = $this->createMock( WC_Payment_Gateway_WCPay::class );
+		$gateway = $this->createMock( Gateway::class );
 		$gateway->method( 'get_account_country' )->willReturn( 'NL' );
 
-		$payment_method = $this->createMock( UPE_Payment_Method::class );
+		$payment_method = $this->createMock( UpePaymentMethod::class );
 		$payment_method->method( 'get_title' )->willReturn( 'iDEAL' );
 		$payment_method->method( 'get_id' )->willReturn( 'ideal' );
 		$payment_method->method( 'get_icon' )->willReturn( '/ideal.svg' );
@@ -204,10 +207,10 @@ class WC_Payments_Order_Success_Page_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_show_lpm_payment_method_name_icon_not_found() {
-		$gateway = $this->createMock( WC_Payment_Gateway_WCPay::class );
+		$gateway = $this->createMock( Gateway::class );
 		$gateway->method( 'get_account_country' )->willReturn( 'SG' );
 
-		$payment_method = $this->createMock( UPE_Payment_Method::class );
+		$payment_method = $this->createMock( UpePaymentMethod::class );
 		$payment_method->method( 'get_title' )->willReturn( 'GrabPay' );
 		$payment_method->method( 'get_id' )->willReturn( 'grabpay' );
 		$payment_method->method( 'get_icon' )->willReturn( '' );
@@ -258,7 +261,7 @@ class WC_Payments_Order_Success_Page_Test extends WCPAY_UnitTestCase {
 			]
 		);
 
-		$this->mock_wcpay_request( Get_Intention::class, 1, 'pi_123' )
+		$this->mock_wcpay_request( GetIntention::class, 1, 'pi_123' )
 			->expects( $this->once() )
 			->method( 'format_response' )
 			->willReturn( $mock_intent );
@@ -339,7 +342,7 @@ class WC_Payments_Order_Success_Page_Test extends WCPAY_UnitTestCase {
 		$order->set_payment_method( 'woocommerce_payments_amazon_pay' );
 		$order->save();
 
-		$payment_method = $this->createMock( \WCPay\Payment_Methods\UPE_Payment_Method::class );
+		$payment_method = $this->createMock( \Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\UpePaymentMethod::class );
 		$payment_method->method( 'get_title' )->willReturn( 'Amazon Pay' );
 		$payment_method->method( 'get_icon' )->willReturn( 'amazon-pay.svg' );
 		$payment_method->method( 'get_dark_icon' )->willReturn( 'amazon-pay.svg' );
@@ -362,7 +365,7 @@ class WC_Payments_Order_Success_Page_Test extends WCPAY_UnitTestCase {
 		$order->set_payment_method( 'woocommerce_payments_amazon_pay' );
 		$order->save();
 
-		$payment_method = $this->createMock( \WCPay\Payment_Methods\UPE_Payment_Method::class );
+		$payment_method = $this->createMock( \Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\UpePaymentMethod::class );
 		$payment_method->method( 'get_title' )->willReturn( 'Amazon Pay' );
 		$payment_method->method( 'get_icon' )->willReturn( 'amazon-pay.svg' );
 		$payment_method->method( 'get_dark_icon' )->willReturn( 'amazon-pay.svg' );

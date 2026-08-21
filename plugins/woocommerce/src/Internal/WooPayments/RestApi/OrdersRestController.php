@@ -5,23 +5,37 @@
  * @package WooCommerce\Payments\Admin
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments\RestApi;
+
 defined( 'ABSPATH' ) || exit;
 
-use WCPay\Core\Server\Request\Create_Intention;
-use WCPay\Core\Server\Request\Get_Intention;
-use WCPay\Core\Server\Request\Prepare_Terminal_Payment;
-use WCPay\Core\Server\Response;
-use WCPay\Core\Exceptions\Server\Request\Invalid_Request_Parameter_Exception;
-use WCPay\Exceptions\API_Exception;
-use WCPay\Logger;
-use WCPay\Constants\Order_Status;
-use WCPay\Constants\Intent_Status;
-use WCPay\Constants\Payment_Method;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\CreateIntention;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\GetIntention;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\PrepareTerminalPayment;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Response;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Exceptions\Server\Request\InvalidRequestParameterException;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
+use Automattic\WooCommerce\Internal\WooPayments\Logger;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\OrderStatus;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\IntentStatus;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentMethod;
+use Automattic\WooCommerce\Internal\WooPayments\CustomerService;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\OrderService;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\Utils;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use WC_Order;
+use WP_Error;
+use WP_REST_Request;
+use WP_REST_Response;
+use WP_REST_Server;
+use WP_User;
 
 /**
  * REST controller for order processing.
  */
-class WC_REST_Payments_Orders_Controller extends WC_Payments_REST_Controller {
+class OrdersRestController extends BaseRestController {
 
 	/**
 	 * Endpoint path.
@@ -33,33 +47,33 @@ class WC_REST_Payments_Orders_Controller extends WC_Payments_REST_Controller {
 	/**
 	 * Instance of WC_Payment_Gateway_WCPay
 	 *
-	 * @var WC_Payment_Gateway_WCPay
+	 * @var Gateway
 	 */
 	private $gateway;
 
 	/**
 	 * WC_Payments_Customer_Service instance for working with customer information
 	 *
-	 * @var WC_Payments_Customer_Service
+	 * @var CustomerService
 	 */
 	private $customer_service;
 
 	/**
 	 * WC_Payments_Order_Service instance for updating order statuses.
 	 *
-	 * @var WC_Payments_Order_Service
+	 * @var OrderService
 	 */
 	private $order_service;
 
 	/**
 	 * WC_Payments_REST_Controller constructor.
 	 *
-	 * @param WC_Payments_API_Client       $api_client       WooCommerce Payments API client.
-	 * @param WC_Payment_Gateway_WCPay     $gateway          WooCommerce Payments payment gateway.
-	 * @param WC_Payments_Customer_Service $customer_service Customer class instance.
-	 * @param WC_Payments_Order_Service    $order_service    Order Service class instance.
+	 * @param ApiClient       $api_client       WooCommerce Payments API client.
+	 * @param Gateway     $gateway          WooCommerce Payments payment gateway.
+	 * @param CustomerService $customer_service Customer class instance.
+	 * @param OrderService    $order_service    Order Service class instance.
 	 */
-	public function __construct( WC_Payments_API_Client $api_client, WC_Payment_Gateway_WCPay $gateway, WC_Payments_Customer_Service $customer_service, WC_Payments_Order_Service $order_service ) {
+	public function __construct( ApiClient $api_client, Gateway $gateway, CustomerService $customer_service, OrderService $order_service ) {
 		parent::__construct( $api_client );
 		$this->gateway          = $gateway;
 		$this->customer_service = $customer_service;
@@ -180,12 +194,12 @@ class WC_REST_Payments_Orders_Controller extends WC_Payments_REST_Controller {
 
 			// Do not process already processed orders to prevent double-charging.
 			$processed_order_intent_statuses = [
-				Intent_Status::SUCCEEDED,
-				Intent_Status::CANCELED,
-				Intent_Status::PROCESSING,
+				IntentStatus::SUCCEEDED,
+				IntentStatus::CANCELED,
+				IntentStatus::PROCESSING,
 			];
-			$stored_intent_id                = $order->get_meta( WC_Payments_Order_Service::INTENT_ID_META_KEY );
-			$stored_intent_status            = $order->get_meta( WC_Payments_Order_Service::INTENTION_STATUS_META_KEY );
+			$stored_intent_id                = $order->get_meta( OrderService::INTENT_ID_META_KEY );
+			$stored_intent_status            = $order->get_meta( OrderService::INTENTION_STATUS_META_KEY );
 			if (
 				in_array( $stored_intent_status, $processed_order_intent_statuses, true ) ||
 				( $stored_intent_id && $stored_intent_id !== $intent_id )
@@ -194,7 +208,7 @@ class WC_REST_Payments_Orders_Controller extends WC_Payments_REST_Controller {
 			}
 
 			// Do not process intents that can't be captured.
-			$request = Get_Intention::create( $intent_id );
+			$request = GetIntention::create( $intent_id );
 			$request->set_hook_args( $order );
 			$intent = $request->send();
 
@@ -210,7 +224,7 @@ class WC_REST_Payments_Orders_Controller extends WC_Payments_REST_Controller {
 			}
 
 			// Update the order: set the payment method and attach intent attributes.
-			$order->set_payment_method( WC_Payment_Gateway_WCPay::GATEWAY_ID );
+			$order->set_payment_method( Gateway::GATEWAY_ID );
 			$order->set_payment_method_title( __( 'WooCommerce In-Person Payments', 'woocommerce-payments' ) );
 			$this->order_service->attach_intent_info_to_order( $order, $intent );
 
@@ -219,15 +233,15 @@ class WC_REST_Payments_Orders_Controller extends WC_Payments_REST_Controller {
 			// Certain payments (eg. Interac) are captured on the client-side (mobile app).
 			// The client may send us the captured intent to link it to its WC order.
 			// Doing so via this endpoint is more reliable than depending on the payment_intent.succeeded event.
-			$is_intent_captured         = Intent_Status::SUCCEEDED === $intent->get_status();
+			$is_intent_captured         = IntentStatus::SUCCEEDED === $intent->get_status();
 			$result_for_captured_intent = [
-				'status' => Intent_Status::SUCCEEDED,
+				'status' => IntentStatus::SUCCEEDED,
 				'id'     => $intent->get_id(),
 			];
 
 			$result = $is_intent_captured ? $result_for_captured_intent : $this->gateway->capture_charge( $order, false, $intent_metadata );
 
-			if ( Intent_Status::SUCCEEDED !== $result['status'] ) {
+			if ( IntentStatus::SUCCEEDED !== $result['status'] ) {
 				$http_code     = $result['http_code'] ?? 502;
 				$extra_details = $result['extra_details'] ?? [];
 				$error_type    = $result['error_code'] ?? null;
@@ -255,7 +269,7 @@ class WC_REST_Payments_Orders_Controller extends WC_Payments_REST_Controller {
 			$order->add_meta_data( 'receipt_url', get_rest_url( null, sprintf( '%s/payments/readers/receipts/%s', $this->namespace, $intent->get_id() ) ) );
 
 			// Add payment method for future subscription payments.
-			$generated_card = $intent->get_charge()->get_payment_method_details()[ Payment_Method::CARD_PRESENT ]['generated_card'] ?? null;
+			$generated_card = $intent->get_charge()->get_payment_method_details()[ PaymentMethod::CARD_PRESENT ]['generated_card'] ?? null;
 			// If we don't get a generated card, e.g. because a digital wallet was used, we can still return that the initial payment was successful.
 			// The subscription will not be activated and customers will need to provide a new payment method for renewals.
 			if ( $generated_card ) {
@@ -264,10 +278,10 @@ class WC_REST_Payments_Orders_Controller extends WC_Payments_REST_Controller {
 										function_exists( 'wcs_is_manual_renewal_required' ) &&
 										wcs_order_contains_subscription( $order_id );
 				if ( $has_subscriptions ) {
-					$token = WC_Payments::get_token_service()->add_payment_method_to_user( $generated_card, $order->get_user() );
+					$token = WooPayments::get_token_service()->add_payment_method_to_user( $generated_card, $order->get_user() );
 					$this->gateway->add_token_to_order( $order, $token );
 					foreach ( wcs_get_subscriptions_for_order( $order ) as $subscription ) {
-						$subscription->set_payment_method( WC_Payment_Gateway_WCPay::GATEWAY_ID );
+						$subscription->set_payment_method( Gateway::GATEWAY_ID );
 						// Where the setting doesn't force manual renewals, we should turn them off, because we have an auto-renewal token now.
 						if ( ! wcs_is_manual_renewal_required() ) {
 							$subscription->set_requires_manual_renewal( false );
@@ -328,7 +342,7 @@ class WC_REST_Payments_Orders_Controller extends WC_Payments_REST_Controller {
 			}
 
 			// TPS validates the PaymentIntent order metadata and state before applying terminal-specific updates.
-			$prepare_request = Prepare_Terminal_Payment::create( $intent_id );
+			$prepare_request = PrepareTerminalPayment::create( $intent_id );
 			$prepare_request->set_order_id( $order_id );
 			$prepare_request->set_hook_args( $order );
 			$response = $prepare_request->send();
@@ -338,13 +352,13 @@ class WC_REST_Payments_Orders_Controller extends WC_Payments_REST_Controller {
 			}
 
 			return rest_ensure_response( $response );
-		} catch ( Invalid_Request_Parameter_Exception $e ) {
+		} catch ( InvalidRequestParameterException $e ) {
 			return new WP_Error(
 				'wcpay_invalid_payment_intent_id',
 				__( 'Invalid payment intent ID.', 'woocommerce-payments' ),
 				[ 'status' => 400 ]
 			);
-		} catch ( API_Exception $e ) {
+		} catch ( ApiException $e ) {
 			$error_code = $e->get_error_code();
 			$http_code  = $e->get_http_code();
 			return new WP_Error(
@@ -386,7 +400,7 @@ class WC_REST_Payments_Orders_Controller extends WC_Payments_REST_Controller {
 			}
 
 			// Do not process intents that can't be captured.
-			$request = Get_Intention::create( $intent_id );
+			$request = GetIntention::create( $intent_id );
 			$request->set_hook_args( $order );
 			$intent = $request->send();
 
@@ -405,7 +419,7 @@ class WC_REST_Payments_Orders_Controller extends WC_Payments_REST_Controller {
 
 			$result = $this->gateway->capture_charge( $order, true, $intent_metadata );
 
-			if ( Intent_Status::SUCCEEDED !== $result['status'] ) {
+			if ( IntentStatus::SUCCEEDED !== $result['status'] ) {
 				$error_code    = $result['error_code'] ?? null;
 				$extra_details = $result['extra_details'] ?? [];
 				return new WP_Error(
@@ -466,10 +480,10 @@ class WC_REST_Payments_Orders_Controller extends WC_Payments_REST_Controller {
 			$disallowed_order_statuses = apply_filters(
 				'wcpay_create_customer_disallowed_order_statuses',
 				[
-					Order_Status::COMPLETED,
-					Order_Status::CANCELLED,
-					Order_Status::REFUNDED,
-					Order_Status::FAILED,
+					OrderStatus::COMPLETED,
+					OrderStatus::CANCELLED,
+					OrderStatus::REFUNDED,
+					OrderStatus::FAILED,
 				]
 			);
 			if ( $order->has_status( $disallowed_order_statuses ) ) {
@@ -478,7 +492,7 @@ class WC_REST_Payments_Orders_Controller extends WC_Payments_REST_Controller {
 
 			$order_user        = $order->get_user();
 			$customer_id       = $this->order_service->get_customer_id_for_order( $order );
-			$customer_data     = WC_Payments_Customer_Service::map_customer_data( $order );
+			$customer_data     = CustomerService::map_customer_data( $order );
 			$is_guest_customer = false === $order_user;
 
 			// If the order is created for a registered customer, try extracting it's Stripe customer ID.
@@ -524,9 +538,9 @@ class WC_REST_Payments_Orders_Controller extends WC_Payments_REST_Controller {
 			$metadata                 = $request->get_param( 'metadata' ) ?? [];
 			$metadata['order_number'] = $order->get_order_number();
 
-			$wcpay_server_request = Create_Intention::create();
+			$wcpay_server_request = CreateIntention::create();
 			$wcpay_server_request->set_currency_code( $currency );
-			$wcpay_server_request->set_amount( WC_Payments_Utils::prepare_amount( $order->get_total(), $currency ) );
+			$wcpay_server_request->set_amount( Utils::prepare_amount( $order->get_total(), $currency ) );
 			if ( $customer_id ) {
 				$wcpay_server_request->set_customer( $customer_id );
 			}
@@ -556,7 +570,7 @@ class WC_REST_Payments_Orders_Controller extends WC_Payments_REST_Controller {
 	 * @return array
 	 * @throws \Exception
 	 */
-	public function get_terminal_intent_payment_method( $request, array $default_value = [ Payment_Method::CARD_PRESENT ] ): array {
+	public function get_terminal_intent_payment_method( $request, array $default_value = [ PaymentMethod::CARD_PRESENT ] ): array {
 		$payment_methods = $request->get_param( 'payment_methods' );
 		if ( null === $payment_methods ) {
 			return $default_value;
@@ -567,7 +581,7 @@ class WC_REST_Payments_Orders_Controller extends WC_Payments_REST_Controller {
 		}
 
 		foreach ( $payment_methods as $value ) {
-			if ( ! in_array( $value, Payment_Method::IPP_ALLOWED_PAYMENT_METHODS, true ) ) {
+			if ( ! in_array( $value, PaymentMethod::IPP_ALLOWED_PAYMENT_METHODS, true ) ) {
 				throw new \Exception( 'One or more payment methods are not supported!' );
 			}
 		}
@@ -625,7 +639,7 @@ class WC_REST_Payments_Orders_Controller extends WC_Payments_REST_Controller {
 			}
 
 			// Do not process intents that can't be canceled.
-			$request = Get_Intention::create( $intent_id );
+			$request = GetIntention::create( $intent_id );
 			$request->set_hook_args( $order );
 			$intent = $request->send();
 
@@ -636,7 +650,7 @@ class WC_REST_Payments_Orders_Controller extends WC_Payments_REST_Controller {
 				Logger::error( 'Payment cancellation rejected due to failed validation: order id on intent is incorrect or missing.' );
 				return new WP_Error( 'wcpay_intent_order_mismatch', __( 'The payment cannot be canceled', 'woocommerce-payments' ), [ 'status' => 409 ] );
 			}
-			if ( ! in_array( $intent->get_status(), [ Intent_Status::REQUIRES_CAPTURE ], true ) ) {
+			if ( ! in_array( $intent->get_status(), [ IntentStatus::REQUIRES_CAPTURE ], true ) ) {
 				return new WP_Error( 'wcpay_payment_uncapturable', __( 'The payment cannot be canceled', 'woocommerce-payments' ), [ 'status' => 409 ] );
 			}
 
@@ -644,7 +658,7 @@ class WC_REST_Payments_Orders_Controller extends WC_Payments_REST_Controller {
 
 			$result = $this->gateway->cancel_authorization( $order );
 
-			if ( Intent_Status::CANCELED !== $result['status'] ) {
+			if ( IntentStatus::CANCELED !== $result['status'] ) {
 				return new WP_Error(
 					'wcpay_cancel_error',
 					sprintf(
@@ -692,3 +706,5 @@ class WC_REST_Payments_Orders_Controller extends WC_Payments_REST_Controller {
 		);
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_REST_Payments_Orders_Controller', false ) || \class_alias( OrdersRestController::class, 'WC_REST_Payments_Orders_Controller', false );

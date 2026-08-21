@@ -5,10 +5,10 @@
  * @package WooCommerce\Payments\Tests
  */
 
-namespace WCPay\Migrations;
+namespace Automattic\WooCommerce\Internal\WooPayments\Migrations;
 
 use PHPUnit\Framework\MockObject\MockObject;
-use WC_Payment_Gateway_WCPay;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
 use WCPAY_UnitTestCase;
 
 /**
@@ -19,20 +19,20 @@ class Allowed_Payment_Request_Button_Types_Update_Test extends WCPAY_UnitTestCas
 	/**
 	 * WCPay gateway mock.
 	 *
-	 * @var MockObject|WC_Payment_Gateway_WCPay
+	 * @var MockObject|Gateway
 	 */
 	private $gateway_mock;
 
 	/**
-	 * @var Allowed_Payment_Request_Button_Types_Update
+	 * @var AllowedPaymentRequestButtonTypesUpdate
 	 */
 	private $migration;
 
 	public function set_up() {
-		$this->gateway_mock = $this->getMockBuilder( WC_Payment_Gateway_WCPay::class )
+		$this->gateway_mock = $this->getMockBuilder( Gateway::class )
 			->disableOriginalConstructor()
 			->getMock();
-		$this->migration    = new Allowed_Payment_Request_Button_Types_Update( $this->gateway_mock );
+		$this->migration    = new AllowedPaymentRequestButtonTypesUpdate( $this->gateway_mock );
 	}
 
 	/**

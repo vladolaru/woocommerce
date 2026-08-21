@@ -5,14 +5,14 @@
  * @package WooCommerce\Payments\Tests
  */
 
-namespace WCPay\Tests\Internal\Abilities\Domain;
+namespace Automattic\WooCommerce\Internal\WooPayments\Tests\Internal\Abilities\Domain;
 
 use WCPAY_UnitTestCase;
-use WCPay\Internal\Abilities\AbilitiesRegistrar;
-use WCPay\Internal\Abilities\Domain\GetAuthorizations;
+use Automattic\WooCommerce\Internal\WooPayments\Abilities\AbilitiesRegistrar;
+use Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\GetAuthorizations;
 
 /**
- * @coversDefaultClass \WCPay\Internal\Abilities\Domain\GetAuthorizations
+ * @coversDefaultClass \Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\GetAuthorizations
  */
 class GetAuthorizationsTest extends WCPAY_UnitTestCase {
 

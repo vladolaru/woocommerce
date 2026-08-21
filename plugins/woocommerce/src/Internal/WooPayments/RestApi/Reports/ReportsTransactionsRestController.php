@@ -5,14 +5,21 @@
  * @package WooCommerce\Payments\Reports
  */
 
-use WCPay\Core\Server\Request\List_Transactions;
+namespace Automattic\WooCommerce\Internal\WooPayments\RestApi\Reports;
+
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\ListTransactions;
+use Automattic\WooCommerce\Internal\WooPayments\RestApi\BaseRestController;
+use WP_Error;
+use WP_REST_Request;
+use WP_REST_Response;
+use WP_REST_Server;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * REST controller for the transaction reports.
  */
-class WC_REST_Payments_Reports_Transactions_Controller extends WC_Payments_REST_Controller {
+class ReportsTransactionsRestController extends BaseRestController {
 	/**
 	 * Endpoint path.
 	 *
@@ -58,7 +65,7 @@ class WC_REST_Payments_Reports_Transactions_Controller extends WC_Payments_REST_
 	 */
 	public function get_transactions( $request ) {
 
-		$wcpay_request = List_Transactions::from_rest_request( $request );
+		$wcpay_request = ListTransactions::from_rest_request( $request );
 		$wcpay_request->set_page_size( $request->get_param( 'per_page' ) ?? 25 );
 
 		// Setting the request with filters.
@@ -89,7 +96,7 @@ class WC_REST_Payments_Reports_Transactions_Controller extends WC_Payments_REST_
 	 * @param WP_REST_Request $request Full data about the request.
 	 */
 	public function get_transaction( $request ) {
-		$wcpay_request = List_Transactions::create();
+		$wcpay_request = ListTransactions::create();
 
 		$wcpay_request->set_filters( [ 'transaction_id_is' => $request->get_param( 'id' ) ] );
 		$wcpay_request->set_sort_by( 'date' ); // Default sort.
@@ -385,3 +392,5 @@ class WC_REST_Payments_Reports_Transactions_Controller extends WC_Payments_REST_
 		return $this->add_additional_fields_schema( $schema );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_REST_Payments_Reports_Transactions_Controller', false ) || \class_alias( ReportsTransactionsRestController::class, 'WC_REST_Payments_Reports_Transactions_Controller', false );

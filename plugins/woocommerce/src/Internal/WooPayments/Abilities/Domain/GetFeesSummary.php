@@ -5,10 +5,10 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Internal\Abilities\Domain;
+namespace Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain;
 
 use Automattic\WooCommerce\Abilities\AbilityDefinition;
-use WCPay\Internal\Abilities\AbilitiesRegistrar;
+use Automattic\WooCommerce\Internal\WooPayments\Abilities\AbilitiesRegistrar;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -20,7 +20,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * @internal Only loaded when WooCommerce 10.9+ is active.
  *
- * @see \WC_REST_Payments_Reports_Fees_Controller::get_fees_summary()
+ * @see \Automattic\WooCommerce\Internal\WooPayments\RestApi\Reports\ReportsFeesRestController::get_fees_summary()
  */
 class GetFeesSummary extends AbstractWCPayAbility implements AbilityDefinition {
 
@@ -78,7 +78,7 @@ class GetFeesSummary extends AbstractWCPayAbility implements AbilityDefinition {
 	/**
 	 * Execute the get-fees-summary ability.
 	 *
-	 * @see \WC_REST_Payments_Reports_Fees_Controller::get_fees_summary()
+	 * @see \Automattic\WooCommerce\Internal\WooPayments\RestApi\Reports\ReportsFeesRestController::get_fees_summary()
 	 *
 	 * @param array<string, mixed> $input Optional date/filter parameters.
 	 * @return array|\WP_Error
@@ -93,3 +93,5 @@ class GetFeesSummary extends AbstractWCPayAbility implements AbilityDefinition {
 		);
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Internal\\Abilities\\Domain\\GetFeesSummary', false ) || \class_alias( GetFeesSummary::class, 'WCPay\\Internal\\Abilities\\Domain\\GetFeesSummary', false );

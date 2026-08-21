@@ -5,13 +5,13 @@
  * @package WCPay\PaymentMethods\Configs\Definitions
  */
 
-namespace WCPay\PaymentMethods\Configs\Definitions;
+namespace Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions;
 
-use WCPay\PaymentMethods\Configs\Interfaces\PaymentMethodDefinitionInterface;
-use WCPay\PaymentMethods\Configs\Constants\PaymentMethodCapability;
-use WCPay\Constants\Country_Code;
-use WCPay\Constants\Currency_Code;
-use WCPay\PaymentMethods\Configs\Utils\PaymentMethodUtils;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Interfaces\PaymentMethodDefinitionInterface;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Constants\PaymentMethodCapability;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CountryCode;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CurrencyCode;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Utils\PaymentMethodUtils;
 
 /**
  * Class implementing the SEPA Direct Debit payment method definition.
@@ -107,7 +107,7 @@ class SepaDefinition implements PaymentMethodDefinitionInterface {
 	 * @return string[] Array of currency codes
 	 */
 	public static function get_supported_currencies(): array {
-		return [ Currency_Code::EURO ];
+		return [ CurrencyCode::EURO ];
 	}
 
 	/**
@@ -120,45 +120,45 @@ class SepaDefinition implements PaymentMethodDefinitionInterface {
 	public static function get_supported_countries( ?string $_unused_account_country = null ): array {
 		// https://stripe.com/en-br/resources/more/sepa-country-list#list-of-sepa-countries.
 		$eu_countries = [
-			Country_Code::AUSTRIA,
-			Country_Code::BELGIUM,
-			Country_Code::BULGARIA,
-			Country_Code::CROATIA,
-			Country_Code::CYPRUS,
-			Country_Code::CZECHIA,
-			Country_Code::DENMARK,
-			Country_Code::ESTONIA,
-			Country_Code::FINLAND,
-			Country_Code::FRANCE,
-			Country_Code::GERMANY,
-			Country_Code::GREECE,
-			Country_Code::HUNGARY,
-			Country_Code::IRELAND,
-			Country_Code::ITALY,
-			Country_Code::LATVIA,
-			Country_Code::LITHUANIA,
-			Country_Code::LUXEMBOURG,
-			Country_Code::MALTA,
-			Country_Code::NETHERLANDS,
-			Country_Code::POLAND,
-			Country_Code::PORTUGAL,
-			Country_Code::ROMANIA,
-			Country_Code::SLOVAKIA,
-			Country_Code::SLOVENIA,
-			Country_Code::SPAIN,
-			Country_Code::SWEDEN,
+			CountryCode::AUSTRIA,
+			CountryCode::BELGIUM,
+			CountryCode::BULGARIA,
+			CountryCode::CROATIA,
+			CountryCode::CYPRUS,
+			CountryCode::CZECHIA,
+			CountryCode::DENMARK,
+			CountryCode::ESTONIA,
+			CountryCode::FINLAND,
+			CountryCode::FRANCE,
+			CountryCode::GERMANY,
+			CountryCode::GREECE,
+			CountryCode::HUNGARY,
+			CountryCode::IRELAND,
+			CountryCode::ITALY,
+			CountryCode::LATVIA,
+			CountryCode::LITHUANIA,
+			CountryCode::LUXEMBOURG,
+			CountryCode::MALTA,
+			CountryCode::NETHERLANDS,
+			CountryCode::POLAND,
+			CountryCode::PORTUGAL,
+			CountryCode::ROMANIA,
+			CountryCode::SLOVAKIA,
+			CountryCode::SLOVENIA,
+			CountryCode::SPAIN,
+			CountryCode::SWEDEN,
 		];
 
 		$additional_sepa_countries = [
-			Country_Code::SWITZERLAND,
-			Country_Code::UNITED_KINGDOM,
-			Country_Code::SAN_MARINO,
-			Country_Code::VATICAN_CITY,
-			Country_Code::ANDORRA,
-			Country_Code::MONACO,
-			Country_Code::LIECHTENSTEIN,
-			Country_Code::NORWAY,
-			Country_Code::ICELAND,
+			CountryCode::SWITZERLAND,
+			CountryCode::UNITED_KINGDOM,
+			CountryCode::SAN_MARINO,
+			CountryCode::VATICAN_CITY,
+			CountryCode::ANDORRA,
+			CountryCode::MONACO,
+			CountryCode::LIECHTENSTEIN,
+			CountryCode::NORWAY,
+			CountryCode::ICELAND,
 		];
 
 		return array_merge( $eu_countries, $additional_sepa_countries );
@@ -263,3 +263,5 @@ class SepaDefinition implements PaymentMethodDefinitionInterface {
 		return null;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\PaymentMethods\\Configs\\Definitions\\SepaDefinition', false ) || \class_alias( SepaDefinition::class, 'WCPay\\PaymentMethods\\Configs\\Definitions\\SepaDefinition', false );

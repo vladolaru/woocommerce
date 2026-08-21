@@ -5,9 +5,9 @@
  * @package WooCommerce\Admin
  */
 
-namespace WCPay\MultiCurrency;
+namespace Automattic\WooCommerce\Internal\WooPayments\MultiCurrency;
 
-use WCPay\MultiCurrency\Interfaces\MultiCurrencyAccountInterface;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Interfaces\MultiCurrencyAccountInterface;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -115,3 +115,5 @@ class SettingsOnboardCta extends \WC_Settings_Page {
 		];
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\MultiCurrency\\SettingsOnboardCta', false ) || \class_alias( SettingsOnboardCta::class, 'WCPay\\MultiCurrency\\SettingsOnboardCta', false );

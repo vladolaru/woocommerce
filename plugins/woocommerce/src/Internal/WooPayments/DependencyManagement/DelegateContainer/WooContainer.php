@@ -5,9 +5,9 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Internal\DependencyManagement\DelegateContainer;
+namespace Automattic\WooCommerce\Internal\WooPayments\DependencyManagement\DelegateContainer;
 
-use WCPay\Vendor\Psr\Container\ContainerInterface;
+use Automattic\WooCommerce\Internal\WooPayments\Vendor\Psr\Container\ContainerInterface;
 
 /**
  * WooCommerce container delegate.
@@ -37,3 +37,5 @@ class WooContainer implements ContainerInterface {
 		return wc_get_container()->has( $id );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Internal\\DependencyManagement\\DelegateContainer\\WooContainer', false ) || \class_alias( WooContainer::class, 'WCPay\\Internal\\DependencyManagement\\DelegateContainer\\WooContainer', false );

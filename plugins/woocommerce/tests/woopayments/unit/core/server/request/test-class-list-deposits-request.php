@@ -6,8 +6,10 @@
  */
 
 use PHPUnit\Framework\MockObject\MockObject;
-use WCPay\Core\Exceptions\Server\Request\Invalid_Request_Parameter_Exception;
-use WCPay\Core\Server\Request\List_Deposits;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Exceptions\Server\Request\InvalidRequestParameterException;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\ListDeposits;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\HttpInterface;
 
 /**
  * WCPay\Core\Server\List_Deposits_Test unit tests.
@@ -17,13 +19,13 @@ class List_Deposits_Test extends WCPAY_UnitTestCase {
 	/**
 	 * Mock WC_Payments_API_Client.
 	 *
-	 * @var WC_Payments_API_Client|MockObject
+	 * @var ApiClient|MockObject
 	 */
 	private $mock_api_client;
 	/**
 	 * Mock WC_Payments_API_Client.
 	 *
-	 * @var WC_Payments_Http_Interface|MockObject
+	 * @var HttpInterface|MockObject
 	 */
 	private $mock_wc_payments_http_client;
 
@@ -36,18 +38,18 @@ class List_Deposits_Test extends WCPAY_UnitTestCase {
 	public function set_up() {
 		parent::set_up();
 
-		$this->mock_api_client              = $this->createMock( WC_Payments_API_Client::class );
-		$this->mock_wc_payments_http_client = $this->createMock( WC_Payments_Http_Interface::class );
+		$this->mock_api_client              = $this->createMock( ApiClient::class );
+		$this->mock_wc_payments_http_client = $this->createMock( HttpInterface::class );
 	}
 
 	public function test_exception_will_throw_if_date_after_is_invalid_format() {
-		$request = new List_Deposits( $this->mock_api_client, $this->mock_wc_payments_http_client );
-		$this->expectException( Invalid_Request_Parameter_Exception::class );
+		$request = new ListDeposits( $this->mock_api_client, $this->mock_wc_payments_http_client );
+		$this->expectException( InvalidRequestParameterException::class );
 		$request->set_date_after( '2022-01-01' );
 	}
 	public function test_exception_will_throw_if_date_before_is_invalid_format() {
-		$request = new List_Deposits( $this->mock_api_client, $this->mock_wc_payments_http_client );
-		$this->expectException( Invalid_Request_Parameter_Exception::class );
+		$request = new ListDeposits( $this->mock_api_client, $this->mock_wc_payments_http_client );
+		$this->expectException( InvalidRequestParameterException::class );
 		$request->set_date_before( '2022-01-01' );
 	}
 
@@ -67,7 +69,7 @@ class List_Deposits_Test extends WCPAY_UnitTestCase {
 		$status        = 'completed';
 		$status_is_not = 'failed';
 
-		$request = new List_Deposits( $this->mock_api_client, $this->mock_wc_payments_http_client );
+		$request = new ListDeposits( $this->mock_api_client, $this->mock_wc_payments_http_client );
 		$request->set_page( $page );
 		$request->set_page_size( $page_size );
 		$request->set_sort_direction( $direction );
@@ -97,7 +99,7 @@ class List_Deposits_Test extends WCPAY_UnitTestCase {
 		$this->assertSame( $status_is_not, $params['status_is_not'] );
 		$this->assertSame( $filters['key'], $params['key'] );
 		$this->assertSame( 'GET', $request->get_method() );
-		$this->assertSame( WC_Payments_API_Client::DEPOSITS_API, $request->get_api() );
+		$this->assertSame( ApiClient::DEPOSITS_API, $request->get_api() );
 	}
 	public function test_list_deposits_request_will_be_date_using_from_rest_request_function() {
 		$page          = 2;
@@ -125,7 +127,7 @@ class List_Deposits_Test extends WCPAY_UnitTestCase {
 		$rest_request->set_param( 'status_is', $status );
 		$rest_request->set_param( 'status_is_not', $status_is_not );
 
-		$request = List_Deposits::from_rest_request( $rest_request );
+		$request = ListDeposits::from_rest_request( $rest_request );
 
 		$params = $request->get_params();
 
@@ -142,6 +144,6 @@ class List_Deposits_Test extends WCPAY_UnitTestCase {
 		$this->assertSame( $status, $params['status_is'] );
 		$this->assertSame( $status_is_not, $params['status_is_not'] );
 		$this->assertSame( 'GET', $request->get_method() );
-		$this->assertSame( WC_Payments_API_Client::DEPOSITS_API, $request->get_api() );
+		$this->assertSame( ApiClient::DEPOSITS_API, $request->get_api() );
 	}
 }

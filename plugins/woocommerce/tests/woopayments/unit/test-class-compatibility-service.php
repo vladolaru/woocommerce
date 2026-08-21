@@ -6,7 +6,9 @@
  */
 
 use PHPUnit\Framework\MockObject\MockObject;
-use WCPay\Compatibility_Service;
+use Automattic\WooCommerce\Internal\WooPayments\CompatibilityService;
+use Automattic\WooCommerce\Internal\WooPayments\ActionSchedulerService;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
 
 /**
  * Unit tests related to the Compatibility_Service class.
@@ -15,14 +17,14 @@ class Compatibility_Service_Test extends WCPAY_UnitTestCase {
 	/**
 	 * Mock WC_Payments_API_Client.
 	 *
-	 * @var WC_Payments_API_Client|MockObject
+	 * @var ApiClient|MockObject
 	 */
 	private $mock_api_client;
 
 	/**
 	 * Compatibility_Service.
 	 *
-	 * @var Compatibility_Service
+	 * @var CompatibilityService
 	 */
 	private $compatibility_service;
 
@@ -68,8 +70,8 @@ class Compatibility_Service_Test extends WCPAY_UnitTestCase {
 	public function set_up() {
 		parent::set_up();
 
-		$this->mock_api_client       = $this->createMock( WC_Payments_API_Client::class );
-		$this->compatibility_service = new Compatibility_Service( $this->mock_api_client );
+		$this->mock_api_client       = $this->createMock( ApiClient::class );
+		$this->compatibility_service = new CompatibilityService( $this->mock_api_client );
 		$this->compatibility_service->init_hooks();
 
 		$this->add_stylesheet_filter();
@@ -122,7 +124,7 @@ class Compatibility_Service_Test extends WCPAY_UnitTestCase {
 
 	public function test_update_compatibility_data_adds_scheduled_job() {
 		// Arrange: Clear all previously scheduled compatibility update jobs.
-		as_unschedule_all_actions( Compatibility_Service::UPDATE_COMPATIBILITY_DATA );
+		as_unschedule_all_actions( CompatibilityService::UPDATE_COMPATIBILITY_DATA );
 
 		// Act: Call the method we're testing.
 		$this->compatibility_service->update_compatibility_data();
@@ -130,9 +132,9 @@ class Compatibility_Service_Test extends WCPAY_UnitTestCase {
 		// Assert: Test the scheduled actions.
 		$actions = as_get_scheduled_actions(
 			[
-				'hook'   => Compatibility_Service::UPDATE_COMPATIBILITY_DATA,
+				'hook'   => CompatibilityService::UPDATE_COMPATIBILITY_DATA,
 				'status' => ActionScheduler_Store::STATUS_PENDING,
-				'group'  => WC_Payments_Action_Scheduler_Service::GROUP_ID,
+				'group'  => ActionSchedulerService::GROUP_ID,
 			]
 		);
 
@@ -143,7 +145,7 @@ class Compatibility_Service_Test extends WCPAY_UnitTestCase {
 
 	public function test_update_compatibility_data_adds_a_single_scheduled_job() {
 		// Arrange: Clear all previously scheduled compatibility update jobs.
-		as_unschedule_all_actions( Compatibility_Service::UPDATE_COMPATIBILITY_DATA );
+		as_unschedule_all_actions( CompatibilityService::UPDATE_COMPATIBILITY_DATA );
 
 		// Act: Call the method we're testing.
 		$this->compatibility_service->update_compatibility_data();
@@ -154,9 +156,9 @@ class Compatibility_Service_Test extends WCPAY_UnitTestCase {
 		// Assert: Test the scheduled actions.
 		$actions = as_get_scheduled_actions(
 			[
-				'hook'   => Compatibility_Service::UPDATE_COMPATIBILITY_DATA,
+				'hook'   => CompatibilityService::UPDATE_COMPATIBILITY_DATA,
 				'status' => ActionScheduler_Store::STATUS_PENDING,
-				'group'  => WC_Payments_Action_Scheduler_Service::GROUP_ID,
+				'group'  => ActionSchedulerService::GROUP_ID,
 			]
 		);
 

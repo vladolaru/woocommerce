@@ -5,7 +5,7 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Constants;
+namespace Automattic\WooCommerce\Internal\WooPayments\Constants;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @phpstan-immutable
  */
-class Refund_Failure_Reason extends Base_Constant {
+class RefundFailureReason extends BaseConstant {
 	const LOST_OR_STOLEN_CARD                = 'lost_or_stolen_card';
 	const EXPIRED_OR_CANCELED_CARD           = 'expired_or_canceled_card';
 	const CHARGE_FOR_PENDING_REFUND_DISPUTED = 'charge_for_pending_refund_disputed';
@@ -46,3 +46,5 @@ class Refund_Failure_Reason extends Base_Constant {
 		return $messages[ $failure_reason ] ?? $messages[ self::UNKNOWN ];
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Constants\\Refund_Failure_Reason', false ) || \class_alias( RefundFailureReason::class, 'WCPay\\Constants\\Refund_Failure_Reason', false );

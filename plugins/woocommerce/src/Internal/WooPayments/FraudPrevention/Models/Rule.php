@@ -5,9 +5,9 @@
  * @package WCPay\Fraud_Prevention\Models
  */
 
-namespace WCPay\Fraud_Prevention\Models;
+namespace Automattic\WooCommerce\Internal\WooPayments\FraudPrevention\Models;
 
-use WCPay\Exceptions\Fraud_Ruleset_Exception;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\FraudRulesetException;
 
 /**
  * Rule model.
@@ -51,7 +51,7 @@ class Rule {
 	 * @param   Check  $check    The single check, or the wrapper checklist.
 	 *
 	 * @return  void
-	 * @throws  Fraud_Ruleset_Exception When the outcome validation fails.
+	 * @throws  FraudRulesetException When the outcome validation fails.
 	 */
 	public function __construct( string $key, string $outcome, Check $check ) {
 		if ( ! in_array(
@@ -59,7 +59,7 @@ class Rule {
 			[ self::FRAUD_OUTCOME_ALLOW, self::FRAUD_OUTCOME_BLOCK, self::FRAUD_OUTCOME_REVIEW ],
 			true
 		) ) {
-			throw new Fraud_Ruleset_Exception( 'Given rule outcome is invalid.' );
+			throw new FraudRulesetException( 'Given rule outcome is invalid.' );
 		}
 
 		$this->key     = $key;
@@ -73,12 +73,12 @@ class Rule {
 	 * @param array $data The rule array retrieved from parsing Fraud_Ruleset::rules_config.
 	 *
 	 * @return Rule
-	 * @throws Fraud_Ruleset_Exception
+	 * @throws FraudRulesetException
 	 */
 	public static function from_array( array $data ): Rule {
 		// Check if this is a valid candidate for a rule. Rules should have keys, outcomes, and checks defined and not empty.
 		if ( ! self::validate_array( $data ) ) {
-			throw new Fraud_Ruleset_Exception( 'Rule definition not valid.' );
+			throw new FraudRulesetException( 'Rule definition not valid.' );
 		}
 
 		return new self(
@@ -152,3 +152,5 @@ class Rule {
 		];
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Fraud_Prevention\\Models\\Rule', false ) || \class_alias( Rule::class, 'WCPay\\Fraud_Prevention\\Models\\Rule', false );

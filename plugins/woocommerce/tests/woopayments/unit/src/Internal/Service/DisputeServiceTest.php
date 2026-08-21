@@ -5,16 +5,16 @@
  * @package WooCommerce\Payments\Tests
  */
 
-namespace WCPay\Tests\Internal\Service;
+namespace Automattic\WooCommerce\Internal\WooPayments\Tests\Internal\Service;
 
-use WC_Payments_API_Client;
-use WCPay\Exceptions\API_Exception;
-use WCPay\Internal\Service\DisputeService;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
+use Automattic\WooCommerce\Internal\WooPayments\Service\DisputeService;
 use WCPAY_UnitTestCase;
 use PHPUnit\Framework\MockObject\MockObject;
 
 /**
- * @covers \WCPay\Internal\Service\DisputeService
+ * @covers \Automattic\WooCommerce\Internal\WooPayments\Service\DisputeService
  */
 class DisputeServiceTest extends WCPAY_UnitTestCase {
 
@@ -24,13 +24,13 @@ class DisputeServiceTest extends WCPAY_UnitTestCase {
 	private $sut;
 
 	/**
-	 * @var WC_Payments_API_Client|MockObject
+	 * @var ApiClient|MockObject
 	 */
 	private $mock_api_client;
 
 	protected function setUp(): void {
 		parent::setUp();
-		$this->mock_api_client = $this->createMock( WC_Payments_API_Client::class );
+		$this->mock_api_client = $this->createMock( ApiClient::class );
 		$this->sut             = new DisputeService( $this->mock_api_client );
 	}
 
@@ -87,7 +87,7 @@ class DisputeServiceTest extends WCPAY_UnitTestCase {
 		$this->mock_api_client
 			->expects( $this->once() )
 			->method( 'update_dispute' )
-			->willThrowException( new API_Exception( 'boom', 'test_err', 500 ) );
+			->willThrowException( new ApiException( 'boom', 'test_err', 500 ) );
 
 		$result = $this->sut->submit_evidence( 'dp_1', [ 'customer_communication' => 'file_1' ], true );
 
@@ -99,7 +99,7 @@ class DisputeServiceTest extends WCPAY_UnitTestCase {
 		$this->mock_api_client
 			->expects( $this->once() )
 			->method( 'close_dispute' )
-			->willThrowException( new API_Exception( 'boom', 'test_err', 500 ) );
+			->willThrowException( new ApiException( 'boom', 'test_err', 500 ) );
 
 		$result = $this->sut->accept( 'dp_2' );
 

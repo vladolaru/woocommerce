@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace WCPay\Vendor\League\Container\Argument\Literal;
+namespace Automattic\WooCommerce\Internal\WooPayments\Vendor\League\Container\Argument\Literal;
 
-use WCPay\Vendor\League\Container\Argument\LiteralArgument;
+use Automattic\WooCommerce\Internal\WooPayments\Vendor\League\Container\Argument\LiteralArgument;
 
 class ObjectArgument extends LiteralArgument
 {
@@ -13,3 +13,5 @@ class ObjectArgument extends LiteralArgument
         parent::__construct($value, LiteralArgument::TYPE_OBJECT);
     }
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Vendor\\League\\Container\\Argument\\Literal\\ObjectArgument', false ) || \class_alias( ObjectArgument::class, 'WCPay\\Vendor\\League\\Container\\Argument\\Literal\\ObjectArgument', false );

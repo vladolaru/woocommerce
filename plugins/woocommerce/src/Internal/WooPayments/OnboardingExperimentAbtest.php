@@ -5,7 +5,7 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay;
+namespace Automattic\WooCommerce\Internal\WooPayments;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -22,7 +22,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * @internal Remove together with Onboarding_Experiment when the experiment ends.
  */
-final class Onboarding_Experiment_Abtest extends Experimental_Abtest {
+final class OnboardingExperimentAbtest extends ExperimentalAbtest {
 	/**
 	 * Whether tracking consent was granted at construction time.
 	 *
@@ -65,3 +65,5 @@ final class Onboarding_Experiment_Abtest extends Experimental_Abtest {
 		return $variation;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Onboarding_Experiment_Abtest', false ) || \class_alias( OnboardingExperimentAbtest::class, 'WCPay\\Onboarding_Experiment_Abtest', false );

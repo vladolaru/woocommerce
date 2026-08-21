@@ -5,9 +5,10 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\Constants\Currency_Code;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CurrencyCode;
+use Automattic\WooCommerce\Internal\WooPayments\Notes\NoteLoanApproved;
 
-require_once WCPAY_ABSPATH . 'includes/notes/class-wc-payments-notes-loan-approved.php';
+require_once WCPAY_ABSPATH . '../src/Internal/WooPayments/Notes/NoteLoanApproved.php';
 
 /**
  * Class WC_Payments_Notes_Loan_Approved_Test
@@ -23,17 +24,17 @@ class WC_Payments_Notes_Loan_Approved_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_get_note_generates_content_with_formatted_price() {
-		WC_Payments_Notes_Loan_Approved::set_loan_details(
+		NoteLoanApproved::set_loan_details(
 			[
 				'details' => [
 					'advance_amount'      => 1234567,
 					'advance_paid_out_at' => time(),
-					'currency'            => Currency_Code::UNITED_STATES_DOLLAR,
+					'currency'            => CurrencyCode::UNITED_STATES_DOLLAR,
 				],
 			]
 		);
 
-		$note = WC_Payments_Notes_Loan_Approved::get_note();
+		$note = NoteLoanApproved::get_note();
 
 		$this->assertInstanceOf( \Automattic\WooCommerce\Admin\Notes\Note::class, $note );
 		$this->assertStringContainsString( 'capital loan has been approved', $note->get_content() );

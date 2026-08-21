@@ -5,14 +5,19 @@
  * @package WooCommerce\Payments
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments\Subscriptions;
+
 use Automattic\Jetpack\Constants;
+use WC_Log_Handler_DB;
+use WC_Log_Handler_File;
+use WC_Logger;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * Class for handling Stripe billing -> tokenized migration logs.
  */
-class WC_Payments_Subscription_Migration_Log_Handler {
+class SubscriptionMigrationLogHandler {
 
 	/**
 	 * Log handle (name).
@@ -230,3 +235,5 @@ class WC_Payments_Subscription_Migration_Log_Handler {
 		return $this->get_default_log_handler_class() === WC_Log_Handler_DB::class;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Subscription_Migration_Log_Handler', false ) || \class_alias( SubscriptionMigrationLogHandler::class, 'WC_Payments_Subscription_Migration_Log_Handler', false );

@@ -5,27 +5,47 @@
  * @package WooCommerce\Payments
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments\Compatibility\Subscriptions;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
 
-use WCPay\Exceptions\API_Exception;
-use WCPay\Exceptions\API_Merchant_Exception;
-use WCPay\Exceptions\Invalid_Payment_Method_Exception;
-use WCPay\Exceptions\Add_Payment_Method_Exception;
-use WCPay\Exceptions\Order_Not_Found_Exception;
-use WCPay\Logger;
-use WCPay\Payment_Information;
-use WCPay\Constants\Payment_Type;
-use WCPay\Constants\Payment_Initiated_By;
-use WCPay\PaymentMethods\Configs\Definitions\AmazonPayDefinition;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiMerchantException;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\InvalidPaymentMethodException;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\AddPaymentMethodException;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\OrderNotFoundException;
+use Automattic\WooCommerce\Internal\WooPayments\Logger;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentInformation;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentType;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentInitiatedBy;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\AmazonPayDefinition;
+use Automattic\WooCommerce\Internal\WooPayments\ExplicitPriceFormatter;
+use Automattic\WooCommerce\Internal\WooPayments\Features;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentTokens\AmazonPayToken;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentTokens\LinkToken;
+use Automattic\WooCommerce\Internal\WooPayments\Subscriptions\SubscriptionService;
+use Automattic\WooCommerce\Internal\WooPayments\Utils;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use Exception;
+use WC_Cart;
+use WC_Email;
+use WC_Order;
+use WC_Payment_Token;
+use WC_Payment_Token_CC;
+use WC_Payment_Tokens;
+use WC_Subscription;
+use WC_Subscriptions_Change_Payment_Gateway;
+use WP_User;
 
 /**
  * Gateway class for WooPayments, with added compatibility with WooCommerce Subscriptions.
  */
-trait WC_Payment_Gateway_WCPay_Subscriptions_Trait {
+trait GatewaySubscriptionsTrait {
 
-	use WC_Payments_Subscriptions_Utilities;
+	use SubscriptionsUtilities;
 
 	/**
 	 * Retrieve payment token from a subscription or order.
@@ -40,12 +60,12 @@ trait WC_Payment_Gateway_WCPay_Subscriptions_Trait {
 	 * Process the payment for a given order.
 	 *
 	 * @param WC_Cart|null              $cart Cart.
-	 * @param WCPay\Payment_Information $payment_information Payment info.
+	 * @param \Automattic\WooCommerce\Internal\WooPayments\PaymentInformation $payment_information Payment info.
 	 * @param bool                      $scheduled_subscription_payment Used to determinate is scheduled subscription payment to add more fields into API request.
 	 *
 	 * @return array|null                   An array with result of payment and redirect URL, or nothing.
-	 * @throws API_Exception                Error processing the payment.
-	 * @throws Add_Payment_Method_Exception When $0 order processing failed.
+	 * @throws ApiException                Error processing the payment.
+	 * @throws AddPaymentMethodException When $0 order processing failed.
 	 */
 	abstract public function process_payment_for_order( $cart, $payment_information, $scheduled_subscription_payment = false );
 
@@ -89,7 +109,7 @@ trait WC_Payment_Gateway_WCPay_Subscriptions_Trait {
 	 * Prepares the payment information object.
 	 *
 	 * @param WC_Order $order The order whose payment will be processed.
-	 * @return Payment_Information An object, which describes the payment.
+	 * @return PaymentInformation An object, which describes the payment.
 	 */
 	abstract protected function prepare_payment_information( $order );
 
@@ -124,8 +144,8 @@ trait WC_Payment_Gateway_WCPay_Subscriptions_Trait {
 	 */
 	private function get_reusable_wcpay_gateway_ids() {
 		return [
-			WC_Payment_Gateway_WCPay::GATEWAY_ID, // Card gateway.
-			WC_Payment_Gateway_WCPay::GATEWAY_ID . '_' . AmazonPayDefinition::get_id(),
+			Gateway::GATEWAY_ID, // Card gateway.
+			Gateway::GATEWAY_ID . '_' . AmazonPayDefinition::get_id(),
 		];
 	}
 
@@ -169,7 +189,7 @@ trait WC_Payment_Gateway_WCPay_Subscriptions_Trait {
 			}
 		}
 
-		if ( $token instanceof WC_Payment_Token_WCPay_Amazon_Pay ) {
+		if ( $token instanceof AmazonPayToken ) {
 			$email = $token->get_email();
 			// Avoid duplication if the title already contains the email.
 			if ( ! empty( $email ) && false === strpos( $default_title, $email ) ) {
@@ -178,7 +198,7 @@ trait WC_Payment_Gateway_WCPay_Subscriptions_Trait {
 			}
 		}
 
-		if ( $token instanceof WC_Payment_Token_WCPay_Link ) {
+		if ( $token instanceof LinkToken ) {
 			$email = $token->get_redacted_email();
 			// Avoid duplication if the title already contains the email.
 			if ( ! empty( $email ) && false === strpos( $default_title, $email ) ) {
@@ -239,7 +259,7 @@ trait WC_Payment_Gateway_WCPay_Subscriptions_Trait {
 			'subscriptions',
 		];
 
-		if ( ! WC_Payments_Features::should_use_stripe_billing() ) {
+		if ( ! Features::should_use_stripe_billing() ) {
 			/*
 			 * Subscription amount & date changes are only supported
 			 * when Stripe Billing is not in use.
@@ -281,7 +301,7 @@ trait WC_Payment_Gateway_WCPay_Subscriptions_Trait {
 		}
 
 		// Only the base gateway registers hooks to avoid duplication.
-		if ( WC_Payment_Gateway_WCPay::GATEWAY_ID !== $this->id ) {
+		if ( Gateway::GATEWAY_ID !== $this->id ) {
 			return;
 		}
 
@@ -375,9 +395,9 @@ trait WC_Payment_Gateway_WCPay_Subscriptions_Trait {
 	/**
 	 * Prepares the payment information object.
 	 *
-	 * @param Payment_Information $payment_information The payment information from parent gateway.
+	 * @param PaymentInformation $payment_information The payment information from parent gateway.
 	 * @param int                 $order_id The order ID whose payment will be processed.
-	 * @return Payment_Information An object, which describes the payment.
+	 * @return PaymentInformation An object, which describes the payment.
 	 */
 	protected function maybe_prepare_subscription_payment_information( $payment_information, $order_id ) {
 		if ( ! $this->is_payment_recurring( $order_id ) ) {
@@ -385,7 +405,7 @@ trait WC_Payment_Gateway_WCPay_Subscriptions_Trait {
 		}
 
 		// Subs-specific behavior starts here.
-		$payment_information->set_payment_type( Payment_Type::RECURRING() );
+		$payment_information->set_payment_type( PaymentType::RECURRING() );
 		// The payment method is always saved for subscriptions.
 		$payment_information->must_save_payment_method_to_store();
 		$payment_information->set_is_changing_payment_method_for_subscription( $this->is_changing_payment_method_for_subscription() );
@@ -407,10 +427,10 @@ trait WC_Payment_Gateway_WCPay_Subscriptions_Trait {
 		}
 
 		$token = $this->get_payment_token( $renewal_order );
-		if ( is_null( $token ) && ! WC_Payments::is_network_saved_cards_enabled() ) {
+		if ( is_null( $token ) && ! WooPayments::is_network_saved_cards_enabled() ) {
 			$token = $this->maybe_repair_renewal_order_payment_token( $renewal_order );
 		}
-		if ( is_null( $token ) && ! WC_Payments::is_network_saved_cards_enabled() ) {
+		if ( is_null( $token ) && ! WooPayments::is_network_saved_cards_enabled() ) {
 			$renewal_order->add_order_note( 'Subscription renewal failed: No saved payment method found.' );
 			Logger::error( 'There is no saved payment token for order #' . $renewal_order->get_id() );
 			// TODO: Update to use Order_Service->mark_payment_failed.
@@ -421,16 +441,16 @@ trait WC_Payment_Gateway_WCPay_Subscriptions_Trait {
 		$customer_id = $this->order_service->get_customer_id_for_order( $renewal_order );
 
 		try {
-			$payment_information = new Payment_Information( '', $renewal_order, Payment_Type::RECURRING(), $token, Payment_Initiated_By::MERCHANT(), null, null, '', $this->get_payment_method_to_use_for_intent(), $customer_id );
+			$payment_information = new PaymentInformation( '', $renewal_order, PaymentType::RECURRING(), $token, PaymentInitiatedBy::MERCHANT(), null, null, '', $this->get_payment_method_to_use_for_intent(), $customer_id );
 			$this->process_payment_for_order( null, $payment_information, true );
-		} catch ( API_Exception $e ) {
+		} catch ( ApiException $e ) {
 			Logger::error( 'Error processing subscription renewal (payment method: ' . ( $token ? $token->get_token() : 'none' ) . '): ' . $e->getMessage() );
 			// TODO: Update to use Order_Service->mark_payment_failed.
 			$renewal_order->update_status( 'failed' );
 
 			if ( ! empty( $payment_information ) ) {
-				$formatted_amount = WC_Payments_Explicit_Price_Formatter::get_explicit_price(
-					wc_price( $amount, [ 'currency' => WC_Payments_Utils::get_order_intent_currency( $renewal_order ) ] ),
+				$formatted_amount = ExplicitPriceFormatter::get_explicit_price(
+					wc_price( $amount, [ 'currency' => Utils::get_order_intent_currency( $renewal_order ) ] ),
 					$renewal_order
 				);
 
@@ -443,7 +463,7 @@ trait WC_Payment_Gateway_WCPay_Subscriptions_Trait {
 					$payment_method_name = $token ? $token->get_display_name() : '';
 					$note                = '' !== $payment_method_name
 						? sprintf(
-							WC_Payments_Utils::esc_interpolated_html(
+							Utils::esc_interpolated_html(
 								/* translators: %1$s: the failed payment amount, %2$s: the saved payment method, e.g. "Visa ending in 4242 (expires 01/26)" */
 								__( 'A payment of %1$s <strong>failed</strong>: the saved payment method <strong>%2$s</strong> can no longer be used. A new payment method is required.', 'woocommerce-payments' ),
 								[ 'strong' => '<strong>' ]
@@ -452,7 +472,7 @@ trait WC_Payment_Gateway_WCPay_Subscriptions_Trait {
 							esc_html( $payment_method_name )
 						)
 						: sprintf(
-							WC_Payments_Utils::esc_interpolated_html(
+							Utils::esc_interpolated_html(
 								/* translators: %1$s: the failed payment amount */
 								__( 'A payment of %1$s <strong>failed</strong>: the saved payment method can no longer be used. A new payment method is required.', 'woocommerce-payments' ),
 								[ 'strong' => '<strong>' ]
@@ -461,12 +481,12 @@ trait WC_Payment_Gateway_WCPay_Subscriptions_Trait {
 						);
 				} else {
 					$error_details = esc_html( rtrim( $e->getMessage(), '.' ) );
-					if ( $e instanceof API_Merchant_Exception ) {
+					if ( $e instanceof ApiMerchantException ) {
 						$error_details = $error_details . '. ' . esc_html( rtrim( $e->get_merchant_message(), '.' ) );
 					}
 
 					$note = sprintf(
-						WC_Payments_Utils::esc_interpolated_html(
+						Utils::esc_interpolated_html(
 						/* translators: %1: the failed payment amount, %2: error message  */
 							__(
 								'A payment of %1$s <strong>failed</strong> to complete with the following message: <code>%2$s</code>.',
@@ -550,10 +570,10 @@ trait WC_Payment_Gateway_WCPay_Subscriptions_Trait {
 	 * falls back to the known messages — which also keeps detection working when the platform
 	 * has not yet shipped the clearer error code.
 	 *
-	 * @param API_Exception $e The exception thrown while processing the renewal payment.
+	 * @param ApiException $e The exception thrown while processing the renewal payment.
 	 * @return bool True when the saved payment method is no longer usable for the renewal.
 	 */
-	private function is_unusable_saved_payment_method_error( API_Exception $e ): bool {
+	private function is_unusable_saved_payment_method_error( ApiException $e ): bool {
 		// Reliable, payment-method-specific code the platform returns once it ships the clearer error.
 		if ( 'payment_method_no_longer_available' === $e->get_error_code() ) {
 			return true;
@@ -673,7 +693,7 @@ trait WC_Payment_Gateway_WCPay_Subscriptions_Trait {
 	 * @param array           $payment_meta       Associative array of meta data required for automatic payments.
 	 * @param WC_Subscription $subscription       The subscription order.
 	 *
-	 * @throws Invalid_Payment_Method_Exception When $payment_meta is not valid.
+	 * @throws InvalidPaymentMethodException When $payment_meta is not valid.
 	 */
 	public function validate_subscription_payment_meta( $payment_gateway_id, $payment_meta, $subscription ) {
 		// Validate for all reusable WCPay gateways (card, Amazon Pay).
@@ -682,7 +702,7 @@ trait WC_Payment_Gateway_WCPay_Subscriptions_Trait {
 		}
 
 		if ( empty( $payment_meta[ self::$payment_method_meta_table ][ self::$payment_method_meta_key ]['value'] ) ) {
-			throw new Invalid_Payment_Method_Exception(
+			throw new InvalidPaymentMethodException(
 				__( 'A customer saved payment method was not selected for this order.', 'woocommerce-payments' ),
 				'payment_method_not_selected'
 			);
@@ -691,14 +711,14 @@ trait WC_Payment_Gateway_WCPay_Subscriptions_Trait {
 		$token = WC_Payment_Tokens::get( $payment_meta[ self::$payment_method_meta_table ][ self::$payment_method_meta_key ]['value'] );
 
 		if ( empty( $token ) ) {
-			throw new Invalid_Payment_Method_Exception(
+			throw new InvalidPaymentMethodException(
 				__( 'The saved payment method selected is invalid or does not exist.', 'woocommerce-payments' ),
 				'payment_method_token_not_found'
 			);
 		}
 
 		if ( $subscription->get_user_id() !== $token->get_user_id() ) {
-			throw new Invalid_Payment_Method_Exception(
+			throw new InvalidPaymentMethodException(
 				__( 'The saved payment method selected does not belong to this order\'s customer.', 'woocommerce-payments' ),
 				'payment_method_token_not_owned'
 			);
@@ -759,7 +779,7 @@ trait WC_Payment_Gateway_WCPay_Subscriptions_Trait {
 			return;
 		}
 
-		WC_Payments::register_script_with_dependencies( 'WCPAY_SUBSCRIPTION_EDIT_PAGE', 'dist/subscription-edit-page' );
+		WooPayments::register_script_with_dependencies( 'WCPAY_SUBSCRIPTION_EDIT_PAGE', 'dist/subscription-edit-page' );
 
 		wp_set_script_translations( 'WCPAY_SUBSCRIPTION_EDIT_PAGE', 'woocommerce-payments' );
 
@@ -784,7 +804,7 @@ trait WC_Payment_Gateway_WCPay_Subscriptions_Trait {
 			}
 
 			$token = $this->get_payment_token( $subscription );
-			if ( $token instanceof \WC_Payment_Token_WCPay_Link ) {
+			if ( $token instanceof \Automattic\WooCommerce\Internal\WooPayments\PaymentTokens\LinkToken ) {
 				return $token->get_display_name();
 			}
 
@@ -936,7 +956,7 @@ trait WC_Payment_Gateway_WCPay_Subscriptions_Trait {
 		// Extract the gateway ID from the field_id which follows the pattern:
 		// _payment_method_meta[{gateway_id}][{table}][{key}]
 		// This ensures we show tokens for the gateway being rendered, not the subscription's current gateway.
-		$token_gateway_id = WC_Payment_Gateway_WCPay::GATEWAY_ID; // Default to card.
+		$token_gateway_id = Gateway::GATEWAY_ID; // Default to card.
 		if ( preg_match( '/\[([^\]]+)\]/', $field_id, $matches ) ) {
 			$extracted_gateway_id = $matches[1];
 			if ( $this->is_reusable_wcpay_gateway( $extracted_gateway_id ) ) {
@@ -1002,7 +1022,7 @@ trait WC_Payment_Gateway_WCPay_Subscriptions_Trait {
 	 */
 	public function get_specific_old_payment_method_title( $old_payment_method_title, $old_payment_method, $subscription ) {
 		// make sure payment method is wcpay's.
-		if ( 0 !== strpos( $old_payment_method, WC_Payment_Gateway_WCPay::GATEWAY_ID ) ) {
+		if ( 0 !== strpos( $old_payment_method, Gateway::GATEWAY_ID ) ) {
 			return $old_payment_method_title;
 		}
 
@@ -1047,7 +1067,7 @@ trait WC_Payment_Gateway_WCPay_Subscriptions_Trait {
 	 */
 	public function get_specific_new_payment_method_title( $new_payment_method_title, $new_payment_method, $subscription ) {
 		// make sure payment method is wcpay's (including split gateways like Amazon Pay).
-		if ( 0 !== strpos( $new_payment_method, WC_Payment_Gateway_WCPay::GATEWAY_ID ) ) {
+		if ( 0 !== strpos( $new_payment_method, Gateway::GATEWAY_ID ) ) {
 			return $new_payment_method_title;
 		}
 
@@ -1103,7 +1123,7 @@ trait WC_Payment_Gateway_WCPay_Subscriptions_Trait {
 	 * @param int           $order_id  The ID of the order that has been created.
 	 * @param WC_Order|null $order     The order that has been created.
 	 *
-	 * @throws Order_Not_Found_Exception
+	 * @throws OrderNotFoundException
 	 */
 	public function maybe_schedule_subscription_order_tracking( $order_id, $order = null ) {
 		if ( ! $this->is_subscriptions_enabled() ) {
@@ -1193,13 +1213,11 @@ trait WC_Payment_Gateway_WCPay_Subscriptions_Trait {
 	 * @return WC_Email[]
 	 */
 	public function add_emails( $email_classes ) {
-		include_once __DIR__ . '/class-wc-payments-email-failed-renewal-authentication.php';
-		include_once __DIR__ . '/class-wc-payments-email-failed-authentication-retry.php';
-		$failed_renewal_authentication = new WC_Payments_Email_Failed_Renewal_Authentication( $email_classes );
+		$failed_renewal_authentication = new EmailFailedRenewalAuthentication( $email_classes );
 		$failed_renewal_authentication->init_hooks();
 		$email_classes['WC_Payments_Email_Failed_Renewal_Authentication'] = $failed_renewal_authentication;
 
-		$failed_authentication_retry = new WC_Payments_Email_Failed_Authentication_Retry();
+		$failed_authentication_retry = new EmailFailedAuthenticationRetry();
 		$failed_authentication_retry->init_hooks();
 		$email_classes['WC_Payments_Email_Failed_Authentication_Retry'] = $failed_authentication_retry;
 
@@ -1220,7 +1238,7 @@ trait WC_Payment_Gateway_WCPay_Subscriptions_Trait {
 
 		// Check if the token belongs to a reusable WCPay gateway.
 		// Only the base gateway processes this hook, so we handle all reusable gateway tokens.
-		if ( WC_Payment_Gateway_WCPay::GATEWAY_ID !== $this->id || ! $this->is_reusable_wcpay_gateway( $token_gateway_id ) ) {
+		if ( Gateway::GATEWAY_ID !== $this->id || ! $this->is_reusable_wcpay_gateway( $token_gateway_id ) ) {
 			return $updated;
 		}
 
@@ -1242,13 +1260,13 @@ trait WC_Payment_Gateway_WCPay_Subscriptions_Trait {
 	 */
 	private function is_wcpay_subscription_renewal_order( WC_Order $renewal_order ) {
 		// Renewal orders copy metadata from the parent subscription, so we can first check if it has the `_wcpay_subscription_id` meta.
-		if ( ! class_exists( 'WC_Payments_Subscription_Service' ) || ! $renewal_order->meta_exists( WC_Payments_Subscription_Service::SUBSCRIPTION_ID_META_KEY ) ) {
+		if ( ! class_exists( 'Automattic\WooCommerce\Internal\WooPayments\Subscriptions\SubscriptionService' ) || ! $renewal_order->meta_exists( SubscriptionService::SUBSCRIPTION_ID_META_KEY ) ) {
 			return false;
 		}
 
 		// Confirm the renewal order is linked to a subscription which is a WCPay Subscription.
 		foreach ( wcs_get_subscriptions_for_renewal_order( $renewal_order ) as $subscription ) {
-			if ( WC_Payments_Subscription_Service::is_wcpay_subscription( $subscription ) ) {
+			if ( SubscriptionService::is_wcpay_subscription( $subscription ) ) {
 				return true;
 			}
 		}
@@ -1291,7 +1309,7 @@ trait WC_Payment_Gateway_WCPay_Subscriptions_Trait {
 			$subs_amount += $sub->get_total();
 		}
 
-		$amount = WC_Payments_Utils::prepare_amount( $subs_amount, $order->get_currency() );
+		$amount = Utils::prepare_amount( $subs_amount, $order->get_currency() );
 
 		// TEMP Fix – Prevent stale free subscription data to throw
 		// an error due amount < 1.
@@ -1390,7 +1408,7 @@ trait WC_Payment_Gateway_WCPay_Subscriptions_Trait {
 	public function maybe_force_subscription_to_manual( $subscription ) {
 		// Only process WCPay subscriptions (including split UPE gateways like woocommerce_payments_ideal).
 		$payment_method_id = $subscription->get_payment_method();
-		if ( 0 !== strpos( $payment_method_id, WC_Payment_Gateway_WCPay::GATEWAY_ID ) ) {
+		if ( 0 !== strpos( $payment_method_id, Gateway::GATEWAY_ID ) ) {
 			return;
 		}
 
@@ -1402,7 +1420,7 @@ trait WC_Payment_Gateway_WCPay_Subscriptions_Trait {
 
 		// This is a split UPE gateway (non-reusable payment method).
 		// Extract the payment method type from the gateway ID (e.g., "ideal" from "woocommerce_payments_ideal").
-		$payment_method_type = str_replace( WC_Payment_Gateway_WCPay::GATEWAY_ID . '_', '', $payment_method_id );
+		$payment_method_type = str_replace( Gateway::GATEWAY_ID . '_', '', $payment_method_id );
 
 		// Store the original payment method ID for reference.
 		$subscription->update_meta_data( '_wcpay_original_payment_method_id', $payment_method_id );
@@ -1479,3 +1497,5 @@ trait WC_Payment_Gateway_WCPay_Subscriptions_Trait {
 		wc_add_notice( $notice );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \trait_exists( 'WC_Payment_Gateway_WCPay_Subscriptions_Trait', false ) || \class_alias( GatewaySubscriptionsTrait::class, 'WC_Payment_Gateway_WCPay_Subscriptions_Trait', false );

@@ -5,6 +5,12 @@
  * @package WooCommerce\Payments
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments;
+
+use Automattic\WooCommerce\Internal\WooPayments\Migrations\RemediateCanceledAuthFees;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\HttpInterface;
+use Exception;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
@@ -12,34 +18,34 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Hooks into Woo Status pages to provide extra tooling and information about WCPay.
  */
-class WC_Payments_Status {
+class Status {
 	/**
 	 * Instance of WC_Payment_Gateway_WCPay
 	 *
-	 * @var WC_Payment_Gateway_WCPay
+	 * @var Gateway
 	 */
 	private $gateway;
 
 	/**
 	 * Instance of WC_Payments_Http_Interface
 	 *
-	 * @var WC_Payments_Http_Interface
+	 * @var HttpInterface
 	 */
 	private $http;
 
 	/**
 	 * Instance of WC_Payments_Account
 	 *
-	 * @var WC_Payments_Account
+	 * @var Account
 	 */
 	private $account;
 
 	/**
 	 * WC_Payments_Status constructor.
 	 *
-	 * @param WC_Payment_Gateway_WCPay   $gateway The main gateway instance.
-	 * @param WC_Payments_Http_Interface $http    A class implementing WC_Payments_Http_Interface.
-	 * @param WC_Payments_Account        $account The account service.
+	 * @param Gateway   $gateway The main gateway instance.
+	 * @param HttpInterface $http    A class implementing WC_Payments_Http_Interface.
+	 * @param Account        $account The account service.
 	 */
 	public function __construct( $gateway, $http, $account ) {
 		$this->gateway = $gateway;
@@ -158,7 +164,7 @@ class WC_Payments_Status {
 				[
 					'limit'      => -1,
 					// phpcs:ignore
-					'meta_key'   => WC_Payments_Order_Service::WCPAY_MODE_META_KEY,
+					'meta_key'   => OrderService::WCPAY_MODE_META_KEY,
 					// phpcs:ignore
 					'meta_value' => 'test',
 					'return'     => 'objects',
@@ -206,7 +212,7 @@ class WC_Payments_Status {
 			return __( 'You do not have permission to run this tool.', 'woocommerce-payments' );
 		}
 
-		WC_Payments_Styles_Cache::invalidate_styles_cache_version();
+		StylesCache::invalidate_styles_cache_version();
 		return __( 'WooPayments styles cleared', 'woocommerce-payments' );
 	}
 
@@ -225,8 +231,7 @@ class WC_Payments_Status {
 		}
 
 		try {
-			include_once WCPAY_ABSPATH . 'includes/migrations/class-wc-payments-remediate-canceled-auth-fees.php';
-			$remediation = new WC_Payments_Remediate_Canceled_Auth_Fees();
+			$remediation = new RemediateCanceledAuthFees();
 
 			// Check if already complete.
 			if ( $remediation->is_complete() ) {
@@ -235,8 +240,8 @@ class WC_Payments_Status {
 
 			// Check if already running (either full action or dry run).
 			if ( function_exists( 'as_has_scheduled_action' ) ) {
-				if ( as_has_scheduled_action( WC_Payments_Remediate_Canceled_Auth_Fees::ACTION_HOOK ) ||
-					as_has_scheduled_action( WC_Payments_Remediate_Canceled_Auth_Fees::DRY_RUN_ACTION_HOOK ) ) {
+				if ( as_has_scheduled_action( RemediateCanceledAuthFees::ACTION_HOOK ) ||
+					as_has_scheduled_action( RemediateCanceledAuthFees::DRY_RUN_ACTION_HOOK ) ) {
 					return __( 'Remediation is already in progress. Check the Action Scheduler for status.', 'woocommerce-payments' );
 				}
 			}
@@ -269,8 +274,7 @@ class WC_Payments_Status {
 		}
 
 		try {
-			include_once WCPAY_ABSPATH . 'includes/migrations/class-wc-payments-remediate-canceled-auth-fees.php';
-			$remediation = new WC_Payments_Remediate_Canceled_Auth_Fees();
+			$remediation = new RemediateCanceledAuthFees();
 
 			// Check if already complete.
 			if ( $remediation->is_complete() ) {
@@ -279,8 +283,8 @@ class WC_Payments_Status {
 
 			// Check if already running.
 			if ( function_exists( 'as_has_scheduled_action' ) ) {
-				if ( as_has_scheduled_action( WC_Payments_Remediate_Canceled_Auth_Fees::ACTION_HOOK ) ||
-					as_has_scheduled_action( WC_Payments_Remediate_Canceled_Auth_Fees::DRY_RUN_ACTION_HOOK ) ) {
+				if ( as_has_scheduled_action( RemediateCanceledAuthFees::ACTION_HOOK ) ||
+					as_has_scheduled_action( RemediateCanceledAuthFees::DRY_RUN_ACTION_HOOK ) ) {
 					return __( 'Remediation is already in progress. Check the Action Scheduler for status.', 'woocommerce-payments' );
 				}
 			}
@@ -417,8 +421,7 @@ class WC_Payments_Status {
 			return false;
 		}
 
-		include_once WCPAY_ABSPATH . 'includes/migrations/class-wc-payments-remediate-canceled-auth-fees.php';
-		return as_has_scheduled_action( WC_Payments_Remediate_Canceled_Auth_Fees::ACTION_HOOK );
+		return as_has_scheduled_action( RemediateCanceledAuthFees::ACTION_HOOK );
 	}
 
 	/**
@@ -478,15 +481,15 @@ class WC_Payments_Status {
 					<tr>
 						<td data-export-label="Test Mode"><?php esc_html_e( 'Test Mode', 'woocommerce-payments' ); ?>:</td>
 						<td class="help"><?php echo wc_help_tip( esc_html__( 'Whether the payment gateway has test payments enabled or not.', 'woocommerce-payments' ) ); /* phpcs:ignore WordPress.XSS.EscapeOutput.OutputNotEscaped, WordPress.Security.EscapeOutput.OutputNotEscaped */ ?></td>
-						<td><?php WC_Payments::mode()->is_test() ? esc_html_e( 'Enabled', 'woocommerce-payments' ) : esc_html_e( 'Disabled', 'woocommerce-payments' ); ?></td>
+						<td><?php WooPayments::mode()->is_test() ? esc_html_e( 'Enabled', 'woocommerce-payments' ) : esc_html_e( 'Disabled', 'woocommerce-payments' ); ?></td>
 					</tr>
 					<tr>
 						<td data-export-label="Dev Mode"><?php esc_html_e( 'Dev Mode', 'woocommerce-payments' ); ?>:</td>
 						<td class="help"><?php echo wc_help_tip( esc_html__( 'Whether WooPayments is running in dev (sandbox) mode and what triggered it.', 'woocommerce-payments' ) ); /* phpcs:ignore WordPress.XSS.EscapeOutput.OutputNotEscaped, WordPress.Security.EscapeOutput.OutputNotEscaped */ ?></td>
 						<td>
 						<?php
-						if ( WC_Payments::mode()->is_dev() ) {
-							$triggers = WC_Payments::mode()->get_dev_mode_triggers();
+						if ( WooPayments::mode()->is_dev() ) {
+							$triggers = WooPayments::mode()->get_dev_mode_triggers();
 							$label    = __( 'Enabled', 'woocommerce-payments' );
 							if ( ! empty( $triggers ) ) {
 								$label .= ' (' . implode( ', ', $triggers ) . ')';
@@ -504,7 +507,7 @@ class WC_Payments_Status {
 						<td><?php echo esc_html( implode( ',', $this->gateway->get_upe_enabled_payment_method_ids() ) ); ?></td>
 					</tr>
 
-					<?php if ( ! WC_Payments_Features::is_woopay_express_checkout_enabled() ) : ?>
+					<?php if ( ! Features::is_woopay_express_checkout_enabled() ) : ?>
 					<tr>
 						<td data-export-label="WooPay"><?php esc_html_e( 'WooPay Express Checkout', 'woocommerce-payments' ); ?>:</td>
 						<td class="help">
@@ -513,7 +516,7 @@ class WC_Payments_Status {
 							echo wc_help_tip( sprintf( esc_html__( 'WooPay is not available, as a %s feature, or the store is not yet eligible.', 'woocommerce-payments' ), 'WooPayments' ) ); /* phpcs:ignore WordPress.XSS.EscapeOutput.OutputNotEscaped, WordPress.Security.EscapeOutput.OutputNotEscaped */
 							?>
 						</td>
-						<td><?php echo ! WC_Payments_Features::is_woopay_eligible() ? esc_html__( 'Not eligible', 'woocommerce-payments' ) : esc_html__( 'Not active', 'woocommerce-payments' ); ?></td>
+						<td><?php echo ! Features::is_woopay_eligible() ? esc_html__( 'Not eligible', 'woocommerce-payments' ) : esc_html__( 'Not active', 'woocommerce-payments' ); ?></td>
 					</tr>
 <?php else : ?>
 					<tr>
@@ -523,14 +526,14 @@ class WC_Payments_Status {
 						<?php
 						$woopay_enabled_locations = $this->get_express_checkout_method_locations( 'woopay' );
 						$woopay_enabled_locations = empty( $woopay_enabled_locations ) ? 'no locations enabled' : implode( ',', $woopay_enabled_locations );
-						echo esc_html( WC_Payments_Features::is_woopay_enabled() ? __( 'Enabled', 'woocommerce-payments' ) . ' (' . $woopay_enabled_locations . ')' : __( 'Disabled', 'woocommerce-payments' ) );
+						echo esc_html( Features::is_woopay_enabled() ? __( 'Enabled', 'woocommerce-payments' ) . ' (' . $woopay_enabled_locations . ')' : __( 'Disabled', 'woocommerce-payments' ) );
 						?>
 						</td>
 					</tr>
 					<tr>
 						<td data-export-label="WooPay Incompatible Extensions"><?php esc_html_e( 'WooPay Incompatible Extensions', 'woocommerce-payments' ); ?>:</td>
 						<td class="help"><?php echo wc_help_tip( esc_html__( 'Whether there are extensions active that are have known incompatibilities with the functioning of the new WooPay Express Checkout.', 'woocommerce-payments' ) ); /* phpcs:ignore WordPress.XSS.EscapeOutput.OutputNotEscaped, WordPress.Security.EscapeOutput.OutputNotEscaped */ ?></td>
-						<td><?php get_option( \WCPay\WooPay\WooPay_Scheduler::INVALID_EXTENSIONS_FOUND_OPTION_NAME, false ) ? esc_html_e( 'Yes', 'woocommerce-payments' ) : esc_html_e( 'No', 'woocommerce-payments' ); ?></td>
+						<td><?php get_option( \Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPayScheduler::INVALID_EXTENSIONS_FOUND_OPTION_NAME, false ) ? esc_html_e( 'Yes', 'woocommerce-payments' ) : esc_html_e( 'No', 'woocommerce-payments' ); ?></td>
 					</tr>
 <?php endif; ?>
 
@@ -597,7 +600,7 @@ class WC_Payments_Status {
 					<tr>
 						<td data-export-label="Multi-currency"><?php esc_html_e( 'Multi-currency', 'woocommerce-payments' ); ?>:</td>
 						<td class="help"><?php echo wc_help_tip( esc_html__( 'Whether the store has the Multi-currency feature enabled or not.', 'woocommerce-payments' ) ); /* phpcs:ignore WordPress.XSS.EscapeOutput.OutputNotEscaped, WordPress.Security.EscapeOutput.OutputNotEscaped */ ?></td>
-						<td><?php WC_Payments_Features::is_customer_multi_currency_enabled() ? esc_html_e( 'Enabled', 'woocommerce-payments' ) : esc_html_e( 'Disabled', 'woocommerce-payments' ); ?></td>
+						<td><?php Features::is_customer_multi_currency_enabled() ? esc_html_e( 'Enabled', 'woocommerce-payments' ) : esc_html_e( 'Disabled', 'woocommerce-payments' ); ?></td>
 					</tr>
 					<tr>
 						<td data-export-label="Auth and Capture"><?php esc_html_e( 'Auth and Capture', 'woocommerce-payments' ); ?>:</td>
@@ -626,17 +629,19 @@ class WC_Payments_Status {
 					<tr>
 						<td data-export-label="Documents"><?php esc_html_e( 'Documents', 'woocommerce-payments' ); ?>:</td>
 						<td class="help"><?php echo wc_help_tip( esc_html__( 'Whether the tax documents section is enabled or not.', 'woocommerce-payments' ) ); /* phpcs:ignore WordPress.XSS.EscapeOutput.OutputNotEscaped, WordPress.Security.EscapeOutput.OutputNotEscaped */ ?></td>
-						<td><?php WC_Payments_Features::is_documents_section_enabled() ? esc_html_e( 'Enabled', 'woocommerce-payments' ) : esc_html_e( 'Disabled', 'woocommerce-payments' ); ?></td>
+						<td><?php Features::is_documents_section_enabled() ? esc_html_e( 'Enabled', 'woocommerce-payments' ) : esc_html_e( 'Disabled', 'woocommerce-payments' ); ?></td>
 					</tr>
 <?php endif; // Gateway connected. ?>
 <?php endif; // Connected to WPCOM. ?>
 			<tr>
 				<td data-export-label="Logging"><?php esc_html_e( 'Logging', 'woocommerce-payments' ); ?>:</td>
 				<td class="help"><?php echo wc_help_tip( esc_html__( 'Whether debug logging is enabled and working or not.', 'woocommerce-payments' ) ); /* phpcs:ignore WordPress.XSS.EscapeOutput.OutputNotEscaped, WordPress.Security.EscapeOutput.OutputNotEscaped */ ?></td>
-				<td><?php \WCPay\Logger::can_log() ? esc_html_e( 'Enabled', 'woocommerce-payments' ) : esc_html_e( 'Disabled', 'woocommerce-payments' ); ?></td>
+				<td><?php \Automattic\WooCommerce\Internal\WooPayments\Logger::can_log() ? esc_html_e( 'Enabled', 'woocommerce-payments' ) : esc_html_e( 'Disabled', 'woocommerce-payments' ); ?></td>
 			</tr>
 		</tbody>
 	</table>
 		<?php
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Status', false ) || \class_alias( Status::class, 'WC_Payments_Status', false );

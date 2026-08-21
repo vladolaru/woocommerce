@@ -6,14 +6,21 @@
  */
 
 use PHPUnit\Framework\MockObject\MockObject;
-use WC_REST_Payments_Reader_Controller as Controller;
-use WCPay\Core\Server\Request\Get_Charge;
-use WCPay\Core\Server\Request\Get_Intention;
-use WCPay\Constants\Intent_Status;
-use WCPay\Core\Server\Request\Get_Request;
-use WCPay\Exceptions\API_Exception;
+use Automattic\WooCommerce\Internal\WooPayments\RestApi\ReaderRestController as Controller;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\GetCharge;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\GetIntention;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\IntentStatus;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\GetRequest;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
+use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\InPersonPayments\InPersonPaymentsReceiptsService;
+use Automattic\WooCommerce\Internal\WooPayments\InPersonPayments\PrintedReceiptSampleOrder;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\RestApi\ReaderRestController;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 
-require_once WCPAY_ABSPATH . 'includes/in-person-payments/class-wc-payments-printed-receipt-sample-order.php';
+require_once WCPAY_ABSPATH . '../src/Internal/WooPayments/InPersonPayments/PrintedReceiptSampleOrder.php';
 
 /**
  * WC_REST_Payments_Reader_Controller_Test unit tests.
@@ -22,45 +29,45 @@ class WC_REST_Payments_Reader_Controller_Test extends WCPAY_UnitTestCase {
 	/**
 	 * Controller under test.
 	 *
-	 * @var WC_REST_Payments_Reader_Controller
+	 * @var ReaderRestController
 	 */
 	private $controller;
 
 	/**
-	 * @var WC_Payments_API_Client|MockObject
+	 * @var ApiClient|MockObject
 	 */
 	private $mock_api_client;
 
 	/**
-	 * @var WC_Payment_Gateway_WCPay|MockObject
+	 * @var Gateway|MockObject
 	 */
 	private $mock_wcpay_gateway;
 
 	/**
-	 * @var WC_Payments_In_Person_Payments_Receipts_Service|MockObject
+	 * @var InPersonPaymentsReceiptsService|MockObject
 	 */
 	private $mock_receipts_service;
 
 	/**
-	 * @var WC_Payments_Account|MockObject
+	 * @var Account|MockObject
 	 */
 	private $mock_account_service;
 
 	/**
-	 * @var WC_Payments_Account
+	 * @var Account
 	 */
 	private $original_account_service;
 
 	public function set_up() {
 		parent::set_up();
 
-		$this->mock_api_client          = $this->createMock( WC_Payments_API_Client::class );
-		$this->mock_wcpay_gateway       = $this->createMock( WC_Payment_Gateway_WCPay::class );
-		$this->mock_receipts_service    = $this->createMock( WC_Payments_In_Person_Payments_Receipts_Service::class );
-		$this->mock_account_service     = $this->createMock( WC_Payments_Account::class );
-		$this->original_account_service = WC_Payments::get_account_service();
-		WC_Payments::set_account_service( $this->mock_account_service );
-		$this->controller = new WC_REST_Payments_Reader_Controller( $this->mock_api_client, $this->mock_wcpay_gateway, $this->mock_receipts_service );
+		$this->mock_api_client          = $this->createMock( ApiClient::class );
+		$this->mock_wcpay_gateway       = $this->createMock( Gateway::class );
+		$this->mock_receipts_service    = $this->createMock( InPersonPaymentsReceiptsService::class );
+		$this->mock_account_service     = $this->createMock( Account::class );
+		$this->original_account_service = WooPayments::get_account_service();
+		WooPayments::set_account_service( $this->mock_account_service );
+		$this->controller = new ReaderRestController( $this->mock_api_client, $this->mock_wcpay_gateway, $this->mock_receipts_service );
 
 		$this->reader = [
 			'id'          => 'tmr_P400-123-456-789',
@@ -79,7 +86,7 @@ class WC_REST_Payments_Reader_Controller_Test extends WCPAY_UnitTestCase {
 	 */
 	public function tear_down() {
 		parent::tear_down();
-		WC_Payments::set_account_service( $this->original_account_service );
+		WooPayments::set_account_service( $this->original_account_service );
 		delete_transient( Controller::STORE_READERS_TRANSIENT_KEY );
 	}
 
@@ -119,7 +126,7 @@ class WC_REST_Payments_Reader_Controller_Test extends WCPAY_UnitTestCase {
 		$this->mock_api_client
 			->expects( $this->once() )
 			->method( 'get_transaction' )
-			->will( $this->throwException( new \WCPay\Exceptions\API_Exception( 'test exception', 'test', 0 ) ) );
+			->will( $this->throwException( new \Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException( 'test exception', 'test', 0 ) ) );
 
 		$request = new WP_REST_Request( 'GET' );
 		$request->set_param( 'transaction_id', 1 );
@@ -180,7 +187,7 @@ class WC_REST_Payments_Reader_Controller_Test extends WCPAY_UnitTestCase {
 	public function test_getting_all_readers_uses_cache_for_existing_readers() {
 		set_transient( Controller::STORE_READERS_TRANSIENT_KEY, [ $this->reader ] );
 
-		$this->mock_wcpay_request( Get_Request::class, 0 );
+		$this->mock_wcpay_request( GetRequest::class, 0 );
 
 		$this->mock_api_client
 			->expects( $this->never() )
@@ -256,7 +263,7 @@ class WC_REST_Payments_Reader_Controller_Test extends WCPAY_UnitTestCase {
 			->expects( $this->once() )
 			->method( 'register_terminal_reader' )
 			->with( 'tml_1234', 'puppies-plug-could' )
-			->willThrowException( new API_Exception( 'Something bad happened', 'test error', 500 ) );
+			->willThrowException( new ApiException( 'Something bad happened', 'test error', 500 ) );
 
 		$this->mock_account_service
 			->expects( $this->never() )
@@ -293,13 +300,13 @@ class WC_REST_Payments_Reader_Controller_Test extends WCPAY_UnitTestCase {
 
 		$receipt = 'receipt';
 
-		$request = $this->mock_wcpay_request( Get_Intention::class, 1, 'pi_mock' );
+		$request = $this->mock_wcpay_request( GetIntention::class, 1, 'pi_mock' );
 
 		$request->expects( $this->once() )
 			->method( 'format_response' )
 			->willReturn( $payment_intent );
 
-		$charge_request = $this->mock_wcpay_request( Get_Charge::class, 1, 'ch_mock' );
+		$charge_request = $this->mock_wcpay_request( GetCharge::class, 1, 'ch_mock' );
 
 		$charge_request->expects( $this->once() )
 			->method( 'format_response' )
@@ -327,9 +334,9 @@ class WC_REST_Payments_Reader_Controller_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_preview_print_receipt(): void {
-		$order = new WC_Payments_Printed_Receipt_Sample_Order();
+		$order = new PrintedReceiptSampleOrder();
 
-		$this->assertEquals( WC_Payments_Printed_Receipt_Sample_Order::PREVIEW_RECEIPT_ORDER_DATA, $order->get_data() );
+		$this->assertEquals( PrintedReceiptSampleOrder::PREVIEW_RECEIPT_ORDER_DATA, $order->get_data() );
 
 		$mock_receipt = '<p>Receipt</p>';
 		$this->mock_wcpay_gateway
@@ -389,7 +396,7 @@ class WC_REST_Payments_Reader_Controller_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_preview_print_receipt_defaults_to_wcpay_settings(): void {
-		$order = new WC_Payments_Printed_Receipt_Sample_Order();
+		$order = new PrintedReceiptSampleOrder();
 
 		$settings     = $this->mock_settings();
 		$mock_receipt = '<p>Receipt</p>';
@@ -450,13 +457,13 @@ class WC_REST_Payments_Reader_Controller_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_generate_print_receipt_invalid_payment_error(): void {
-		$request = $this->mock_wcpay_request( Get_Intention::class, 1, 'pi_mock' );
+		$request = $this->mock_wcpay_request( GetIntention::class, 1, 'pi_mock' );
 
 		$request->expects( $this->once() )
 			->method( 'format_response' )
-			->willReturn( WC_Helper_Intention::create_intention( [ 'status' => Intent_Status::PROCESSING ] ) );
+			->willReturn( WC_Helper_Intention::create_intention( [ 'status' => IntentStatus::PROCESSING ] ) );
 
-		$this->mock_wcpay_request( Get_Charge::class, 0, 'ch_mock' );
+		$this->mock_wcpay_request( GetCharge::class, 0, 'ch_mock' );
 		$this->mock_wcpay_gateway
 			->expects( $this->never() )
 			->method( 'get_option' );
@@ -478,13 +485,13 @@ class WC_REST_Payments_Reader_Controller_Test extends WCPAY_UnitTestCase {
 
 	public function test_generate_print_receipt_handle_api_exceptions(): void {
 
-		$request = $this->mock_wcpay_request( Get_Intention::class, 1, 'pi_mock' );
+		$request = $this->mock_wcpay_request( GetIntention::class, 1, 'pi_mock' );
 
 		$request->expects( $this->once() )
 			->method( 'format_response' )
-			->willThrowException( new API_Exception( 'Something bad happened', 'test error', 500 ) );
+			->willThrowException( new ApiException( 'Something bad happened', 'test error', 500 ) );
 
-		$this->mock_wcpay_request( Get_Charge::class, 0, 'ch_mock' );
+		$this->mock_wcpay_request( GetCharge::class, 0, 'ch_mock' );
 
 		$this->mock_wcpay_gateway
 			->expects( $this->never() )
@@ -510,13 +517,13 @@ class WC_REST_Payments_Reader_Controller_Test extends WCPAY_UnitTestCase {
 
 		$charge = $this->mock_charge( '42' );
 
-		$request = $this->mock_wcpay_request( Get_Intention::class, 1, 'pi_mock' );
+		$request = $this->mock_wcpay_request( GetIntention::class, 1, 'pi_mock' );
 
 		$request->expects( $this->once() )
 			->method( 'format_response' )
 			->willReturn( $payment_intent );
 
-		$charge_request = $this->mock_wcpay_request( Get_Charge::class, 1, 'ch_mock' );
+		$charge_request = $this->mock_wcpay_request( GetCharge::class, 1, 'ch_mock' );
 
 		$charge_request->expects( $this->once() )
 			->method( 'format_response' )
@@ -548,13 +555,13 @@ class WC_REST_Payments_Reader_Controller_Test extends WCPAY_UnitTestCase {
 
 		$charge = $this->mock_charge( $order->get_id() );
 
-		$request = $this->mock_wcpay_request( Get_Intention::class, 1, 'pi_mock' );
+		$request = $this->mock_wcpay_request( GetIntention::class, 1, 'pi_mock' );
 
 		$request->expects( $this->once() )
 			->method( 'format_response' )
 			->willReturn( $payment_intent );
 
-		$charge_request = $this->mock_wcpay_request( Get_Charge::class, 1, 'ch_mock' );
+		$charge_request = $this->mock_wcpay_request( GetCharge::class, 1, 'ch_mock' );
 
 		$charge_request->expects( $this->once() )
 			->method( 'format_response' )
@@ -589,13 +596,13 @@ class WC_REST_Payments_Reader_Controller_Test extends WCPAY_UnitTestCase {
 
 		$settings = $this->mock_settings();
 
-		$request = $this->mock_wcpay_request( Get_Intention::class, 1, 'pi_mock' );
+		$request = $this->mock_wcpay_request( GetIntention::class, 1, 'pi_mock' );
 
 		$request->expects( $this->once() )
 			->method( 'format_response' )
 			->willReturn( $payment_intent );
 
-		$charge_request = $this->mock_wcpay_request( Get_Charge::class, 1, 'ch_mock' );
+		$charge_request = $this->mock_wcpay_request( GetCharge::class, 1, 'ch_mock' );
 
 		$charge_request->expects( $this->once() )
 			->method( 'format_response' )

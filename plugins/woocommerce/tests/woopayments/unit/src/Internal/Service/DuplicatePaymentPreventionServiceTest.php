@@ -5,12 +5,12 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Tests\Internal\Service;
+namespace Automattic\WooCommerce\Internal\WooPayments\Tests\Internal\Service;
 
-use WCPay\Internal\Proxy\HooksProxy;
-use WCPay\Internal\Proxy\LegacyProxy;
-use WCPay\Internal\Service\DuplicatePaymentPreventionService;
-use WCPay\Internal\Service\SessionService;
+use Automattic\WooCommerce\Internal\WooPayments\Proxy\HooksProxy;
+use Automattic\WooCommerce\Internal\WooPayments\Proxy\LegacyProxy;
+use Automattic\WooCommerce\Internal\WooPayments\Service\DuplicatePaymentPreventionService;
+use Automattic\WooCommerce\Internal\WooPayments\Service\SessionService;
 use WCPAY_UnitTestCase;
 use PHPUnit\Framework\MockObject\MockObject;
 

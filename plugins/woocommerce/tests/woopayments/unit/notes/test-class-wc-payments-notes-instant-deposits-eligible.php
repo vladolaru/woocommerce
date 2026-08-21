@@ -5,6 +5,8 @@
  * @package WooCommerce\Payments\Tests
  */
 
+use Automattic\WooCommerce\Internal\WooPayments\Notes\NoteInstantDepositsEligible;
+
 /**
  * Class WC_Payments_Notes_Instant_Deposits_Eligible tests.
  */
@@ -14,7 +16,7 @@ class WC_Payments_Notes_Instant_Deposits_Eligible_Test extends WCPAY_UnitTestCas
 			// Trigger WCPay extension deactivation callback.
 			wcpay_deactivated();
 
-			$note_id = WC_Payments_Notes_Instant_Deposits_Eligible::NOTE_NAME;
+			$note_id = NoteInstantDepositsEligible::NOTE_NAME;
 			$this->assertSame( [], ( WC_Data_Store::load( 'admin-note' ) )->get_notes_with_name( $note_id ) );
 		} else {
 			$this->markTestSkipped( 'The used WC components are not backward compatible' );

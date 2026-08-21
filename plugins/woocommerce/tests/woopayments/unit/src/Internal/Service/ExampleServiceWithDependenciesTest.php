@@ -5,10 +5,10 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Tests\Internal\Service;
+namespace Automattic\WooCommerce\Internal\WooPayments\Tests\Internal\Service;
 
 use WCPAY_UnitTestCase;
-use WCPay\Internal\Service\ExampleServiceWithDependencies;
+use Automattic\WooCommerce\Internal\WooPayments\Service\ExampleServiceWithDependencies;
 
 /**
  * Tests for the example service, to increase test coverage.
@@ -25,7 +25,7 @@ class ExampleServiceWithDependenciesTest extends WCPAY_UnitTestCase {
 		parent::setUp();
 
 		// Reset the mode.
-		\WC_Payments::mode()->live();
+		\Automattic\WooCommerce\Internal\WooPayments\WooPayments::mode()->live();
 
 		// Loading through the container to increase coverage.
 		$this->sut = wcpay_get_container()->get( ExampleServiceWithDependencies::class );

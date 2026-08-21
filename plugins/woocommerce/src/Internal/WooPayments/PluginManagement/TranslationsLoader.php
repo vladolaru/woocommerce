@@ -5,11 +5,11 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Internal\PluginManagement;
+namespace Automattic\WooCommerce\Internal\WooPayments\PluginManagement;
 
 use DateTime;
-use WCPay\Internal\Logger;
-use WCPay\Internal\Proxy\HooksProxy;
+use Automattic\WooCommerce\Internal\WooPayments\Logging\Logger;
+use Automattic\WooCommerce\Internal\WooPayments\Proxy\HooksProxy;
 
 
 /**
@@ -172,3 +172,5 @@ class TranslationsLoader {
 		return $translations;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Internal\\PluginManagement\\TranslationsLoader', false ) || \class_alias( TranslationsLoader::class, 'WCPay\\Internal\\PluginManagement\\TranslationsLoader', false );

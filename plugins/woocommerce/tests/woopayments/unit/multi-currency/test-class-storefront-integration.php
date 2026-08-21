@@ -5,8 +5,8 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\MultiCurrency\MultiCurrency;
-use WCPay\MultiCurrency\StorefrontIntegration;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\StorefrontIntegration;
 
 /**
  * WCPay\MultiCurrency\StorefrontIntegration unit tests.

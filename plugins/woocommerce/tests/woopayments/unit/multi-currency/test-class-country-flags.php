@@ -5,7 +5,7 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\MultiCurrency\CountryFlags;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\CountryFlags;
 
 /**
  * Class CountryFlags tests.

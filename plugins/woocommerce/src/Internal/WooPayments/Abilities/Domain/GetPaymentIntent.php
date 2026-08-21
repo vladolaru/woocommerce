@@ -5,10 +5,10 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Internal\Abilities\Domain;
+namespace Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain;
 
 use Automattic\WooCommerce\Abilities\AbilityDefinition;
-use WCPay\Internal\Abilities\AbilitiesRegistrar;
+use Automattic\WooCommerce\Internal\WooPayments\Abilities\AbilitiesRegistrar;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -25,7 +25,7 @@ defined( 'ABSPATH' ) || exit;
  * exposure over the existing admin REST surface — the ability requires
  * `manage_woocommerce`.
  *
- * @see \WC_REST_Payments_Payment_Intents_Controller::get_payment_intent()
+ * @see \Automattic\WooCommerce\Internal\WooPayments\RestApi\PaymentIntentsRestController::get_payment_intent()
  */
 class GetPaymentIntent implements AbilityDefinition {
 
@@ -79,7 +79,7 @@ class GetPaymentIntent implements AbilityDefinition {
 	/**
 	 * Execute the get-payment-intent ability.
 	 *
-	 * @see \WC_REST_Payments_Payment_Intents_Controller::get_payment_intent()
+	 * @see \Automattic\WooCommerce\Internal\WooPayments\RestApi\PaymentIntentsRestController::get_payment_intent()
 	 *
 	 * @param array{payment_intent_id: string} $input Ability input.
 	 * @return array|\WP_Error
@@ -95,3 +95,5 @@ class GetPaymentIntent implements AbilityDefinition {
 		return AbilitiesRegistrar::delegate_to_rest_controller( 'GET', '/wc/v3/payments/payment_intents/' . rawurlencode( $intent_id ) );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Internal\\Abilities\\Domain\\GetPaymentIntent', false ) || \class_alias( GetPaymentIntent::class, 'WCPay\\Internal\\Abilities\\Domain\\GetPaymentIntent', false );

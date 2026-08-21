@@ -5,15 +5,15 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Tests;
+namespace Automattic\WooCommerce\Internal\WooPayments\Tests;
 
 use PHPUnit\Framework\MockObject\MockObject;
 use WCPAY_UnitTestCase;
-use WCPay\Internal\LoggerContext;
-use WCPay\Internal\Logger;
+use Automattic\WooCommerce\Internal\WooPayments\Logging\LoggerContext;
+use Automattic\WooCommerce\Internal\WooPayments\Logging\Logger;
 use WC_Log_Levels;
-use WCPay\Logger_Context;
-use WC_Payments;
+use Automattic\WooCommerce\Internal\WooPayments\LoggerContext as Logger_Context;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 
 /**
  * Internal Logger Context tests.
@@ -149,7 +149,7 @@ class LoggerContextTest extends WCPAY_UnitTestCase {
 	 * @return void
 	 */
 	public function test_logger_context_init() {
-		WC_Payments::mode()->test();
+		WooPayments::mode()->test();
 
 		$context = $this->sut->get_context();
 

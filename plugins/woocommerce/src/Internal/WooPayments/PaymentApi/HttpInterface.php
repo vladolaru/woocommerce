@@ -5,16 +5,19 @@
  * @package WooCommerce\Payments
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments\PaymentApi;
+
 defined( 'ABSPATH' ) || exit;
 
-use WCPay\Exceptions\API_Exception;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
+use WP_Error;
 
 /**
  * A wrapper around Jetpack HTTP request library. Necessary to increase
  * the testability of WC_Payments_API_Client, and allow dependency
  * injection.
  */
-interface WC_Payments_Http_Interface {
+interface HttpInterface {
 
 	/**
 	 * Sends a remote request through Jetpack.
@@ -25,7 +28,7 @@ interface WC_Payments_Http_Interface {
 	 * @param bool   $use_user_token   - If true, the request will be signed with the user token rather than blog token. Defaults to false.
 	 *
 	 * @return array HTTP response on success.
-	 * @throws API_Exception - If not connected or request failed.
+	 * @throws ApiException - If not connected or request failed.
 	 */
 	public function remote_request( $args, $body = null, $is_site_specific = true, $use_user_token = false );
 
@@ -72,7 +75,7 @@ interface WC_Payments_Http_Interface {
 	 *
 	 * @param string $redirect - URL to redirect to after the connection process is over.
 	 *
-	 * @throws API_Exception - Exception thrown on failure.
+	 * @throws ApiException - Exception thrown on failure.
 	 */
 	public function start_connection( $redirect );
 
@@ -95,3 +98,5 @@ interface WC_Payments_Http_Interface {
 		$base_api_path = 'wpcom'
 	);
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \interface_exists( 'WC_Payments_Http_Interface', false ) || \class_alias( HttpInterface::class, 'WC_Payments_Http_Interface', false );

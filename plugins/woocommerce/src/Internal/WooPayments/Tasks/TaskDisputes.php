@@ -5,12 +5,12 @@
  * @package WooCommerce\Payments\Tasks
  */
 
-namespace WooCommerce\Payments\Tasks;
+namespace Automattic\WooCommerce\Internal\WooPayments\Tasks;
 
 use Automattic\WooCommerce\Admin\Features\OnboardingTasks\Task;
-use WCPay\Database_Cache;
-use WC_Payments_Utils;
-use WC_Payments_API_Client;
+use Automattic\WooCommerce\Internal\WooPayments\DatabaseCache;
+use Automattic\WooCommerce\Internal\WooPayments\Utils;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -19,18 +19,18 @@ defined( 'ABSPATH' ) || exit;
  *
  * Note: this task is separate to the Payments → Overview disputes task, which is defined in client/overview/task-list/tasks.js.
  */
-class WC_Payments_Task_Disputes extends Task {
+class TaskDisputes extends Task {
 	/**
 	 * Client for making requests to the WooCommerce Payments API
 	 *
-	 * @var WC_Payments_API_Client
+	 * @var ApiClient
 	 */
 	private $api_client;
 
 	/**
 	 * Database_Cache instance.
 	 *
-	 * @var Database_Cache
+	 * @var DatabaseCache
 	 */
 	private $database_cache;
 
@@ -61,8 +61,8 @@ class WC_Payments_Task_Disputes extends Task {
 	 */
 	public function __construct() {
 
-		$this->api_client     = \WC_Payments::get_payments_api_client();
-		$this->database_cache = \WC_Payments::get_database_cache();
+		$this->api_client     = \Automattic\WooCommerce\Internal\WooPayments\WooPayments::get_payments_api_client();
+		$this->database_cache = \Automattic\WooCommerce\Internal\WooPayments\WooPayments::get_database_cache();
 		parent::__construct();
 	}
 
@@ -94,8 +94,8 @@ class WC_Payments_Task_Disputes extends Task {
 		}
 		if ( count( (array) $this->disputes_due_within_7d ) === 1 ) {
 			$dispute          = $this->disputes_due_within_7d[0];
-			$amount           = WC_Payments_Utils::interpret_stripe_amount( $dispute['amount'], $dispute['currency'] );
-			$amount_formatted = WC_Payments_Utils::format_currency( $amount, $dispute['currency'] );
+			$amount           = Utils::interpret_stripe_amount( $dispute['amount'], $dispute['currency'] );
+			$amount_formatted = Utils::format_currency( $amount, $dispute['currency'] );
 			if ( count( (array) $this->disputes_due_within_1d ) > 0 ) {
 				return sprintf(
 					/* translators: %s is a currency formatted amount */
@@ -135,8 +135,8 @@ class WC_Payments_Task_Disputes extends Task {
 			0
 		);
 
-		$dispute_total_formatted = WC_Payments_Utils::format_currency(
-			WC_Payments_Utils::interpret_stripe_amount( $dispute_total, $dispute_currencies[0] ),
+		$dispute_total_formatted = Utils::format_currency(
+			Utils::interpret_stripe_amount( $dispute_total, $dispute_currencies[0] ),
 			$dispute_currencies[0]
 		);
 
@@ -339,7 +339,7 @@ class WC_Payments_Task_Disputes extends Task {
 		}
 
 		$this->disputes_needing_response = $this->database_cache->get_or_add(
-			Database_Cache::ACTIVE_DISPUTES_KEY,
+			DatabaseCache::ACTIVE_DISPUTES_KEY,
 			function () {
 				try {
 					$response = $this->api_client->get_disputes(
@@ -375,3 +375,5 @@ class WC_Payments_Task_Disputes extends Task {
 		return $this->disputes_needing_response;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WooCommerce\\Payments\\Tasks\\WC_Payments_Task_Disputes', false ) || \class_alias( TaskDisputes::class, 'WooCommerce\\Payments\\Tasks\\WC_Payments_Task_Disputes', false );

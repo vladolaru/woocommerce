@@ -5,10 +5,10 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Internal\Abilities\Domain;
+namespace Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain;
 
 use Automattic\WooCommerce\Abilities\AbilityDefinition;
-use WCPay\Internal\Abilities\AbilitiesRegistrar;
+use Automattic\WooCommerce\Internal\WooPayments\Abilities\AbilitiesRegistrar;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -19,7 +19,7 @@ defined( 'ABSPATH' ) || exit;
  * transactions filter. Answers "how many transactions / how much volume
  * in this window?" without paging the list.
  *
- * @see \WC_REST_Payments_Transactions_Controller::get_transactions_summary()
+ * @see \Automattic\WooCommerce\Internal\WooPayments\RestApi\TransactionsRestController::get_transactions_summary()
  */
 class GetTransactionsSummary implements AbilityDefinition {
 
@@ -103,7 +103,7 @@ class GetTransactionsSummary implements AbilityDefinition {
 	/**
 	 * Execute the get-transactions-summary ability.
 	 *
-	 * @see \WC_REST_Payments_Transactions_Controller::get_transactions_summary()
+	 * @see \Automattic\WooCommerce\Internal\WooPayments\RestApi\TransactionsRestController::get_transactions_summary()
 	 *
 	 * @param array<string, mixed> $input Filter parameters. See
 	 *                                    `get_registration_args()` for shape.
@@ -113,3 +113,5 @@ class GetTransactionsSummary implements AbilityDefinition {
 		return AbilitiesRegistrar::delegate_to_rest_controller( 'GET', '/wc/v3/payments/transactions/summary', is_array( $input ) ? $input : [] );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Internal\\Abilities\\Domain\\GetTransactionsSummary', false ) || \class_alias( GetTransactionsSummary::class, 'WCPay\\Internal\\Abilities\\Domain\\GetTransactionsSummary', false );

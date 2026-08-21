@@ -5,15 +5,18 @@
  * @package WooCommerce\Payments\Admin
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments\Notes;
+
 use Automattic\WooCommerce\Admin\Notes\Note;
 use Automattic\WooCommerce\Admin\Notes\NoteTraits;
+use Automattic\WooCommerce\Internal\WooPayments\Utils;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * Class WC_Payments_Notes_Instant_Deposits_Eligible
  */
-class WC_Payments_Notes_Instant_Deposits_Eligible {
+class NoteInstantDepositsEligible {
 	use NoteTraits;
 
 	/**
@@ -35,7 +38,7 @@ class WC_Payments_Notes_Instant_Deposits_Eligible {
 			)
 		);
 		$note->set_content(
-			WC_Payments_Utils::esc_interpolated_html(
+			Utils::esc_interpolated_html(
 				sprintf(
 					/* translators: %s: WooPayments */
 					__( "Get immediate access to your funds when you need them – including nights, weekends, and holidays. With %s' <a>Instant Payouts feature</a>, you're able to transfer your earnings to a debit card within minutes.", 'woocommerce-payments' ),
@@ -59,3 +62,5 @@ class WC_Payments_Notes_Instant_Deposits_Eligible {
 		return $note;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Notes_Instant_Deposits_Eligible', false ) || \class_alias( NoteInstantDepositsEligible::class, 'WC_Payments_Notes_Instant_Deposits_Eligible', false );

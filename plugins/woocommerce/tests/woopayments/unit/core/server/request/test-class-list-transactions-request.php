@@ -6,9 +6,11 @@
  */
 
 use PHPUnit\Framework\MockObject\MockObject;
-use WCPay\Constants\Country_Code;
-use WCPay\Core\Exceptions\Server\Request\Invalid_Request_Parameter_Exception;
-use WCPay\Core\Server\Request\List_Transactions;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CountryCode;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Exceptions\Server\Request\InvalidRequestParameterException;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\ListTransactions;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\HttpInterface;
 
 /**
  * WCPay\Core\Server\List_Transactions_Test unit tests.
@@ -18,13 +20,13 @@ class List_Transactions_Test extends WCPAY_UnitTestCase {
 	/**
 	 * Mock WC_Payments_API_Client.
 	 *
-	 * @var WC_Payments_API_Client|MockObject
+	 * @var ApiClient|MockObject
 	 */
 	private $mock_api_client;
 	/**
 	 * Mock WC_Payments_API_Client.
 	 *
-	 * @var WC_Payments_Http_Interface|MockObject
+	 * @var HttpInterface|MockObject
 	 */
 	private $mock_wc_payments_http_client;
 
@@ -37,19 +39,19 @@ class List_Transactions_Test extends WCPAY_UnitTestCase {
 	public function set_up() {
 		parent::set_up();
 
-		$this->mock_api_client              = $this->createMock( WC_Payments_API_Client::class );
-		$this->mock_wc_payments_http_client = $this->createMock( WC_Payments_Http_Interface::class );
+		$this->mock_api_client              = $this->createMock( ApiClient::class );
+		$this->mock_wc_payments_http_client = $this->createMock( HttpInterface::class );
 	}
 
 
 	public function test_exception_will_throw_if_date_after_is_invalid_format() {
-		$request = new List_Transactions( $this->mock_api_client, $this->mock_wc_payments_http_client );
-		$this->expectException( Invalid_Request_Parameter_Exception::class );
+		$request = new ListTransactions( $this->mock_api_client, $this->mock_wc_payments_http_client );
+		$this->expectException( InvalidRequestParameterException::class );
 		$request->set_date_after( '2022-01-01' );
 	}
 	public function test_exception_will_throw_if_date_before_is_invalid_format() {
-		$request = new List_Transactions( $this->mock_api_client, $this->mock_wc_payments_http_client );
-		$this->expectException( Invalid_Request_Parameter_Exception::class );
+		$request = new ListTransactions( $this->mock_api_client, $this->mock_wc_payments_http_client );
+		$this->expectException( InvalidRequestParameterException::class );
 		$request->set_date_before( '2022-01-01' );
 	}
 
@@ -71,8 +73,8 @@ class List_Transactions_Test extends WCPAY_UnitTestCase {
 		$device_is_not     = 'android';
 		$channel           = 'online';
 		$channel_is_not    = 'in_person';
-		$country           = Country_Code::UNITED_STATES;
-		$country_is_not    = Country_Code::CANADA;
+		$country           = CountryCode::UNITED_STATES;
+		$country_is_not    = CountryCode::CANADA;
 		$risk_level        = '0';
 		$risk_level_is_not = '1';
 		$search            = [ 'search' ];
@@ -80,7 +82,7 @@ class List_Transactions_Test extends WCPAY_UnitTestCase {
 		$cs_currency       = 'eur';
 		$loan_id           = 'loan_id';
 
-		$request = new List_Transactions( $this->mock_api_client, $this->mock_wc_payments_http_client );
+		$request = new ListTransactions( $this->mock_api_client, $this->mock_wc_payments_http_client );
 		$request->set_page( $page );
 		$request->set_page_size( $page_size );
 		$request->set_sort_direction( $direction );
@@ -137,7 +139,7 @@ class List_Transactions_Test extends WCPAY_UnitTestCase {
 		$this->assertSame( $currency, $params['store_currency_is'] );
 		$this->assertSame( $filters['key'], $params['key'] );
 		$this->assertSame( 'GET', $request->get_method() );
-		$this->assertSame( WC_Payments_API_Client::TRANSACTIONS_API, $request->get_api() );
+		$this->assertSame( ApiClient::TRANSACTIONS_API, $request->get_api() );
 	}
 	public function test_list_transactions_request_will_be_date_using_from_rest_request_function() {
 		$page              = 2;
@@ -154,8 +156,8 @@ class List_Transactions_Test extends WCPAY_UnitTestCase {
 		$device_is_not     = 'android';
 		$channel           = 'online';
 		$channel_is_not    = 'in_person';
-		$country           = Country_Code::UNITED_STATES;
-		$country_is_not    = Country_Code::CANADA;
+		$country           = CountryCode::UNITED_STATES;
+		$country_is_not    = CountryCode::CANADA;
 		$risk_level        = '0';
 		$risk_level_is_not = '1';
 		$search            = [ 'search' ];
@@ -200,7 +202,7 @@ class List_Transactions_Test extends WCPAY_UnitTestCase {
 		$rest_request->set_param( 'customer_currency_is', $cs_currency );
 		$rest_request->set_param( 'customer_currency_is_not', $currency );
 
-		$request = List_Transactions::from_rest_request( $rest_request );
+		$request = ListTransactions::from_rest_request( $rest_request );
 
 		$params = $request->get_params();
 
@@ -232,6 +234,6 @@ class List_Transactions_Test extends WCPAY_UnitTestCase {
 		$this->assertSame( $cs_currency, $params['customer_currency_is'] );
 		$this->assertSame( $currency, $params['store_currency_is'] );
 		$this->assertSame( 'GET', $request->get_method() );
-		$this->assertSame( WC_Payments_API_Client::TRANSACTIONS_API, $request->get_api() );
+		$this->assertSame( ApiClient::TRANSACTIONS_API, $request->get_api() );
 	}
 }

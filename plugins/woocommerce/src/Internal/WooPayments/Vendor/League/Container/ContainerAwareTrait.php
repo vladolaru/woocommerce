@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace WCPay\Vendor\League\Container;
+namespace Automattic\WooCommerce\Internal\WooPayments\Vendor\League\Container;
 
 use BadMethodCallException;
-use WCPay\Vendor\League\Container\Exception\ContainerException;
+use Automattic\WooCommerce\Internal\WooPayments\Vendor\League\Container\Exception\ContainerException;
 
 trait ContainerAwareTrait
 {
@@ -38,3 +38,5 @@ trait ContainerAwareTrait
         throw new ContainerException('No container implementation has been set.');
     }
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \trait_exists( 'WCPay\\Vendor\\League\\Container\\ContainerAwareTrait', false ) || \class_alias( ContainerAwareTrait::class, 'WCPay\\Vendor\\League\\Container\\ContainerAwareTrait', false );

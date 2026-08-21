@@ -8,17 +8,21 @@
  * @package WooCommerce\Payments
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments\ExpressCheckout;
+
 defined( 'ABSPATH' ) || exit;
 
 use Automattic\WooCommerce\StoreApi\Exceptions\RouteException;
-use WCPay\Logger;
+use Automattic\WooCommerce\Internal\WooPayments\Logger;
+use WC_Order;
+use WP_REST_Request;
 
 /**
  * Asserts that the order's currency matches the currency that the Stripe
  * Express Checkout Element was created with. Throws a RouteException on
  * mismatch so order placement fails cleanly with a clear message.
  */
-class WC_Payments_Express_Checkout_Currency_Guard {
+class ExpressCheckoutCurrencyGuard {
 
 	const MISMATCH_ERROR_CODE = 'wcpay_express_checkout_currency_mismatch';
 
@@ -105,6 +109,8 @@ class WC_Payments_Express_Checkout_Currency_Guard {
 		}
 
 		$nonce = (string) $request->get_header( 'X-WooPayments-Tokenized-Cart-Nonce' );
-		return (bool) wp_verify_nonce( $nonce, WC_Payments_Express_Checkout_Button_Helper::TOKENIZED_CART_NONCE_ACTION );
+		return (bool) wp_verify_nonce( $nonce, ExpressCheckoutButtonHelper::TOKENIZED_CART_NONCE_ACTION );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Express_Checkout_Currency_Guard', false ) || \class_alias( ExpressCheckoutCurrencyGuard::class, 'WC_Payments_Express_Checkout_Currency_Guard', false );

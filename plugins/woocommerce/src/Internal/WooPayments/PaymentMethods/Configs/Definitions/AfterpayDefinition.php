@@ -5,13 +5,13 @@
  * @package WCPay\PaymentMethods\Configs\Definitions
  */
 
-namespace WCPay\PaymentMethods\Configs\Definitions;
+namespace Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions;
 
-use WCPay\PaymentMethods\Configs\Interfaces\PaymentMethodDefinitionInterface;
-use WCPay\PaymentMethods\Configs\Constants\PaymentMethodCapability;
-use WCPay\Constants\Country_Code;
-use WCPay\Constants\Currency_Code;
-use WCPay\PaymentMethods\Configs\Utils\PaymentMethodUtils;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Interfaces\PaymentMethodDefinitionInterface;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Constants\PaymentMethodCapability;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CountryCode;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CurrencyCode;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Utils\PaymentMethodUtils;
 
 /**
  * Class implementing the Afterpay payment method definition.
@@ -62,11 +62,11 @@ class AfterpayDefinition implements PaymentMethodDefinitionInterface {
 	 * @return string
 	 */
 	public static function get_title( ?string $account_country = null ): string {
-		if ( Country_Code::UNITED_KINGDOM === $account_country ) {
+		if ( CountryCode::UNITED_KINGDOM === $account_country ) {
 			return __( 'Clearpay', 'woocommerce-payments' );
 		}
 
-		if ( Country_Code::UNITED_STATES === $account_country ) {
+		if ( CountryCode::UNITED_STATES === $account_country ) {
 			return __( 'Cash App Afterpay', 'woocommerce-payments' );
 		}
 
@@ -103,11 +103,11 @@ class AfterpayDefinition implements PaymentMethodDefinitionInterface {
 	 * @return string
 	 */
 	public static function get_description( ?string $account_country = null ): string {
-		if ( Country_Code::UNITED_KINGDOM === $account_country ) {
+		if ( CountryCode::UNITED_KINGDOM === $account_country ) {
 			return __( 'Allow customers to pay over time with Clearpay.', 'woocommerce-payments' );
 		}
 
-		if ( Country_Code::UNITED_STATES === $account_country ) {
+		if ( CountryCode::UNITED_STATES === $account_country ) {
 			return __( 'Allow customers to pay over time with Cash App Afterpay.', 'woocommerce-payments' );
 		}
 
@@ -121,11 +121,11 @@ class AfterpayDefinition implements PaymentMethodDefinitionInterface {
 	 */
 	public static function get_supported_currencies(): array {
 		return [
-			Currency_Code::UNITED_STATES_DOLLAR,
-			Currency_Code::CANADIAN_DOLLAR,
-			Currency_Code::AUSTRALIAN_DOLLAR,
-			Currency_Code::NEW_ZEALAND_DOLLAR,
-			Currency_Code::POUND_STERLING,
+			CurrencyCode::UNITED_STATES_DOLLAR,
+			CurrencyCode::CANADIAN_DOLLAR,
+			CurrencyCode::AUSTRALIAN_DOLLAR,
+			CurrencyCode::NEW_ZEALAND_DOLLAR,
+			CurrencyCode::POUND_STERLING,
 		];
 	}
 
@@ -139,11 +139,11 @@ class AfterpayDefinition implements PaymentMethodDefinitionInterface {
 	public static function get_supported_countries( ?string $account_country = null ): array {
 		// only domestic transactions are supported.
 		$supported_countries = [
-			Country_Code::UNITED_STATES,
-			Country_Code::CANADA,
-			Country_Code::AUSTRALIA,
-			Country_Code::NEW_ZEALAND,
-			Country_Code::UNITED_KINGDOM,
+			CountryCode::UNITED_STATES,
+			CountryCode::CANADA,
+			CountryCode::AUSTRALIA,
+			CountryCode::NEW_ZEALAND,
+			CountryCode::UNITED_KINGDOM,
 		];
 
 		if ( null !== $account_country && in_array( strtoupper( $account_country ), $supported_countries, true ) ) {
@@ -174,11 +174,11 @@ class AfterpayDefinition implements PaymentMethodDefinitionInterface {
 	 * @return string
 	 */
 	public static function get_icon_url( ?string $account_country = null ): string {
-		if ( Country_Code::UNITED_KINGDOM === $account_country ) {
+		if ( CountryCode::UNITED_KINGDOM === $account_country ) {
 			return plugins_url( 'assets/images/payment-methods/clearpay.svg', WCPAY_PLUGIN_FILE );
 		}
 
-		if ( Country_Code::UNITED_STATES === $account_country ) {
+		if ( CountryCode::UNITED_STATES === $account_country ) {
 			return plugins_url( 'assets/images/payment-methods/afterpay-cashapp-logo.svg', WCPAY_PLUGIN_FILE );
 		}
 
@@ -193,11 +193,11 @@ class AfterpayDefinition implements PaymentMethodDefinitionInterface {
 	 * @return string Returns regular icon URL if no dark mode icon exists
 	 */
 	public static function get_dark_icon_url( ?string $account_country = null ): string {
-		if ( Country_Code::UNITED_KINGDOM === $account_country ) {
+		if ( CountryCode::UNITED_KINGDOM === $account_country ) {
 			return plugins_url( 'assets/images/payment-methods/clearpay.svg', WCPAY_PLUGIN_FILE );
 		}
 
-		if ( Country_Code::UNITED_STATES === $account_country ) {
+		if ( CountryCode::UNITED_STATES === $account_country ) {
 			return plugins_url( 'assets/images/payment-methods/afterpay-cashapp-logo-dark.svg', WCPAY_PLUGIN_FILE );
 		}
 
@@ -212,11 +212,11 @@ class AfterpayDefinition implements PaymentMethodDefinitionInterface {
 	 * @return string
 	 */
 	public static function get_settings_icon_url( ?string $account_country = null ): string {
-		if ( Country_Code::UNITED_KINGDOM === $account_country ) {
+		if ( CountryCode::UNITED_KINGDOM === $account_country ) {
 			return plugins_url( 'assets/images/payment-methods/clearpay.svg', WCPAY_PLUGIN_FILE );
 		}
 
-		if ( Country_Code::UNITED_STATES === $account_country ) {
+		if ( CountryCode::UNITED_STATES === $account_country ) {
 			return plugins_url( 'assets/images/payment-methods/afterpay-cashapp-badge.svg', WCPAY_PLUGIN_FILE );
 		}
 
@@ -240,32 +240,32 @@ class AfterpayDefinition implements PaymentMethodDefinitionInterface {
 	 */
 	public static function get_limits_per_currency(): array {
 		return [
-			Currency_Code::AUSTRALIAN_DOLLAR    => [
-				Country_Code::AUSTRALIA => [
+			CurrencyCode::AUSTRALIAN_DOLLAR    => [
+				CountryCode::AUSTRALIA => [
 					'min' => 100,
 					'max' => 200000,
 				], // Represents AUD 1 - 2,000 AUD.
 			],
-			Currency_Code::CANADIAN_DOLLAR      => [
-				Country_Code::CANADA => [
+			CurrencyCode::CANADIAN_DOLLAR      => [
+				CountryCode::CANADA => [
 					'min' => 100,
 					'max' => 200000,
 				], // Represents CAD 1 - 2,000 CAD.
 			],
-			Currency_Code::NEW_ZEALAND_DOLLAR   => [
-				Country_Code::NEW_ZEALAND => [
+			CurrencyCode::NEW_ZEALAND_DOLLAR   => [
+				CountryCode::NEW_ZEALAND => [
 					'min' => 100,
 					'max' => 200000,
 				], // Represents NZD 1 - 2,000 NZD.
 			],
-			Currency_Code::POUND_STERLING       => [
-				Country_Code::UNITED_KINGDOM => [
+			CurrencyCode::POUND_STERLING       => [
+				CountryCode::UNITED_KINGDOM => [
 					'min' => 100,
 					'max' => 120000,
 				], // Represents GBP 1 - 1,200 GBP.
 			],
-			Currency_Code::UNITED_STATES_DOLLAR => [
-				Country_Code::UNITED_STATES => [
+			CurrencyCode::UNITED_STATES_DOLLAR => [
+				CountryCode::UNITED_STATES => [
 					'min' => 100,
 					'max' => 400000,
 				], // Represents USD 1 - 4,000 USD.
@@ -321,3 +321,5 @@ class AfterpayDefinition implements PaymentMethodDefinitionInterface {
 		return null;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\PaymentMethods\\Configs\\Definitions\\AfterpayDefinition', false ) || \class_alias( AfterpayDefinition::class, 'WCPay\\PaymentMethods\\Configs\\Definitions\\AfterpayDefinition', false );

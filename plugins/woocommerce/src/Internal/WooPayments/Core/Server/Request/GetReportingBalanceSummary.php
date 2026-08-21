@@ -5,16 +5,16 @@
  * @package WooCommerce Payments
  */
 
-namespace WCPay\Core\Server\Request;
+namespace Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
 
-use WC_Payments_API_Client;
-use WCPay\Core\Exceptions\Server\Request\Invalid_Request_Parameter_Exception;
-use WCPay\Core\Server\Request;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Exceptions\Server\Request\InvalidRequestParameterException;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
 
 /**
  * Request class for retrieving Balance report summary data.
  */
-class Get_Reporting_Balance_Summary extends Request {
+class GetReportingBalanceSummary extends Request {
 	/**
 	 * ISO-4217 currency code pattern.
 	 *
@@ -46,7 +46,7 @@ class Get_Reporting_Balance_Summary extends Request {
 	 * @return string
 	 */
 	public function get_api(): string {
-		return WC_Payments_API_Client::REPORTING_API . '/balance_summary';
+		return ApiClient::REPORTING_API . '/balance_summary';
 	}
 
 	/**
@@ -64,7 +64,7 @@ class Get_Reporting_Balance_Summary extends Request {
 	 * @param string $date_start Report period start date.
 	 *
 	 * @return void
-	 * @throws Invalid_Request_Parameter_Exception When the date is invalid.
+	 * @throws InvalidRequestParameterException When the date is invalid.
 	 */
 	public function set_date_start( string $date_start ) {
 		$this->validate_rest_date_time( $date_start );
@@ -77,7 +77,7 @@ class Get_Reporting_Balance_Summary extends Request {
 	 * @param string $date_end Report period end date.
 	 *
 	 * @return void
-	 * @throws Invalid_Request_Parameter_Exception When the date is invalid.
+	 * @throws InvalidRequestParameterException When the date is invalid.
 	 */
 	public function set_date_end( string $date_end ) {
 		$this->validate_rest_date_time( $date_end );
@@ -90,12 +90,12 @@ class Get_Reporting_Balance_Summary extends Request {
 	 * @param string $currency Report currency.
 	 *
 	 * @return void
-	 * @throws Invalid_Request_Parameter_Exception When the currency code is invalid.
+	 * @throws InvalidRequestParameterException When the currency code is invalid.
 	 */
 	public function set_currency( string $currency ) {
 		$currency = strtolower( $currency );
 		if ( ! self::is_valid_currency_code( $currency ) ) {
-			throw new Invalid_Request_Parameter_Exception(
+			throw new InvalidRequestParameterException(
 				esc_html(
 					sprintf(
 						// Translators: %s is a currency code.
@@ -134,3 +134,5 @@ class Get_Reporting_Balance_Summary extends Request {
 		return $response;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Core\\Server\\Request\\Get_Reporting_Balance_Summary', false ) || \class_alias( GetReportingBalanceSummary::class, 'WCPay\\Core\\Server\\Request\\Get_Reporting_Balance_Summary', false );

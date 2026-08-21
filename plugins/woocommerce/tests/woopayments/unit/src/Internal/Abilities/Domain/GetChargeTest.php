@@ -5,14 +5,14 @@
  * @package WooCommerce\Payments\Tests
  */
 
-namespace WCPay\Tests\Internal\Abilities\Domain;
+namespace Automattic\WooCommerce\Internal\WooPayments\Tests\Internal\Abilities\Domain;
 
 use WCPAY_UnitTestCase;
-use WCPay\Internal\Abilities\AbilitiesRegistrar;
-use WCPay\Internal\Abilities\Domain\GetCharge;
+use Automattic\WooCommerce\Internal\WooPayments\Abilities\AbilitiesRegistrar;
+use Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\GetCharge;
 
 /**
- * @coversDefaultClass \WCPay\Internal\Abilities\Domain\GetCharge
+ * @coversDefaultClass \Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\GetCharge
  */
 class GetChargeTest extends WCPAY_UnitTestCase {
 

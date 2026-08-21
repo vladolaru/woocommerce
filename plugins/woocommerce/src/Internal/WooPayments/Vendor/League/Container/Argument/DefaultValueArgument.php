@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace WCPay\Vendor\League\Container\Argument;
+namespace Automattic\WooCommerce\Internal\WooPayments\Vendor\League\Container\Argument;
 
 class DefaultValueArgument extends ResolvableArgument implements DefaultValueInterface
 {
@@ -22,3 +22,5 @@ class DefaultValueArgument extends ResolvableArgument implements DefaultValueInt
         return $this->defaultValue;
     }
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Vendor\\League\\Container\\Argument\\DefaultValueArgument', false ) || \class_alias( DefaultValueArgument::class, 'WCPay\\Vendor\\League\\Container\\Argument\\DefaultValueArgument', false );

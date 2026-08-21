@@ -5,7 +5,7 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Internal\Abilities\Domain;
+namespace Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -166,3 +166,5 @@ abstract class AbstractWCPayAbility {
 		return array_keys( $value ) === range( 0, count( $value ) - 1 );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Internal\\Abilities\\Domain\\AbstractWCPayAbility', false ) || \class_alias( AbstractWCPayAbility::class, 'WCPay\\Internal\\Abilities\\Domain\\AbstractWCPayAbility', false );

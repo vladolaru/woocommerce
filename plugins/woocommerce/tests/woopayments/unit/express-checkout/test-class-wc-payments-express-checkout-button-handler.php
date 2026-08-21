@@ -6,6 +6,11 @@
  */
 
 use PHPUnit\Framework\MockObject\MockObject;
+use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\ExpressCheckout\ExpressCheckoutAjaxHandler;
+use Automattic\WooCommerce\Internal\WooPayments\ExpressCheckout\ExpressCheckoutButtonHandler;
+use Automattic\WooCommerce\Internal\WooPayments\ExpressCheckout\ExpressCheckoutButtonHelper;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
 
 /**
  * WC_Payments_Express_Checkout_Button_Handler unit tests.
@@ -14,35 +19,35 @@ class WC_Payments_Express_Checkout_Button_Handler_Test extends WCPAY_UnitTestCas
 	/**
 	 * System under test.
 	 *
-	 * @var WC_Payments_Express_Checkout_Button_Handler
+	 * @var ExpressCheckoutButtonHandler
 	 */
 	private $system_under_test;
 
 	/**
 	 * Mock WC_Payments_Account.
 	 *
-	 * @var WC_Payments_Account|MockObject
+	 * @var Account|MockObject
 	 */
 	private $mock_wcpay_account;
 
 	/**
 	 * Mock WC_Payment_Gateway_WCPay.
 	 *
-	 * @var WC_Payment_Gateway_WCPay|MockObject
+	 * @var Gateway|MockObject
 	 */
 	private $mock_wcpay_gateway;
 
 	/**
 	 * Mock Express Checkout Button Helper.
 	 *
-	 * @var WC_Payments_Express_Checkout_Button_Helper|MockObject
+	 * @var ExpressCheckoutButtonHelper|MockObject
 	 */
 	private $mock_ece_button_helper;
 
 	/**
 	 * Mock Express Checkout Ajax Handler.
 	 *
-	 * @var WC_Payments_Express_Checkout_Ajax_Handler|MockObject
+	 * @var ExpressCheckoutAjaxHandler|MockObject
 	 */
 	private $mock_express_checkout_ajax_handler;
 
@@ -77,12 +82,12 @@ class WC_Payments_Express_Checkout_Button_Handler_Test extends WCPAY_UnitTestCas
 
 		WC()->shipping()->unregister_shipping_methods();
 
-		$this->mock_wcpay_account                 = $this->createMock( WC_Payments_Account::class );
-		$this->mock_wcpay_gateway                 = $this->createMock( WC_Payment_Gateway_WCPay::class );
-		$this->mock_ece_button_helper             = $this->createMock( WC_Payments_Express_Checkout_Button_Helper::class );
-		$this->mock_express_checkout_ajax_handler = $this->createMock( WC_Payments_Express_Checkout_Ajax_Handler::class );
+		$this->mock_wcpay_account                 = $this->createMock( Account::class );
+		$this->mock_wcpay_gateway                 = $this->createMock( Gateway::class );
+		$this->mock_ece_button_helper             = $this->createMock( ExpressCheckoutButtonHelper::class );
+		$this->mock_express_checkout_ajax_handler = $this->createMock( ExpressCheckoutAjaxHandler::class );
 
-		$this->system_under_test = new WC_Payments_Express_Checkout_Button_Handler(
+		$this->system_under_test = new ExpressCheckoutButtonHandler(
 			$this->mock_wcpay_account,
 			$this->mock_wcpay_gateway,
 			$this->mock_ece_button_helper,

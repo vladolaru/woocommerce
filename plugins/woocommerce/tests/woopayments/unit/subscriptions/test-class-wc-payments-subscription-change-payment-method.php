@@ -6,7 +6,12 @@
  */
 
 use PHPUnit\Framework\MockObject\MockObject;
-use WCPay\Exceptions\API_Exception;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\Subscriptions\InvoiceService;
+use Automattic\WooCommerce\Internal\WooPayments\Subscriptions\ProductService;
+use Automattic\WooCommerce\Internal\WooPayments\Subscriptions\SubscriptionChangePaymentMethodHandler;
+use Automattic\WooCommerce\Internal\WooPayments\Subscriptions\SubscriptionService;
 
 /**
  * WC_Payments_Invoice_Service_Test unit tests.
@@ -16,7 +21,7 @@ class WC_Payments_Subscription_Change_Payment_Method_Test extends WCPAY_UnitTest
 	/**
 	 * System under test.
 	 *
-	 * @var WC_Payments_Product_Service
+	 * @var ProductService
 	 */
 	private $change_payment_method_handler;
 
@@ -26,7 +31,7 @@ class WC_Payments_Subscription_Change_Payment_Method_Test extends WCPAY_UnitTest
 	public function set_up() {
 		parent::set_up();
 
-		$this->change_payment_method_handler = new WC_Payments_Subscription_Change_Payment_Method_Handler();
+		$this->change_payment_method_handler = new SubscriptionChangePaymentMethodHandler();
 	}
 
 	/**
@@ -45,9 +50,9 @@ class WC_Payments_Subscription_Change_Payment_Method_Test extends WCPAY_UnitTest
 
 		// The update_subscription_change_payment_button function attempts to call WC_Subscription->get_checkout_payment_url(). To avoid errors mock that function's return.
 		$mock_subscription->checkout_payment_url = 'example.com';
-		$mock_subscription->update_meta_data( WC_Payments_Subscription_Service::SUBSCRIPTION_ID_META_KEY, 'sub_test123' );
-		$mock_subscription->set_payment_method( WC_Payment_Gateway_WCPay::GATEWAY_ID );
-		$mock_subscription->update_meta_data( WC_Payments_Invoice_Service::PENDING_INVOICE_ID_KEY, 'inv_test123' );
+		$mock_subscription->update_meta_data( SubscriptionService::SUBSCRIPTION_ID_META_KEY, 'sub_test123' );
+		$mock_subscription->set_payment_method( Gateway::GATEWAY_ID );
+		$mock_subscription->update_meta_data( InvoiceService::PENDING_INVOICE_ID_KEY, 'inv_test123' );
 		$mock_subscription->save();
 
 		$default_actions = [
@@ -104,14 +109,14 @@ class WC_Payments_Subscription_Change_Payment_Method_Test extends WCPAY_UnitTest
 
 		// Set up the positive/true case.
 		$mock_order->set_status( 'failed' );
-		$mock_order->update_meta_data( WC_Payments_Invoice_Service::ORDER_INVOICE_ID_KEY, 'in_test123' );
+		$mock_order->update_meta_data( InvoiceService::ORDER_INVOICE_ID_KEY, 'in_test123' );
 		$mock_order->save();
 
 		$mock_subscription->status = 'on-hold';
 
-		$mock_subscription->set_payment_method( WC_Payment_Gateway_WCPay::GATEWAY_ID );
-		$mock_subscription->update_meta_data( WC_Payments_Subscription_Service::SUBSCRIPTION_ID_META_KEY, 'sub_test123' );
-		$mock_subscription->update_meta_data( WC_Payments_Invoice_Service::PENDING_INVOICE_ID_KEY, 'in_test123' );
+		$mock_subscription->set_payment_method( Gateway::GATEWAY_ID );
+		$mock_subscription->update_meta_data( SubscriptionService::SUBSCRIPTION_ID_META_KEY, 'sub_test123' );
+		$mock_subscription->update_meta_data( InvoiceService::PENDING_INVOICE_ID_KEY, 'in_test123' );
 		$mock_subscription->save();
 
 		$this->mock_wcs_get_subscriptions_for_order( [ $mock_subscription ] );
@@ -140,9 +145,9 @@ class WC_Payments_Subscription_Change_Payment_Method_Test extends WCPAY_UnitTest
 		$mock_order        = WC_Helper_Order::create_order();
 
 		$mock_subscription->last_order = $mock_order;
-		$mock_subscription->update_meta_data( WC_Payments_Subscription_Service::SUBSCRIPTION_ID_META_KEY, 'sub_test123' );
-		$mock_subscription->set_payment_method( WC_Payment_Gateway_WCPay::GATEWAY_ID );
-		$mock_subscription->update_meta_data( WC_Payments_Invoice_Service::PENDING_INVOICE_ID_KEY, 'in_test123' );
+		$mock_subscription->update_meta_data( SubscriptionService::SUBSCRIPTION_ID_META_KEY, 'sub_test123' );
+		$mock_subscription->set_payment_method( Gateway::GATEWAY_ID );
+		$mock_subscription->update_meta_data( InvoiceService::PENDING_INVOICE_ID_KEY, 'in_test123' );
 		$mock_subscription->save();
 
 		// Confirm the input is unchanged on the negative case.
@@ -173,9 +178,9 @@ class WC_Payments_Subscription_Change_Payment_Method_Test extends WCPAY_UnitTest
 		$this->assertSame( $default_title, $this->change_payment_method_handler->change_payment_method_page_title( $default_title, $mock_subscription ) );
 
 		$mock_subscription->last_order = $mock_order;
-		$mock_subscription->update_meta_data( WC_Payments_Subscription_Service::SUBSCRIPTION_ID_META_KEY, 'sub_test123' );
-		$mock_subscription->set_payment_method( WC_Payment_Gateway_WCPay::GATEWAY_ID );
-		$mock_subscription->update_meta_data( WC_Payments_Invoice_Service::PENDING_INVOICE_ID_KEY, 'in_test123' );
+		$mock_subscription->update_meta_data( SubscriptionService::SUBSCRIPTION_ID_META_KEY, 'sub_test123' );
+		$mock_subscription->set_payment_method( Gateway::GATEWAY_ID );
+		$mock_subscription->update_meta_data( InvoiceService::PENDING_INVOICE_ID_KEY, 'in_test123' );
 		$mock_subscription->save();
 
 		// Confirm the input is unchanged on the negative case.
@@ -225,9 +230,9 @@ class WC_Payments_Subscription_Change_Payment_Method_Test extends WCPAY_UnitTest
 		);
 
 		$mock_subscription->last_order = $mock_order;
-		$mock_subscription->update_meta_data( WC_Payments_Subscription_Service::SUBSCRIPTION_ID_META_KEY, 'sub_test123' );
-		$mock_subscription->set_payment_method( WC_Payment_Gateway_WCPay::GATEWAY_ID );
-		$mock_subscription->update_meta_data( WC_Payments_Invoice_Service::PENDING_INVOICE_ID_KEY, 'in_test123' );
+		$mock_subscription->update_meta_data( SubscriptionService::SUBSCRIPTION_ID_META_KEY, 'sub_test123' );
+		$mock_subscription->set_payment_method( Gateway::GATEWAY_ID );
+		$mock_subscription->update_meta_data( InvoiceService::PENDING_INVOICE_ID_KEY, 'in_test123' );
 		$mock_subscription->save();
 
 		// Confirm the input is unchanged on the negative case.

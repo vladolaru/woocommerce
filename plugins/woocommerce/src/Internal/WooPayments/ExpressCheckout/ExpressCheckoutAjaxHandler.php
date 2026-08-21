@@ -5,31 +5,35 @@
  * @package WooCommerce\Payments
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments\ExpressCheckout;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-use WCPay\Constants\Country_Code;
-use WCPay\Exceptions\Invalid_Price_Exception;
-use WCPay\Logger;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CountryCode;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\InvalidPriceException;
+use Automattic\WooCommerce\Internal\WooPayments\Logger;
+use Automattic\WooCommerce\Internal\WooPayments\Utils;
+use WC_Data_Store;
 
 /**
  * WC_Payments_Express_Checkout_Ajax_Handler class.
  */
-class WC_Payments_Express_Checkout_Ajax_Handler {
+class ExpressCheckoutAjaxHandler {
 	/**
 	 * WC_Payments_Express_Checkout_Button_Helper instance.
 	 *
-	 * @var WC_Payments_Express_Checkout_Button_Helper
+	 * @var ExpressCheckoutButtonHelper
 	 */
 	private $express_checkout_button_helper;
 
 	/**
 	 * Constructor.
 	 *
-	 * @param WC_Payments_Express_Checkout_Button_Helper $express_checkout_button_helper Express checkout button helper.
+	 * @param ExpressCheckoutButtonHelper $express_checkout_button_helper Express checkout button helper.
 	 */
-	public function __construct( WC_Payments_Express_Checkout_Button_Helper $express_checkout_button_helper ) {
+	public function __construct( ExpressCheckoutButtonHelper $express_checkout_button_helper ) {
 		$this->express_checkout_button_helper = $express_checkout_button_helper;
 	}
 
@@ -163,7 +167,7 @@ class WC_Payments_Express_Checkout_Ajax_Handler {
 
 		// header added as additional layer of security.
 		$nonce = $request->get_header( 'X-WooPayments-Tokenized-Cart-Nonce' );
-		if ( ! wp_verify_nonce( $nonce, WC_Payments_Express_Checkout_Button_Helper::TOKENIZED_CART_NONCE_ACTION ) ) {
+		if ( ! wp_verify_nonce( $nonce, ExpressCheckoutButtonHelper::TOKENIZED_CART_NONCE_ACTION ) ) {
 			return $response;
 		}
 
@@ -211,7 +215,7 @@ class WC_Payments_Express_Checkout_Ajax_Handler {
 	 * @return bool
 	 */
 	public function maybe_skip_postcode_validation( $valid, $postcode, $country ) {
-		if ( ! in_array( $country, [ Country_Code::UNITED_KINGDOM, Country_Code::CANADA ], true ) ) {
+		if ( ! in_array( $country, [ CountryCode::UNITED_KINGDOM, CountryCode::CANADA ], true ) ) {
 			return $valid;
 		}
 
@@ -248,16 +252,14 @@ class WC_Payments_Express_Checkout_Ajax_Handler {
 		//
 		// @reykjalin: This HK specific sanitazation *should be removed* once Apple Pay fix
 		// the address bug. More info on that in pc4etw-bY-p2.
-		if ( Country_Code::HONG_KONG === $country ) {
-			include_once WCPAY_ABSPATH . 'includes/constants/class-express-checkout-hong-kong-states.php';
-
+		if ( CountryCode::HONG_KONG === $country ) {
 			foreach ( [ $address['state'] ?? '', $address['postcode'] ?? '', $address['city'] ?? '' ] as $candidate ) {
 				$candidate = strtolower( trim( (string) $candidate ) );
 				// Some clients drop the space from "Hong Kong".
 				if ( 'hongkong' === $candidate ) {
 					$candidate = 'hong kong';
 				}
-				$region = \WCPay\Constants\Express_Checkout_Hong_Kong_States::get_region_for_district( $candidate );
+				$region = \Automattic\WooCommerce\Internal\WooPayments\Constants\ExpressCheckoutHongKongStates::get_region_for_district( $candidate );
 				if ( '' !== $region ) {
 					$address['state'] = $region;
 					break;
@@ -362,8 +364,7 @@ class WC_Payments_Express_Checkout_Ajax_Handler {
 	 */
 	private function get_normalized_state_from_ece_states( $state, $country ) {
 		// Include Express Checkout Element API State list for compatibility with WC countries/states.
-		include_once WCPAY_ABSPATH . 'includes/constants/class-express-checkout-element-states.php';
-		$pr_states = \WCPay\Constants\Express_Checkout_Element_States::STATES;
+		$pr_states = \Automattic\WooCommerce\Internal\WooPayments\Constants\ExpressCheckoutElementStates::STATES;
 
 		if ( ! isset( $pr_states[ $country ] ) ) {
 			return $state;
@@ -440,7 +441,7 @@ class WC_Payments_Express_Checkout_Ajax_Handler {
 		 * when passing it back from the shippingcontactselected object. This causes WC to invalidate
 		 * the postal code and not calculate shipping zones correctly.
 		 */
-		if ( Country_Code::UNITED_KINGDOM === $country ) {
+		if ( CountryCode::UNITED_KINGDOM === $country ) {
 			$cleaned_postcode = substr( preg_replace( '/[^A-Za-z0-9]/', '', $postcode ), 0, 7 );
 			// the minimum length for a GB postcode is 5 (2 characters for the outward code, 3 for the inward code)
 			// if the postcode is not redacted, avoid padding it.
@@ -461,7 +462,7 @@ class WC_Payments_Express_Checkout_Ajax_Handler {
 			return $cleaned_postcode . '000';
 		}
 
-		if ( Country_Code::CANADA === $country ) {
+		if ( CountryCode::CANADA === $country ) {
 			// Replaces a redacted string with something like H3B000.
 			return str_pad( preg_replace( '/\s+/', '', $postcode ), 6, '0' );
 		}
@@ -481,10 +482,8 @@ class WC_Payments_Express_Checkout_Ajax_Handler {
 			return $locales;
 		}
 
-		include_once WCPAY_ABSPATH . 'includes/constants/class-express-checkout-element-states.php';
-
 		// For countries that don't have state fields, make the state field optional.
-		foreach ( \WCPay\Constants\Express_Checkout_Element_States::COUNTRIES_WITHOUT_STATES as $country_code ) {
+		foreach ( \Automattic\WooCommerce\Internal\WooPayments\Constants\ExpressCheckoutElementStates::COUNTRIES_WITHOUT_STATES as $country_code ) {
 			$locales[ $country_code ]['state']['required'] = false;
 		}
 
@@ -498,7 +497,7 @@ class WC_Payments_Express_Checkout_Ajax_Handler {
 	 */
 	private function is_express_checkout_context() {
 		// Only proceed if this is a Store API request.
-		if ( ! WC_Payments_Utils::is_store_api_request() ) {
+		if ( ! Utils::is_store_api_request() ) {
 			return false;
 		}
 
@@ -509,10 +508,12 @@ class WC_Payments_Express_Checkout_Ajax_Handler {
 
 		// Verify the nonce from the 'X-WooPayments-Tokenized-Cart-Nonce' header using superglobals.
 		$nonce = sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_WOOPAYMENTS_TOKENIZED_CART_NONCE'] ?? '' ) );
-		if ( ! wp_verify_nonce( $nonce, WC_Payments_Express_Checkout_Button_Helper::TOKENIZED_CART_NONCE_ACTION ) ) {
+		if ( ! wp_verify_nonce( $nonce, ExpressCheckoutButtonHelper::TOKENIZED_CART_NONCE_ACTION ) ) {
 			return false;
 		}
 
 		return true;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Express_Checkout_Ajax_Handler', false ) || \class_alias( ExpressCheckoutAjaxHandler::class, 'WC_Payments_Express_Checkout_Ajax_Handler', false );

@@ -5,6 +5,8 @@
  * @package WooCommerce\Payments\Tests
  */
 
+use Automattic\WooCommerce\Internal\WooPayments\LocalizationService;
+
 /**
  * WCPay\MultiCurrency\Geolocation unit tests.
  */
@@ -12,14 +14,14 @@ class WCPay_Multi_Currency_Geolocation_Tests extends WCPAY_UnitTestCase {
 	/**
 	 * WC_Payments_Localization_Service mock.
 	 *
-	 * @var WC_Payments_Localization_Service
+	 * @var LocalizationService
 	 */
 	private $mock_localization_service;
 
 	/**
 	 * WCPay\MultiCurrency\Geolocation instance.
 	 *
-	 * @var WCPay\MultiCurrency\Geolocation
+	 * @var \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Geolocation
 	 */
 	private $geolocation;
 
@@ -29,8 +31,8 @@ class WCPay_Multi_Currency_Geolocation_Tests extends WCPAY_UnitTestCase {
 	public function set_up() {
 		parent::set_up();
 
-		$this->mock_localization_service = $this->createMock( WC_Payments_Localization_Service::class );
-		$this->geolocation               = new WCPay\MultiCurrency\Geolocation( $this->mock_localization_service );
+		$this->mock_localization_service = $this->createMock( LocalizationService::class );
+		$this->geolocation               = new \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Geolocation( $this->mock_localization_service );
 	}
 
 	/**

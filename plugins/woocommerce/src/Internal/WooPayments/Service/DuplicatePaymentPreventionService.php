@@ -5,11 +5,11 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Internal\Service;
+namespace Automattic\WooCommerce\Internal\WooPayments\Service;
 
-use WCPay\Internal\Proxy\HooksProxy;
-use WCPay\Internal\Proxy\LegacyProxy;
-use WCPay\Internal\Proxy\ProxyException;
+use Automattic\WooCommerce\Internal\WooPayments\Proxy\HooksProxy;
+use Automattic\WooCommerce\Internal\WooPayments\Proxy\LegacyProxy;
+use Automattic\WooCommerce\Internal\WooPayments\Proxy\ProxyException;
 
 /**
  * Used for methods, which detect existing payments or payment intents,
@@ -106,3 +106,5 @@ class DuplicatePaymentPreventionService {
 		}
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Internal\\Service\\DuplicatePaymentPreventionService', false ) || \class_alias( DuplicatePaymentPreventionService::class, 'WCPay\\Internal\\Service\\DuplicatePaymentPreventionService', false );

@@ -5,21 +5,39 @@
  * @package WooCommerce\Payments\Admin
  */
 
-use WCPay\Constants\Payment_Method;
-use WCPay\Constants\Country_Code;
-use WCPay\Fraud_Prevention\Fraud_Risk_Tools;
-use WCPay\Constants\Track_Events;
-use WCPay\Fraud_Prevention\Models\Rule;
-use WCPay\Logger;
-use WCPay\PaymentMethods\Configs\Registry\PaymentMethodDefinitionRegistry;
-use WCPay\PaymentMethods\Configs\Utils\PaymentMethodUtils;
+namespace Automattic\WooCommerce\Internal\WooPayments\RestApi;
+
+use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentMethod;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CountryCode;
+use Automattic\WooCommerce\Internal\WooPayments\FraudPrevention\FraudRiskTools;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\TrackEvents;
+use Automattic\WooCommerce\Internal\WooPayments\FraudPrevention\Models\Rule;
+use Automattic\WooCommerce\Internal\WooPayments\Logger;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Registry\PaymentMethodDefinitionRegistry;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Utils\PaymentMethodUtils;
+use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\ExpressCheckout\ExpressCheckoutButtonHandler;
+use Automattic\WooCommerce\Internal\WooPayments\Features;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethodPromotionsService;
+use Automattic\WooCommerce\Internal\WooPayments\Subscriptions\Subscriptions;
+use Automattic\WooCommerce\Internal\WooPayments\Utils;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use Exception;
+use InvalidArgumentException;
+use WC_Validation;
+use WP_Error;
+use WP_REST_Request;
+use WP_REST_Response;
+use WP_REST_Server;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * REST controller for settings.
  */
-class WC_REST_Payments_Settings_Controller extends WC_Payments_REST_Controller {
+class SettingsRestController extends BaseRestController {
 	/**
 	 * Endpoint path.
 	 *
@@ -47,37 +65,37 @@ class WC_REST_Payments_Settings_Controller extends WC_Payments_REST_Controller {
 	/**
 	 * Instance of WC_Payment_Gateway_WCPay.
 	 *
-	 * @var WC_Payment_Gateway_WCPay
+	 * @var Gateway
 	 */
 	private $wcpay_gateway;
 
 	/**
 	 * WC_Payments_Account instance to get information about the account
 	 *
-	 * @var WC_Payments_Account
+	 * @var Account
 	 */
 	protected $account;
 
 	/**
 	 * WC_Payments_PM_Promotions_Service instance for payment method promotions.
 	 *
-	 * @var WC_Payments_PM_Promotions_Service
+	 * @var PaymentMethodPromotionsService
 	 */
 	private $pm_promotions_service;
 
 	/**
 	 * WC_REST_Payments_Settings_Controller constructor.
 	 *
-	 * @param WC_Payments_API_Client            $api_client            WC_Payments_API_Client instance.
-	 * @param WC_Payment_Gateway_WCPay          $wcpay_gateway         WC_Payment_Gateway_WCPay instance.
-	 * @param WC_Payments_Account               $account               Account class instance.
-	 * @param WC_Payments_PM_Promotions_Service $pm_promotions_service PM Promotions Service instance.
+	 * @param ApiClient            $api_client            WC_Payments_API_Client instance.
+	 * @param Gateway          $wcpay_gateway         WC_Payment_Gateway_WCPay instance.
+	 * @param Account               $account               Account class instance.
+	 * @param PaymentMethodPromotionsService $pm_promotions_service PM Promotions Service instance.
 	 */
 	public function __construct(
-		WC_Payments_API_Client $api_client,
-		WC_Payment_Gateway_WCPay $wcpay_gateway,
-		WC_Payments_Account $account,
-		WC_Payments_PM_Promotions_Service $pm_promotions_service
+		ApiClient $api_client,
+		Gateway $wcpay_gateway,
+		Account $account,
+		PaymentMethodPromotionsService $pm_promotions_service
 	) {
 		parent::__construct( $api_client );
 
@@ -434,7 +452,7 @@ class WC_REST_Payments_Settings_Controller extends WC_Payments_REST_Controller {
 		}
 
 		// Japan accounts require Japanese phone numbers.
-		if ( Country_Code::JAPAN === $this->account->get_account_country() ) {
+		if ( CountryCode::JAPAN === $this->account->get_account_country() ) {
 			if ( '+81' !== substr( $value, 0, 3 ) ) {
 				return new WP_Error(
 					'rest_invalid_pattern',
@@ -531,8 +549,8 @@ class WC_REST_Payments_Settings_Controller extends WC_Payments_REST_Controller {
 		if ( class_exists( 'WC_Subscriptions' ) ) {
 			$stripe_billing_migrated_count = $this->wcpay_gateway->get_subscription_migrated_count();
 
-			if ( class_exists( 'WC_Payments_Subscriptions' ) ) {
-				$stripe_billing_migrator = WC_Payments_Subscriptions::get_stripe_billing_migrator();
+			if ( class_exists( 'Automattic\WooCommerce\Internal\WooPayments\Subscriptions\Subscriptions' ) ) {
+				$stripe_billing_migrator = Subscriptions::get_stripe_billing_migrator();
 
 				if ( $stripe_billing_migrator ) {
 					$is_migrating_stripe_billing       = $stripe_billing_migrator->is_migrating();
@@ -549,13 +567,13 @@ class WC_REST_Payments_Settings_Controller extends WC_Payments_REST_Controller {
 				'duplicated_payment_method_ids'          => $this->wcpay_gateway->find_duplicates(),
 				'is_wcpay_enabled'                       => $this->wcpay_gateway->is_enabled(),
 				'is_manual_capture_enabled'              => 'yes' === $this->wcpay_gateway->get_option( 'manual_capture' ),
-				'is_test_mode_enabled'                   => WC_Payments::mode()->is_test(),
-				'is_test_mode_onboarding'                => WC_Payments::mode()->is_test_mode_onboarding(),
-				'is_dev_mode_enabled'                    => WC_Payments::mode()->is_dev(),
-				'is_multi_currency_enabled'              => WC_Payments_Features::is_customer_multi_currency_enabled(),
-				'is_wcpay_subscriptions_enabled'         => WC_Payments_Features::is_wcpay_subscriptions_enabled(),
-				'is_stripe_billing_enabled'              => WC_Payments_Features::is_stripe_billing_enabled(),
-				'is_wcpay_subscriptions_eligible'        => WC_Payments_Features::is_wcpay_subscriptions_eligible(),
+				'is_test_mode_enabled'                   => WooPayments::mode()->is_test(),
+				'is_test_mode_onboarding'                => WooPayments::mode()->is_test_mode_onboarding(),
+				'is_dev_mode_enabled'                    => WooPayments::mode()->is_dev(),
+				'is_multi_currency_enabled'              => Features::is_customer_multi_currency_enabled(),
+				'is_wcpay_subscriptions_enabled'         => Features::is_wcpay_subscriptions_enabled(),
+				'is_stripe_billing_enabled'              => Features::is_stripe_billing_enabled(),
+				'is_wcpay_subscriptions_eligible'        => Features::is_wcpay_subscriptions_eligible(),
 				'is_subscriptions_plugin_active'         => $this->wcpay_gateway->is_subscriptions_plugin_active(),
 				'is_woopay_global_theme_support_enabled' => $this->wcpay_gateway->is_woopay_global_theme_support_enabled(),
 				'account_country'                        => $this->wcpay_gateway->get_option( 'account_country' ),
@@ -579,10 +597,10 @@ class WC_REST_Payments_Settings_Controller extends WC_Payments_REST_Controller {
 				'payment_request_button_size'            => $this->wcpay_gateway->get_option( 'payment_request_button_size' ),
 				'payment_request_button_type'            => $this->wcpay_gateway->get_option( 'payment_request_button_type' ),
 				'payment_request_button_theme'           => $this->wcpay_gateway->get_option( 'payment_request_button_theme' ),
-				'payment_request_button_border_radius'   => $this->wcpay_gateway->get_option( 'payment_request_button_border_radius', WC_Payments_Express_Checkout_Button_Handler::DEFAULT_BORDER_RADIUS_IN_PX ),
+				'payment_request_button_border_radius'   => $this->wcpay_gateway->get_option( 'payment_request_button_border_radius', ExpressCheckoutButtonHandler::DEFAULT_BORDER_RADIUS_IN_PX ),
 				'is_saved_cards_enabled'                 => $this->wcpay_gateway->is_saved_cards_enabled(),
 				'is_card_present_eligible'               => $this->wcpay_gateway->is_card_present_eligible() && isset( WC()->payment_gateways()->get_available_payment_gateways()['cod'] ),
-				'is_woopay_enabled'                      => WC_Payments_Features::is_woopay_eligible() && 'yes' === $this->wcpay_gateway->get_option( 'platform_checkout' ),
+				'is_woopay_enabled'                      => Features::is_woopay_eligible() && 'yes' === $this->wcpay_gateway->get_option( 'platform_checkout' ),
 				'show_woopay_incompatibility_notice'     => get_option( 'woopay_invalid_extension_found', false ),
 				'woopay_custom_message'                  => $this->wcpay_gateway->get_option( 'platform_checkout_custom_message' ),
 				'woopay_store_logo'                      => $this->wcpay_gateway->get_option( 'platform_checkout_store_logo' ),
@@ -654,8 +672,8 @@ class WC_REST_Payments_Settings_Controller extends WC_Payments_REST_Controller {
 	 */
 	public function schedule_stripe_billing_migration( ?WP_REST_Request $request = null ) {
 
-		if ( class_exists( 'WC_Payments_Subscriptions' ) ) {
-			$stripe_billing_migrator = WC_Payments_Subscriptions::get_stripe_billing_migrator();
+		if ( class_exists( 'Automattic\WooCommerce\Internal\WooPayments\Subscriptions\Subscriptions' ) ) {
+			$stripe_billing_migrator = Subscriptions::get_stripe_billing_migrator();
 
 			if ( $stripe_billing_migrator && ! $stripe_billing_migrator->is_migrating() && $stripe_billing_migrator->get_stripe_billing_subscription_count() > 0 ) {
 				$stripe_billing_migrator->schedule_migrate_wcpay_subscriptions_action();
@@ -709,7 +727,7 @@ class WC_REST_Payments_Settings_Controller extends WC_Payments_REST_Controller {
 					$payment_method_ids_to_enable,
 					function ( $payment_method_id ) use ( $all_definitions ) {
 						// Always allow Link since it follows the card's capture behavior.
-						if ( Payment_Method::LINK === $payment_method_id ) {
+						if ( PaymentMethod::LINK === $payment_method_id ) {
 							return true;
 						}
 						if ( isset( $all_definitions[ $payment_method_id ] ) ) {
@@ -746,7 +764,7 @@ class WC_REST_Payments_Settings_Controller extends WC_Payments_REST_Controller {
 		$pm_to_capability_key_map = $this->wcpay_gateway->get_payment_method_capability_key_map();
 		foreach ( $disabled_payment_methods as $disabled_payment_method ) {
 			$this->tracks_event(
-				Track_Events::PAYMENT_METHOD_DISABLED,
+				TrackEvents::PAYMENT_METHOD_DISABLED,
 				[
 					'payment_method_id' => $disabled_payment_method,
 					'capability_id'     => $pm_to_capability_key_map[ $disabled_payment_method ] ?? null,
@@ -755,7 +773,7 @@ class WC_REST_Payments_Settings_Controller extends WC_Payments_REST_Controller {
 		}
 		foreach ( $enabled_payment_methods as $enabled_payment_method ) {
 			$this->tracks_event(
-				Track_Events::PAYMENT_METHOD_ENABLED,
+				TrackEvents::PAYMENT_METHOD_ENABLED,
 				[
 					'payment_method_id' => $enabled_payment_method,
 					'capability_id'     => $pm_to_capability_key_map[ $enabled_payment_method ] ?? null,
@@ -764,10 +782,10 @@ class WC_REST_Payments_Settings_Controller extends WC_Payments_REST_Controller {
 		}
 
 		foreach ( $enabled_payment_methods as $payment_method_id ) {
-			$gateway = WC_Payments::get_payment_gateway_by_id( $payment_method_id );
+			$gateway = WooPayments::get_payment_gateway_by_id( $payment_method_id );
 			if ( ! $gateway ) {
 				/* translators: 1: Payment method ID, 2: Error message */
-				WC_Payments_Utils::log_to_wc( sprintf( 'Failed to enable payment method %1$s: %2$s', $payment_method_id, 'payment gateway instance not available' ), 'warning' );
+				Utils::log_to_wc( sprintf( 'Failed to enable payment method %1$s: %2$s', $payment_method_id, 'payment gateway instance not available' ), 'warning' );
 				continue;
 			}
 
@@ -780,17 +798,17 @@ class WC_REST_Payments_Settings_Controller extends WC_Payments_REST_Controller {
 		}
 
 		foreach ( $disabled_payment_methods as $payment_method_id ) {
-			$gateway = WC_Payments::get_payment_gateway_by_id( $payment_method_id );
+			$gateway = WooPayments::get_payment_gateway_by_id( $payment_method_id );
 			if ( ! $gateway ) {
 				/* translators: 1: Payment method ID, 2: Error message */
-				WC_Payments_Utils::log_to_wc( sprintf( 'Failed to disable payment method %1$s: %2$s', $payment_method_id, 'payment gateway instance not available' ), 'warning' );
+				Utils::log_to_wc( sprintf( 'Failed to disable payment method %1$s: %2$s', $payment_method_id, 'payment gateway instance not available' ), 'warning' );
 				continue;
 			}
 			$gateway->disable();
 		}
 
 		// Keep the enabled payment method IDs list synchronized across gateway setting objects unless we remove this list with all dependencies.
-		foreach ( WC_Payments::get_payment_gateway_map() as $payment_gateway ) {
+		foreach ( WooPayments::get_payment_gateway_map() as $payment_gateway ) {
 			$payment_gateway->update_option( 'upe_enabled_payment_method_ids', $payment_method_ids_to_enable );
 		}
 	}
@@ -848,7 +866,7 @@ class WC_REST_Payments_Settings_Controller extends WC_Payments_REST_Controller {
 	 */
 	private function update_is_test_mode_enabled( WP_REST_Request $request ) {
 		// Avoid updating test mode when dev mode is enabled.
-		if ( WC_Payments::mode()->is_dev() ) {
+		if ( WooPayments::mode()->is_dev() ) {
 			return;
 		}
 
@@ -868,7 +886,7 @@ class WC_REST_Payments_Settings_Controller extends WC_Payments_REST_Controller {
 	 */
 	private function update_is_debug_log_enabled( WP_REST_Request $request ) {
 		// Avoid updating test mode when dev mode is enabled.
-		if ( WC_Payments::mode()->is_dev() ) {
+		if ( WooPayments::mode()->is_dev() ) {
 			return;
 		}
 
@@ -911,7 +929,7 @@ class WC_REST_Payments_Settings_Controller extends WC_Payments_REST_Controller {
 		// Prevent enabling bundled subscriptions - feature has been removed in 10.2.0.
 		// Only allow disabling the feature if it was previously enabled.
 		if ( ! $is_wcpay_subscriptions_enabled ) {
-			update_option( WC_Payments_Features::WCPAY_SUBSCRIPTIONS_FLAG_NAME, '0' );
+			update_option( Features::WCPAY_SUBSCRIPTIONS_FLAG_NAME, '0' );
 		}
 	}
 
@@ -922,7 +940,7 @@ class WC_REST_Payments_Settings_Controller extends WC_Payments_REST_Controller {
 	 */
 	private function update_account( WP_REST_Request $request ) {
 		$updated_fields_callback = function ( $value, string $key ) {
-			return array_key_exists( $key, WC_Payment_Gateway_WCPay::ACCOUNT_SETTINGS_MAPPING ) &&
+			return array_key_exists( $key, Gateway::ACCOUNT_SETTINGS_MAPPING ) &&
 				$this->wcpay_gateway->get_option( $key ) !== $value;
 		};
 		// Filter out fields that are unchanged or not in the list of fields to update.
@@ -949,7 +967,7 @@ class WC_REST_Payments_Settings_Controller extends WC_Payments_REST_Controller {
 		}
 
 		if ( array_key_exists( 'statement_descriptor', $result ) ) {
-			delete_option( \WCPay\Internal\Service\DisputeReadinessService::STATEMENT_DESCRIPTOR_CONFIRMATION_OPTION );
+			delete_option( \Automattic\WooCommerce\Internal\WooPayments\Service\DisputeReadinessService::STATEMENT_DESCRIPTOR_CONFIRMATION_OPTION );
 		}
 
 		return $result;
@@ -1005,7 +1023,7 @@ class WC_REST_Payments_Settings_Controller extends WC_Payments_REST_Controller {
 	 *
 	 * The server identifies the offending field using the same account field names this
 	 * client sends in the settings update request — the values of
-	 * {@see WC_Payment_Gateway_WCPay::ACCOUNT_SETTINGS_MAPPING} — so an exact reverse
+	 * {@see Gateway::ACCOUNT_SETTINGS_MAPPING} — so an exact reverse
 	 * lookup resolves it. Only fields the client renders inline
 	 * ({@see self::INLINE_ERROR_SETTING_KEYS}) are returned — for any other field the
 	 * inline envelope would suppress the notice without anything rendering the message,
@@ -1020,7 +1038,7 @@ class WC_REST_Payments_Settings_Controller extends WC_Payments_REST_Controller {
 			return null;
 		}
 
-		$setting_key = array_search( $param, WC_Payment_Gateway_WCPay::ACCOUNT_SETTINGS_MAPPING, true );
+		$setting_key = array_search( $param, Gateway::ACCOUNT_SETTINGS_MAPPING, true );
 
 		if ( false === $setting_key || ! in_array( $setting_key, self::INLINE_ERROR_SETTING_KEYS, true ) ) {
 			return null;
@@ -1042,8 +1060,8 @@ class WC_REST_Payments_Settings_Controller extends WC_Payments_REST_Controller {
 		$is_payment_request_enabled = $request->get_param( 'is_payment_request_enabled' );
 
 		// Update Google Pay and Apple Pay enabled settings to keep them in sync.
-		$google_pay_gateway = WC_Payments::get_payment_gateway_by_id( \WCPay\PaymentMethods\Configs\Definitions\GooglePayDefinition::get_id() );
-		$apple_pay_gateway  = WC_Payments::get_payment_gateway_by_id( \WCPay\PaymentMethods\Configs\Definitions\ApplePayDefinition::get_id() );
+		$google_pay_gateway = WooPayments::get_payment_gateway_by_id( \Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\GooglePayDefinition::get_id() );
+		$apple_pay_gateway  = WooPayments::get_payment_gateway_by_id( \Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\ApplePayDefinition::get_id() );
 		if ( $is_payment_request_enabled ) {
 			if ( $google_pay_gateway ) {
 				$google_pay_gateway->enable();
@@ -1185,7 +1203,7 @@ class WC_REST_Payments_Settings_Controller extends WC_Payments_REST_Controller {
 	 * @param WP_REST_Request $request Request object.
 	 */
 	private function track_woopay_enabled_locations( WP_REST_Request $request ) {
-		$is_woopay_enabled = WC_Payments_Features::is_woopay_enabled();
+		$is_woopay_enabled = Features::is_woopay_enabled();
 		if ( ! $is_woopay_enabled ) {
 			return;
 		}
@@ -1225,7 +1243,7 @@ class WC_REST_Payments_Settings_Controller extends WC_Payments_REST_Controller {
 		// All possible locations for tracking comparison.
 		$all_locations = array_combine( $locations, $locations );
 
-		WC_Payments::woopay_tracker()->woopay_locations_updated( $all_locations, $woopay_enabled_locations );
+		WooPayments::woopay_tracker()->woopay_locations_updated( $all_locations, $woopay_enabled_locations );
 	}
 
 	/**
@@ -1269,13 +1287,13 @@ class WC_REST_Payments_Settings_Controller extends WC_Payments_REST_Controller {
 		// Get rulesets per protection level.
 		switch ( $protection_level ) {
 			case 'basic':
-				$ruleset_config = Fraud_Risk_Tools::get_basic_protection_settings();
+				$ruleset_config = FraudRiskTools::get_basic_protection_settings();
 				break;
 			case 'standard':
-				$ruleset_config = Fraud_Risk_Tools::get_standard_protection_settings();
+				$ruleset_config = FraudRiskTools::get_standard_protection_settings();
 				break;
 			case 'high':
-				$ruleset_config = Fraud_Risk_Tools::get_high_protection_settings();
+				$ruleset_config = FraudRiskTools::get_high_protection_settings();
 				break;
 			case 'advanced':
 				$received_ruleset = $request->get_param( 'advanced_fraud_protection_settings' );
@@ -1318,7 +1336,7 @@ class WC_REST_Payments_Settings_Controller extends WC_Payments_REST_Controller {
 
 		$is_stripe_billing_enabled = $request->get_param( 'is_stripe_billing_enabled' );
 
-		update_option( WC_Payments_Features::STRIPE_BILLING_FLAG_NAME, $is_stripe_billing_enabled ? '1' : '0' );
+		update_option( Features::STRIPE_BILLING_FLAG_NAME, $is_stripe_billing_enabled ? '1' : '0' );
 
 		// Schedule a migration if Stripe Billing was disabled and there are subscriptions to migrate.
 		if ( ! $is_stripe_billing_enabled ) {
@@ -1365,13 +1383,13 @@ class WC_REST_Payments_Settings_Controller extends WC_Payments_REST_Controller {
 		}
 
 		// Add default properties to every event.
-		$account_service = WC_Payments::get_account_service();
+		$account_service = WooPayments::get_account_service();
 		$tracking_info   = $account_service ? $account_service->get_tracking_info() : [];
 
 		$properties = array_merge(
 			$properties,
 			[
-				'is_test_mode'      => WC_Payments::mode()->is_test(),
+				'is_test_mode'      => WooPayments::mode()->is_test(),
 				'jetpack_connected' => $this->api_client->is_server_connected(),
 				'wcpay_version'     => WCPAY_VERSION_NUMBER,
 				'woo_country_code'  => WC()->countries->get_base_country(),
@@ -1381,6 +1399,8 @@ class WC_REST_Payments_Settings_Controller extends WC_Payments_REST_Controller {
 
 		wc_admin_record_tracks_event( $name, $properties );
 
-		Logger::info( 'Tracks event: ' . $name . ' with data: ' . wp_json_encode( WC_Payments_Utils::redact_array( $properties, [ 'woo_country_code' ] ) ) );
+		Logger::info( 'Tracks event: ' . $name . ' with data: ' . wp_json_encode( Utils::redact_array( $properties, [ 'woo_country_code' ] ) ) );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_REST_Payments_Settings_Controller', false ) || \class_alias( SettingsRestController::class, 'WC_REST_Payments_Settings_Controller', false );

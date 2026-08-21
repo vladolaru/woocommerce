@@ -5,13 +5,15 @@
  * @package WooCommerce\Payments\Tests
  */
 
+use Automattic\WooCommerce\Internal\WooPayments\Db;
+
 /**
  * WC_Payments_DB unit tests.
  */
 class WC_Payments_DB_Test extends WCPAY_UnitTestCase {
 
 	/**
-	 * @var WC_Payments_DB
+	 * @var Db
 	 */
 	private $wcpay_db;
 
@@ -22,7 +24,7 @@ class WC_Payments_DB_Test extends WCPAY_UnitTestCase {
 	public function set_up() {
 		parent::set_up();
 
-		$this->wcpay_db = new WC_Payments_DB();
+		$this->wcpay_db = new Db();
 	}
 
 	public function test_get_orders_with_charge_id_from_charge_ids() {

@@ -7,7 +7,7 @@
 
 namespace unit\migrations;
 
-use WCPay\Migrations\Migrate_Express_Checkout_Locations;
+use Automattic\WooCommerce\Internal\WooPayments\Migrations\MigrateExpressCheckoutLocations;
 use WCPAY_UnitTestCase;
 
 /**
@@ -18,14 +18,14 @@ class Migrate_Express_Checkout_Locations_Test extends WCPAY_UnitTestCase {
 	const CARD_SETTINGS_OPTION_KEY = 'woocommerce_woocommerce_payments_settings';
 
 	/**
-	 * @var Migrate_Express_Checkout_Locations
+	 * @var MigrateExpressCheckoutLocations
 	 */
 	private $migration;
 
 	public function set_up() {
 		parent::set_up();
 
-		$this->migration = new Migrate_Express_Checkout_Locations();
+		$this->migration = new MigrateExpressCheckoutLocations();
 
 		update_option( 'woocommerce_woocommerce_payments_version', '10.3.0' );
 	}

@@ -5,14 +5,14 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Internal\Service;
+namespace Automattic\WooCommerce\Internal\WooPayments\Service;
 
 use WC_Order;
-use WC_Payments_Order_Service;
-use WCPay\Constants\Payment_Type;
-use WCPay\Exceptions\Order_Not_Found_Exception;
-use WCPay\Internal\Proxy\HooksProxy;
-use WCPay\Internal\Proxy\LegacyProxy;
+use Automattic\WooCommerce\Internal\WooPayments\OrderService as WC_Payments_Order_Service;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentType;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\OrderNotFoundException;
+use Automattic\WooCommerce\Internal\WooPayments\Proxy\HooksProxy;
+use Automattic\WooCommerce\Internal\WooPayments\Proxy\LegacyProxy;
 
 /**
  * Service for managing orders.
@@ -28,7 +28,7 @@ class OrderService {
 	 *
 	 * @var string
 	 */
-	private const SUBSCRIPTION_SERVICE_CLASS = 'WC_Payments_Subscription_Service';
+	private const SUBSCRIPTION_SERVICE_CLASS = 'Automattic\WooCommerce\Internal\WooPayments\Subscriptions\SubscriptionService';
 
 	/**
 	 * Legacy proxy.
@@ -69,7 +69,7 @@ class OrderService {
 	 * @see https://github.com/Automattic/woocommerce-payments/issues/7367
 	 * @param int $order_id ID of the order.
 	 * @return WC_Order Order object.
-	 * @throws Order_Not_Found_Exception If the order could not be found.
+	 * @throws OrderNotFoundException If the order could not be found.
 	 */
 	public function _deprecated_get_order( int $order_id ) { // phpcs:ignore PSR2.Methods.MethodDeclaration.Underscore
 		return $this->get_order( $order_id );
@@ -79,11 +79,11 @@ class OrderService {
 	 * Generates payment metadata from order details.
 	 *
 	 * @param int               $order_id     ID of the order.
-	 * @param Payment_Type|null $payment_type Type of the payment (recurring or not).
+	 * @param PaymentType|null $payment_type Type of the payment (recurring or not).
 	 * @return array                          The metadata that will be sent to the server.
-	 * @throws Order_Not_Found_Exception
+	 * @throws OrderNotFoundException
 	 */
-	public function get_payment_metadata( int $order_id, ?Payment_Type $payment_type = null ): array {
+	public function get_payment_metadata( int $order_id, ?PaymentType $payment_type = null ): array {
 		$order = $this->get_order( $order_id );
 
 		$name     = sanitize_text_field( $order->get_billing_first_name() ) . ' ' . sanitize_text_field( $order->get_billing_last_name() );
@@ -128,7 +128,7 @@ class OrderService {
 		 *
 		 * @param array             $metadata     The payment metadata generated from the order.
 		 * @param WC_Order          $order        The order the metadata was generated from.
-		 * @param Payment_Type|null $payment_type Type of the payment (recurring or not).
+		 * @param PaymentType|null $payment_type Type of the payment (recurring or not).
 		 */
 		return $this->hooks_proxy->apply_filters( 'wcpay_metadata_from_order', $metadata, $order, $payment_type );
 	}
@@ -139,7 +139,7 @@ class OrderService {
 	 *
 	 * @param string $order_id The order id.
 	 * @param string $mode  Mode from the context.
-	 * @throws Order_Not_Found_Exception
+	 * @throws OrderNotFoundException
 	 */
 	public function set_mode( string $order_id, string $mode ): void {
 		$order = $this->get_order( (int) $order_id );
@@ -153,7 +153,7 @@ class OrderService {
 	 * @param string $order_id The order id.
 	 *
 	 * @return string The mode.
-	 * @throws Order_Not_Found_Exception
+	 * @throws OrderNotFoundException
 	 */
 	public function get_mode( string $order_id ): string {
 		$order = $this->get_order( (int) $order_id );
@@ -166,7 +166,7 @@ class OrderService {
 	 * @param int $order_id Order ID.
 	 *
 	 * @return string|null Intent ID for the order. Null if no intent ID attached to order.
-	 * @throws Order_Not_Found_Exception
+	 * @throws OrderNotFoundException
 	 */
 	public function get_intent_id( int $order_id ): ?string {
 		$order     = $this->get_order( $order_id );
@@ -183,7 +183,7 @@ class OrderService {
 	 * @param int $order_id ID of the order.
 	 *
 	 * @return string Cart hash for the order.
-	 * @throws Order_Not_Found_Exception
+	 * @throws OrderNotFoundException
 	 */
 	public function get_cart_hash( int $order_id ): string {
 		$order = $this->get_order( $order_id );
@@ -196,7 +196,7 @@ class OrderService {
 	 * @param int $order_id ID of the order.
 	 *
 	 * @return int Customer ID for the order.
-	 * @throws Order_Not_Found_Exception
+	 * @throws OrderNotFoundException
 	 */
 	public function get_customer_id( int $order_id ): int {
 		return $this->get_order( $order_id )->get_customer_id();
@@ -208,7 +208,7 @@ class OrderService {
 	 * @param int $order_id ID of the order.
 	 *
 	 * @return bool True if the order has one of paid statuses, false otherwise.
-	 * @throws Order_Not_Found_Exception
+	 * @throws OrderNotFoundException
 	 */
 	public function is_paid( int $order_id ): bool {
 		return $this->get_order( $order_id )
@@ -223,7 +223,7 @@ class OrderService {
 	 * @param int $order_id ID of the order.
 	 *
 	 * @return bool True if the order has one of pending statuses, false otherwise.
-	 * @throws Order_Not_Found_Exception
+	 * @throws OrderNotFoundException
 	 */
 	public function is_pending( int $order_id ) {
 		return $this->get_order( $order_id )
@@ -238,7 +238,7 @@ class OrderService {
 	 * @param  int $order_id ID of the order.
 	 *
 	 * @return bool
-	 * @throws Order_Not_Found_Exception
+	 * @throws OrderNotFoundException
 	 */
 	public function is_valid_phone_number( int $order_id ): bool {
 		$order = $this->get_order( $order_id );
@@ -252,7 +252,7 @@ class OrderService {
 	 * @param string $note      Note content.
 	 *
 	 * @return int Note ID.
-	 * @throws Order_Not_Found_Exception
+	 * @throws OrderNotFoundException
 	 */
 	public function add_note( int $order_id, string $note ): int {
 		return $this->get_order( $order_id )->add_order_note( $note );
@@ -265,7 +265,7 @@ class OrderService {
 	 * @param bool $force_delete Should the order be deleted permanently.
 	 *
 	 * @return bool Result of the deletion.
-	 * @throws Order_Not_Found_Exception
+	 * @throws OrderNotFoundException
 	 */
 	public function delete( int $order_id, bool $force_delete = false ): bool {
 		return $this->get_order( $order_id )->delete( $force_delete );
@@ -283,12 +283,12 @@ class OrderService {
 	 *
 	 * @param int $order_id ID of the order.
 	 * @return WC_Order Order object.
-	 * @throws Order_Not_Found_Exception If the order could not be found.
+	 * @throws OrderNotFoundException If the order could not be found.
 	 */
 	protected function get_order( int $order_id ): WC_Order {
 		$order = $this->legacy_proxy->call_function( 'wc_get_order', $order_id );
 		if ( ! $order instanceof WC_Order ) {
-			throw new Order_Not_Found_Exception(
+			throw new OrderNotFoundException(
 				esc_html(
 					sprintf(
 					// Translators: %d is the ID of an order.
@@ -302,3 +302,5 @@ class OrderService {
 		return $order;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Internal\\Service\\OrderService', false ) || \class_alias( OrderService::class, 'WCPay\\Internal\\Service\\OrderService', false );

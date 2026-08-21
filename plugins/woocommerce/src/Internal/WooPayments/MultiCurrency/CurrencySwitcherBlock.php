@@ -5,7 +5,7 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\MultiCurrency;
+namespace Automattic\WooCommerce\Internal\WooPayments\MultiCurrency;
 
 use function http_build_query;
 use function urldecode;
@@ -243,3 +243,5 @@ class CurrencySwitcherBlock {
 		return $return;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\MultiCurrency\\CurrencySwitcherBlock', false ) || \class_alias( CurrencySwitcherBlock::class, 'WCPay\\MultiCurrency\\CurrencySwitcherBlock', false );

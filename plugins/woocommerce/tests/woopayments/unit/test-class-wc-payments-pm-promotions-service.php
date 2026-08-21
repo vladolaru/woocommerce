@@ -6,8 +6,12 @@
  */
 
 use PHPUnit\Framework\MockObject\MockObject;
-use WCPay\Constants\Payment_Method;
-use WCPay\Core\Server\Request\Activate_PM_Promotion;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentMethod;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\ActivatePaymentMethodPromotion;
+use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethodPromotionsService;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 
 /**
  * WC_Payments_PM_Promotions_Service unit tests.
@@ -18,14 +22,14 @@ class WC_Payments_PM_Promotions_Service_Test extends WCPAY_UnitTestCase {
 	/**
 	 * Service under test.
 	 *
-	 * @var WC_Payments_PM_Promotions_Service
+	 * @var PaymentMethodPromotionsService
 	 */
 	private $service;
 
 	/**
 	 * Mock gateway.
 	 *
-	 * @var WC_Payment_Gateway_WCPay|MockObject
+	 * @var Gateway|MockObject
 	 */
 	private $mock_gateway;
 
@@ -40,7 +44,7 @@ class WC_Payments_PM_Promotions_Service_Test extends WCPAY_UnitTestCase {
 		parent::set_up();
 
 		// Store original gateway map to restore in tear_down.
-		$reflection = new ReflectionClass( WC_Payments::class );
+		$reflection = new ReflectionClass( WooPayments::class );
 		$property   = $reflection->getProperty( 'payment_gateway_map' );
 		$property->setAccessible( true );
 		$this->original_gateway_map = $property->getValue();
@@ -49,11 +53,11 @@ class WC_Payments_PM_Promotions_Service_Test extends WCPAY_UnitTestCase {
 		$admin_user = self::factory()->user->create( [ 'role' => 'administrator' ] );
 		wp_set_current_user( $admin_user );
 
-		$this->mock_gateway = $this->createMock( WC_Payment_Gateway_WCPay::class );
+		$this->mock_gateway = $this->createMock( Gateway::class );
 
 		// Default available payment methods for validation tests.
 		$this->mock_gateway->method( 'get_upe_available_payment_methods' )
-			->willReturn( [ Payment_Method::CARD, Payment_Method::KLARNA, Payment_Method::AFFIRM, Payment_Method::AFTERPAY, Payment_Method::LINK, Payment_Method::SEPA ] );
+			->willReturn( [ PaymentMethod::CARD, PaymentMethod::KLARNA, PaymentMethod::AFFIRM, PaymentMethod::AFTERPAY, PaymentMethod::LINK, PaymentMethod::SEPA ] );
 
 		// Note: get_upe_enabled_payment_method_ids is NOT mocked here by default.
 		// Tests that need it must configure it explicitly via $this->mock_gateway->method().
@@ -62,20 +66,20 @@ class WC_Payments_PM_Promotions_Service_Test extends WCPAY_UnitTestCase {
 		$this->mock_gateway->method( 'get_payment_method_capability_key_map' )
 			->willReturn( [] );
 
-		$this->service = new WC_Payments_PM_Promotions_Service( $this->mock_gateway );
+		$this->service = new PaymentMethodPromotionsService( $this->mock_gateway );
 	}
 
 	public function tear_down() {
 		parent::tear_down();
 
 		// Restore original gateway map to prevent test pollution.
-		$reflection = new ReflectionClass( WC_Payments::class );
+		$reflection = new ReflectionClass( WooPayments::class );
 		$property   = $reflection->getProperty( 'payment_gateway_map' );
 		$property->setAccessible( true );
 		$property->setValue( null, $this->original_gateway_map );
 
-		delete_transient( WC_Payments_PM_Promotions_Service::PROMOTIONS_CACHE_KEY );
-		delete_option( WC_Payments_PM_Promotions_Service::PROMOTION_DISMISSALS_OPTION );
+		delete_transient( PaymentMethodPromotionsService::PROMOTIONS_CACHE_KEY );
+		delete_option( PaymentMethodPromotionsService::PROMOTION_DISMISSALS_OPTION );
 		$this->service->reset_memo();
 	}
 
@@ -107,7 +111,7 @@ class WC_Payments_PM_Promotions_Service_Test extends WCPAY_UnitTestCase {
 			[
 				'id'             => 'test-promo__spotlight',
 				'promo_id'       => 'test-promo',
-				'payment_method' => Payment_Method::KLARNA,
+				'payment_method' => PaymentMethod::KLARNA,
 				'type'           => 'spotlight',
 				'title'          => 'Test Promotion',
 				'description'    => 'Test description',
@@ -140,7 +144,7 @@ class WC_Payments_PM_Promotions_Service_Test extends WCPAY_UnitTestCase {
 		);
 
 		set_transient(
-			WC_Payments_PM_Promotions_Service::PROMOTIONS_CACHE_KEY,
+			PaymentMethodPromotionsService::PROMOTIONS_CACHE_KEY,
 			[
 				'promotions'   => $promotions,
 				'context_hash' => $context_hash,
@@ -159,7 +163,7 @@ class WC_Payments_PM_Promotions_Service_Test extends WCPAY_UnitTestCase {
 	 */
 	private function set_payment_gateway_for_testing( string $payment_method_id, $gateway_mock = null, bool $enabled = true ): void {
 		if ( null === $gateway_mock ) {
-			$gateway_mock = $this->createMock( WC_Payment_Gateway_WCPay::class );
+			$gateway_mock = $this->createMock( Gateway::class );
 			$gateway_mock->method( 'enable' )->willReturn( true );
 			$gateway_mock->method( 'get_option' )
 				->willReturnCallback(
@@ -174,7 +178,7 @@ class WC_Payments_PM_Promotions_Service_Test extends WCPAY_UnitTestCase {
 		}
 
 		// Use reflection to access the private static property.
-		$reflection = new ReflectionClass( WC_Payments::class );
+		$reflection = new ReflectionClass( WooPayments::class );
 		$property   = $reflection->getProperty( 'payment_gateway_map' );
 		$property->setAccessible( true );
 
@@ -189,7 +193,7 @@ class WC_Payments_PM_Promotions_Service_Test extends WCPAY_UnitTestCase {
 	 * @param string $payment_method_id The payment method ID to remove.
 	 */
 	private function clear_payment_gateway_for_testing( string $payment_method_id ): void {
-		$reflection = new ReflectionClass( WC_Payments::class );
+		$reflection = new ReflectionClass( WooPayments::class );
 		$property   = $reflection->getProperty( 'payment_gateway_map' );
 		$property->setAccessible( true );
 
@@ -286,7 +290,7 @@ class WC_Payments_PM_Promotions_Service_Test extends WCPAY_UnitTestCase {
 		$promotion = [
 			'id'             => 'test-promo__spotlight',
 			'promo_id'       => 'test-promo',
-			'payment_method' => Payment_Method::KLARNA,
+			'payment_method' => PaymentMethod::KLARNA,
 			'type'           => 'spotlight',
 			'title'          => 'Test Promotion',
 			'description'    => 'Test description',
@@ -320,10 +324,10 @@ class WC_Payments_PM_Promotions_Service_Test extends WCPAY_UnitTestCase {
 
 	public function test_filter_promotions_removes_already_enabled_pm() {
 		$this->mock_gateway->method( 'get_upe_enabled_payment_method_ids' )
-			->willReturn( [ Payment_Method::KLARNA ] ); // Klarna is enabled.
+			->willReturn( [ PaymentMethod::KLARNA ] ); // Klarna is enabled.
 
 		$promotions = [
-			$this->create_valid_promotion( [ 'payment_method' => Payment_Method::KLARNA ] ),
+			$this->create_valid_promotion( [ 'payment_method' => PaymentMethod::KLARNA ] ),
 		];
 
 		$result = $this->invoke_private_method( 'filter_promotions', [ $promotions ] );
@@ -333,16 +337,16 @@ class WC_Payments_PM_Promotions_Service_Test extends WCPAY_UnitTestCase {
 
 	public function test_filter_promotions_keeps_not_enabled_pm() {
 		$this->mock_gateway->method( 'get_upe_enabled_payment_method_ids' )
-			->willReturn( [ Payment_Method::CARD ] ); // Only card is enabled.
+			->willReturn( [ PaymentMethod::CARD ] ); // Only card is enabled.
 
 		$promotions = [
-			$this->create_valid_promotion( [ 'payment_method' => Payment_Method::KLARNA ] ),
+			$this->create_valid_promotion( [ 'payment_method' => PaymentMethod::KLARNA ] ),
 		];
 
 		$result = $this->invoke_private_method( 'filter_promotions', [ $promotions ] );
 
 		$this->assertCount( 1, $result );
-		$this->assertSame( Payment_Method::KLARNA, $result[0]['payment_method'] );
+		$this->assertSame( PaymentMethod::KLARNA, $result[0]['payment_method'] );
 	}
 
 	public function test_filter_promotions_keeps_first_promo_id_per_pm() {
@@ -354,14 +358,14 @@ class WC_Payments_PM_Promotions_Service_Test extends WCPAY_UnitTestCase {
 				[
 					'id'             => 'first-promo__spotlight',
 					'promo_id'       => 'first-promo',
-					'payment_method' => Payment_Method::KLARNA,
+					'payment_method' => PaymentMethod::KLARNA,
 				]
 			),
 			$this->create_valid_promotion(
 				[
 					'id'             => 'second-promo__spotlight',
 					'promo_id'       => 'second-promo',
-					'payment_method' => Payment_Method::KLARNA,
+					'payment_method' => PaymentMethod::KLARNA,
 				]
 			),
 		];
@@ -381,7 +385,7 @@ class WC_Payments_PM_Promotions_Service_Test extends WCPAY_UnitTestCase {
 				[
 					'id'             => 'promo__spotlight',
 					'promo_id'       => 'promo',
-					'payment_method' => Payment_Method::KLARNA,
+					'payment_method' => PaymentMethod::KLARNA,
 					'type'           => 'spotlight',
 				]
 			),
@@ -389,7 +393,7 @@ class WC_Payments_PM_Promotions_Service_Test extends WCPAY_UnitTestCase {
 				[
 					'id'             => 'promo__badge',
 					'promo_id'       => 'promo',
-					'payment_method' => Payment_Method::KLARNA,
+					'payment_method' => PaymentMethod::KLARNA,
 					'type'           => 'badge',
 				]
 			),
@@ -411,14 +415,14 @@ class WC_Payments_PM_Promotions_Service_Test extends WCPAY_UnitTestCase {
 				[
 					'id'             => 'promo__klarna',
 					'promo_id'       => 'promo',
-					'payment_method' => Payment_Method::KLARNA,
+					'payment_method' => PaymentMethod::KLARNA,
 				]
 			),
 			$this->create_valid_promotion(
 				[
 					'id'             => 'promo__affirm',
 					'promo_id'       => 'promo',
-					'payment_method' => Payment_Method::AFFIRM,
+					'payment_method' => PaymentMethod::AFFIRM,
 				]
 			),
 		];
@@ -430,7 +434,7 @@ class WC_Payments_PM_Promotions_Service_Test extends WCPAY_UnitTestCase {
 
 	public function test_filter_promotions_removes_pm_with_active_discount() {
 		// Create a mock account that returns fees with a discount for klarna.
-		$mock_account = $this->createMock( WC_Payments_Account::class );
+		$mock_account = $this->createMock( Account::class );
 		$mock_account->method( 'get_fees' )
 			->willReturn(
 				[
@@ -454,21 +458,21 @@ class WC_Payments_PM_Promotions_Service_Test extends WCPAY_UnitTestCase {
 			->willReturn( [] );
 
 		// Create service with mock account.
-		$service = new WC_Payments_PM_Promotions_Service( $this->mock_gateway, $mock_account );
+		$service = new PaymentMethodPromotionsService( $this->mock_gateway, $mock_account );
 
 		$promotions = [
 			$this->create_valid_promotion(
 				[
 					'id'             => 'promo__klarna',
 					'promo_id'       => 'promo',
-					'payment_method' => Payment_Method::KLARNA,
+					'payment_method' => PaymentMethod::KLARNA,
 				]
 			),
 			$this->create_valid_promotion(
 				[
 					'id'             => 'promo__affirm',
 					'promo_id'       => 'promo',
-					'payment_method' => Payment_Method::AFFIRM,
+					'payment_method' => PaymentMethod::AFFIRM,
 				]
 			),
 		];
@@ -481,23 +485,23 @@ class WC_Payments_PM_Promotions_Service_Test extends WCPAY_UnitTestCase {
 
 		// Only affirm promotion should remain (klarna has active discount).
 		$this->assertCount( 1, $result );
-		$this->assertSame( Payment_Method::AFFIRM, $result[0]['payment_method'] );
+		$this->assertSame( PaymentMethod::AFFIRM, $result[0]['payment_method'] );
 	}
 
 	public function test_filter_promotions_keeps_pm_without_discount() {
 		// Create a mock account that returns fees without discounts.
-		$mock_account = $this->createMock( WC_Payments_Account::class );
+		$mock_account = $this->createMock( Account::class );
 		$mock_account->method( 'get_fees' )
 			->willReturn(
 				[
-					Payment_Method::KLARNA => [
+					PaymentMethod::KLARNA => [
 						'base'     => [
 							'percentage_rate' => 0.029,
 							'fixed_rate'      => 30,
 						],
 						'discount' => [], // Empty discount array.
 					],
-					Payment_Method::AFFIRM => [
+					PaymentMethod::AFFIRM => [
 						'base' => [
 							'percentage_rate' => 0.029,
 							'fixed_rate'      => 30,
@@ -511,21 +515,21 @@ class WC_Payments_PM_Promotions_Service_Test extends WCPAY_UnitTestCase {
 			->willReturn( [] );
 
 		// Create service with mock account.
-		$service = new WC_Payments_PM_Promotions_Service( $this->mock_gateway, $mock_account );
+		$service = new PaymentMethodPromotionsService( $this->mock_gateway, $mock_account );
 
 		$promotions = [
 			$this->create_valid_promotion(
 				[
 					'id'             => 'promo__klarna',
 					'promo_id'       => 'promo',
-					'payment_method' => Payment_Method::KLARNA,
+					'payment_method' => PaymentMethod::KLARNA,
 				]
 			),
 			$this->create_valid_promotion(
 				[
 					'id'             => 'promo__affirm',
 					'promo_id'       => 'promo',
-					'payment_method' => Payment_Method::AFFIRM,
+					'payment_method' => PaymentMethod::AFFIRM,
 				]
 			),
 		];
@@ -548,7 +552,7 @@ class WC_Payments_PM_Promotions_Service_Test extends WCPAY_UnitTestCase {
 
 	public function test_normalize_promotions_adds_payment_method_title() {
 		$promotions = [
-			$this->create_valid_promotion( [ 'payment_method' => Payment_Method::KLARNA ] ),
+			$this->create_valid_promotion( [ 'payment_method' => PaymentMethod::KLARNA ] ),
 		];
 
 		$result = $this->invoke_private_method( 'normalize_promotions', [ $promotions ] );
@@ -562,7 +566,7 @@ class WC_Payments_PM_Promotions_Service_Test extends WCPAY_UnitTestCase {
 		$promotions = [
 			$this->create_valid_promotion(
 				[
-					'payment_method'       => Payment_Method::KLARNA,
+					'payment_method'       => PaymentMethod::KLARNA,
 					'payment_method_title' => 'Custom Klarna Title',
 				]
 			),
@@ -574,7 +578,7 @@ class WC_Payments_PM_Promotions_Service_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_normalize_promotions_applies_cta_label_fallback() {
-		$promotion = $this->create_valid_promotion( [ 'payment_method' => Payment_Method::KLARNA ] );
+		$promotion = $this->create_valid_promotion( [ 'payment_method' => PaymentMethod::KLARNA ] );
 		unset( $promotion['cta_label'] );
 
 		$result = $this->invoke_private_method( 'normalize_promotions', [ [ $promotion ] ] );
@@ -942,7 +946,7 @@ class WC_Payments_PM_Promotions_Service_Test extends WCPAY_UnitTestCase {
 	public function test_activate_promotion_returns_false_when_promotion_not_visible() {
 		// When the PM is enabled, the promotion is not visible.
 		$this->mock_gateway->method( 'get_upe_enabled_payment_method_ids' )
-			->willReturn( [ Payment_Method::KLARNA ] );
+			->willReturn( [ PaymentMethod::KLARNA ] );
 
 		// Set up cache with a klarna promotion.
 		$this->set_promotions_cache( [ $this->create_valid_promotion() ] );
@@ -961,15 +965,15 @@ class WC_Payments_PM_Promotions_Service_Test extends WCPAY_UnitTestCase {
 		$this->set_promotions_cache( [ $this->create_valid_promotion() ] );
 
 		// Mock the API request to return success.
-		$this->mock_wcpay_request( Activate_PM_Promotion::class, 1, 'test-promo__spotlight', [] );
+		$this->mock_wcpay_request( ActivatePaymentMethodPromotion::class, 1, 'test-promo__spotlight', [] );
 
 		// Set up the payment gateway in WC_Payments so enable_payment_method_gateway can find it.
-		$this->set_payment_gateway_for_testing( Payment_Method::KLARNA );
+		$this->set_payment_gateway_for_testing( PaymentMethod::KLARNA );
 
 		$result = $this->service->activate_promotion( 'test-promo__spotlight' );
 
 		// Clean up the gateway.
-		$this->clear_payment_gateway_for_testing( Payment_Method::KLARNA );
+		$this->clear_payment_gateway_for_testing( PaymentMethod::KLARNA );
 
 		$this->assertTrue( $result );
 	}
@@ -982,17 +986,17 @@ class WC_Payments_PM_Promotions_Service_Test extends WCPAY_UnitTestCase {
 		$this->set_promotions_cache( [ $this->create_valid_promotion() ] );
 
 		// Mock the API request to return success.
-		$this->mock_wcpay_request( Activate_PM_Promotion::class, 1, 'test-promo__spotlight', [] );
+		$this->mock_wcpay_request( ActivatePaymentMethodPromotion::class, 1, 'test-promo__spotlight', [] );
 
 		// Set up the payment gateway in WC_Payments so enable_payment_method_gateway can find it.
-		$this->set_payment_gateway_for_testing( Payment_Method::KLARNA );
+		$this->set_payment_gateway_for_testing( PaymentMethod::KLARNA );
 
 		$this->service->activate_promotion( 'test-promo__spotlight' );
 
 		// Clean up the gateway.
-		$this->clear_payment_gateway_for_testing( Payment_Method::KLARNA );
+		$this->clear_payment_gateway_for_testing( PaymentMethod::KLARNA );
 
-		$this->assertFalse( get_transient( WC_Payments_PM_Promotions_Service::PROMOTIONS_CACHE_KEY ) );
+		$this->assertFalse( get_transient( PaymentMethodPromotionsService::PROMOTIONS_CACHE_KEY ) );
 	}
 
 	public function test_activate_promotion_marks_promotion_as_dismissed() {
@@ -1003,15 +1007,15 @@ class WC_Payments_PM_Promotions_Service_Test extends WCPAY_UnitTestCase {
 		$this->set_promotions_cache( [ $this->create_valid_promotion() ] );
 
 		// Mock the API request to return success.
-		$this->mock_wcpay_request( Activate_PM_Promotion::class, 1, 'test-promo__spotlight', [] );
+		$this->mock_wcpay_request( ActivatePaymentMethodPromotion::class, 1, 'test-promo__spotlight', [] );
 
 		// Set up the payment gateway in WC_Payments so enable_payment_method_gateway can find it.
-		$this->set_payment_gateway_for_testing( Payment_Method::KLARNA );
+		$this->set_payment_gateway_for_testing( PaymentMethod::KLARNA );
 
 		$this->service->activate_promotion( 'test-promo__spotlight' );
 
 		// Clean up the gateway.
-		$this->clear_payment_gateway_for_testing( Payment_Method::KLARNA );
+		$this->clear_payment_gateway_for_testing( PaymentMethod::KLARNA );
 
 		// Verify the promotion is marked as dismissed.
 		$this->assertTrue( $this->service->is_promotion_dismissed( 'test-promo__spotlight' ) );
@@ -1025,10 +1029,10 @@ class WC_Payments_PM_Promotions_Service_Test extends WCPAY_UnitTestCase {
 		$this->set_promotions_cache( [ $this->create_valid_promotion() ] );
 
 		// Mock the API request to return success.
-		$this->mock_wcpay_request( Activate_PM_Promotion::class, 1, 'test-promo__spotlight', [] );
+		$this->mock_wcpay_request( ActivatePaymentMethodPromotion::class, 1, 'test-promo__spotlight', [] );
 
 		// Set up a gateway that fails to enable (get_option returns 'no' even after enable()).
-		$gateway_mock = $this->createMock( WC_Payment_Gateway_WCPay::class );
+		$gateway_mock = $this->createMock( Gateway::class );
 		$gateway_mock->method( 'enable' )->willReturn( true );
 		$gateway_mock->method( 'get_option' )
 			->willReturnCallback(
@@ -1041,12 +1045,12 @@ class WC_Payments_PM_Promotions_Service_Test extends WCPAY_UnitTestCase {
 		$gateway_mock->method( 'get_payment_method_capability_key_map' )->willReturn( [] );
 		$gateway_mock->method( 'get_upe_enabled_payment_method_ids' )->willReturn( [] );
 
-		$this->set_payment_gateway_for_testing( Payment_Method::KLARNA, $gateway_mock );
+		$this->set_payment_gateway_for_testing( PaymentMethod::KLARNA, $gateway_mock );
 
 		$result = $this->service->activate_promotion( 'test-promo__spotlight' );
 
 		// Clean up the gateway.
-		$this->clear_payment_gateway_for_testing( Payment_Method::KLARNA );
+		$this->clear_payment_gateway_for_testing( PaymentMethod::KLARNA );
 
 		// Activation should return false due to gateway enablement failure.
 		$this->assertFalse( $result );
@@ -1074,10 +1078,10 @@ class WC_Payments_PM_Promotions_Service_Test extends WCPAY_UnitTestCase {
 			->willReturn( [] );
 
 		// Set up cache with a promotion for klarna.
-		$this->set_promotions_cache( [ $this->create_valid_promotion( [ 'payment_method' => Payment_Method::KLARNA ] ) ] );
+		$this->set_promotions_cache( [ $this->create_valid_promotion( [ 'payment_method' => PaymentMethod::KLARNA ] ) ] );
 
 		// Try to activate for affirm (no promotion exists for this PM).
-		$result = $this->service->maybe_activate_promotion_for_payment_method( Payment_Method::AFFIRM );
+		$result = $this->service->maybe_activate_promotion_for_payment_method( PaymentMethod::AFFIRM );
 
 		$this->assertFalse( $result );
 	}
@@ -1090,9 +1094,9 @@ class WC_Payments_PM_Promotions_Service_Test extends WCPAY_UnitTestCase {
 		$this->set_promotions_cache( [ $this->create_valid_promotion() ] );
 
 		// Mock the API request to return success.
-		$this->mock_wcpay_request( Activate_PM_Promotion::class, 1, 'test-promo__spotlight', [] );
+		$this->mock_wcpay_request( ActivatePaymentMethodPromotion::class, 1, 'test-promo__spotlight', [] );
 
-		$result = $this->service->maybe_activate_promotion_for_payment_method( Payment_Method::KLARNA );
+		$result = $this->service->maybe_activate_promotion_for_payment_method( PaymentMethod::KLARNA );
 
 		$this->assertTrue( $result );
 	}
@@ -1112,13 +1116,13 @@ class WC_Payments_PM_Promotions_Service_Test extends WCPAY_UnitTestCase {
 		$this->set_promotions_cache( [ $this->create_valid_promotion() ] );
 
 		// Mock the API request to return success.
-		$this->mock_wcpay_request( Activate_PM_Promotion::class, 1, 'test-promo__spotlight', [] );
+		$this->mock_wcpay_request( ActivatePaymentMethodPromotion::class, 1, 'test-promo__spotlight', [] );
 
 		// Track whether enable() has been called to simulate state change.
 		$enabled = false;
 
 		// Set up the payment gateway with expectation that enable will be called.
-		$gateway_mock = $this->createMock( WC_Payment_Gateway_WCPay::class );
+		$gateway_mock = $this->createMock( Gateway::class );
 		$gateway_mock->expects( $this->once() )->method( 'enable' )->willReturnCallback(
 			function () use ( &$enabled ) {
 				$enabled = true;
@@ -1136,12 +1140,12 @@ class WC_Payments_PM_Promotions_Service_Test extends WCPAY_UnitTestCase {
 		$gateway_mock->method( 'get_upe_enabled_payment_method_ids' )->willReturn( [] );
 		$gateway_mock->method( 'update_option' )->willReturn( true );
 
-		$this->set_payment_gateway_for_testing( Payment_Method::KLARNA, $gateway_mock );
+		$this->set_payment_gateway_for_testing( PaymentMethod::KLARNA, $gateway_mock );
 
-		$result = $this->service->maybe_activate_promotion_for_payment_method( Payment_Method::KLARNA, true );
+		$result = $this->service->maybe_activate_promotion_for_payment_method( PaymentMethod::KLARNA, true );
 
 		// Clean up the gateway.
-		$this->clear_payment_gateway_for_testing( Payment_Method::KLARNA );
+		$this->clear_payment_gateway_for_testing( PaymentMethod::KLARNA );
 
 		$this->assertTrue( $result );
 	}
@@ -1154,10 +1158,10 @@ class WC_Payments_PM_Promotions_Service_Test extends WCPAY_UnitTestCase {
 		$this->set_promotions_cache( [ $this->create_valid_promotion() ] );
 
 		// Mock the API request to return success.
-		$this->mock_wcpay_request( Activate_PM_Promotion::class, 1, 'test-promo__spotlight', [] );
+		$this->mock_wcpay_request( ActivatePaymentMethodPromotion::class, 1, 'test-promo__spotlight', [] );
 
 		// Set up the payment gateway with expectation that enable will NOT be called.
-		$gateway_mock = $this->createMock( WC_Payment_Gateway_WCPay::class );
+		$gateway_mock = $this->createMock( Gateway::class );
 		$gateway_mock->expects( $this->never() )->method( 'enable' );
 		$gateway_mock->method( 'get_option' )->willReturnCallback(
 			function ( $key ) {
@@ -1168,12 +1172,12 @@ class WC_Payments_PM_Promotions_Service_Test extends WCPAY_UnitTestCase {
 		$gateway_mock->method( 'get_payment_method_capability_key_map' )->willReturn( [] );
 		$gateway_mock->method( 'get_upe_enabled_payment_method_ids' )->willReturn( [] );
 
-		$this->set_payment_gateway_for_testing( Payment_Method::KLARNA, $gateway_mock );
+		$this->set_payment_gateway_for_testing( PaymentMethod::KLARNA, $gateway_mock );
 
-		$result = $this->service->maybe_activate_promotion_for_payment_method( Payment_Method::KLARNA, false );
+		$result = $this->service->maybe_activate_promotion_for_payment_method( PaymentMethod::KLARNA, false );
 
 		// Clean up the gateway.
-		$this->clear_payment_gateway_for_testing( Payment_Method::KLARNA );
+		$this->clear_payment_gateway_for_testing( PaymentMethod::KLARNA );
 
 		$this->assertTrue( $result );
 	}
@@ -1212,7 +1216,7 @@ class WC_Payments_PM_Promotions_Service_Test extends WCPAY_UnitTestCase {
 		// The mock data has promotions, but they should all be filtered out
 		// when klarna and affirm are enabled.
 		$this->mock_gateway->method( 'get_upe_enabled_payment_method_ids' )
-			->willReturn( [ Payment_Method::KLARNA, Payment_Method::AFFIRM ] );
+			->willReturn( [ PaymentMethod::KLARNA, PaymentMethod::AFFIRM ] );
 
 		$result = $this->service->get_visible_promotions();
 
@@ -1231,7 +1235,7 @@ class WC_Payments_PM_Promotions_Service_Test extends WCPAY_UnitTestCase {
 					[
 						'id'             => 'affirm-promo__badge',
 						'promo_id'       => 'affirm-promo',
-						'payment_method' => Payment_Method::AFFIRM,
+						'payment_method' => PaymentMethod::AFFIRM,
 						'type'           => 'badge',
 					]
 				),
@@ -1264,7 +1268,7 @@ class WC_Payments_PM_Promotions_Service_Test extends WCPAY_UnitTestCase {
 					[
 						'id'             => 'affirm-promo__badge',
 						'promo_id'       => 'affirm-promo',
-						'payment_method' => Payment_Method::AFFIRM,
+						'payment_method' => PaymentMethod::AFFIRM,
 						'type'           => 'badge',
 					]
 				),
@@ -1293,7 +1297,7 @@ class WC_Payments_PM_Promotions_Service_Test extends WCPAY_UnitTestCase {
 				[
 					'id'             => 'promo2__spotlight',
 					'promo_id'       => 'promo2',
-					'payment_method' => Payment_Method::AFFIRM,
+					'payment_method' => PaymentMethod::AFFIRM,
 				]
 			),
 		];
@@ -1353,7 +1357,7 @@ class WC_Payments_PM_Promotions_Service_Test extends WCPAY_UnitTestCase {
 			'promo1__spotlight' => 1234567890,
 			'promo2__spotlight' => 1234567900,
 		];
-		update_option( WC_Payments_PM_Promotions_Service::PROMOTION_DISMISSALS_OPTION, $dismissals );
+		update_option( PaymentMethodPromotionsService::PROMOTION_DISMISSALS_OPTION, $dismissals );
 
 		$result = $this->service->get_promotion_dismissals();
 
@@ -1365,7 +1369,7 @@ class WC_Payments_PM_Promotions_Service_Test extends WCPAY_UnitTestCase {
 			'promo1__spotlight' => time() - 3600, // 1 hour ago.
 			'promo1__badge'     => time() - 1,    // 1 second ago.
 		];
-		update_option( WC_Payments_PM_Promotions_Service::PROMOTION_DISMISSALS_OPTION, $dismissals );
+		update_option( PaymentMethodPromotionsService::PROMOTION_DISMISSALS_OPTION, $dismissals );
 
 		$this->assertTrue( $this->service->is_promotion_dismissed( 'promo1__spotlight' ) );
 		$this->assertTrue( $this->service->is_promotion_dismissed( 'promo1__badge' ) );
@@ -1375,7 +1379,7 @@ class WC_Payments_PM_Promotions_Service_Test extends WCPAY_UnitTestCase {
 		$dismissals = [
 			'promo1__spotlight' => time() - 3600,
 		];
-		update_option( WC_Payments_PM_Promotions_Service::PROMOTION_DISMISSALS_OPTION, $dismissals );
+		update_option( PaymentMethodPromotionsService::PROMOTION_DISMISSALS_OPTION, $dismissals );
 
 		$this->assertFalse( $this->service->is_promotion_dismissed( 'promo2__spotlight' ) );
 	}
@@ -1384,7 +1388,7 @@ class WC_Payments_PM_Promotions_Service_Test extends WCPAY_UnitTestCase {
 		$dismissals = [
 			'promo1__spotlight' => time() + 3600, // 1 hour from now.
 		];
-		update_option( WC_Payments_PM_Promotions_Service::PROMOTION_DISMISSALS_OPTION, $dismissals );
+		update_option( PaymentMethodPromotionsService::PROMOTION_DISMISSALS_OPTION, $dismissals );
 
 		$this->assertFalse( $this->service->is_promotion_dismissed( 'promo1__spotlight' ) );
 	}
@@ -1396,7 +1400,7 @@ class WC_Payments_PM_Promotions_Service_Test extends WCPAY_UnitTestCase {
 			'promo3__spotlight' => -1,
 			'promo4__spotlight' => null,
 		];
-		update_option( WC_Payments_PM_Promotions_Service::PROMOTION_DISMISSALS_OPTION, $dismissals );
+		update_option( PaymentMethodPromotionsService::PROMOTION_DISMISSALS_OPTION, $dismissals );
 
 		$this->assertFalse( $this->service->is_promotion_dismissed( 'promo1__spotlight' ) );
 		$this->assertFalse( $this->service->is_promotion_dismissed( 'promo2__spotlight' ) );
@@ -1412,14 +1416,14 @@ class WC_Payments_PM_Promotions_Service_Test extends WCPAY_UnitTestCase {
 
 	public function test_clear_cache_removes_transient() {
 		set_transient(
-			WC_Payments_PM_Promotions_Service::PROMOTIONS_CACHE_KEY,
+			PaymentMethodPromotionsService::PROMOTIONS_CACHE_KEY,
 			[ 'promotions' => [] ],
 			300
 		);
 
 		$this->service->clear_cache();
 
-		$this->assertFalse( get_transient( WC_Payments_PM_Promotions_Service::PROMOTIONS_CACHE_KEY ) );
+		$this->assertFalse( get_transient( PaymentMethodPromotionsService::PROMOTIONS_CACHE_KEY ) );
 	}
 
 	public function test_reset_memo_allows_refetch() {

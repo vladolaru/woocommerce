@@ -5,7 +5,7 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\Database_Cache;
+use Automattic\WooCommerce\Internal\WooPayments\DatabaseCache;
 
 /**
  * Database_Cache unit tests.
@@ -17,22 +17,22 @@ class Database_Cache_Test extends WCPAY_UnitTestCase {
 	/**
 	 * Database_Cache under test
 	 *
-	 * @var Database_Cache
+	 * @var DatabaseCache
 	 */
 	private $database_cache;
 
 	public function set_up() {
 		parent::set_up();
 
-		$this->database_cache = new Database_Cache();
+		$this->database_cache = new DatabaseCache();
 	}
 
 	public function tear_down() {
 		delete_option( self::MOCK_KEY );
-		delete_option( Database_Cache::ADDRESS_AUTOCOMPLETE_JWT_KEY );
-		delete_option( Database_Cache::ACCOUNT_KEY );
-		delete_option( Database_Cache::CURRENCIES_KEY );
-		delete_option( Database_Cache::TRACKING_INFO_KEY );
+		delete_option( DatabaseCache::ADDRESS_AUTOCOMPLETE_JWT_KEY );
+		delete_option( DatabaseCache::ACCOUNT_KEY );
+		delete_option( DatabaseCache::CURRENCIES_KEY );
+		delete_option( DatabaseCache::TRACKING_INFO_KEY );
 
 		parent::tear_down();
 	}
@@ -730,7 +730,7 @@ class Database_Cache_Test extends WCPAY_UnitTestCase {
 		// An errored address autocomplete cache entry should expire after 2 minutes,
 		// allowing a quick retry rather than being stuck for 12 hours.
 		update_option(
-			Database_Cache::ADDRESS_AUTOCOMPLETE_JWT_KEY,
+			DatabaseCache::ADDRESS_AUTOCOMPLETE_JWT_KEY,
 			[
 				'data'    => null,
 				'fetched' => time() - 3 * MINUTE_IN_SECONDS,
@@ -741,7 +741,7 @@ class Database_Cache_Test extends WCPAY_UnitTestCase {
 
 		$generator_called = false;
 		$this->database_cache->get_or_add(
-			Database_Cache::ADDRESS_AUTOCOMPLETE_JWT_KEY,
+			DatabaseCache::ADDRESS_AUTOCOMPLETE_JWT_KEY,
 			function () use ( &$generator_called ) {
 				$generator_called = true;
 				return 'new_token';
@@ -756,7 +756,7 @@ class Database_Cache_Test extends WCPAY_UnitTestCase {
 		// A successful address autocomplete cache entry should last 12 hours,
 		// not expire after just 2 minutes.
 		update_option(
-			Database_Cache::ADDRESS_AUTOCOMPLETE_JWT_KEY,
+			DatabaseCache::ADDRESS_AUTOCOMPLETE_JWT_KEY,
 			[
 				'data'    => 'valid_jwt_token',
 				'fetched' => time() - 3 * MINUTE_IN_SECONDS,
@@ -767,7 +767,7 @@ class Database_Cache_Test extends WCPAY_UnitTestCase {
 
 		$generator_called = false;
 		$result           = $this->database_cache->get_or_add(
-			Database_Cache::ADDRESS_AUTOCOMPLETE_JWT_KEY,
+			DatabaseCache::ADDRESS_AUTOCOMPLETE_JWT_KEY,
 			function () use ( &$generator_called ) {
 				$generator_called = true;
 				return 'new_token';
@@ -784,7 +784,7 @@ class Database_Cache_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_tracking_info_errored_entries_use_progressive_backoff( int $consecutive_errors, int $expected_ttl ) {
 		$this->assert_cache_get_respects_ttl(
-			Database_Cache::TRACKING_INFO_KEY,
+			DatabaseCache::TRACKING_INFO_KEY,
 			[ 'tracking' => true ],
 			true,
 			$expected_ttl,
@@ -808,7 +808,7 @@ class Database_Cache_Test extends WCPAY_UnitTestCase {
 
 	public function test_tracking_info_errored_entries_without_counter_use_first_backoff_step() {
 		$this->assert_cache_get_respects_ttl(
-			Database_Cache::TRACKING_INFO_KEY,
+			DatabaseCache::TRACKING_INFO_KEY,
 			[ 'tracking' => true ],
 			true,
 			2 * MINUTE_IN_SECONDS
@@ -822,7 +822,7 @@ class Database_Cache_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_get_ttl_handles_legacy_entry_without_errored_key() {
 		update_option(
-			Database_Cache::BUSINESS_TYPES_KEY,
+			DatabaseCache::BUSINESS_TYPES_KEY,
 			[
 				'data'    => [ 'business_types' => [] ],
 				'fetched' => time(),
@@ -832,10 +832,10 @@ class Database_Cache_Test extends WCPAY_UnitTestCase {
 
 		$this->assertSame(
 			[ 'business_types' => [] ],
-			$this->database_cache->get( Database_Cache::BUSINESS_TYPES_KEY )
+			$this->database_cache->get( DatabaseCache::BUSINESS_TYPES_KEY )
 		);
 
-		delete_option( Database_Cache::BUSINESS_TYPES_KEY );
+		delete_option( DatabaseCache::BUSINESS_TYPES_KEY );
 	}
 
 	/**
@@ -843,7 +843,7 @@ class Database_Cache_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_onboarding_fields_data_errored_entries_use_progressive_backoff( int $consecutive_errors, int $expected_ttl ) {
 		$this->assert_cache_get_respects_ttl(
-			Database_Cache::ONBOARDING_FIELDS_DATA_KEY,
+			DatabaseCache::ONBOARDING_FIELDS_DATA_KEY,
 			[ 'fields' => [] ],
 			true,
 			$expected_ttl,
@@ -856,7 +856,7 @@ class Database_Cache_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_business_types_errored_entries_use_progressive_backoff( int $consecutive_errors, int $expected_ttl ) {
 		$this->assert_cache_get_respects_ttl(
-			Database_Cache::BUSINESS_TYPES_KEY,
+			DatabaseCache::BUSINESS_TYPES_KEY,
 			[ 'business_types' => [] ],
 			true,
 			$expected_ttl,
@@ -866,7 +866,7 @@ class Database_Cache_Test extends WCPAY_UnitTestCase {
 
 	public function test_onboarding_fields_data_successful_entries_are_cached_for_a_week() {
 		$this->assert_cache_get_respects_ttl(
-			Database_Cache::ONBOARDING_FIELDS_DATA_KEY,
+			DatabaseCache::ONBOARDING_FIELDS_DATA_KEY,
 			[ 'fields' => [] ],
 			false,
 			WEEK_IN_SECONDS
@@ -875,7 +875,7 @@ class Database_Cache_Test extends WCPAY_UnitTestCase {
 
 	public function test_business_types_successful_entries_are_cached_for_a_week() {
 		$this->assert_cache_get_respects_ttl(
-			Database_Cache::BUSINESS_TYPES_KEY,
+			DatabaseCache::BUSINESS_TYPES_KEY,
 			[ 'business_types' => [] ],
 			false,
 			WEEK_IN_SECONDS
@@ -985,7 +985,7 @@ class Database_Cache_Test extends WCPAY_UnitTestCase {
 		set_current_screen( 'edit-page' );
 
 		$this->assert_cache_get_respects_ttl(
-			Database_Cache::ACCOUNT_KEY,
+			DatabaseCache::ACCOUNT_KEY,
 			[ 'id' => 'acct_test' ],
 			true,
 			$expected_ttl_seconds,
@@ -1010,7 +1010,7 @@ class Database_Cache_Test extends WCPAY_UnitTestCase {
 		set_current_screen( 'edit-page' );
 
 		$this->assert_cache_get_respects_ttl(
-			Database_Cache::ACCOUNT_KEY,
+			DatabaseCache::ACCOUNT_KEY,
 			[ 'id' => 'acct_test' ],
 			false,
 			2 * HOUR_IN_SECONDS,
@@ -1026,7 +1026,7 @@ class Database_Cache_Test extends WCPAY_UnitTestCase {
 		set_current_screen( 'edit-page' );
 
 		$this->assert_cache_get_respects_ttl(
-			Database_Cache::CURRENCIES_KEY,
+			DatabaseCache::CURRENCIES_KEY,
 			[
 				'currencies' => [],
 				'updated'    => time(),
@@ -1100,11 +1100,11 @@ class Database_Cache_Test extends WCPAY_UnitTestCase {
 		$buffer_seconds = 5;
 
 		$this->write_cache( $key, $data, time() - $ttl + $buffer_seconds, $errored, $consecutive_errors );
-		$this->database_cache = new Database_Cache();
+		$this->database_cache = new DatabaseCache();
 		$this->assertSame( $data, $this->database_cache->get( $key ) );
 
 		$this->write_cache( $key, $data, time() - $ttl - $buffer_seconds, $errored, $consecutive_errors );
-		$this->database_cache = new Database_Cache();
+		$this->database_cache = new DatabaseCache();
 		$this->assertNull( $this->database_cache->get( $key ) );
 	}
 

@@ -5,7 +5,7 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Constants;
+namespace Automattic\WooCommerce\Internal\WooPayments\Constants;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -17,7 +17,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @phpstan-immutable
  */
-class Payment_Type extends Base_Constant {
+class PaymentType extends BaseConstant {
 	const SINGLE    = 'single';
 	const RECURRING = 'recurring';
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Constants\\Payment_Type', false ) || \class_alias( PaymentType::class, 'WCPay\\Constants\\Payment_Type', false );

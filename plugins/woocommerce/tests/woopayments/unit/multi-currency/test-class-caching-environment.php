@@ -5,7 +5,7 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\MultiCurrency\CachingEnvironment;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\CachingEnvironment;
 
 /**
  * CachingEnvironment unit tests.

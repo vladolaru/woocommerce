@@ -5,10 +5,10 @@
  * @package WooCommerce\Payments\Tests
  */
 
-namespace WCPay\Migrations;
+namespace Automattic\WooCommerce\Internal\WooPayments\Migrations;
 
 use PHPUnit\Framework\MockObject\MockObject;
-use WCPay\Constants\Country_Code;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CountryCode;
 use WCPAY_UnitTestCase;
 
 /**
@@ -24,13 +24,13 @@ class Update_Service_Data_From_Server_Test extends WCPAY_UnitTestCase {
 	private $account_mock;
 
 	/**
-	 * @var Update_Service_Data_From_Server
+	 * @var UpdateServiceDataFromServer
 	 */
 	private $migration;
 
 	public function set_up() {
-		$this->account_mock = $this->getMockBuilder( \WC_Payments_Account::class )->disableOriginalConstructor()->setMethods( [ 'get_cached_account_data', 'refresh_account_data' ] )->getMock();
-		$this->migration    = new Update_Service_Data_From_Server( $this->account_mock );
+		$this->account_mock = $this->getMockBuilder( \Automattic\WooCommerce\Internal\WooPayments\Account::class )->disableOriginalConstructor()->setMethods( [ 'get_cached_account_data', 'refresh_account_data' ] )->getMock();
+		$this->migration    = new UpdateServiceDataFromServer( $this->account_mock );
 	}
 
 	/**
@@ -75,7 +75,7 @@ class Update_Service_Data_From_Server_Test extends WCPAY_UnitTestCase {
 								'discount' => [],
 							],
 					],
-					'country'    => Country_Code::UNITED_STATES,
+					'country'    => CountryCode::UNITED_STATES,
 				]
 			)
 		);
@@ -107,7 +107,7 @@ class Update_Service_Data_From_Server_Test extends WCPAY_UnitTestCase {
 								'discount' => [],
 							],
 					],
-					'country'    => Country_Code::UNITED_STATES,
+					'country'    => CountryCode::UNITED_STATES,
 				]
 			)
 		);

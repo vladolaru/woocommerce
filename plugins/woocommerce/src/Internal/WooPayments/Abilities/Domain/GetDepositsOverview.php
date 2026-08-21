@@ -5,10 +5,10 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Internal\Abilities\Domain;
+namespace Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain;
 
 use Automattic\WooCommerce\Abilities\AbilityDefinition;
-use WCPay\Internal\Abilities\AbilitiesRegistrar;
+use Automattic\WooCommerce\Internal\WooPayments\Abilities\AbilitiesRegistrar;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -19,7 +19,7 @@ defined( 'ABSPATH' ) || exit;
  * recent payouts (Stripe deposits). Answers "when is my next payout and
  * how much?".
  *
- * @see \WC_REST_Payments_Deposits_Controller::get_all_deposits_overviews()
+ * @see \Automattic\WooCommerce\Internal\WooPayments\RestApi\DepositsRestController::get_all_deposits_overviews()
  */
 class GetDepositsOverview implements AbilityDefinition {
 
@@ -67,7 +67,7 @@ class GetDepositsOverview implements AbilityDefinition {
 	/**
 	 * Execute the get-deposits-overview ability.
 	 *
-	 * @see \WC_REST_Payments_Deposits_Controller::get_all_deposits_overviews()
+	 * @see \Automattic\WooCommerce\Internal\WooPayments\RestApi\DepositsRestController::get_all_deposits_overviews()
 	 *
 	 * @param mixed $_unused_input Unused (zero-arg ability).
 	 * @return array|\WP_Error
@@ -76,3 +76,5 @@ class GetDepositsOverview implements AbilityDefinition {
 		return AbilitiesRegistrar::delegate_to_rest_controller( 'GET', '/wc/v3/payments/deposits/overview-all' );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Internal\\Abilities\\Domain\\GetDepositsOverview', false ) || \class_alias( GetDepositsOverview::class, 'WCPay\\Internal\\Abilities\\Domain\\GetDepositsOverview', false );

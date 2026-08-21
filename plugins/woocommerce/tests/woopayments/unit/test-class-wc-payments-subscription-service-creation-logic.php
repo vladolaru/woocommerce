@@ -6,6 +6,12 @@
  */
 
 use PHPUnit\Framework\MockObject\MockObject;
+use Automattic\WooCommerce\Internal\WooPayments\CustomerService;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\Subscriptions\InvoiceService;
+use Automattic\WooCommerce\Internal\WooPayments\Subscriptions\ProductService;
+use Automattic\WooCommerce\Internal\WooPayments\Subscriptions\SubscriptionService;
 
 /**
  * Test WCPay subscription creation logic for manual renewals.
@@ -18,35 +24,35 @@ class WC_Payments_Subscription_Service_Creation_Logic_Test extends WCPAY_UnitTes
 	/**
 	 * Subscription service instance.
 	 *
-	 * @var WC_Payments_Subscription_Service
+	 * @var SubscriptionService
 	 */
 	private $subscription_service;
 
 	/**
 	 * Mock payments API client.
 	 *
-	 * @var WC_Payments_API_Client&MockObject
+	 * @var ApiClient&MockObject
 	 */
 	private $mock_api_client;
 
 	/**
 	 * Mock WC_Payments_Product_Service instance.
 	 *
-	 * @var WC_Payments_Product_Service&MockObject
+	 * @var ProductService&MockObject
 	 */
 	private $mock_product_service;
 
 	/**
 	 * Mock WC_Payments_Customer_Service instance.
 	 *
-	 * @var WC_Payments_Customer_Service&MockObject
+	 * @var CustomerService&MockObject
 	 */
 	private $mock_customer_service;
 
 	/**
 	 * Mock WC_Payments_Invoice_Service instance.
 	 *
-	 * @var WC_Payments_Invoice_Service&MockObject
+	 * @var InvoiceService&MockObject
 	 */
 	private $mock_invoice_service;
 
@@ -67,11 +73,11 @@ class WC_Payments_Subscription_Service_Creation_Logic_Test extends WCPAY_UnitTes
 	public function set_up() {
 		parent::set_up();
 
-		$this->mock_api_client       = $this->createMock( WC_Payments_API_Client::class );
-		$this->mock_product_service  = $this->createMock( WC_Payments_Product_Service::class );
-		$this->mock_customer_service = $this->createMock( WC_Payments_Customer_Service::class );
-		$this->mock_invoice_service  = $this->createMock( WC_Payments_Invoice_Service::class );
-		$this->subscription_service  = new WC_Payments_Subscription_Service( $this->mock_api_client, $this->mock_customer_service, $this->mock_product_service, $this->mock_invoice_service );
+		$this->mock_api_client       = $this->createMock( ApiClient::class );
+		$this->mock_product_service  = $this->createMock( ProductService::class );
+		$this->mock_customer_service = $this->createMock( CustomerService::class );
+		$this->mock_invoice_service  = $this->createMock( InvoiceService::class );
+		$this->subscription_service  = new SubscriptionService( $this->mock_api_client, $this->mock_customer_service, $this->mock_product_service, $this->mock_invoice_service );
 
 		$this->mock_subscription_product = new WC_Subscriptions_Product();
 		WC_Subscriptions_Product::set_period( 'month' );
@@ -102,7 +108,7 @@ class WC_Payments_Subscription_Service_Creation_Logic_Test extends WCPAY_UnitTes
 		$subscription->set_parent( $order );
 		$subscription->set_props(
 			[
-				'payment_method' => WC_Payment_Gateway_WCPay::GATEWAY_ID,
+				'payment_method' => Gateway::GATEWAY_ID,
 				// Payment tokens saved (characteristic of reusable payment methods like cards).
 				'payment_tokens' => [ uniqid( 'pm_' ) ],
 			]

@@ -5,12 +5,18 @@
  * @package WooCommerce\Payments
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments\Subscriptions;
+
+use Automattic\WooCommerce\Internal\WooPayments\Features;
+use WC_Order;
+use WC_Subscription;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
  * Class handling any WCPay subscription change payment method functionality.
  */
-class WC_Payments_Subscription_Change_Payment_Method_Handler {
+class SubscriptionChangePaymentMethodHandler {
 
 	/**
 	 * Constructor.
@@ -22,7 +28,7 @@ class WC_Payments_Subscription_Change_Payment_Method_Handler {
 	 * Registers the hooks for this class.
 	 */
 	public function init_hooks() {
-		if ( ! WC_Payments_Features::should_use_stripe_billing() ) {
+		if ( ! Features::should_use_stripe_billing() ) {
 			return;
 		}
 
@@ -78,7 +84,7 @@ class WC_Payments_Subscription_Change_Payment_Method_Handler {
 		}
 
 		// If there isn't an invoice linked to this order, there's nothing to update.
-		if ( ! WC_Payments_Invoice_Service::get_order_invoice_id( $order ) ) {
+		if ( ! InvoiceService::get_order_invoice_id( $order ) ) {
 			return $actions;
 		}
 
@@ -136,7 +142,7 @@ class WC_Payments_Subscription_Change_Payment_Method_Handler {
 		}
 
 		// Check if the order is linked to a billing invoice.
-		$invoice_id = WC_Payments_Invoice_Service::get_order_invoice_id( $order );
+		$invoice_id = InvoiceService::get_order_invoice_id( $order );
 
 		if ( $invoice_id ) {
 			$subscriptions = wcs_get_subscriptions_for_order( $order, [ 'order_type' => 'any' ] );
@@ -192,13 +198,13 @@ class WC_Payments_Subscription_Change_Payment_Method_Handler {
 	 */
 	private function does_subscription_need_payment_updated( $subscription ) {
 		// We're only interested in WC Pay subscriptions that are on hold due to a failed payment.
-		if ( ! is_a( $subscription, 'WC_Subscription' ) || ! $subscription->has_status( 'on-hold' ) || ! WC_Payments_Subscription_Service::is_wcpay_subscription( $subscription ) ) {
+		if ( ! is_a( $subscription, 'WC_Subscription' ) || ! $subscription->has_status( 'on-hold' ) || ! SubscriptionService::is_wcpay_subscription( $subscription ) ) {
 			return false;
 		}
 
 		$last_order = $subscription->get_last_order( 'all', 'any' );
 
-		return $last_order && $last_order->has_status( 'failed' ) && WC_Payments_Invoice_Service::get_pending_invoice_id( $subscription );
+		return $last_order && $last_order->has_status( 'failed' ) && InvoiceService::get_pending_invoice_id( $subscription );
 	}
 
 	/**
@@ -236,3 +242,5 @@ class WC_Payments_Subscription_Change_Payment_Method_Handler {
 		return $button_text;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Subscription_Change_Payment_Method_Handler', false ) || \class_alias( SubscriptionChangePaymentMethodHandler::class, 'WC_Payments_Subscription_Change_Payment_Method_Handler', false );

@@ -5,14 +5,16 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Core\Exceptions\Server\Response;
+namespace Automattic\WooCommerce\Internal\WooPayments\Core\Exceptions\Server\Response;
 
-use WCPay\Exceptions\Base_Exception;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\BaseException;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * Exception for throwing an error when server response has exception.
  */
-class Server_Response_Exception extends Base_Exception {
+class ServerResponseException extends BaseException {
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Core\\Exceptions\\Server\\Response\\Server_Response_Exception', false ) || \class_alias( ServerResponseException::class, 'WCPay\\Core\\Exceptions\\Server\\Response\\Server_Response_Exception', false );

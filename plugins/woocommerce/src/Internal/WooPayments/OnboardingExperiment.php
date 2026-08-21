@@ -9,7 +9,7 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay;
+namespace Automattic\WooCommerce\Internal\WooPayments;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -26,7 +26,7 @@ defined( 'ABSPATH' ) || exit;
  *     delete USER_META_ANON_ID_KEY — 'jetpack_tracks_anon_id' is shared with
  *     Jetpack and WooPay tracking.
  */
-class Onboarding_Experiment {
+class OnboardingExperiment {
 	const EXPERIMENT_NAME         = 'woopayments_accelerated_onboarding_202604';
 	const USER_META_VARIATION_KEY = '_wcpay_onboarding_experiment_variation';
 	const USER_META_ANON_ID_KEY   = 'jetpack_tracks_anon_id';
@@ -36,16 +36,16 @@ class Onboarding_Experiment {
 	/**
 	 * Injected abtest client. When null, constructed lazily from the current request's identity.
 	 *
-	 * @var Experimental_Abtest|null
+	 * @var ExperimentalAbtest|null
 	 */
 	private $abtest;
 
 	/**
 	 * Constructor.
 	 *
-	 * @param Experimental_Abtest|null $abtest Optional pre-built abtest client, useful for tests.
+	 * @param ExperimentalAbtest|null $abtest Optional pre-built abtest client, useful for tests.
 	 */
-	public function __construct( ?Experimental_Abtest $abtest = null ) {
+	public function __construct( ?ExperimentalAbtest $abtest = null ) {
 		$this->abtest = $abtest;
 	}
 
@@ -96,11 +96,11 @@ class Onboarding_Experiment {
 	 * the anon-ID under user_meta on first read, so a given WP user has a stable anon-ID
 	 * across browsers and sessions — both keys end up identifying the same merchant.
 	 *
-	 * @return Experimental_Abtest
+	 * @return ExperimentalAbtest
 	 */
-	private function get_abtest(): Experimental_Abtest {
+	private function get_abtest(): ExperimentalAbtest {
 		if ( null === $this->abtest ) {
-			$this->abtest = new Onboarding_Experiment_Abtest(
+			$this->abtest = new OnboardingExperimentAbtest(
 				$this->get_anon_id(),
 				'woocommerce',
 				'yes' === get_option( 'woocommerce_allow_tracking' )
@@ -142,3 +142,5 @@ class Onboarding_Experiment {
 		return $anon_id;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Onboarding_Experiment', false ) || \class_alias( OnboardingExperiment::class, 'WCPay\\Onboarding_Experiment', false );

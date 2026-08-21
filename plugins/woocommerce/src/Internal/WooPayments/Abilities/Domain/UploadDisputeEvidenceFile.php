@@ -5,11 +5,11 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Internal\Abilities\Domain;
+namespace Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain;
 
 use Automattic\WooCommerce\Abilities\AbilityDefinition;
-use WCPay\Internal\Abilities\AbilitiesRegistrar;
-use WCPay\Internal\Service\FileService;
+use Automattic\WooCommerce\Internal\WooPayments\Abilities\AbilitiesRegistrar;
+use Automattic\WooCommerce\Internal\WooPayments\Service\FileService;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -26,7 +26,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * @internal Only loaded when WooCommerce 10.9+ is active.
  *
- * @see \WCPay\Internal\Service\FileService::upload_evidence_file()
+ * @see \Automattic\WooCommerce\Internal\WooPayments\Service\FileService::upload_evidence_file()
  */
 class UploadDisputeEvidenceFile extends AbstractWCPayAbility implements AbilityDefinition {
 
@@ -168,3 +168,5 @@ class UploadDisputeEvidenceFile extends AbstractWCPayAbility implements AbilityD
 		return \wcpay_get_container()->get( FileService::class );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Internal\\Abilities\\Domain\\UploadDisputeEvidenceFile', false ) || \class_alias( UploadDisputeEvidenceFile::class, 'WCPay\\Internal\\Abilities\\Domain\\UploadDisputeEvidenceFile', false );

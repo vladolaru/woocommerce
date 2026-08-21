@@ -5,10 +5,10 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Internal\Abilities\Domain;
+namespace Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain;
 
 use Automattic\WooCommerce\Abilities\AbilityDefinition;
-use WCPay\Internal\Abilities\AbilitiesRegistrar;
+use Automattic\WooCommerce\Internal\WooPayments\Abilities\AbilitiesRegistrar;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -21,7 +21,7 @@ defined( 'ABSPATH' ) || exit;
  * `/payments/timeline/(?P<intention_id>\w+)` — the same identifier
  * `get-payment-intent` accepts as `payment_intent_id`.
  *
- * @see \WC_REST_Payments_Timeline_Controller::get_timeline()
+ * @see \Automattic\WooCommerce\Internal\WooPayments\RestApi\TimelineRestController::get_timeline()
  */
 class GetTimeline implements AbilityDefinition {
 
@@ -75,7 +75,7 @@ class GetTimeline implements AbilityDefinition {
 	/**
 	 * Execute the get-timeline ability.
 	 *
-	 * @see \WC_REST_Payments_Timeline_Controller::get_timeline()
+	 * @see \Automattic\WooCommerce\Internal\WooPayments\RestApi\TimelineRestController::get_timeline()
 	 *
 	 * @param array{intention_id: string} $input Ability input.
 	 * @return array|\WP_Error
@@ -91,3 +91,5 @@ class GetTimeline implements AbilityDefinition {
 		return AbilitiesRegistrar::delegate_to_rest_controller( 'GET', '/wc/v3/payments/timeline/' . rawurlencode( $intent_id ) );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Internal\\Abilities\\Domain\\GetTimeline', false ) || \class_alias( GetTimeline::class, 'WCPay\\Internal\\Abilities\\Domain\\GetTimeline', false );

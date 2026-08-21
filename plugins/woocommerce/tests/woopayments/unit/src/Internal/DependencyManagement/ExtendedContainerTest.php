@@ -5,11 +5,11 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Tests;
+namespace Automattic\WooCommerce\Internal\WooPayments\Tests;
 
 use stdClass;
 use WCPAY_UnitTestCase;
-use WCPay\Internal\DependencyManagement\ExtendedContainer;
+use Automattic\WooCommerce\Internal\WooPayments\DependencyManagement\ExtendedContainer;
 
 /**
  * Internal extended container tests.

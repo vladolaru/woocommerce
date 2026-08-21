@@ -5,10 +5,10 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Migrations;
+namespace Automattic\WooCommerce\Internal\WooPayments\Migrations;
 
-use WC_Payment_Gateway_WCPay;
-use WC_Payments_Features;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\Features;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -19,7 +19,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * @since 7.3.0
  */
-class Link_WooPay_Mutual_Exclusion_Handler {
+class LinkWooPayMutualExclusionHandler {
 
 	/**
 	 * Version in which this migration was introduced.
@@ -31,16 +31,16 @@ class Link_WooPay_Mutual_Exclusion_Handler {
 	/**
 	 * WCPay gateway.
 	 *
-	 * @var WC_Payment_Gateway_WCPay
+	 * @var Gateway
 	 */
 	private $gateway;
 
 	/**
 	 * Link_WooPay_Mutual_Exclusion_Handler constructor.
 	 *
-	 * @param WC_Payment_Gateway_WCPay $gateway WCPay gateway.
+	 * @param Gateway $gateway WCPay gateway.
 	 */
-	public function __construct( WC_Payment_Gateway_WCPay $gateway ) {
+	public function __construct( Gateway $gateway ) {
 		$this->gateway = $gateway;
 	}
 
@@ -62,10 +62,12 @@ class Link_WooPay_Mutual_Exclusion_Handler {
 		$enabled_payment_methods   = $this->gateway->get_payment_method_ids_enabled_at_checkout();
 		$enabled_stripe_link_index = array_search( 'link', $enabled_payment_methods, true );
 
-		if ( false !== $enabled_stripe_link_index && WC_Payments_Features::is_woopay_enabled() ) {
+		if ( false !== $enabled_stripe_link_index && Features::is_woopay_enabled() ) {
 			unset( $enabled_payment_methods[ $enabled_stripe_link_index ] );
 
 			$this->gateway->update_option( 'upe_enabled_payment_method_ids', $enabled_payment_methods );
 		}
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Migrations\\Link_WooPay_Mutual_Exclusion_Handler', false ) || \class_alias( LinkWooPayMutualExclusionHandler::class, 'WCPay\\Migrations\\Link_WooPay_Mutual_Exclusion_Handler', false );

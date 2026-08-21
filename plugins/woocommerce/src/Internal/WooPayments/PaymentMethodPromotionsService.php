@@ -5,18 +5,21 @@
  * @package WooCommerce\Payments
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
 
-use WCPay\Constants\Track_Events;
-use WCPay\Core\Server\Request;
-use WCPay\Logger;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\TrackEvents;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
+use Automattic\WooCommerce\Internal\WooPayments\Logger;
+use WP_Error;
 
 /**
  * Class handling WooPayments payment method promotions related business logic.
  */
-class WC_Payments_PM_Promotions_Service {
+class PaymentMethodPromotionsService {
 
 	/**
 	 * Transient key for caching promotions.
@@ -51,24 +54,24 @@ class WC_Payments_PM_Promotions_Service {
 	/**
 	 * WC_Payment_Gateway_WCPay instance.
 	 *
-	 * @var WC_Payment_Gateway_WCPay|null
+	 * @var Gateway|null
 	 */
 	private $gateway;
 
 	/**
 	 * WC_Payments_Account instance.
 	 *
-	 * @var WC_Payments_Account|null
+	 * @var Account|null
 	 */
 	private $account;
 
 	/**
 	 * Class constructor.
 	 *
-	 * @param WC_Payment_Gateway_WCPay|null $gateway Optional gateway instance.
-	 * @param WC_Payments_Account|null      $account Optional account instance.
+	 * @param Gateway|null $gateway Optional gateway instance.
+	 * @param Account|null      $account Optional account instance.
 	 */
-	public function __construct( ?WC_Payment_Gateway_WCPay $gateway = null, ?WC_Payments_Account $account = null ) {
+	public function __construct( ?Gateway $gateway = null, ?Account $account = null ) {
 		$this->gateway = $gateway;
 		$this->account = $account;
 	}
@@ -195,7 +198,7 @@ class WC_Payments_PM_Promotions_Service {
 
 		// By this point, we have an expired transient or the store context has changed.
 		// Query for promotions by calling the WooPayments API.
-		$wcpay_request = Request\Get_PM_Promotions::create();
+		$wcpay_request = Request\GetPaymentMethodPromotions::create();
 		$wcpay_request->set_store_context_params( $store_context );
 		$response = $wcpay_request->handle_rest_request();
 
@@ -284,7 +287,7 @@ class WC_Payments_PM_Promotions_Service {
 		// Send request to server to apply the promotion discount.
 		// The server should also handle capability requesting if it is not already requested.
 		// This way we can keep things in sync and avoid applying discounts without having the capability requested.
-		$wcpay_request = Request\Activate_PM_Promotion::create( $id );
+		$wcpay_request = Request\ActivatePaymentMethodPromotion::create( $id );
 		$wcpay_request->assign_hook( 'wcpay_activate_pm_promotion_request' );
 		$response = $wcpay_request->handle_rest_request();
 		if ( is_wp_error( $response ) ) {
@@ -314,7 +317,7 @@ class WC_Payments_PM_Promotions_Service {
 
 		// Track successful activation.
 		$this->tracks_event(
-			Track_Events::PAYMENT_METHOD_PROMOTION_ACTIVATED,
+			TrackEvents::PAYMENT_METHOD_PROMOTION_ACTIVATED,
 			[
 				'payment_method_id' => $payment_method_id,
 				'promo_id'          => $promotion['promo_id'] ?? null,
@@ -382,7 +385,7 @@ class WC_Payments_PM_Promotions_Service {
 	 * @return bool True on success, false on failure.
 	 */
 	private function enable_payment_method_gateway( string $payment_method_id, array $promotion ): bool {
-		$gateway = WC_Payments::get_payment_gateway_by_id( $payment_method_id );
+		$gateway = WooPayments::get_payment_gateway_by_id( $payment_method_id );
 		if ( ! $gateway ) {
 			$this->log_gateway_error( $payment_method_id, 'payment gateway instance not available' );
 			return false;
@@ -404,7 +407,7 @@ class WC_Payments_PM_Promotions_Service {
 
 		$pm_to_capability_key_map = $gateway->get_payment_method_capability_key_map();
 		$this->tracks_event(
-			Track_Events::PAYMENT_METHOD_ENABLED,
+			TrackEvents::PAYMENT_METHOD_ENABLED,
 			[
 				'payment_method_id' => $payment_method_id,
 				'capability_id'     => $pm_to_capability_key_map[ $payment_method_id ] ?? null,
@@ -426,7 +429,7 @@ class WC_Payments_PM_Promotions_Service {
 	 */
 	private function log_gateway_error( string $payment_method_id, string $error_message ): void {
 		/* translators: 1: Payment method ID, 2: Error message */
-		WC_Payments_Utils::log_to_wc(
+		Utils::log_to_wc(
 			sprintf( 'Failed to enable payment method %1$s: %2$s', $payment_method_id, $error_message ),
 			'warning'
 		);
@@ -438,7 +441,7 @@ class WC_Payments_PM_Promotions_Service {
 	 * @param string $payment_method_id The payment method ID to sync.
 	 */
 	private function sync_enabled_payment_method_across_gateways( string $payment_method_id ): void {
-		$gateway_map = WC_Payments::get_payment_gateway_map();
+		$gateway_map = WooPayments::get_payment_gateway_map();
 		if ( empty( $gateway_map ) ) {
 			return;
 		}
@@ -455,7 +458,7 @@ class WC_Payments_PM_Promotions_Service {
 			$result           = $payment_gateway->update_option( 'upe_enabled_payment_method_ids', $enabled_pm_ids );
 
 			if ( false === $result ) {
-				WC_Payments_Utils::log_to_wc(
+				Utils::log_to_wc(
 					sprintf( 'Failed to sync payment method %s to gateway %s', $payment_method_id, get_class( $payment_gateway ) ),
 					'warning'
 				);
@@ -484,7 +487,7 @@ class WC_Payments_PM_Promotions_Service {
 
 		// Send request to server to apply the promotion discount.
 		// The server should also handle capability requesting if it is not already requested.
-		$wcpay_request = Request\Activate_PM_Promotion::create( $promotion['id'] );
+		$wcpay_request = Request\ActivatePaymentMethodPromotion::create( $promotion['id'] );
 		$wcpay_request->assign_hook( 'wcpay_activate_pm_promotion_request' );
 		$response = $wcpay_request->handle_rest_request();
 		if ( is_wp_error( $response ) ) {
@@ -510,7 +513,7 @@ class WC_Payments_PM_Promotions_Service {
 
 		// Track successful activation.
 		$this->tracks_event(
-			Track_Events::PAYMENT_METHOD_PROMOTION_ACTIVATED,
+			TrackEvents::PAYMENT_METHOD_PROMOTION_ACTIVATED,
 			[
 				'payment_method_id' => $payment_method_id,
 				'promo_id'          => $promotion['promo_id'] ?? null,
@@ -532,13 +535,13 @@ class WC_Payments_PM_Promotions_Service {
 	 */
 	private function handle_promotion_activation_failure( string $payment_method_id, array $promotion, string $error_message ): bool {
 		/* translators: 1: Payment method ID, 2: Error message */
-		WC_Payments_Utils::log_to_wc(
+		Utils::log_to_wc(
 			sprintf( 'Failed to activate promotion for payment method %1$s: %2$s', $payment_method_id, $error_message )
 		);
 
 		// Track the failure.
 		$this->tracks_event(
-			Track_Events::PAYMENT_METHOD_PROMOTION_ACTIVATION_FAILED,
+			TrackEvents::PAYMENT_METHOD_PROMOTION_ACTIVATION_FAILED,
 			[
 				'payment_method_id' => $payment_method_id,
 				'promo_id'          => $promotion['promo_id'] ?? null,
@@ -568,7 +571,7 @@ class WC_Payments_PM_Promotions_Service {
 
 		// Track dismissal event.
 		$this->tracks_event(
-			Track_Events::PAYMENT_METHOD_PROMOTION_DISMISSED,
+			TrackEvents::PAYMENT_METHOD_PROMOTION_DISMISSED,
 			[
 				'payment_method_id' => $promotion['payment_method'] ?? null,
 				'promo_id'          => $promotion['promo_id'] ?? null,
@@ -685,7 +688,7 @@ class WC_Payments_PM_Promotions_Service {
 	 */
 	private function get_valid_payment_method_ids(): array {
 		if ( null === $this->gateway ) {
-			$this->gateway = WC_Payments::get_gateway();
+			$this->gateway = WooPayments::get_gateway();
 		}
 
 		if ( null === $this->gateway || ! is_callable( [ $this->gateway, 'get_upe_available_payment_methods' ] ) ) {
@@ -704,7 +707,7 @@ class WC_Payments_PM_Promotions_Service {
 	 */
 	private function get_enabled_payment_method_ids(): array {
 		if ( null === $this->gateway ) {
-			$this->gateway = WC_Payments::get_gateway();
+			$this->gateway = WooPayments::get_gateway();
 		}
 
 		if ( null === $this->gateway || ! is_callable( [ $this->gateway, 'get_upe_enabled_payment_method_ids' ] ) ) {
@@ -723,7 +726,7 @@ class WC_Payments_PM_Promotions_Service {
 	 */
 	private function get_account_fees(): array {
 		if ( null === $this->account ) {
-			$this->account = WC_Payments::get_account_service();
+			$this->account = WooPayments::get_account_service();
 		}
 
 		if ( null === $this->account || ! is_callable( [ $this->account, 'get_fees' ] ) ) {
@@ -982,7 +985,7 @@ class WC_Payments_PM_Promotions_Service {
 	 * @return string The payment method title or a fallback.
 	 */
 	private function get_payment_method_title( string $payment_method_id ): string {
-		$payment_method = WC_Payments::get_payment_method_by_id( $payment_method_id );
+		$payment_method = WooPayments::get_payment_method_by_id( $payment_method_id );
 
 		if ( false !== $payment_method && method_exists( $payment_method, 'get_title' ) ) {
 			return $payment_method->get_title();
@@ -1011,13 +1014,13 @@ class WC_Payments_PM_Promotions_Service {
 		}
 
 		// Add default properties to every event.
-		$account_service = WC_Payments::get_account_service();
+		$account_service = WooPayments::get_account_service();
 		$tracking_info   = $account_service ? $account_service->get_tracking_info() : [];
 
 		$properties = array_merge(
 			$properties,
 			[
-				'is_test_mode'      => WC_Payments::mode()->is_test(),
+				'is_test_mode'      => WooPayments::mode()->is_test(),
 				'jetpack_connected' => true, // Any PM promotions require a Jetpack connection.
 				'wcpay_version'     => WCPAY_VERSION_NUMBER,
 				'woo_country_code'  => WC()->countries->get_base_country(),
@@ -1027,6 +1030,8 @@ class WC_Payments_PM_Promotions_Service {
 
 		wc_admin_record_tracks_event( $name, $properties );
 
-		Logger::info( 'Tracks event: ' . $name . ' with data: ' . wp_json_encode( WC_Payments_Utils::redact_array( $properties, [ 'woo_country_code' ] ) ) );
+		Logger::info( 'Tracks event: ' . $name . ' with data: ' . wp_json_encode( Utils::redact_array( $properties, [ 'woo_country_code' ] ) ) );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_PM_Promotions_Service', false ) || \class_alias( PaymentMethodPromotionsService::class, 'WC_Payments_PM_Promotions_Service', false );

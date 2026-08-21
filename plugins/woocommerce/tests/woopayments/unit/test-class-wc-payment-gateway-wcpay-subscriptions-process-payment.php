@@ -5,16 +5,27 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\Core\Server\Request\Create_And_Confirm_Intention;
-use WCPay\Core\Server\Request\Create_And_Confirm_Setup_Intention;
-use WCPay\Core\Server\Request\Create_Setup_Intention;
-use WCPay\Constants\Order_Status;
-use WCPay\Constants\Intent_Status;
-use WCPay\Duplicate_Payment_Prevention_Service;
-use WCPay\Duplicates_Detection_Service;
-use WCPay\Payment_Methods\UPE_Payment_Method;
-use WCPay\PaymentMethods\Configs\Definitions\CardDefinition;
-use WCPay\Session_Rate_Limiter;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\CreateAndConfirmIntention;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\CreateAndConfirmSetupIntention;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\CreateSetupIntention;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\OrderStatus;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\IntentStatus;
+use Automattic\WooCommerce\Internal\WooPayments\DuplicatePaymentPreventionService;
+use Automattic\WooCommerce\Internal\WooPayments\DuplicatesDetectionService;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\UpePaymentMethod;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\CardDefinition;
+use Automattic\WooCommerce\Internal\WooPayments\SessionRateLimiter;
+use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\ActionSchedulerService;
+use Automattic\WooCommerce\Internal\WooPayments\CustomerService;
+use Automattic\WooCommerce\Internal\WooPayments\FraudService;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\LocalizationService;
+use Automattic\WooCommerce\Internal\WooPayments\OrderService;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\Models\ApiPaymentIntention;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\Models\ApiSetupIntention;
+use Automattic\WooCommerce\Internal\WooPayments\TokenService;
 
 /**
  * WC_Payment_Gateway_WCPay unit tests.
@@ -26,7 +37,7 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Process_Payment_Test extends WCPAY_
 	const CHARGE_ID         = 'ch_mock';
 	const SETUP_INTENT_ID   = 'si_mock';
 	const PAYMENT_INTENT_ID = 'pi_mock';
-	const TOKEN_REQUEST_KEY = 'wc-' . WC_Payment_Gateway_WCPay::GATEWAY_ID . '-payment-token';
+	const TOKEN_REQUEST_KEY = 'wc-' . Gateway::GATEWAY_ID . '-payment-token';
 
 	/**
 	 * System under test.
@@ -38,63 +49,63 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Process_Payment_Test extends WCPAY_
 	/**
 	 * Mock WC_Payments_Customer_Service.
 	 *
-	 * @var WC_Payments_Customer_Service|PHPUnit_Framework_MockObject_MockObject
+	 * @var CustomerService|PHPUnit_Framework_MockObject_MockObject
 	 */
 	private $mock_customer_service;
 
 	/**
 	 * Mock WC_Payments_Token_Service.
 	 *
-	 * @var WC_Payments_Token_Service|PHPUnit_Framework_MockObject_MockObject
+	 * @var TokenService|PHPUnit_Framework_MockObject_MockObject
 	 */
 	private $mock_token_service;
 
 	/**
 	 * Mock WC_Payments_API_Client.
 	 *
-	 * @var WC_Payments_API_Client|PHPUnit_Framework_MockObject_MockObject
+	 * @var ApiClient|PHPUnit_Framework_MockObject_MockObject
 	 */
 	private $mock_api_client;
 
 	/**
 	 * Mock WC_Payments_Action_Scheduler_Service.
 	 *
-	 * @var WC_Payments_Action_Scheduler_Service|PHPUnit_Framework_MockObject_MockObject
+	 * @var ActionSchedulerService|PHPUnit_Framework_MockObject_MockObject
 	 */
 	private $mock_action_scheduler_service;
 
 	/**
 	 * Mock Session_Rate_Limiter.
 	 *
-	 * @var Session_Rate_Limiter|PHPUnit_Framework_MockObject_MockObject
+	 * @var SessionRateLimiter|PHPUnit_Framework_MockObject_MockObject
 	 */
 	private $mock_rate_limiter;
 
 	/**
 	 * WC_Payments_Order_Service.
 	 *
-	 * @var WC_Payments_Order_Service
+	 * @var OrderService
 	 */
 	private $order_service;
 
 	/**
 	 * Mock WC_Payments_Account.
 	 *
-	 * @var WC_Payments_Account|PHPUnit_Framework_MockObject_MockObject
+	 * @var Account|PHPUnit_Framework_MockObject_MockObject
 	 */
 	private $mock_wcpay_account;
 
 	/**
 	 * Setup intent to be used during tests.
 	 *
-	 * @var WC_Payments_API_Setup_Intention
+	 * @var ApiSetupIntention
 	 */
 	private $setup_intent;
 
 	/**
 	 * Payment intent to be used during tests.
 	 *
-	 * @var WC_Payments_API_Payment_Intention
+	 * @var ApiPaymentIntention
 	 */
 	private $payment_intent;
 
@@ -113,43 +124,43 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Process_Payment_Test extends WCPAY_
 		$this->setup_intent   = WC_Helper_Intention::create_setup_intention(
 			[
 				'id'             => self::SETUP_INTENT_ID,
-				'status'         => Intent_Status::SUCCEEDED,
+				'status'         => IntentStatus::SUCCEEDED,
 				'client_secret'  => 'test_client_secret',
 				'next_action'    => [],
 				'payment_method' => self::PAYMENT_METHOD_ID,
 			]
 		);
 
-		$this->mock_api_client = $this->getMockBuilder( 'WC_Payments_API_Client' )
+		$this->mock_api_client = $this->getMockBuilder( 'Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient' )
 			->disableOriginalConstructor()
 			->getMock();
 
-		$this->mock_wcpay_account = $this->createMock( WC_Payments_Account::class );
+		$this->mock_wcpay_account = $this->createMock( Account::class );
 		$this->mock_wcpay_account
 			->method( 'get_account_default_currency' )
 			->willReturn( 'usd' );
 
-		$this->mock_customer_service = $this->getMockBuilder( 'WC_Payments_Customer_Service' )
+		$this->mock_customer_service = $this->getMockBuilder( 'Automattic\WooCommerce\Internal\WooPayments\CustomerService' )
 			->disableOriginalConstructor()
 			->getMock();
 
-		$this->mock_token_service = $this->getMockBuilder( 'WC_Payments_Token_Service' )
+		$this->mock_token_service = $this->getMockBuilder( 'Automattic\WooCommerce\Internal\WooPayments\TokenService' )
 			->disableOriginalConstructor()
 			->getMock();
 
-		$this->mock_action_scheduler_service = $this->getMockBuilder( 'WC_Payments_Action_Scheduler_Service' )
+		$this->mock_action_scheduler_service = $this->getMockBuilder( 'Automattic\WooCommerce\Internal\WooPayments\ActionSchedulerService' )
 			->disableOriginalConstructor()
 			->getMock();
 
-		$this->mock_rate_limiter = $this->createMock( Session_Rate_Limiter::class );
+		$this->mock_rate_limiter = $this->createMock( SessionRateLimiter::class );
 
-		$this->order_service = new WC_Payments_Order_Service( $this->mock_api_client );
+		$this->order_service = new OrderService( $this->mock_api_client );
 
-		$mock_dpps           = $this->createMock( Duplicate_Payment_Prevention_Service::class );
-		$mock_payment_method = $this->createMock( UPE_Payment_Method::class );
+		$mock_dpps           = $this->createMock( DuplicatePaymentPreventionService::class );
+		$mock_payment_method = $this->createMock( UpePaymentMethod::class );
 		$mock_payment_method->method( 'is_reusable' )->willReturn( true );
 
-		$this->mock_wcpay_gateway = $this->getMockBuilder( '\WC_Payment_Gateway_WCPay' )
+		$this->mock_wcpay_gateway = $this->getMockBuilder( '\Automattic\WooCommerce\Internal\WooPayments\Gateway' )
 			->setConstructorArgs(
 				[
 					$this->mock_api_client,
@@ -161,9 +172,9 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Process_Payment_Test extends WCPAY_
 					[ 'card' => $mock_payment_method ],
 					$this->order_service,
 					$mock_dpps,
-					$this->createMock( WC_Payments_Localization_Service::class ),
-					$this->createMock( WC_Payments_Fraud_Service::class ),
-					$this->createMock( Duplicates_Detection_Service::class ),
+					$this->createMock( LocalizationService::class ),
+					$this->createMock( FraudService::class ),
+					$this->createMock( DuplicatesDetectionService::class ),
 					$this->mock_rate_limiter,
 				]
 			)
@@ -192,7 +203,7 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Process_Payment_Test extends WCPAY_
 
 		$_POST = [
 			'wcpay-payment-method' => self::PAYMENT_METHOD_ID,
-			'payment_method'       => WC_Payment_Gateway_WCPay::GATEWAY_ID,
+			'payment_method'       => Gateway::GATEWAY_ID,
 		];
 
 		// Intent metadata is generated elsewhere, use empty arrays here.
@@ -222,7 +233,7 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Process_Payment_Test extends WCPAY_
 			->with( self::USER_ID )
 			->willReturn( self::CUSTOMER_ID );
 
-		$request = $this->mock_wcpay_request( Create_And_Confirm_Intention::class );
+		$request = $this->mock_wcpay_request( CreateAndConfirmIntention::class );
 
 		$request->expects( $this->once() )
 			->method( 'set_customer' )
@@ -279,7 +290,7 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Process_Payment_Test extends WCPAY_
 		$result       = $this->mock_wcpay_gateway->process_payment( $order->get_id() );
 		$result_order = wc_get_order( $order->get_id() );
 
-		$this->assertEquals( Order_Status::PROCESSING, $result_order->get_status() );
+		$this->assertEquals( OrderStatus::PROCESSING, $result_order->get_status() );
 		$this->assertEquals( 'success', $result['result'] );
 
 		// Expect add token to order to be called, so it can be reused in renewals.
@@ -302,7 +313,7 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Process_Payment_Test extends WCPAY_
 		$this->mock_wcs_order_contains_subscription( true );
 		$this->mock_wcs_get_subscriptions_for_order( $subscriptions );
 
-		$request = $this->mock_wcpay_request( Create_And_Confirm_Setup_Intention::class );
+		$request = $this->mock_wcpay_request( CreateAndConfirmSetupIntention::class );
 
 		$request->expects( $this->once() )
 			->method( 'set_customer' )
@@ -325,7 +336,7 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Process_Payment_Test extends WCPAY_
 		$result       = $this->mock_wcpay_gateway->process_payment( $order->get_id() );
 		$result_order = wc_get_order( $order->get_id() );
 
-		$this->assertEquals( Order_Status::PROCESSING, $result_order->get_status() );
+		$this->assertEquals( OrderStatus::PROCESSING, $result_order->get_status() );
 		$this->assertEquals( 'success', $result['result'] );
 
 		// Expect add token to order to be called, so it can be reused in renewals.
@@ -351,7 +362,7 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Process_Payment_Test extends WCPAY_
 
 		$_POST = [
 			'wcpay-confirmation-token' => $confirmation_token,
-			'payment_method'           => WC_Payment_Gateway_WCPay::GATEWAY_ID,
+			'payment_method'           => Gateway::GATEWAY_ID,
 		];
 
 		// For ECE confirmation tokens, Create_Setup_Intention is used (unconfirmed).
@@ -359,14 +370,14 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Process_Payment_Test extends WCPAY_
 		$unconfirmed_setup_intent = WC_Helper_Intention::create_setup_intention(
 			[
 				'id'             => self::SETUP_INTENT_ID,
-				'status'         => Intent_Status::REQUIRES_PAYMENT_METHOD,
+				'status'         => IntentStatus::REQUIRES_PAYMENT_METHOD,
 				'client_secret'  => 'test_client_secret',
 				'next_action'    => [],
 				'payment_method' => null, // No payment method yet - will be attached during frontend confirmation.
 			]
 		);
 
-		$request = $this->mock_wcpay_request( Create_Setup_Intention::class );
+		$request = $this->mock_wcpay_request( CreateSetupIntention::class );
 
 		$request->expects( $this->once() )
 			->method( 'set_customer' )
@@ -398,7 +409,7 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Process_Payment_Test extends WCPAY_
 
 		// The order status is NOT 'processing' yet - it will be set after frontend confirmation
 		// via the update_order_status AJAX handler. At this point it should not be 'failed'.
-		$this->assertNotEquals( Order_Status::FAILED, $result_order->get_status() );
+		$this->assertNotEquals( OrderStatus::FAILED, $result_order->get_status() );
 	}
 
 	public function test_new_card_is_added_before_status_update() {
@@ -406,7 +417,7 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Process_Payment_Test extends WCPAY_
 		$subscriptions = [ new WC_Subscription() ];
 		$subscriptions[0]->set_parent( $order );
 
-		$request = $this->mock_wcpay_request( Create_And_Confirm_Setup_Intention::class );
+		$request = $this->mock_wcpay_request( CreateAndConfirmSetupIntention::class );
 
 		$request->expects( $this->once() )
 			->method( 'format_response' )
@@ -438,14 +449,14 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Process_Payment_Test extends WCPAY_
 		$subscriptions[0]->set_parent( $order );
 
 		$_POST = [
-			'payment_method'        => WC_Payment_Gateway_WCPay::GATEWAY_ID,
+			'payment_method'        => Gateway::GATEWAY_ID,
 			self::TOKEN_REQUEST_KEY => $this->token->get_id(),
 		];
 
 		$this->mock_wcs_order_contains_subscription( true );
 		$this->mock_wcs_get_subscriptions_for_order( $subscriptions );
 
-		$request = $this->mock_wcpay_request( Create_And_Confirm_Intention::class );
+		$request = $this->mock_wcpay_request( CreateAndConfirmIntention::class );
 
 		$request->expects( $this->once() )
 			->method( 'set_customer' )
@@ -500,7 +511,7 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Process_Payment_Test extends WCPAY_
 		$result       = $this->mock_wcpay_gateway->process_payment( $order->get_id() );
 		$result_order = wc_get_order( $order->get_id() );
 
-		$this->assertEquals( Order_Status::PROCESSING, $result_order->get_status() );
+		$this->assertEquals( OrderStatus::PROCESSING, $result_order->get_status() );
 		$this->assertEquals( 'success', $result['result'] );
 
 		// Expect add token to order to be called, so it can be reused in renewals.
@@ -524,12 +535,12 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Process_Payment_Test extends WCPAY_
 		$this->mock_wcs_get_subscriptions_for_order( $subscriptions );
 
 		$_POST = [
-			'payment_method'        => WC_Payment_Gateway_WCPay::GATEWAY_ID,
+			'payment_method'        => Gateway::GATEWAY_ID,
 			self::TOKEN_REQUEST_KEY => $this->token->get_id(),
 		];
 
 		// The card is already saved and there's no payment needed, so no Setup Intent needs to be created.
-		$this->mock_wcpay_request( Create_And_Confirm_Setup_Intention::class, 0 );
+		$this->mock_wcpay_request( CreateAndConfirmSetupIntention::class, 0 );
 
 		// We're not saving a new payment method, so we don't need to add the payment method to
 		// a user account.
@@ -570,7 +581,7 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Process_Payment_Test extends WCPAY_
 		);
 
 		$this->mock_wcs_get_subscriptions_for_order( [] );
-		$request = $this->mock_wcpay_request( Create_And_Confirm_Setup_Intention::class );
+		$request = $this->mock_wcpay_request( CreateAndConfirmSetupIntention::class );
 
 		$request->expects( $this->once() )
 			->method( 'set_customer' )
@@ -606,7 +617,7 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Process_Payment_Test extends WCPAY_
 		$order = WC_Helper_Order::create_order( self::USER_ID, 0 );
 
 		$_POST = [
-			'payment_method'        => WC_Payment_Gateway_WCPay::GATEWAY_ID,
+			'payment_method'        => Gateway::GATEWAY_ID,
 			self::TOKEN_REQUEST_KEY => $this->token->get_id(),
 		];
 		$_GET  = [ 'change_payment_method' => 10 ];
@@ -620,7 +631,7 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Process_Payment_Test extends WCPAY_
 		);
 		$this->mock_wcs_get_subscriptions_for_order( [] );
 
-		$this->mock_wcpay_request( Create_And_Confirm_Setup_Intention::class, 0 );
+		$this->mock_wcpay_request( CreateAndConfirmSetupIntention::class, 0 );
 
 		$this->mock_token_service
 			->expects( $this->never() )
@@ -652,7 +663,7 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Process_Payment_Test extends WCPAY_
 		);
 		$this->mock_wcs_get_subscriptions_for_order( [] );
 
-		$request = $this->mock_wcpay_request( Create_And_Confirm_Setup_Intention::class );
+		$request = $this->mock_wcpay_request( CreateAndConfirmSetupIntention::class );
 		$request->expects( $this->once() )
 			->method( 'format_response' )
 			->willReturn( $this->setup_intent );
@@ -679,7 +690,7 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Process_Payment_Test extends WCPAY_
 		$this->mock_wcs_order_contains_subscription( true );
 		$this->mock_wcs_get_subscriptions_for_order( $subscriptions );
 
-		$request = $this->mock_wcpay_request( Create_And_Confirm_Intention::class );
+		$request = $this->mock_wcpay_request( CreateAndConfirmIntention::class );
 		$request->expects( $this->once() )
 			->method( 'format_response' )
 			->willReturn( $this->payment_intent );

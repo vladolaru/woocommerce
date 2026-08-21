@@ -6,8 +6,15 @@
  */
 
 use PHPUnit\Framework\MockObject\MockObject;
-use WCPay\Database_Cache;
-use WCPay\Internal\Logger as InternalLogger;
+use Automattic\WooCommerce\Internal\WooPayments\DatabaseCache;
+use Automattic\WooCommerce\Internal\WooPayments\Logging\Logger as InternalLogger;
+use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\CustomerService;
+use Automattic\WooCommerce\Internal\WooPayments\FraudService;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\SessionService;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 
 /**
  * WC_Payments_Fraud_Service unit tests.
@@ -16,42 +23,42 @@ class WC_Payments_Fraud_Service_Test extends WCPAY_UnitTestCase {
 	/**
 	 * System under test.
 	 *
-	 * @var WC_Payments_Fraud_Service
+	 * @var FraudService
 	 */
 	private $fraud_service;
 
 	/**
 	 * Mock WC_Payments_API_Client.
 	 *
-	 * @var WC_Payments_API_Client|MockObject
+	 * @var ApiClient|MockObject
 	 */
 	private $mock_api_client;
 
 	/**
 	 * Mock WC_Payments_Customer_Service.
 	 *
-	 * @var WC_Payments_Customer_Service|MockObject
+	 * @var CustomerService|MockObject
 	 */
 	private $mock_customer_service;
 
 	/**
 	 * Mock WC_Payments_Account.
 	 *
-	 * @var WC_Payments_Account|MockObject
+	 * @var Account|MockObject
 	 */
 	private $mock_account;
 
 	/**
 	 * Mock WC_Payments_Session_Service.
 	 *
-	 * @var WC_Payments_Session_Service|MockObject
+	 * @var SessionService|MockObject
 	 */
 	private $mock_session_service;
 
 	/**
 	 * Mock database cache.
 	 *
-	 * @var Database_Cache|MockObject;
+	 * @var DatabaseCache|MockObject;
 	 */
 	private $mock_database_cache;
 
@@ -61,13 +68,13 @@ class WC_Payments_Fraud_Service_Test extends WCPAY_UnitTestCase {
 	public function set_up() {
 		parent::set_up();
 
-		$this->mock_api_client       = $this->createMock( WC_Payments_API_Client::class );
-		$this->mock_customer_service = $this->createMock( WC_Payments_Customer_Service::class );
-		$this->mock_account          = $this->createMock( WC_Payments_Account::class );
-		$this->mock_session_service  = $this->createMock( WC_Payments_Session_Service::class );
-		$this->mock_database_cache   = $this->createMock( Database_Cache::class );
+		$this->mock_api_client       = $this->createMock( ApiClient::class );
+		$this->mock_customer_service = $this->createMock( CustomerService::class );
+		$this->mock_account          = $this->createMock( Account::class );
+		$this->mock_session_service  = $this->createMock( SessionService::class );
+		$this->mock_database_cache   = $this->createMock( DatabaseCache::class );
 
-		$this->fraud_service = new WC_Payments_Fraud_Service( $this->mock_api_client, $this->mock_customer_service, $this->mock_account, $this->mock_session_service, $this->mock_database_cache );
+		$this->fraud_service = new FraudService( $this->mock_api_client, $this->mock_customer_service, $this->mock_account, $this->mock_session_service, $this->mock_database_cache );
 		$this->fraud_service->init_hooks();
 	}
 
@@ -375,25 +382,25 @@ class WC_Payments_Fraud_Service_Test extends WCPAY_UnitTestCase {
 		$this->mock_session_service
 			->expects( $this->once() )
 			->method( 'link_current_session_to_customer' )
-			->willThrowException( new \WCPay\Exceptions\API_Exception( 'bogus', 'code', 0 ) );
+			->willThrowException( new \Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException( 'bogus', 'code', 0 ) );
 
 		// Mock the logger.
 		$mock_logger = $this->getMockBuilder( 'WC_Logger' )
 			->disableOriginalConstructor()
 			->getMock();
 
-		$logger_ref = new ReflectionProperty( 'WCPay\Internal\Logger', 'wc_logger' );
+		$logger_ref = new ReflectionProperty( 'Automattic\WooCommerce\Internal\WooPayments\Logging\Logger', 'wc_logger' );
 		$logger_ref->setAccessible( true );
 		$logger_ref->setValue( wcpay_get_container()->get( InternalLogger::class ), $mock_logger );
 
 		// Make sure the gateway is set because the logger will not log otherwise.
-		$gateway                = WC_Payments::get_gateway();
-		$mock_gateway           = $this->createMock( WC_Payment_Gateway_WCPay::class );
+		$gateway                = WooPayments::get_gateway();
+		$mock_gateway           = $this->createMock( Gateway::class );
 		$mock_gateway->settings = [ 'empty' => false ];
-		WC_Payments::set_gateway( $mock_gateway );
+		WooPayments::set_gateway( $mock_gateway );
 
 		// Use dev mode to ensure logging.
-		WC_Payments::mode()->dev();
+		WooPayments::mode()->dev();
 
 		$mock_logger
 			->expects( $this->once() )
@@ -403,7 +410,7 @@ class WC_Payments_Fraud_Service_Test extends WCPAY_UnitTestCase {
 		$this->fraud_service->link_session_if_user_just_logged_in();
 
 		// Put the previous gateway back.
-		WC_Payments::set_gateway( $gateway );
+		WooPayments::set_gateway( $gateway );
 	}
 
 	private function mock_in_admin() {

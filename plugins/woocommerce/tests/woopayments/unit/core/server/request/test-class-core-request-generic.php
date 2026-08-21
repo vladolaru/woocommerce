@@ -5,11 +5,11 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\Core\Exceptions\Server\Request\Invalid_Request_Parameter_Exception;
-use WCPay\Core\Exceptions\Server\Request\Server_Request_Exception;
-use WCPay\Core\Exceptions\Server\Response\Server_Response_Exception;
-use WCPay\Core\Server\Request\Generic;
-use WCPay\Core\Server\Response;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Exceptions\Server\Request\InvalidRequestParameterException;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Exceptions\Server\Request\ServerRequestException;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Exceptions\Server\Response\ServerResponseException;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\Generic;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Response;
 
 /**
  * WCPay\Core\Server\Core_Request_Generic_Test unit tests.
@@ -18,12 +18,12 @@ class Core_Request_Generic_Test extends WCPAY_UnitTestCase {
 
 
 	public function test_constructor_will_throw_exception_if_method_is_not_defined() {
-		$this->expectException( Invalid_Request_Parameter_Exception::class );
+		$this->expectException( InvalidRequestParameterException::class );
 		new Generic( '', 'foo' );
 	}
 
 	public function test_static_create_function_will_throw_exception_if_its_called_directly() {
-		$this->expectException( Server_Request_Exception::class );
+		$this->expectException( ServerRequestException::class );
 		Generic::create();
 	}
 
@@ -81,9 +81,9 @@ class Core_Request_Generic_Test extends WCPAY_UnitTestCase {
 		$this->assertTrue( $response->offsetExists( $key ) );
 		$this->assertFalse( $response->offsetExists( 'random_key' ) );
 		$this->assertSame( $value, $response->offsetGet( $key ) );
-		$this->expectException( Server_Response_Exception::class );
+		$this->expectException( ServerResponseException::class );
 		$response->offsetSet( 'key', 'value' );
-		$this->expectException( Server_Response_Exception::class );
+		$this->expectException( ServerResponseException::class );
 		$response->offsetUnset( $key );
 	}
 }

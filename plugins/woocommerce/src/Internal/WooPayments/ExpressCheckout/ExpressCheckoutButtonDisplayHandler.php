@@ -5,6 +5,13 @@
  * @package WooCommerce\Payments
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments\ExpressCheckout;
+
+use Automattic\WooCommerce\Internal\WooPayments\Features;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPayButtonHandler;
+use WC_Session;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
@@ -12,58 +19,58 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Class WC_Payments_Express_Checkout_Button_Display_Handler
  */
-class WC_Payments_Express_Checkout_Button_Display_Handler {
+class ExpressCheckoutButtonDisplayHandler {
 
 	/**
 	 * WC_Payment_Gateway_WCPay instance.
 	 *
-	 * @var WC_Payment_Gateway_WCPay
+	 * @var Gateway
 	 */
 	private $gateway;
 
 	/**
 	 * Instance of WC_Payments_WooPay_Button_Handler, created in init function
 	 *
-	 * @var WC_Payments_WooPay_Button_Handler
+	 * @var WooPayButtonHandler
 	 */
 	private $platform_checkout_button_handler;
 
 	/**
 	 * Instance of WC_Payments_Express_Checkout_Button_Handler, created in init function
 	 *
-	 * @var WC_Payments_Express_Checkout_Button_Handler
+	 * @var ExpressCheckoutButtonHandler
 	 */
 	private $express_checkout_button_handler;
 
 	/**
 	 * Express Checkout Helper instance.
 	 *
-	 * @var WC_Payments_Express_Checkout_Ajax_Handler
+	 * @var ExpressCheckoutAjaxHandler
 	 */
 	private $express_checkout_ajax_handler;
 
 	/**
 	 * Express Checkout Helper instance.
 	 *
-	 * @var WC_Payments_Express_Checkout_Button_Helper
+	 * @var ExpressCheckoutButtonHelper
 	 */
 	private $express_checkout_helper;
 
 	/**
 	 * Initialize class actions.
 	 *
-	 * @param WC_Payment_Gateway_WCPay                    $gateway WCPay gateway.
-	 * @param WC_Payments_WooPay_Button_Handler           $platform_checkout_button_handler Platform checkout button handler.
-	 * @param WC_Payments_Express_Checkout_Button_Handler $express_checkout_button_handler Express Checkout Element button handler.
-	 * @param WC_Payments_Express_Checkout_Ajax_Handler   $express_checkout_ajax_handler Express checkout ajax handlers.
-	 * @param WC_Payments_Express_Checkout_Button_Helper  $express_checkout_helper Express checkout button helper.
+	 * @param Gateway                    $gateway WCPay gateway.
+	 * @param WooPayButtonHandler           $platform_checkout_button_handler Platform checkout button handler.
+	 * @param ExpressCheckoutButtonHandler $express_checkout_button_handler Express Checkout Element button handler.
+	 * @param ExpressCheckoutAjaxHandler   $express_checkout_ajax_handler Express checkout ajax handlers.
+	 * @param ExpressCheckoutButtonHelper  $express_checkout_helper Express checkout button helper.
 	 */
 	public function __construct(
-		WC_Payment_Gateway_WCPay $gateway,
-		WC_Payments_WooPay_Button_Handler $platform_checkout_button_handler,
-		WC_Payments_Express_Checkout_Button_Handler $express_checkout_button_handler,
-		WC_Payments_Express_Checkout_Ajax_Handler $express_checkout_ajax_handler,
-		WC_Payments_Express_Checkout_Button_Helper $express_checkout_helper
+		Gateway $gateway,
+		WooPayButtonHandler $platform_checkout_button_handler,
+		ExpressCheckoutButtonHandler $express_checkout_button_handler,
+		ExpressCheckoutAjaxHandler $express_checkout_ajax_handler,
+		ExpressCheckoutButtonHelper $express_checkout_helper
 	) {
 		$this->gateway                          = $gateway;
 		$this->platform_checkout_button_handler = $platform_checkout_button_handler;
@@ -81,7 +88,7 @@ class WC_Payments_Express_Checkout_Button_Display_Handler {
 		$this->platform_checkout_button_handler->init();
 		$this->express_checkout_button_handler->init();
 
-		$is_woopay_enabled          = WC_Payments_Features::is_woopay_enabled();
+		$is_woopay_enabled          = Features::is_woopay_enabled();
 		$is_payment_request_enabled = $this->gateway->is_payment_request_enabled();
 		$is_amazon_pay_enabled      = $this->express_checkout_helper->can_use_amazon_pay();
 
@@ -246,3 +253,5 @@ class WC_Payments_Express_Checkout_Button_Display_Handler {
 		return $properties;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Express_Checkout_Button_Display_Handler', false ) || \class_alias( ExpressCheckoutButtonDisplayHandler::class, 'WC_Payments_Express_Checkout_Button_Display_Handler', false );

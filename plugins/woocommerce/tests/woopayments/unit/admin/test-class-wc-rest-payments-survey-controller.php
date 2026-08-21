@@ -5,6 +5,11 @@
  * @package WooCommerce\Payments\Tests
  */
 
+use Automattic\WooCommerce\Internal\WooPayments\Features;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\Http;
+use Automattic\WooCommerce\Internal\WooPayments\RestApi\BaseRestController;
+use Automattic\WooCommerce\Internal\WooPayments\RestApi\SurveyRestController;
+
 /**
  * WC_REST_Payments_Survey_Controller unit tests.
  */
@@ -18,14 +23,14 @@ class WC_REST_Payments_Survey_Controller_Test extends WP_UnitTestCase {
 	/**
 	 * The system under test.
 	 *
-	 * @var WC_REST_Payments_Survey_Controller
+	 * @var SurveyRestController
 	 */
 	private $controller;
 
 	/**
 	 * The HTTP client.
 	 *
-	 * @var WC_Payments_Http
+	 * @var Http
 	 */
 	private $http_client_mock;
 
@@ -40,15 +45,15 @@ class WC_REST_Payments_Survey_Controller_Test extends WP_UnitTestCase {
 
 		wp_set_current_user( 1 );
 
-		$this->http_client_mock = $this->getMockBuilder( WC_Payments_Http::class )
+		$this->http_client_mock = $this->getMockBuilder( Http::class )
 			->disableOriginalConstructor()
 			->onlyMethods( [ 'get_blog_id', 'wpcom_json_api_request_as_user' ] )
 			->getMock();
-		$this->controller       = new WC_REST_Payments_Survey_Controller( $this->http_client_mock );
+		$this->controller       = new SurveyRestController( $this->http_client_mock );
 	}
 
 	public function tearDown(): void {
-		remove_all_filters( 'pre_option_' . WC_Payments_Features::REPORTS_AREA_FLAG_NAME );
+		remove_all_filters( 'pre_option_' . Features::REPORTS_AREA_FLAG_NAME );
 
 		global $wp_rest_server;
 		$wp_rest_server = null;
@@ -57,7 +62,7 @@ class WC_REST_Payments_Survey_Controller_Test extends WP_UnitTestCase {
 	}
 
 	public function test_register_routes_adds_reports_feedback_route_when_reports_area_enabled() {
-		add_filter( 'pre_option_' . WC_Payments_Features::REPORTS_AREA_FLAG_NAME, [ $this, 'return_enabled_flag' ] );
+		add_filter( 'pre_option_' . Features::REPORTS_AREA_FLAG_NAME, [ $this, 'return_enabled_flag' ] );
 		$this->setExpectedIncorrectUsage( 'register_rest_route' );
 
 		$this->controller->register_routes();
@@ -68,11 +73,11 @@ class WC_REST_Payments_Survey_Controller_Test extends WP_UnitTestCase {
 	}
 
 	public function test_controller_extends_wc_payments_rest_controller() {
-		$this->assertInstanceOf( WC_Payments_REST_Controller::class, $this->controller );
+		$this->assertInstanceOf( BaseRestController::class, $this->controller );
 	}
 
 	public function test_register_routes_returns_early_when_reports_area_disabled() {
-		add_filter( 'pre_option_' . WC_Payments_Features::REPORTS_AREA_FLAG_NAME, [ $this, 'return_disabled_flag' ] );
+		add_filter( 'pre_option_' . Features::REPORTS_AREA_FLAG_NAME, [ $this, 'return_disabled_flag' ] );
 
 		$this->controller->register_routes();
 
@@ -271,7 +276,7 @@ class WC_REST_Payments_Survey_Controller_Test extends WP_UnitTestCase {
 	private function register_reports_feedback_route() {
 		rest_get_server();
 
-		add_filter( 'pre_option_' . WC_Payments_Features::REPORTS_AREA_FLAG_NAME, [ $this, 'return_enabled_flag' ] );
+		add_filter( 'pre_option_' . Features::REPORTS_AREA_FLAG_NAME, [ $this, 'return_enabled_flag' ] );
 
 		$this->controller->register_routes();
 	}

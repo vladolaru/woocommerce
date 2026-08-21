@@ -5,15 +5,15 @@
  * @package WooCommerce Payments
  */
 
-namespace WCPay\Core\Server\Request;
+namespace Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
 
-use WCPay\Core\Exceptions\Server\Request\Invalid_Request_Parameter_Exception;
-use WC_Payments_API_Client;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Exceptions\Server\Request\InvalidRequestParameterException;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
 
 /**
  * Request class for creating intents.
  */
-class Create_And_Confirm_Intention extends Create_Intention {
+class CreateAndConfirmIntention extends CreateIntention {
 
 	const IMMUTABLE_PARAMS = [
 		// Those are up to us, we have to decide.
@@ -50,7 +50,7 @@ class Create_And_Confirm_Intention extends Create_Intention {
 	 * @return string
 	 */
 	public function get_api(): string {
-		return WC_Payments_API_Client::INTENTIONS_API;
+		return ApiClient::INTENTIONS_API;
 	}
 
 	/**
@@ -85,7 +85,7 @@ class Create_And_Confirm_Intention extends Create_Intention {
 	 * Payment methods setter.
 	 *
 	 * @param  array $payment_methods               An array of payment methods that might be used for the payment.
-	 * @throws Invalid_Request_Parameter_Exception  When there are no payment methods provided.
+	 * @throws InvalidRequestParameterException  When there are no payment methods provided.
 	 */
 	public function set_payment_methods( array $payment_methods ) {
 		$this->set_param( 'payment_method_types', $payment_methods );
@@ -120,3 +120,5 @@ class Create_And_Confirm_Intention extends Create_Intention {
 		$this->set_param( 'return_url', $return_url );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Core\\Server\\Request\\Create_And_Confirm_Intention', false ) || \class_alias( CreateAndConfirmIntention::class, 'WCPay\\Core\\Server\\Request\\Create_And_Confirm_Intention', false );

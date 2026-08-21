@@ -5,10 +5,10 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Internal\Abilities\Domain;
+namespace Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain;
 
 use Automattic\WooCommerce\Abilities\AbilityDefinition;
-use WCPay\Internal\Abilities\AbilitiesRegistrar;
+use Automattic\WooCommerce\Internal\WooPayments\Abilities\AbilitiesRegistrar;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -19,7 +19,7 @@ defined( 'ABSPATH' ) || exit;
  * dispute du_X and by when?'. Returns `WP_Error( 'wcpay_missing_dispute_id' )`
  * when `dispute_id` is missing, empty, or non-string.
  *
- * @see \WC_REST_Payments_Disputes_Controller::get_dispute()
+ * @see \Automattic\WooCommerce\Internal\WooPayments\RestApi\DisputesRestController::get_dispute()
  */
 class GetDispute implements AbilityDefinition {
 
@@ -73,7 +73,7 @@ class GetDispute implements AbilityDefinition {
 	/**
 	 * Execute the get-dispute ability.
 	 *
-	 * @see \WC_REST_Payments_Disputes_Controller::get_dispute()
+	 * @see \Automattic\WooCommerce\Internal\WooPayments\RestApi\DisputesRestController::get_dispute()
 	 *
 	 * @param array{dispute_id: string} $input Ability input.
 	 * @return array|\WP_Error
@@ -89,3 +89,5 @@ class GetDispute implements AbilityDefinition {
 		return AbilitiesRegistrar::delegate_to_rest_controller( 'GET', '/wc/v3/payments/disputes/' . rawurlencode( $dispute_id ) );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Internal\\Abilities\\Domain\\GetDispute', false ) || \class_alias( GetDispute::class, 'WCPay\\Internal\\Abilities\\Domain\\GetDispute', false );

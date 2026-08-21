@@ -5,6 +5,9 @@
  * @package WooCommerce\Payments\Tests
  */
 
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\Subscriptions\SubscriptionsMigrator;
+
 /**
  * WC_Payments_Subscriptions_Migrator unit tests.
  */
@@ -13,7 +16,7 @@ class WC_Payments_Subscriptions_Migrator_Test extends WCPAY_UnitTestCase {
 	/**
 	 * Mock WC_Payments_API_Client.
 	 *
-	 * @var WC_Payments_API_Client|MockObject
+	 * @var ApiClient|MockObject
 	 */
 	private $mock_api_client;
 
@@ -23,7 +26,7 @@ class WC_Payments_Subscriptions_Migrator_Test extends WCPAY_UnitTestCase {
 	public function set_up() {
 		parent::set_up();
 
-		$this->mock_api_client = $this->createMock( WC_Payments_API_Client::class );
+		$this->mock_api_client = $this->createMock( ApiClient::class );
 	}
 
 	public function test_payments_subscriptions_migrate_simple() {
@@ -60,7 +63,7 @@ class WC_Payments_Subscriptions_Migrator_Test extends WCPAY_UnitTestCase {
 
 		$this->assertEmpty( $mock_subscription->get_meta( '_migrated_wcpay_subscription_id' ) );
 
-		$migrator = new WC_Payments_Subscriptions_Migrator( $this->mock_api_client );
+		$migrator = new SubscriptionsMigrator( $this->mock_api_client );
 		$migrator->migrate_wcpay_subscription( $mock_subscription->get_id() );
 
 		// set WCPay Subscription ID.

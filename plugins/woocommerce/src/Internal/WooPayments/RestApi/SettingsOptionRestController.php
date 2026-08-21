@@ -5,12 +5,19 @@
  * @package WooCommerce\Payments\Admin
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments\RestApi;
+
+use WP_Error;
+use WP_REST_Request;
+use WP_REST_Response;
+use WP_REST_Server;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
  * REST controller for settings options.
  */
-class WC_REST_Payments_Settings_Option_Controller extends WC_Payments_REST_Controller {
+class SettingsOptionRestController extends BaseRestController {
 
 	/**
 	 * Map of allowed option names to their accepted value types.
@@ -129,3 +136,5 @@ class WC_REST_Payments_Settings_Option_Controller extends WC_Payments_REST_Contr
 		);
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_REST_Payments_Settings_Option_Controller', false ) || \class_alias( SettingsOptionRestController::class, 'WC_REST_Payments_Settings_Option_Controller', false );

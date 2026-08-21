@@ -5,11 +5,11 @@
  * @package WCPay\MultiCurrency\Compatibility
  */
 
-namespace WCPay\MultiCurrency\Compatibility;
+namespace Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Compatibility;
 
 use WC_Product;
-use WCPay\MultiCurrency\MultiCurrency;
-use WCPay\MultiCurrency\Utils;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Utils;
 
 /**
  * Class that controls Multi Currency Compatibility with WooCommerce Product Add Ons Plugin.
@@ -330,3 +330,5 @@ class WooCommerceProductAddOns extends BaseCompatibility {
 		return $this->multi_currency->get_price( $price / $quantity, 'product' ) * $quantity;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\MultiCurrency\\Compatibility\\WooCommerceProductAddOns', false ) || \class_alias( WooCommerceProductAddOns::class, 'WCPay\\MultiCurrency\\Compatibility\\WooCommerceProductAddOns', false );

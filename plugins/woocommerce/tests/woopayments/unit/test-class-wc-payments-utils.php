@@ -6,8 +6,9 @@
  */
 
 use PHPUnit\Framework\MockObject\MockObject;
-use WCPay\Exceptions\Amount_Too_Small_Exception;
-use WCPay\Exceptions\API_Exception;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\AmountTooSmallException;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
+use Automattic\WooCommerce\Internal\WooPayments\Utils;
 
 /**
  * WC_Payments_Utils unit tests.
@@ -40,7 +41,7 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_esc_interpolated_html_returns_raw_string() {
-		$result = WC_Payments_Utils::esc_interpolated_html(
+		$result = Utils::esc_interpolated_html(
 			'hello world',
 			[
 				'span' => '<span/>',
@@ -50,7 +51,7 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_esc_interpolated_html_allows_self_closing_tag_without_attrs() {
-		$result = WC_Payments_Utils::esc_interpolated_html(
+		$result = Utils::esc_interpolated_html(
 			'line 1<br/>line 2',
 			[
 				'br' => '<br>',
@@ -60,7 +61,7 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_esc_interpolated_html_allows_self_closing_tag_with_attrs() {
-		$result = WC_Payments_Utils::esc_interpolated_html(
+		$result = Utils::esc_interpolated_html(
 			'this is an image: <img/>.',
 			[
 				'img' => '<img src="#"/>',
@@ -70,7 +71,7 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_esc_interpolated_html_allows_opening_and_closing_tag_without_attrs() {
-		$result = WC_Payments_Utils::esc_interpolated_html(
+		$result = Utils::esc_interpolated_html(
 			'here is a <strong>text</strong>: hello',
 			[
 				'strong' => '<strong>',
@@ -80,7 +81,7 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_esc_interpolated_html_allows_opening_and_closing_tag_with_attrs() {
-		$result = WC_Payments_Utils::esc_interpolated_html(
+		$result = Utils::esc_interpolated_html(
 			'click <a>here</a> for a link',
 			[
 				'a' => '<a href="#"/>',
@@ -90,7 +91,7 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_esc_interpolated_html_allows_custom_map_keys() {
-		$result = WC_Payments_Utils::esc_interpolated_html(
+		$result = Utils::esc_interpolated_html(
 			'click <foo>here</foo> for a link',
 			[
 				'foo' => '<a href="abc.def/hello"/>',
@@ -100,7 +101,7 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_esc_interpolated_html_allows_tag_at_the_beginning_of_string() {
-		$result = WC_Payments_Utils::esc_interpolated_html(
+		$result = Utils::esc_interpolated_html(
 			'<strong>qwerty</strong>uiop',
 			[
 				'strong' => '<strong/>',
@@ -110,7 +111,7 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_esc_interpolated_html_allows_tag_at_the_end_of_string() {
-		$result = WC_Payments_Utils::esc_interpolated_html(
+		$result = Utils::esc_interpolated_html(
 			'qwerty<strong>uiop</strong>',
 			[
 				'strong' => '<strong/>',
@@ -120,7 +121,7 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_esc_interpolated_html_allows_tag_at_the_beginning_and_end_of_string() {
-		$result = WC_Payments_Utils::esc_interpolated_html(
+		$result = Utils::esc_interpolated_html(
 			'<strong>qwertyuiop</strong>',
 			[
 				'strong' => '<strong/>',
@@ -130,7 +131,7 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_esc_interpolated_html_allows_multiple_tags() {
-		$result = WC_Payments_Utils::esc_interpolated_html(
+		$result = Utils::esc_interpolated_html(
 			'this is <strong>bold text</strong>, this is <a>a link</a>, this is an image <img/>.',
 			[
 				'strong' => '<strong/>',
@@ -142,7 +143,7 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_esc_interpolated_html_escapes_unrecognized_tags() {
-		$result = WC_Payments_Utils::esc_interpolated_html(
+		$result = Utils::esc_interpolated_html(
 			'<strong>hello world</strong>',
 			[
 				'span' => '<span/>',
@@ -152,7 +153,7 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_esc_interpolated_html_escapes_unrecognized_tags_but_allows_defined_tags() {
-		$result = WC_Payments_Utils::esc_interpolated_html(
+		$result = Utils::esc_interpolated_html(
 			'this is <strong>bold text</strong>, <span>this should not be here</span>, this is <a>a link</a>, this is an image <img/>.',
 			[
 				'strong' => '<strong/>',
@@ -164,7 +165,7 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_esc_interpolated_html_does_not_escape_sprintf_placeholders() {
-		$result = WC_Payments_Utils::esc_interpolated_html(
+		$result = Utils::esc_interpolated_html(
 			'A payment of %1$s was <strong>authorized</strong> using WooPayments (<code>%2$s</code>).',
 			[
 				'strong' => '<strong/>',
@@ -175,7 +176,7 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_esc_interpolated_html_handles_nested_tags() {
-		$result = WC_Payments_Utils::esc_interpolated_html(
+		$result = Utils::esc_interpolated_html(
 			'Hello <strong>there, <em>John Doe</em> <img/></strong>',
 			[
 				'strong' => '<strong/>',
@@ -194,7 +195,7 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 		$order->update_meta_data( '_charge_id', $charge_id );
 		$order->save();
 
-		$result = WC_Payments_Utils::get_charge_ids_from_search_term( 'Order #' . $order->get_id() );
+		$result = Utils::get_charge_ids_from_search_term( 'Order #' . $order->get_id() );
 		$this->assertEquals( [ $charge_id ], $result );
 	}
 
@@ -217,17 +218,17 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 			}
 		);
 
-		$result = WC_Payments_Utils::get_charge_ids_from_search_term( 'Subscription #123' );
+		$result = Utils::get_charge_ids_from_search_term( 'Subscription #123' );
 		$this->assertEquals( $charge_ids, $result );
 	}
 
 	public function test_get_charge_ids_from_search_term_skips_invalid_terms() {
-		$result = WC_Payments_Utils::get_charge_ids_from_search_term( 'invalid term' );
+		$result = Utils::get_charge_ids_from_search_term( 'invalid term' );
 		$this->assertEquals( [], $result );
 	}
 
 	public function test_get_charge_ids_from_search_term_handles_invalid_order() {
-		$result = WC_Payments_Utils::get_charge_ids_from_search_term( 'Order #897' );
+		$result = Utils::get_charge_ids_from_search_term( 'Order #897' );
 		$this->assertEquals( [], $result );
 	}
 
@@ -237,7 +238,7 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 				return false;
 			}
 		);
-		$result = WC_Payments_Utils::get_charge_ids_from_search_term( 'Subscription #897' );
+		$result = Utils::get_charge_ids_from_search_term( 'Subscription #897' );
 		$this->assertEquals( [], $result );
 	}
 
@@ -248,7 +249,7 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 		$order->update_meta_data( '_charge_id', $charge_id );
 		$order->save();
 
-		$result = WC_Payments_Utils::map_search_orders_to_charge_ids( [ 'First term', "Order #{$order->get_id()}", 'Another term' ] );
+		$result = Utils::map_search_orders_to_charge_ids( [ 'First term', "Order #{$order->get_id()}", 'Another term' ] );
 		$this->assertEquals( [ 'First term', $charge_id, 'Another term' ], $result );
 	}
 
@@ -271,7 +272,7 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 			}
 		);
 
-		$result = WC_Payments_Utils::map_search_orders_to_charge_ids( [ 'First term', 'Subscription #123', 'Another term' ] );
+		$result = Utils::map_search_orders_to_charge_ids( [ 'First term', 'Subscription #123', 'Another term' ] );
 		$this->assertEquals( [ 'First term', $charge_ids[0], $charge_ids[1], 'Another term' ], $result );
 	}
 
@@ -299,7 +300,7 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 			'bad_key2'  => '(redacted)',
 		];
 
-		$result = WC_Payments_Utils::redact_array( $array, $keys_to_redact );
+		$result = Utils::redact_array( $array, $keys_to_redact );
 
 		$this->assertEquals( $expected, $result );
 	}
@@ -310,10 +311,10 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 		];
 		$array['recursive'] = &$array;
 
-		$result = WC_Payments_Utils::redact_array( $array, [] );
+		$result = Utils::redact_array( $array, [] );
 
 		$node = $result;
-		for ( $i = 0; $i < WC_Payments_Utils::MAX_ARRAY_DEPTH; $i++ ) {
+		for ( $i = 0; $i < Utils::MAX_ARRAY_DEPTH; $i++ ) {
 			$node = $node['recursive'];
 		}
 
@@ -342,7 +343,7 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 			'null'    => null,
 		];
 
-		$result = WC_Payments_Utils::redact_array( $array, [] );
+		$result = Utils::redact_array( $array, [] );
 
 		$this->assertEquals( $expected, $result );
 	}
@@ -396,7 +397,7 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 			],
 		];
 
-		$result = WC_Payments_Utils::array_map_recursive(
+		$result = Utils::array_map_recursive(
 			$array,
 			function ( $value ) {
 				return $value . '_modified';
@@ -419,7 +420,7 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 			'value2_modified',
 		];
 
-		$result = WC_Payments_Utils::array_map_recursive(
+		$result = Utils::array_map_recursive(
 			$array,
 			function ( $value ) {
 				return $value . '_modified';
@@ -434,7 +435,7 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 
 		$expected = [];
 
-		$result = WC_Payments_Utils::array_map_recursive(
+		$result = Utils::array_map_recursive(
 			$array,
 			function ( $value ) {
 				return $value . '_modified';
@@ -461,7 +462,7 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 			],
 		];
 
-		$result = WC_Payments_Utils::array_map_recursive(
+		$result = Utils::array_map_recursive(
 			$array,
 			function ( $value ) {
 				return $value . '_modified';
@@ -510,7 +511,7 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 			],
 		];
 
-		$result = WC_Payments_Utils::array_filter_recursive(
+		$result = Utils::array_filter_recursive(
 			$array,
 			function ( $value ) {
 				return 'to_be_removed' !== $value;
@@ -535,7 +536,7 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 			99     => 'value3',
 		];
 
-		$result = WC_Payments_Utils::array_filter_recursive(
+		$result = Utils::array_filter_recursive(
 			$array,
 			function ( $value ) {
 				return 'to_be_removed' !== $value;
@@ -582,7 +583,7 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 			],
 		];
 
-		$result = WC_Payments_Utils::array_filter_recursive( $array );
+		$result = Utils::array_filter_recursive( $array );
 
 		$this->assertSame( $expected, $result );
 	}
@@ -592,7 +593,7 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 
 		$expected = [];
 
-		$result = WC_Payments_Utils::array_filter_recursive(
+		$result = Utils::array_filter_recursive(
 			$array,
 			function ( $value ) {
 				return 'to_be_removed' !== $value;
@@ -613,7 +614,7 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 
 		$expected = [];
 
-		$result = WC_Payments_Utils::array_filter_recursive(
+		$result = Utils::array_filter_recursive(
 			$array,
 			function ( $value ) {
 				return 'to_be_removed' !== $value;
@@ -665,7 +666,7 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 			'y'   => 10,
 		];
 
-		$result = WC_Payments_Utils::array_merge_recursive_distinct( $a1, $a2, $a3 );
+		$result = Utils::array_merge_recursive_distinct( $a1, $a2, $a3 );
 
 		$this->assertSame( $expected, $result );
 	}
@@ -721,7 +722,7 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 			],
 		];
 
-		$result = WC_Payments_Utils::array_merge_recursive_distinct( $a1, $a2 );
+		$result = Utils::array_merge_recursive_distinct( $a1, $a2 );
 
 		$this->assertSame( $expected, $result );
 	}
@@ -737,7 +738,7 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 			'scalar',
 		];
 
-		$result = WC_Payments_Utils::array_merge_recursive_distinct( $a1, $a2 );
+		$result = Utils::array_merge_recursive_distinct( $a1, $a2 );
 
 		$this->assertEquals( $expected, $result );
 
@@ -757,7 +758,7 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 			],
 		];
 
-		$result = WC_Payments_Utils::array_merge_recursive_distinct( $a1, $a2 );
+		$result = Utils::array_merge_recursive_distinct( $a1, $a2 );
 
 		$this->assertEquals( $expected, $result );
 
@@ -769,7 +770,7 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 			2,
 		];
 
-		$result = WC_Payments_Utils::array_merge_recursive_distinct( $a1, $a2 );
+		$result = Utils::array_merge_recursive_distinct( $a1, $a2 );
 
 		$this->assertSame( $expected, $result );
 	}
@@ -828,7 +829,7 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 			'key3' => null,
 		];
 
-		$result = WC_Payments_Utils::array_merge_recursive_distinct( $a1, $a2 );
+		$result = Utils::array_merge_recursive_distinct( $a1, $a2 );
 
 		$this->assertSame( $expected, $result );
 	}
@@ -836,39 +837,39 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 	public function test_get_order_intent_currency() {
 		$order = WC_Helper_Order::create_order();
 
-		$this->assertEquals( WC_Payments_Utils::get_order_intent_currency( $order ), $order->get_currency() );
+		$this->assertEquals( Utils::get_order_intent_currency( $order ), $order->get_currency() );
 
-		WC_Payments_Utils::set_order_intent_currency( $order, 'EUR' );
-		$this->assertEquals( WC_Payments_Utils::get_order_intent_currency( $order ), 'EUR' );
+		Utils::set_order_intent_currency( $order, 'EUR' );
+		$this->assertEquals( Utils::get_order_intent_currency( $order ), 'EUR' );
 	}
 
 	public function test_prepare_amount() {
-		$this->assertEquals( 24500, WC_Payments_Utils::prepare_amount( 245 ) );
-		$this->assertEquals( 10000, WC_Payments_Utils::prepare_amount( 100, 'USD' ) );
-		$this->assertEquals( 100, WC_Payments_Utils::prepare_amount( 100, 'JPY' ) );
-		$this->assertEquals( 500, WC_Payments_Utils::prepare_amount( 500, 'jpy' ) );
+		$this->assertEquals( 24500, Utils::prepare_amount( 245 ) );
+		$this->assertEquals( 10000, Utils::prepare_amount( 100, 'USD' ) );
+		$this->assertEquals( 100, Utils::prepare_amount( 100, 'JPY' ) );
+		$this->assertEquals( 500, Utils::prepare_amount( 500, 'jpy' ) );
 	}
 
 	public function test_interpret_stripe_amount() {
-		$this->assertEquals( 1, WC_Payments_Utils::interpret_stripe_amount( 100 ) );
-		$this->assertEquals( 1, WC_Payments_Utils::interpret_stripe_amount( 100, 'usd' ) );
-		$this->assertEquals( 1, WC_Payments_Utils::interpret_stripe_amount( 100, 'eur' ) );
-		$this->assertEquals( 100, WC_Payments_Utils::interpret_stripe_amount( 100, 'jpy' ) );
-		$this->assertEquals( 100, WC_Payments_Utils::interpret_stripe_amount( 100, 'bif' ) );
+		$this->assertEquals( 1, Utils::interpret_stripe_amount( 100 ) );
+		$this->assertEquals( 1, Utils::interpret_stripe_amount( 100, 'usd' ) );
+		$this->assertEquals( 1, Utils::interpret_stripe_amount( 100, 'eur' ) );
+		$this->assertEquals( 100, Utils::interpret_stripe_amount( 100, 'jpy' ) );
+		$this->assertEquals( 100, Utils::interpret_stripe_amount( 100, 'bif' ) );
 	}
 
 	public function test_interpret_stripe_exchange_rate() {
-		$this->assertEquals( 1.00, WC_Payments_Utils::interpret_string_exchange_rate( 1.00, 'USD', 'USD' ) );
-		$this->assertEquals( 0.63, WC_Payments_Utils::interpret_string_exchange_rate( 0.63, 'USD', 'EUR' ) );
-		$this->assertEquals( 0.63, WC_Payments_Utils::interpret_string_exchange_rate( 0.0063, 'USD', 'JPY' ) );
-		$this->assertEquals( 0.0063, WC_Payments_Utils::interpret_string_exchange_rate( 0.63, 'JPY', 'USD' ) );
+		$this->assertEquals( 1.00, Utils::interpret_string_exchange_rate( 1.00, 'USD', 'USD' ) );
+		$this->assertEquals( 0.63, Utils::interpret_string_exchange_rate( 0.63, 'USD', 'EUR' ) );
+		$this->assertEquals( 0.63, Utils::interpret_string_exchange_rate( 0.0063, 'USD', 'JPY' ) );
+		$this->assertEquals( 0.0063, Utils::interpret_string_exchange_rate( 0.63, 'JPY', 'USD' ) );
 	}
 
 	public function test_is_zero_decimal_currency() {
-		$this->assertEquals( false, WC_Payments_Utils::is_zero_decimal_currency( 'usd' ) );
-		$this->assertEquals( false, WC_Payments_Utils::is_zero_decimal_currency( 'USD' ) );
-		$this->assertEquals( true, WC_Payments_Utils::is_zero_decimal_currency( 'jpy' ) );
-		$this->assertEquals( true, WC_Payments_Utils::is_zero_decimal_currency( 'JPY' ) );
+		$this->assertEquals( false, Utils::is_zero_decimal_currency( 'usd' ) );
+		$this->assertEquals( false, Utils::is_zero_decimal_currency( 'USD' ) );
+		$this->assertEquals( true, Utils::is_zero_decimal_currency( 'jpy' ) );
+		$this->assertEquals( true, Utils::is_zero_decimal_currency( 'JPY' ) );
 	}
 
 	public function test_it_returns_is_payment_settings_page_for_main_settings_page() {
@@ -878,7 +879,7 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 		$current_section = 'woocommerce_payments';
 		$current_tab     = 'checkout';
 
-		$this->assertTrue( WC_Payments_Utils::is_payments_settings_page() );
+		$this->assertTrue( Utils::is_payments_settings_page() );
 	}
 
 	public function test_it_returns_is_payment_settings_page_for_payment_method_settings_page() {
@@ -888,7 +889,7 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 		$current_section = 'woocommerce_payments_foo';
 		$current_tab     = 'checkout';
 
-		$this->assertTrue( WC_Payments_Utils::is_payments_settings_page() );
+		$this->assertTrue( Utils::is_payments_settings_page() );
 	}
 
 	/**
@@ -901,20 +902,20 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 		$current_section = $section;
 		$current_tab     = $tab;
 
-		$this->assertFalse( WC_Payments_Utils::is_payments_settings_page() );
+		$this->assertFalse( Utils::is_payments_settings_page() );
 	}
 
 	public function test_convert_to_stripe_locale() {
-		$result = WC_Payments_Utils::convert_to_stripe_locale( 'en_GB' );
+		$result = Utils::convert_to_stripe_locale( 'en_GB' );
 		$this->assertEquals( 'en-GB', $result );
 
-		$result = WC_Payments_Utils::convert_to_stripe_locale( 'fr_FR' );
+		$result = Utils::convert_to_stripe_locale( 'fr_FR' );
 		$this->assertEquals( 'fr', $result );
 
-		$result = WC_Payments_Utils::convert_to_stripe_locale( 'fr_CA' );
+		$result = Utils::convert_to_stripe_locale( 'fr_CA' );
 		$this->assertEquals( 'fr-CA', $result );
 
-		$result = WC_Payments_Utils::convert_to_stripe_locale( 'es_UY' );
+		$result = Utils::convert_to_stripe_locale( 'es_UY' );
 		$this->assertEquals( 'es', $result );
 	}
 
@@ -948,13 +949,13 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 	public function test_get_cached_minimum_amount_returns_amount() {
 		// Note: WP stores options as strings.
 		set_transient( 'wcpay_minimum_amount_usd', '500', DAY_IN_SECONDS );
-		$result = WC_Payments_Utils::get_cached_minimum_amount( 'usd' );
+		$result = Utils::get_cached_minimum_amount( 'usd' );
 		$this->assertSame( 500, $result );
 	}
 
 	public function test_get_cached_minimum_amount_returns_null_without_cache() {
 		delete_transient( 'wcpay_minimum_amount_usd' );
-		$result = WC_Payments_Utils::get_cached_minimum_amount( 'usd' );
+		$result = Utils::get_cached_minimum_amount( 'usd' );
 		$this->assertNull( $result );
 	}
 
@@ -963,14 +964,14 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 		wc_create_refund( [ 'order_id' => $order->get_id() ] );
 		$refund_2 = wc_create_refund( [ 'order_id' => $order->get_id() ] );
 
-		$result = WC_Payments_Utils::get_last_refund_from_order_id( $order->get_id() );
+		$result = Utils::get_last_refund_from_order_id( $order->get_id() );
 
 		$this->assertEquals( $refund_2->get_id(), $result->get_id() );
 	}
 
 	public function test_get_last_refund_from_order_id_returns_null_if_no_refund_exists() {
 		$order  = WC_Helper_Order::create_order();
-		$result = WC_Payments_Utils::get_last_refund_from_order_id( $order->get_id() );
+		$result = Utils::get_last_refund_from_order_id( $order->get_id() );
 
 		$this->assertNull( $result );
 	}
@@ -979,7 +980,7 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 	 * @dataProvider provider_get_currency_format_for_wc_price
 	 */
 	public function test_get_currency_format_for_wc_price( string $currency, array $expected ) {
-		$result = WC_Payments_Utils::get_currency_format_for_wc_price( $currency );
+		$result = Utils::get_currency_format_for_wc_price( $currency );
 		$this->assertSame( $expected, $result );
 	}
 
@@ -1023,7 +1024,7 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 	 * @dataProvider provider_format_currency
 	 */
 	public function test_format_currency( float $amount, string $currency, string $expected ) {
-		$result = WC_Payments_Utils::format_currency( $amount, $currency );
+		$result = Utils::format_currency( $amount, $currency );
 		$this->assertSame( $expected, $result );
 	}
 
@@ -1041,7 +1042,7 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 	 * @dataProvider provider_format_explicit_currency
 	 */
 	public function test_format_explicit_currency( float $amount, string $currency, bool $skip_symbol, array $custom_format, string $expected ) {
-		$result = WC_Payments_Utils::format_explicit_currency( $amount, $currency, $skip_symbol, $custom_format );
+		$result = Utils::format_explicit_currency( $amount, $currency, $skip_symbol, $custom_format );
 		$this->assertSame( $expected, $result );
 	}
 
@@ -1058,22 +1059,22 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_get_filtered_error_status_code_with_exception() {
-		$this->assertSame( 400, WC_Payments_Utils::get_filtered_error_status_code( new Exception( 'Just an exception' ) ) );
+		$this->assertSame( 400, Utils::get_filtered_error_status_code( new Exception( 'Just an exception' ) ) );
 	}
 
 	public function test_get_filtered_error_status_code_with_api_exception() {
-		$this->assertSame( 401, WC_Payments_Utils::get_filtered_error_status_code( new \WCPay\Exceptions\API_Exception( 'Error: Your card has insufficient funds.', 'card_declined', 401 ) ) );
+		$this->assertSame( 401, Utils::get_filtered_error_status_code( new \Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException( 'Error: Your card has insufficient funds.', 'card_declined', 401 ) ) );
 	}
 
 	public function test_get_filtered_error_status_code_with_api_exception_and_402_status() {
-		$this->assertSame( 400, WC_Payments_Utils::get_filtered_error_status_code( new \WCPay\Exceptions\API_Exception( 'Error: Your card was declined.', 'card_declined', 402 ) ) );
+		$this->assertSame( 400, Utils::get_filtered_error_status_code( new \Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException( 'Error: Your card was declined.', 'card_declined', 402 ) ) );
 	}
 
 	public function test_is_store_api_request_with_store_api_request() {
 		$_SERVER['REQUEST_URI'] = '/index.php';
 		$_REQUEST['rest_route'] = '/wc/store/v1/checkout';
 
-		$this->assertTrue( WC_Payments_Utils::is_store_api_request() );
+		$this->assertTrue( Utils::is_store_api_request() );
 
 		unset( $_REQUEST['rest_route'] );
 	}
@@ -1081,7 +1082,7 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 	public function test_is_store_api_request_with_another_request() {
 		$_SERVER['REQUEST_URI'] = '/index.php';
 
-		$this->assertFalse( WC_Payments_Utils::is_store_api_request() );
+		$this->assertFalse( Utils::is_store_api_request() );
 
 		unset( $_REQUEST['rest_route'] );
 	}
@@ -1089,35 +1090,35 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 	public function test_is_store_api_request_with_malformed_url() {
 		$_SERVER['REQUEST_URI'] = '///wp-json/wc/store/v1/checkout';
 
-		$this->assertFalse( WC_Payments_Utils::is_store_api_request() );
+		$this->assertFalse( Utils::is_store_api_request() );
 	}
 
 	public function test_is_store_api_request_with_url_with_no_path() {
 		$_SERVER['REQUEST_URI'] = '?something';
-		$this->assertFalse( WC_Payments_Utils::is_store_api_request() );
+		$this->assertFalse( Utils::is_store_api_request() );
 
 		$_SERVER['REQUEST_URI'] = '';
-		$this->assertFalse( WC_Payments_Utils::is_store_api_request() );
+		$this->assertFalse( Utils::is_store_api_request() );
 	}
 
 	public function test_is_store_api_request_with_multisite_subdirectory() {
 		// Test multisite subdirectory setup where the path includes the site subdirectory.
 		$_SERVER['REQUEST_URI'] = '/child-1/wp-json/wc/store/v1/cart/add-item';
-		$this->assertTrue( WC_Payments_Utils::is_store_api_request() );
+		$this->assertTrue( Utils::is_store_api_request() );
 
 		// Test multisite subdirectory with non-store API endpoint.
 		$_SERVER['REQUEST_URI'] = '/child-1/wp-json/wp/v2/posts';
-		$this->assertFalse( WC_Payments_Utils::is_store_api_request() );
+		$this->assertFalse( Utils::is_store_api_request() );
 
 		// Test deeply nested subdirectory.
 		$_SERVER['REQUEST_URI'] = '/network/child-site/wp-json/wc/store/v1/cart';
-		$this->assertTrue( WC_Payments_Utils::is_store_api_request() );
+		$this->assertTrue( Utils::is_store_api_request() );
 	}
 
 	public function test_is_any_bnpl_supporting_country() {
 		// Test supported country and currency combination (US with USD).
 		$this->assertTrue(
-			WC_Payments_Utils::is_any_bnpl_supporting_country(
+			Utils::is_any_bnpl_supporting_country(
 				[ 'afterpay_clearpay', 'klarna' ],
 				'US',
 				'USD'
@@ -1126,7 +1127,7 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 
 		// Test unsupported country and currency combination.
 		$this->assertFalse(
-			WC_Payments_Utils::is_any_bnpl_supporting_country(
+			Utils::is_any_bnpl_supporting_country(
 				[ 'afterpay_clearpay', 'klarna' ],
 				'CN',
 				'CNY'
@@ -1135,7 +1136,7 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 
 		// Test with empty enabled methods.
 		$this->assertFalse(
-			WC_Payments_Utils::is_any_bnpl_supporting_country(
+			Utils::is_any_bnpl_supporting_country(
 				[],
 				'US',
 				'USD'
@@ -1146,7 +1147,7 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 	public function test_is_any_bnpl_method_available() {
 		// Price within range for Afterpay/Clearpay in the US.
 		$this->assertTrue(
-			WC_Payments_Utils::is_any_bnpl_method_available(
+			Utils::is_any_bnpl_method_available(
 				[ 'afterpay_clearpay' ],
 				'US',
 				'USD',
@@ -1156,7 +1157,7 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 
 		// Price within range for Klarna in the US.
 		$this->assertTrue(
-			WC_Payments_Utils::is_any_bnpl_method_available(
+			Utils::is_any_bnpl_method_available(
 				[ 'klarna' ],
 				'US',
 				'USD',
@@ -1166,7 +1167,7 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 
 		// Price below minimum for all methods.
 		$this->assertFalse(
-			WC_Payments_Utils::is_any_bnpl_method_available(
+			Utils::is_any_bnpl_method_available(
 				[ 'afterpay_clearpay', 'klarna', 'affirm' ],
 				'US',
 				'USD',
@@ -1176,7 +1177,7 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 
 		// Price above maximum for all methods.
 		$this->assertFalse(
-			WC_Payments_Utils::is_any_bnpl_method_available(
+			Utils::is_any_bnpl_method_available(
 				[ 'afterpay_clearpay', 'klarna', 'affirm' ],
 				'US',
 				'USD',
@@ -1186,7 +1187,7 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 
 		// Unsupported country.
 		$this->assertFalse(
-			WC_Payments_Utils::is_any_bnpl_method_available(
+			Utils::is_any_bnpl_method_available(
 				[ 'afterpay_clearpay', 'klarna', 'affirm' ],
 				'RU',
 				'RUB',
@@ -1196,7 +1197,7 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 
 		// Unsupported currency.
 		$this->assertFalse(
-			WC_Payments_Utils::is_any_bnpl_method_available(
+			Utils::is_any_bnpl_method_available(
 				[ 'afterpay_clearpay', 'klarna', 'affirm' ],
 				'US',
 				'JPY',
@@ -1206,7 +1207,7 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 
 		// Empty enabled methods array.
 		$this->assertFalse(
-			WC_Payments_Utils::is_any_bnpl_method_available(
+			Utils::is_any_bnpl_method_available(
 				[],
 				'US',
 				'USD',
@@ -1216,7 +1217,7 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 
 		// Different country, same currency (Afterpay/Clearpay in Canada).
 		$this->assertTrue(
-			WC_Payments_Utils::is_any_bnpl_method_available(
+			Utils::is_any_bnpl_method_available(
 				[ 'afterpay_clearpay' ],
 				'CA',
 				'CAD',
@@ -1229,7 +1230,7 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 	 * @dataProvider provider_get_dispute_reason_description
 	 */
 	public function test_get_dispute_reason_description( string $reason, string $expected ) {
-		$result = WC_Payments_Utils::get_dispute_reason_description( $reason );
+		$result = Utils::get_dispute_reason_description( $reason );
 		$this->assertEquals( $expected, $result );
 	}
 
@@ -1258,7 +1259,7 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 	 * Test that get_localized_messages returns an array of known Stripe error codes.
 	 */
 	public function test_get_localized_messages_returns_expected_keys() {
-		$messages = WC_Payments_Utils::get_localized_messages();
+		$messages = Utils::get_localized_messages();
 
 		$this->assertIsArray( $messages );
 
@@ -1289,7 +1290,7 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 		};
 
 		add_filter( 'wcpay_localized_messages', $filter );
-		$messages = WC_Payments_Utils::get_localized_messages();
+		$messages = Utils::get_localized_messages();
 		remove_filter( 'wcpay_localized_messages', $filter );
 
 		$this->assertArrayHasKey( 'custom_error', $messages );
@@ -1300,14 +1301,14 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 	 * Test that a card error with a known error code returns the localized message.
 	 */
 	public function test_get_filtered_error_message_card_error_known_code_returns_localized() {
-		$exception = new API_Exception(
+		$exception = new ApiException(
 			'Error: Your card has expired.',
 			'expired_card',
 			400,
 			'card_error'
 		);
 
-		$result = WC_Payments_Utils::get_filtered_error_message( $exception );
+		$result = Utils::get_filtered_error_message( $exception );
 
 		$this->assertEquals( 'Error: Your card has expired.', $result );
 	}
@@ -1320,7 +1321,7 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_get_filtered_error_message_card_declined_with_known_decline_code_returns_localized() {
 		// API_Exception constructor: message, error_code, http_code, error_type, decline_code.
-		$exception = new API_Exception(
+		$exception = new ApiException(
 			'Error: Your card has insufficient funds.',
 			'card_declined',
 			400,
@@ -1328,7 +1329,7 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 			'insufficient_funds'
 		);
 
-		$result = WC_Payments_Utils::get_filtered_error_message( $exception );
+		$result = Utils::get_filtered_error_message( $exception );
 
 		$this->assertEquals( 'Error: Your card has insufficient funds.', $result );
 	}
@@ -1337,7 +1338,7 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 	 * Test that a card_declined error with authentication_required decline_code returns a specific message.
 	 */
 	public function test_get_filtered_error_message_card_declined_with_authentication_required_returns_localized() {
-		$exception = new API_Exception(
+		$exception = new ApiException(
 			'Error: Your card was declined.',
 			'card_declined',
 			400,
@@ -1345,7 +1346,7 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 			'authentication_required'
 		);
 
-		$result = WC_Payments_Utils::get_filtered_error_message( $exception );
+		$result = Utils::get_filtered_error_message( $exception );
 
 		$this->assertEquals( 'Error: Your card was declined because additional authentication is required. Please contact your card issuer or try a different payment method.', $result );
 	}
@@ -1354,7 +1355,7 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 	 * Test that a card_declined error with an unknown decline_code returns the card_declined localized message.
 	 */
 	public function test_get_filtered_error_message_card_declined_with_unknown_decline_code_returns_card_declined() {
-		$exception = new API_Exception(
+		$exception = new ApiException(
 			'Error: Your card was declined.',
 			'card_declined',
 			400,
@@ -1362,7 +1363,7 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 			'unknown_decline_reason'
 		);
 
-		$result = WC_Payments_Utils::get_filtered_error_message( $exception );
+		$result = Utils::get_filtered_error_message( $exception );
 
 		$this->assertEquals( 'Error: Your card was declined.', $result );
 	}
@@ -1371,14 +1372,14 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 	 * Test that a card error with an unknown error code falls back to the raw message.
 	 */
 	public function test_get_filtered_error_message_card_error_unknown_code_returns_raw() {
-		$exception = new API_Exception(
+		$exception = new ApiException(
 			'Error: Some unknown card error.',
 			'unknown_card_code',
 			400,
 			'card_error'
 		);
 
-		$result = WC_Payments_Utils::get_filtered_error_message( $exception );
+		$result = Utils::get_filtered_error_message( $exception );
 
 		$this->assertEquals( 'Error: Some unknown card error.', $result );
 	}
@@ -1387,14 +1388,14 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 	 * Test that a non-card API error still returns the generic message.
 	 */
 	public function test_get_filtered_error_message_non_card_error_returns_generic() {
-		$exception = new API_Exception(
+		$exception = new ApiException(
 			'Error: Some API error.',
 			'some_api_error',
 			400,
 			'api_error'
 		);
 
-		$result = WC_Payments_Utils::get_filtered_error_message( $exception );
+		$result = Utils::get_filtered_error_message( $exception );
 
 		$this->assertEquals( "We're not able to process this request. Please refresh the page and try again.", $result );
 	}
@@ -1403,14 +1404,14 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 	 * Test that the incorrect_zip card error still returns the custom postal code message.
 	 */
 	public function test_get_filtered_error_message_incorrect_zip_returns_custom_message() {
-		$exception = new API_Exception(
+		$exception = new ApiException(
 			'Error: Zip code validation failed.',
 			'incorrect_zip',
 			400,
 			'card_error'
 		);
 
-		$result = WC_Payments_Utils::get_filtered_error_message( $exception );
+		$result = Utils::get_filtered_error_message( $exception );
 
 		$this->assertEquals( 'We couldn' . "\xE2\x80\x99" . 't verify the postal code in your billing address. Make sure the information is current with your card issuing bank and try again.', $result );
 	}
@@ -1419,14 +1420,14 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 	 * Test that incorrect_zip with blocked_by_fraud_rules preserves raw message.
 	 */
 	public function test_get_filtered_error_message_incorrect_zip_blocked_by_fraud_returns_raw() {
-		$exception = new API_Exception(
+		$exception = new ApiException(
 			'Error: Zip code validation failed.',
 			'incorrect_zip',
 			400,
 			'card_error'
 		);
 
-		$result = WC_Payments_Utils::get_filtered_error_message( $exception, true );
+		$result = Utils::get_filtered_error_message( $exception, true );
 
 		$this->assertEquals( 'Error: Zip code validation failed.', $result );
 	}
@@ -1442,14 +1443,14 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 
 		add_filter( 'wcpay_localized_messages', $filter );
 
-		$exception = new API_Exception(
+		$exception = new ApiException(
 			'Error: Your card has expired.',
 			'expired_card',
 			400,
 			'card_error'
 		);
 
-		$result = WC_Payments_Utils::get_filtered_error_message( $exception );
+		$result = Utils::get_filtered_error_message( $exception );
 
 		remove_filter( 'wcpay_localized_messages', $filter );
 
@@ -1457,27 +1458,27 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_get_card_brand_display_name_maps_terminal_specific_brands() {
-		$this->assertSame( 'eftpos', WC_Payments_Utils::get_card_brand_display_name( 'eftpos_au' ) );
-		$this->assertSame( 'Cartes Bancaires', WC_Payments_Utils::get_card_brand_display_name( 'cartes_bancaires' ) );
+		$this->assertSame( 'eftpos', Utils::get_card_brand_display_name( 'eftpos_au' ) );
+		$this->assertSame( 'Cartes Bancaires', Utils::get_card_brand_display_name( 'cartes_bancaires' ) );
 	}
 
 	public function test_get_terminal_card_brand_asset_name_maps_terminal_specific_brands() {
-		$this->assertSame( 'eftpos_au', WC_Payments_Utils::get_terminal_card_brand_asset_name( 'eftpos_au' ) );
-		$this->assertSame( 'cartes_bancaires', WC_Payments_Utils::get_terminal_card_brand_asset_name( 'cartes_bancaires' ) );
-		$this->assertSame( '', WC_Payments_Utils::get_terminal_card_brand_asset_name( 'visa' ) );
+		$this->assertSame( 'eftpos_au', Utils::get_terminal_card_brand_asset_name( 'eftpos_au' ) );
+		$this->assertSame( 'cartes_bancaires', Utils::get_terminal_card_brand_asset_name( 'cartes_bancaires' ) );
+		$this->assertSame( '', Utils::get_terminal_card_brand_asset_name( 'visa' ) );
 	}
 
 	public function test_get_terminal_card_brand_icon_base64_returns_existing_asset_contents() {
 		// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode, WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
 		$expected = base64_encode( file_get_contents( WCPAY_ABSPATH . 'assets/images/cards/eftpos_au.svg' ) );
 
-		$this->assertSame( $expected, WC_Payments_Utils::get_terminal_card_brand_icon_base64( 'eftpos_au' ) );
+		$this->assertSame( $expected, Utils::get_terminal_card_brand_icon_base64( 'eftpos_au' ) );
 	}
 
 	public function test_get_terminal_card_display_brand_prefers_supported_networks() {
 		$this->assertSame(
 			'eftpos_au',
-			WC_Payments_Utils::get_terminal_card_display_brand(
+			Utils::get_terminal_card_display_brand(
 				[
 					'brand'   => 'visa',
 					'network' => 'eftpos_au',
@@ -1489,7 +1490,7 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 	public function test_get_terminal_card_display_brand_uses_brand_for_unsupported_networks() {
 		$this->assertSame(
 			'visa',
-			WC_Payments_Utils::get_terminal_card_display_brand(
+			Utils::get_terminal_card_display_brand(
 				[
 					'brand'   => 'visa',
 					'network' => 'unsupported_network',
@@ -1501,7 +1502,7 @@ class WC_Payments_Utils_Test extends WCPAY_UnitTestCase {
 	public function test_get_terminal_card_display_name_maps_selected_brand() {
 		$this->assertSame(
 			'eftpos',
-			WC_Payments_Utils::get_terminal_card_display_name(
+			Utils::get_terminal_card_display_name(
 				[
 					'brand'   => 'visa',
 					'network' => 'eftpos_au',

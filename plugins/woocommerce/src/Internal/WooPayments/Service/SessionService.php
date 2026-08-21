@@ -5,10 +5,10 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Internal\Service;
+namespace Automattic\WooCommerce\Internal\WooPayments\Service;
 
 use WC_Session;
-use WCPay\Internal\Proxy\LegacyProxy;
+use Automattic\WooCommerce\Internal\WooPayments\Proxy\LegacyProxy;
 
 /**
  * Session service. Use as a translation layer between `src` classes and Woo core WC_Session class.
@@ -78,3 +78,5 @@ class SessionService {
 		return $this->legacy_proxy->call_function( 'WC' )->session;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Internal\\Service\\SessionService', false ) || \class_alias( SessionService::class, 'WCPay\\Internal\\Service\\SessionService', false );

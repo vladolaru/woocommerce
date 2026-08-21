@@ -5,14 +5,22 @@
  * @package WooCommerce\Payments\Reports
  */
 
-use WCPay\Core\Server\Request\Get_Reporting_Balance_Summary;
+namespace Automattic\WooCommerce\Internal\WooPayments\RestApi\Reports;
+
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\GetReportingBalanceSummary;
+use Automattic\WooCommerce\Internal\WooPayments\Features;
+use Automattic\WooCommerce\Internal\WooPayments\RestApi\BaseRestController;
+use WP_Error;
+use WP_REST_Request;
+use WP_REST_Response;
+use WP_REST_Server;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * REST controller for the Balance report.
  */
-class WC_REST_Payments_Reports_Balance_Controller extends WC_Payments_REST_Controller {
+class ReportsBalanceRestController extends BaseRestController {
 	/**
 	 * Endpoint path.
 	 *
@@ -24,7 +32,7 @@ class WC_REST_Payments_Reports_Balance_Controller extends WC_Payments_REST_Contr
 	 * Configure REST API routes.
 	 */
 	public function register_routes() {
-		if ( ! WC_Payments_Features::is_reports_area_enabled() ) {
+		if ( ! Features::is_reports_area_enabled() ) {
 			return;
 		}
 
@@ -46,14 +54,14 @@ class WC_REST_Payments_Reports_Balance_Controller extends WC_Payments_REST_Contr
 	/**
 	 * Retrieves the Balance report summary.
 	 *
-	 * @see \WCPay\Internal\Abilities\Domain\GetBalance
+	 * @see \Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\GetBalance
 	 *
 	 * @param WP_REST_Request $request Full data about the request.
 	 *
 	 * @return WP_Error|WP_REST_Response
 	 */
 	public function get_balance_summary( $request ) {
-		$wcpay_request = Get_Reporting_Balance_Summary::create();
+		$wcpay_request = GetReportingBalanceSummary::create();
 		$wcpay_request->set_date_start( (string) $request->get_param( 'date_start' ) );
 		$wcpay_request->set_date_end( (string) $request->get_param( 'date_end' ) );
 		$wcpay_request->set_currency( (string) $request->get_param( 'currency' ) );
@@ -97,7 +105,7 @@ class WC_REST_Payments_Reports_Balance_Controller extends WC_Payments_REST_Contr
 					return strtolower( sanitize_text_field( $currency ) );
 				},
 				'validate_callback' => static function ( $currency ) {
-					if ( Get_Reporting_Balance_Summary::is_valid_currency_code( $currency ) ) {
+					if ( GetReportingBalanceSummary::is_valid_currency_code( $currency ) ) {
 						return true;
 					}
 
@@ -174,3 +182,5 @@ class WC_REST_Payments_Reports_Balance_Controller extends WC_Payments_REST_Contr
 		];
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_REST_Payments_Reports_Balance_Controller', false ) || \class_alias( ReportsBalanceRestController::class, 'WC_REST_Payments_Reports_Balance_Controller', false );

@@ -5,9 +5,9 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\Duplicates_Detection_Service;
-use WCPay\PaymentMethods\Configs\Definitions\CardDefinition;
-use WCPay\PaymentMethods\Configs\Registry\PaymentMethodDefinitionRegistry;
+use Automattic\WooCommerce\Internal\WooPayments\DuplicatesDetectionService;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\CardDefinition;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Registry\PaymentMethodDefinitionRegistry;
 
 /**
  * WCPay\Duplicates_Detection_Service_Test unit tests.
@@ -46,7 +46,7 @@ class Duplicates_Detection_Service_Test extends WCPAY_UnitTestCase {
 	 * Pre-test setup
 	 */
 	public function set_up() {
-		$this->service = new Duplicates_Detection_Service();
+		$this->service = new DuplicatesDetectionService();
 
 		$this->woopayments_gateway         = new Test_Gateway();
 		$this->gateway_from_another_plugin = new Test_Gateway();
@@ -55,8 +55,8 @@ class Duplicates_Detection_Service_Test extends WCPAY_UnitTestCase {
 		WC()->payment_gateways()->payment_gateways = [ $this->woopayments_gateway, $this->gateway_from_another_plugin ];
 
 		$registry = PaymentMethodDefinitionRegistry::instance();
-		$registry->register_payment_method( \WCPay\PaymentMethods\Configs\Definitions\IdealDefinition::class );
-		$registry->register_payment_method( \WCPay\PaymentMethods\Configs\Definitions\KlarnaDefinition::class );
+		$registry->register_payment_method( \Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\IdealDefinition::class );
+		$registry->register_payment_method( \Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\KlarnaDefinition::class );
 	}
 
 	public function tear_down() {
@@ -88,21 +88,21 @@ class Duplicates_Detection_Service_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_two_apms_enabled() {
-		$this->set_duplicates( \WCPay\PaymentMethods\Configs\Definitions\IdealDefinition::get_id(), 'yes', 'yes' );
+		$this->set_duplicates( \Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\IdealDefinition::get_id(), 'yes', 'yes' );
 
 		$result = $this->service->find_duplicates();
 
 		$this->assertCount( 1, $result );
-		$this->assertEquals( \WCPay\PaymentMethods\Configs\Definitions\IdealDefinition::get_id(), array_keys( $result )[0] );
+		$this->assertEquals( \Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\IdealDefinition::get_id(), array_keys( $result )[0] );
 	}
 
 	public function test_two_bnpls_enabled() {
-		$this->set_duplicates( \WCPay\PaymentMethods\Configs\Definitions\KlarnaDefinition::get_id(), 'yes', 'yes' );
+		$this->set_duplicates( \Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\KlarnaDefinition::get_id(), 'yes', 'yes' );
 
 		$result = $this->service->find_duplicates();
 
 		$this->assertCount( 1, $result );
-		$this->assertEquals( \WCPay\PaymentMethods\Configs\Definitions\KlarnaDefinition::get_id(), array_keys( $result )[0] );
+		$this->assertEquals( \Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\KlarnaDefinition::get_id(), array_keys( $result )[0] );
 	}
 
 	public function test_two_prbs_enabled() {

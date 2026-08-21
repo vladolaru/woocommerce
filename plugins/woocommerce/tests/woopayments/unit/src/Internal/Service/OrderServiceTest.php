@@ -5,18 +5,18 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Tests\Internal\Service;
+namespace Automattic\WooCommerce\Internal\WooPayments\Tests\Internal\Service;
 
 use PHPUnit\Framework\MockObject\MockObject;
 use WC_Order;
-use WC_Payments_Subscription_Service;
-use WCPay\Constants\Payment_Type;
-use WCPay\Exceptions\Order_Not_Found_Exception;
-use WCPay\Internal\Payment\PaymentMethod\NewPaymentMethod;
-use WCPay\Internal\Proxy\HooksProxy;
-use WCPay\Internal\Proxy\LegacyProxy;
+use Automattic\WooCommerce\Internal\WooPayments\Subscriptions\SubscriptionService;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentType;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\OrderNotFoundException;
+use Automattic\WooCommerce\Internal\WooPayments\Payment\PaymentMethod\NewPaymentMethod;
+use Automattic\WooCommerce\Internal\WooPayments\Proxy\HooksProxy;
+use Automattic\WooCommerce\Internal\WooPayments\Proxy\LegacyProxy;
 use WCPAY_UnitTestCase;
-use WCPay\Internal\Service\OrderService;
+use Automattic\WooCommerce\Internal\WooPayments\Service\OrderService;
 
 /**
  * Order service unit tests.
@@ -95,7 +95,7 @@ class OrderServiceTest extends WCPAY_UnitTestCase {
 			->with( 'wc_get_order', $this->order_id )
 			->willReturn( false );
 
-		$this->expectException( Order_Not_Found_Exception::class );
+		$this->expectException( OrderNotFoundException::class );
 		$this->expectExceptionMessage( "The requested order (ID $this->order_id) was not found." );
 
 		// Go through `_deprecated_get_order` to call `get_order`.
@@ -152,11 +152,11 @@ class OrderServiceTest extends WCPAY_UnitTestCase {
 		// Expect filters.
 		$this->mock_hooks_proxy->expects( $this->once() )
 			->method( 'apply_filters' )
-			->with( 'wcpay_metadata_from_order', $expected, $mock_order, Payment_Type::SINGLE() )
+			->with( 'wcpay_metadata_from_order', $expected, $mock_order, PaymentType::SINGLE() )
 			->willReturn( $expected );
 
 		// Act.
-		$result = $this->sut->get_payment_metadata( $this->order_id, Payment_Type::SINGLE() );
+		$result = $this->sut->get_payment_metadata( $this->order_id, PaymentType::SINGLE() );
 
 		// Assert.
 		$this->assertEquals( $expected, $result );
@@ -174,23 +174,23 @@ class OrderServiceTest extends WCPAY_UnitTestCase {
 				[ 'function_exists', 'wcs_order_contains_subscription' ],
 				[ 'wcs_order_contains_subscription', $mock_order, 'any' ],
 				[ 'wcs_order_contains_renewal', $mock_order ],
-				[ 'class_exists', WC_Payments_Subscription_Service::class ]
+				[ 'class_exists', SubscriptionService::class ]
 			)
 			->willReturnOnConsecutiveCalls( true, true, $is_renewal, true );
 
 		$this->mock_legacy_proxy->expects( $this->once() )
 			->method( 'call_static' )
-			->with( WC_Payments_Subscription_Service::class, 'is_wcpay_subscription_order', $mock_order )
+			->with( SubscriptionService::class, 'is_wcpay_subscription_order', $mock_order )
 			->willReturn( $wcpay_subscription );
 
 		// Expect filters.
 		$this->mock_hooks_proxy->expects( $this->once() )
 			->method( 'apply_filters' )
-			->with( 'wcpay_metadata_from_order', $this->callback( 'is_array' ), $mock_order, Payment_Type::RECURRING() )
+			->with( 'wcpay_metadata_from_order', $this->callback( 'is_array' ), $mock_order, PaymentType::RECURRING() )
 			->willReturnArgument( 1 );
 
 		// Act.
-		$result = $this->sut->get_payment_metadata( $this->order_id, Payment_Type::RECURRING() );
+		$result = $this->sut->get_payment_metadata( $this->order_id, PaymentType::RECURRING() );
 
 		// Assert.
 		$this->assertIsArray( $result );
@@ -223,7 +223,7 @@ class OrderServiceTest extends WCPAY_UnitTestCase {
 				[ 'function_exists', 'wcs_order_contains_subscription' ],
 				[ 'wcs_order_contains_subscription', $mock_order, 'any' ],
 				[ 'wcs_order_contains_renewal', $mock_order ],
-				[ 'class_exists', WC_Payments_Subscription_Service::class ]
+				[ 'class_exists', SubscriptionService::class ]
 			)
 			->willReturnOnConsecutiveCalls( true, true, true, false );
 
@@ -233,11 +233,11 @@ class OrderServiceTest extends WCPAY_UnitTestCase {
 
 		$this->mock_hooks_proxy->expects( $this->once() )
 			->method( 'apply_filters' )
-			->with( 'wcpay_metadata_from_order', $this->callback( 'is_array' ), $mock_order, Payment_Type::RECURRING() )
+			->with( 'wcpay_metadata_from_order', $this->callback( 'is_array' ), $mock_order, PaymentType::RECURRING() )
 			->willReturnArgument( 1 );
 
 		// Act.
-		$result = $this->sut->get_payment_metadata( $this->order_id, Payment_Type::RECURRING() );
+		$result = $this->sut->get_payment_metadata( $this->order_id, PaymentType::RECURRING() );
 
 		// Assert.
 		$this->assertEquals( 'regular_subscription', $result['payment_context'] );
@@ -258,23 +258,23 @@ class OrderServiceTest extends WCPAY_UnitTestCase {
 				[ 'function_exists', 'wcs_order_contains_subscription' ],
 				[ 'wcs_order_contains_subscription', $mock_order, 'any' ],
 				[ 'wcs_order_contains_renewal', $mock_order ],
-				[ 'class_exists', WC_Payments_Subscription_Service::class ]
+				[ 'class_exists', SubscriptionService::class ]
 			)
 			->willReturnOnConsecutiveCalls( true, true, true, true );
 
 		// This subscription is not billed by Stripe Billing, regardless of the store flag.
 		$this->mock_legacy_proxy->expects( $this->once() )
 			->method( 'call_static' )
-			->with( WC_Payments_Subscription_Service::class, 'is_wcpay_subscription_order', $mock_order )
+			->with( SubscriptionService::class, 'is_wcpay_subscription_order', $mock_order )
 			->willReturn( false );
 
 		$this->mock_hooks_proxy->expects( $this->once() )
 			->method( 'apply_filters' )
-			->with( 'wcpay_metadata_from_order', $this->callback( 'is_array' ), $mock_order, Payment_Type::RECURRING() )
+			->with( 'wcpay_metadata_from_order', $this->callback( 'is_array' ), $mock_order, PaymentType::RECURRING() )
 			->willReturnArgument( 1 );
 
 		// Act.
-		$result = $this->sut->get_payment_metadata( $this->order_id, Payment_Type::RECURRING() );
+		$result = $this->sut->get_payment_metadata( $this->order_id, PaymentType::RECURRING() );
 
 		// Assert.
 		$this->assertEquals( 'regular_subscription', $result['payment_context'] );

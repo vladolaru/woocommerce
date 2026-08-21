@@ -5,10 +5,10 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Internal\Abilities\Domain;
+namespace Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain;
 
 use Automattic\WooCommerce\Abilities\AbilityDefinition;
-use WCPay\Internal\Abilities\AbilitiesRegistrar;
+use Automattic\WooCommerce\Internal\WooPayments\Abilities\AbilitiesRegistrar;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -20,7 +20,7 @@ defined( 'ABSPATH' ) || exit;
  * `page` / `per_page` echo what the ability sent to the controller (the
  * caller's input, or this class's defaults).
  *
- * @see \WC_REST_Payments_Authorizations_Controller::get_authorizations()
+ * @see \Automattic\WooCommerce\Internal\WooPayments\RestApi\AuthorizationsRestController::get_authorizations()
  */
 class GetAuthorizations extends AbstractWCPayAbility implements AbilityDefinition {
 
@@ -86,7 +86,7 @@ class GetAuthorizations extends AbstractWCPayAbility implements AbilityDefinitio
 	/**
 	 * Execute the get-authorizations ability.
 	 *
-	 * @see \WC_REST_Payments_Authorizations_Controller::get_authorizations()
+	 * @see \Automattic\WooCommerce\Internal\WooPayments\RestApi\AuthorizationsRestController::get_authorizations()
 	 *
 	 * @param array<string, mixed> $input Pagination + filter parameters. See
 	 *                                    `get_registration_args()` for shape.
@@ -106,3 +106,5 @@ class GetAuthorizations extends AbstractWCPayAbility implements AbilityDefinitio
 		return self::wrap_paginated_response( $response, 'authorizations', $input['page'], $input['per_page'] );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Internal\\Abilities\\Domain\\GetAuthorizations', false ) || \class_alias( GetAuthorizations::class, 'WCPay\\Internal\\Abilities\\Domain\\GetAuthorizations', false );

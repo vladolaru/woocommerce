@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace WCPay\Vendor\League\Container\Argument;
+namespace Automattic\WooCommerce\Internal\WooPayments\Vendor\League\Container\Argument;
 
 interface DefaultValueInterface extends ArgumentInterface
 {
@@ -11,3 +11,5 @@ interface DefaultValueInterface extends ArgumentInterface
      */
     public function getDefaultValue();
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \interface_exists( 'WCPay\\Vendor\\League\\Container\\Argument\\DefaultValueInterface', false ) || \class_alias( DefaultValueInterface::class, 'WCPay\\Vendor\\League\\Container\\Argument\\DefaultValueInterface', false );

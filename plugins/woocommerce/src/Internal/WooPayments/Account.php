@@ -5,25 +5,37 @@
  * @package WooCommerce\Payments
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
 
-use WCPay\Constants\Country_Code;
-use WCPay\Constants\Currency_Code;
-use WCPay\Core\Server\Request\Get_Account;
-use WCPay\Core\Server\Request;
-use WCPay\Core\Server\Request\Update_Account;
-use WCPay\Exceptions\API_Exception;
-use WCPay\Logger;
-use WCPay\Database_Cache;
-use WCPay\MultiCurrency\Interfaces\MultiCurrencyAccountInterface;
-use WCPay\Onboarding_Experiment;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CountryCode;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CurrencyCode;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\GetAccount;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\UpdateAccount;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
+use Automattic\WooCommerce\Internal\WooPayments\Logger;
+use Automattic\WooCommerce\Internal\WooPayments\DatabaseCache;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Interfaces\MultiCurrencyAccountInterface;
+use Automattic\WooCommerce\Internal\WooPayments\OnboardingExperiment;
+use Automattic\WooCommerce\Internal\WooPayments\Admin\AdminSettings;
+use Automattic\WooCommerce\Internal\WooPayments\Notes\NoteInstantDepositsEligible;
+use Automattic\WooCommerce\Internal\WooPayments\Notes\NoteLoanApproved;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\RestApi\SettingsRestController;
+use Exception;
+use Throwable;
+use WC_Payment_Gateway;
+use WC_Site_Tracking;
+use WP_Error;
 
 /**
  * Class handling any account connection functionality
  */
-class WC_Payments_Account implements MultiCurrencyAccountInterface {
+class Account implements MultiCurrencyAccountInterface {
 
 	// ACCOUNT_OPTION is only used in the supporting dev tools plugin, it can be removed once everyone has upgraded.
 	const ACCOUNT_OPTION                                        = 'wcpay_account_data';
@@ -54,53 +66,53 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 	/**
 	 * Client for making requests to the WooCommerce Payments API
 	 *
-	 * @var WC_Payments_API_Client
+	 * @var ApiClient
 	 */
 	private $payments_api_client;
 
 	/**
 	 * Cache util for managing the account data
 	 *
-	 * @var Database_Cache
+	 * @var DatabaseCache
 	 */
 	private $database_cache;
 
 	/**
 	 * Action scheduler service
 	 *
-	 * @var WC_Payments_Action_Scheduler_Service
+	 * @var ActionSchedulerService
 	 */
 	private $action_scheduler_service;
 
 	/**
 	 * WC_Payments_Onboarding_Service instance for working with onboarding business logic
 	 *
-	 * @var WC_Payments_Onboarding_Service
+	 * @var OnboardingService
 	 */
 	private $onboarding_service;
 
 	/**
 	 * WC_Payments_Redirect_Service instance for handling redirects business logic
 	 *
-	 * @var WC_Payments_Redirect_Service
+	 * @var RedirectService
 	 */
 	private $redirect_service;
 
 	/**
 	 * Class constructor
 	 *
-	 * @param WC_Payments_API_Client               $payments_api_client      Payments API client.
-	 * @param Database_Cache                       $database_cache           Database cache util.
-	 * @param WC_Payments_Action_Scheduler_Service $action_scheduler_service Action scheduler service.
-	 * @param WC_Payments_Onboarding_Service       $onboarding_service       Onboarding service.
-	 * @param WC_Payments_Redirect_Service         $redirect_service         Redirect service.
+	 * @param ApiClient               $payments_api_client      Payments API client.
+	 * @param DatabaseCache                       $database_cache           Database cache util.
+	 * @param ActionSchedulerService $action_scheduler_service Action scheduler service.
+	 * @param OnboardingService       $onboarding_service       Onboarding service.
+	 * @param RedirectService         $redirect_service         Redirect service.
 	 */
 	public function __construct(
-		WC_Payments_API_Client $payments_api_client,
-		Database_Cache $database_cache,
-		WC_Payments_Action_Scheduler_Service $action_scheduler_service,
-		WC_Payments_Onboarding_Service $onboarding_service,
-		WC_Payments_Redirect_Service $redirect_service
+		ApiClient $payments_api_client,
+		DatabaseCache $database_cache,
+		ActionSchedulerService $action_scheduler_service,
+		OnboardingService $onboarding_service,
+		RedirectService $redirect_service
 	) {
 		$this->payments_api_client      = $payments_api_client;
 		$this->database_cache           = $database_cache;
@@ -153,7 +165,7 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 	 * Wipes the account data option, forcing to re-fetch the account data from WP.com.
 	 */
 	public function clear_cache() {
-		$this->database_cache->delete( Database_Cache::ACCOUNT_KEY );
+		$this->database_cache->delete( DatabaseCache::ACCOUNT_KEY );
 	}
 
 	/**
@@ -221,7 +233,7 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 	 * @return boolean Whether there is account data.
 	 */
 	public function has_account_data(): bool {
-		$account_data = $this->database_cache->get( Database_Cache::ACCOUNT_KEY, true );
+		$account_data = $this->database_cache->get( DatabaseCache::ACCOUNT_KEY, true );
 		if ( ! empty( $account_data['account_id'] ) ) {
 			return true;
 		}
@@ -368,7 +380,7 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 			'email'               => $account['email'] ?? '',
 			'businessName'        => $account['business_profile']['name'] ?? '',
 			'accountId'           => $account['account_id'] ?? '',
-			'country'             => $account['country'] ?? Country_Code::UNITED_STATES,
+			'country'             => $account['country'] ?? CountryCode::UNITED_STATES,
 			'status'              => $account['status'],
 			'created'             => $account['created'] ?? '',
 			'testDrive'           => $account['is_test_drive'] ?? false,
@@ -683,7 +695,7 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 	 */
 	public function get_supported_countries(): array {
 		// This is a wrapper function because of the MultiCurrencyAccountInterface.
-		return WC_Payments_Utils::supported_countries();
+		return Utils::supported_countries();
 	}
 
 	/**
@@ -849,7 +861,7 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 			return false;
 		}
 
-		$is_on_settings_page           = WC_Payments_Admin_Settings::is_current_page_settings();
+		$is_on_settings_page           = AdminSettings::is_current_page_settings();
 		$should_redirect_to_onboarding = (bool) get_option( 'wcpay_should_redirect_to_onboarding', false );
 
 		if (
@@ -874,8 +886,8 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 
 		// Redirect to NOX onboarding flow.
 		$this->redirect_service->redirect_to_nox_flow(
-			WC_Payments_Onboarding_Service::FROM_PLUGIN_ACTIVATION,
-			WC_Payments_Onboarding_Service::get_source()
+			OnboardingService::FROM_PLUGIN_ACTIVATION,
+			OnboardingService::get_source()
 		);
 
 		return true;
@@ -920,7 +932,7 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 		);
 
 		// Redirect to the NOX flow.
-		$this->redirect_service->redirect_to_nox_flow( WC_Payments_Onboarding_Service::FROM_REFERRAL );
+		$this->redirect_service->redirect_to_nox_flow( OnboardingService::FROM_REFERRAL );
 	}
 
 	/**
@@ -950,8 +962,8 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 		// If everything is NOT in good working condition, redirect to the NOX flow.
 		if ( ! $this->has_working_jetpack_connection() || ! $this->is_stripe_account_valid() ) {
 			$this->redirect_service->redirect_to_nox_flow(
-				WC_Payments_Onboarding_Service::FROM_WCADMIN_PAYMENTS_SETTINGS,
-				WC_Payments_Onboarding_Service::SOURCE_WCADMIN_SETTINGS_PAGE
+				OnboardingService::FROM_WCADMIN_PAYMENTS_SETTINGS,
+				OnboardingService::SOURCE_WCADMIN_SETTINGS_PAGE
 			);
 			return true;
 		}
@@ -984,7 +996,7 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 		}
 
 		// Determine the original source from where the merchant entered the onboarding flow.
-		$onboarding_source = WC_Payments_Onboarding_Service::get_source();
+		$onboarding_source = OnboardingService::get_source();
 
 		// Prevent access to onboarding wizard if we don't have a working WPCOM/Jetpack connection.
 		// Redirect back to the connect page with an error message.
@@ -996,7 +1008,7 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 				$this->tracks_event(
 					self::TRACKS_EVENT_ACCOUNT_CONNECT_WPCOM_CONNECTION_FAILURE,
 					[
-						'mode'   => WC_Payments_Onboarding_Service::is_test_mode_enabled() ? 'test' : 'live',
+						'mode'   => OnboardingService::is_test_mode_enabled() ? 'test' : 'live',
 						// Capture the user source of the connection attempt originating page.
 						// This is the same source that is used to track the onboarding flow origin.
 						'source' => $onboarding_source,
@@ -1006,7 +1018,7 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 
 			// Redirect to the NOX flow.
 			$this->redirect_service->redirect_to_nox_flow(
-				WC_Payments_Onboarding_Service::FROM_ONBOARDING_WIZARD,
+				OnboardingService::FROM_ONBOARDING_WIZARD,
 				$onboarding_source
 			);
 			return true;
@@ -1016,7 +1028,7 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 		// That will mean that no redirect from Stripe happened and user might be able to go through onboarding again if no webhook processed yet.
 		// That might cause issues if user selects sandbox onboarding after live one.
 		// Shouldn't be called with force disconnected option enabled, otherwise we'll get current account data.
-		if ( ! WC_Payments_Utils::force_disconnected_enabled() ) {
+		if ( ! Utils::force_disconnected_enabled() ) {
 			$this->refresh_account_data();
 		}
 
@@ -1029,13 +1041,13 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 		if ( ! $this->is_stripe_account_valid() ) {
 			// Redirect to the NOX flow to continue the Stripe KYC onboarding.
 			$this->redirect_service->redirect_to_nox_flow(
-				WC_Payments_Onboarding_Service::FROM_ONBOARDING_WIZARD,
+				OnboardingService::FROM_ONBOARDING_WIZARD,
 				$onboarding_source
 			);
 			return true;
 		}
 
-		$this->redirect_service->redirect_to_overview_page( WC_Payments_Onboarding_Service::FROM_ONBOARDING_WIZARD );
+		$this->redirect_service->redirect_to_overview_page( OnboardingService::FROM_ONBOARDING_WIZARD );
 		return true;
 	}
 
@@ -1076,13 +1088,13 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 		// the merchant might have started the embedded Stripe KYC.
 		// - When the merchant is coming from the embedded KYC, definitely refresh the account data.
 		// The account data shouldn't be refreshed with force disconnected option enabled.
-		if ( ! WC_Payments_Utils::force_disconnected_enabled()
+		if ( ! Utils::force_disconnected_enabled()
 			&& in_array(
-				WC_Payments_Onboarding_Service::get_from(),
+				OnboardingService::get_from(),
 				[
-					WC_Payments_Onboarding_Service::FROM_ONBOARDING_WIZARD,
-					WC_Payments_Onboarding_Service::FROM_WCADMIN_NOX_IN_CONTEXT,
-					WC_Payments_Onboarding_Service::FROM_ONBOARDING_KYC,
+					OnboardingService::FROM_ONBOARDING_WIZARD,
+					OnboardingService::FROM_WCADMIN_NOX_IN_CONTEXT,
+					OnboardingService::FROM_ONBOARDING_KYC,
 				],
 				true
 			) ) {
@@ -1092,12 +1104,12 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 
 		// If everything is in good working condition, redirect to Payments Overview page.
 		if ( $this->has_working_jetpack_connection() && $this->is_stripe_account_valid() ) {
-			$this->redirect_service->redirect_to_overview_page( WC_Payments_Onboarding_Service::FROM_CONNECT_PAGE );
+			$this->redirect_service->redirect_to_overview_page( OnboardingService::FROM_CONNECT_PAGE );
 			return true;
 		}
 
 		// Determine from where the merchant was directed to the Connect page.
-		$from = WC_Payments_Onboarding_Service::get_from();
+		$from = OnboardingService::get_from();
 
 		// Accelerated-onboarding experiment: route task-list clicks straight into the
 		// WooPayments onboarding modal for merchants who have not yet completed KYC.
@@ -1110,8 +1122,8 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 		if ( in_array(
 			$from,
 			[
-				WC_Payments_Onboarding_Service::FROM_WCADMIN_PAYMENTS_TASK,
-				WC_Payments_Onboarding_Service::FROM_WCADMIN_NOX_IN_CONTEXT,
+				OnboardingService::FROM_WCADMIN_PAYMENTS_TASK,
+				OnboardingService::FROM_WCADMIN_NOX_IN_CONTEXT,
 			],
 			true
 		) ) {
@@ -1122,7 +1134,7 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 				// not the Connect page.
 				$from,
 				[
-					'source' => WC_Payments_Onboarding_Service::get_source(),
+					'source' => OnboardingService::get_source(),
 				]
 			);
 
@@ -1166,7 +1178,7 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 		}
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 
-		$from = WC_Payments_Onboarding_Service::get_from();
+		$from = OnboardingService::get_from();
 
 		return $this->maybe_accelerate_onboarding( $from );
 	}
@@ -1183,7 +1195,7 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 	 * @return bool True when a treatment redirect was issued, false otherwise.
 	 */
 	private function maybe_accelerate_onboarding( string $from ): bool {
-		if ( WC_Payments_Onboarding_Service::FROM_WCADMIN_PAYMENTS_TASK !== $from ) {
+		if ( OnboardingService::FROM_WCADMIN_PAYMENTS_TASK !== $from ) {
 			return false;
 		}
 
@@ -1191,16 +1203,16 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 			return false;
 		}
 
-		$experiment = WC_Payments::get_onboarding_experiment();
+		$experiment = WooPayments::get_onboarding_experiment();
 		$variation  = $experiment->get_variation();
 
-		if ( Onboarding_Experiment::VARIATION_TREATMENT !== $variation ) {
+		if ( OnboardingExperiment::VARIATION_TREATMENT !== $variation ) {
 			return false;
 		}
 
 		$this->redirect_service->redirect_to_nox_flow(
-			WC_Payments_Onboarding_Service::FROM_WCADMIN_PAYMENTS_TASK,
-			WC_Payments_Onboarding_Service::get_source()
+			OnboardingService::FROM_WCADMIN_PAYMENTS_TASK,
+			OnboardingService::get_source()
 		);
 		return true;
 	}
@@ -1234,8 +1246,8 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 		// If everything is NOT in good working condition, redirect to the NOX flow to complete connection.
 		if ( ! $this->has_working_jetpack_connection() || ! $this->is_stripe_account_valid() ) {
 			$this->redirect_service->redirect_to_nox_flow(
-				WC_Payments_Onboarding_Service::FROM_OVERVIEW_PAGE,
-				WC_Payments_Onboarding_Service::get_source()
+				OnboardingService::FROM_OVERVIEW_PAGE,
+				OnboardingService::get_source()
 			);
 			return true;
 		}
@@ -1264,9 +1276,9 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 		}
 
 		// Determine what was the immediately previous step of the onboarding flow.
-		$from = WC_Payments_Onboarding_Service::get_from();
+		$from = OnboardingService::get_from();
 		// Determine the original/initial place from where the merchant entered the onboarding flow.
-		$onboarding_source = WC_Payments_Onboarding_Service::get_source();
+		$onboarding_source = OnboardingService::get_source();
 
 		/**
 		 * ==================
@@ -1314,7 +1326,7 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 				]
 			);
 
-			$this->payments_api_client->start_server_connection( WC_Payments_Admin_Settings::get_settings_url() );
+			$this->payments_api_client->start_server_connection( AdminSettings::get_settings_url() );
 			return;
 		}
 
@@ -1382,13 +1394,13 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 			// or if we are in dev mode.
 			$should_onboard_in_test_mode = ( isset( $_GET['test_mode'] ) && wc_clean( wp_unslash( $_GET['test_mode'] ) ) ) ||
 											$create_test_drive_account ||
-											WC_Payments::mode()->is_dev();
+											WooPayments::mode()->is_dev();
 
 			// Hide menu notification badge upon starting setup.
 			update_option( 'wcpay_menu_badge_hidden', 'yes' );
 
 			// By default, the next step will be informed that the user came from the Connect page.
-			$next_step_from = WC_Payments_Onboarding_Service::FROM_CONNECT_PAGE;
+			$next_step_from = OnboardingService::FROM_CONNECT_PAGE;
 
 			// Default props we want to attach to onboarding Tracks events.
 			$tracks_props = [
@@ -1423,7 +1435,7 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 			// or if we came back from Stripe with an error but no state.
 			// This will allow us to avoid errors when finalizing the account connection.
 			if ( ( ! empty( $_GET['wcpay-discard-started-onboarding'] ) && 'true' === $_GET['wcpay-discard-started-onboarding'] )
-				|| ( WC_Payments_Onboarding_Service::FROM_STRIPE === $from && ! empty( $_GET['wcpay-connection-error'] ) ) ) {
+				|| ( OnboardingService::FROM_STRIPE === $from && ! empty( $_GET['wcpay-connection-error'] ) ) ) {
 
 				delete_transient( self::ONBOARDING_STATE_TRANSIENT );
 				delete_option( self::EMBEDDED_KYC_IN_PROGRESS_OPTION );
@@ -1440,14 +1452,14 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 					);
 					return;
 				}
-				$test_mode_onboarding = WC_Payments_Onboarding_Service::is_test_mode_enabled();
+				$test_mode_onboarding = OnboardingService::is_test_mode_enabled();
 				try {
 					// Immediately change the account cache to avoid API requests during the time it takes for
 					// the Transact Platform to actually delete the account.
 					$this->overwrite_cache_with_no_account();
 					// Delete the currently Stripe connected account, in the onboarding mode we are currently in.
 					$this->payments_api_client->delete_account( $test_mode_onboarding );
-				} catch ( API_Exception $e ) {
+				} catch ( ApiException $e ) {
 					// In case we fail to delete the account, log, force refresh the account cache
 					// and redirect to the Overview page.
 					Logger::error( 'Failed to delete account: ' . $e->getMessage() );
@@ -1465,14 +1477,14 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 
 				// Track the onboarding (not account) reset.
 				$this->tracks_event(
-					WC_Payments_Onboarding_Service::TRACKS_EVENT_ONBOARDING_RESET,
+					OnboardingService::TRACKS_EVENT_ONBOARDING_RESET,
 					array_merge( $tracks_props, [ 'mode' => $test_mode_onboarding ? 'test' : 'live' ] )
 				);
 
 				// When we reset the account and want to go back to the settings page - redirect immediately!
 				if ( $redirect_to_settings_page ) {
 					$this->redirect_service->redirect_to_settings_page(
-						WC_Payments_Onboarding_Service::FROM_RESET_ACCOUNT,
+						OnboardingService::FROM_RESET_ACCOUNT,
 						[ 'source' => $onboarding_source ]
 					);
 					return;
@@ -1480,7 +1492,7 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 
 				// Otherwise, when we reset the account we want to always go the Connect page. Redirect immediately!
 				$this->redirect_service->redirect_to_nox_flow(
-					WC_Payments_Onboarding_Service::FROM_RESET_ACCOUNT,
+					OnboardingService::FROM_RESET_ACCOUNT,
 					$onboarding_source
 				);
 				return;
@@ -1498,7 +1510,7 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 				// - Cleanup the gateway state for a fresh onboarding flow.
 				// Otherwise, we are already using a live account and the request is invalid (it will be handled below,
 				// in the "everything OK" scenario).
-				if ( WC_Payments_Onboarding_Service::is_test_mode_enabled() ) {
+				if ( OnboardingService::is_test_mode_enabled() ) {
 					try {
 						// If we're in test mode and dealing with a test-drive account,
 						// we need to collect the test drive settings before we delete the test-drive account,
@@ -1509,7 +1521,7 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 						$this->overwrite_cache_with_no_account();
 						// Delete the currently connected Stripe account.
 						$this->payments_api_client->delete_account( true );
-					} catch ( API_Exception $e ) {
+					} catch ( ApiException $e ) {
 						// In case we fail to delete the account, log and carry on.
 						Logger::error( 'Failed to delete account in test mode: ' . $e->getMessage() );
 					}
@@ -1519,16 +1531,16 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 
 				// Since we are moving from test to live, we will only onboard in test mode if we are in dev mode.
 				// Otherwise, we will do a live onboarding.
-				$should_onboard_in_test_mode = WC_Payments::mode()->is_dev();
+				$should_onboard_in_test_mode = WooPayments::mode()->is_dev();
 
-				$next_step_from = WC_Payments_Onboarding_Service::FROM_TEST_TO_LIVE;
+				$next_step_from = OnboardingService::FROM_TEST_TO_LIVE;
 				// These from values are allowed to be passed through, when going from test to live.
 				if ( in_array(
 					$from,
 					[
-						WC_Payments_Onboarding_Service::FROM_SETTINGS,
-						WC_Payments_Onboarding_Service::FROM_OVERVIEW_PAGE,
-						WC_Payments_Onboarding_Service::FROM_GO_LIVE_TASK,
+						OnboardingService::FROM_SETTINGS,
+						OnboardingService::FROM_OVERVIEW_PAGE,
+						OnboardingService::FROM_GO_LIVE_TASK,
 					],
 					true
 				) ) {
@@ -1548,12 +1560,12 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 					$this->tracks_event(
 						self::TRACKS_EVENT_ACCOUNT_CONNECT_WPCOM_CONNECTION_FAILURE,
 						// Use the DB stored onboarding mode, not the one determined from the current request params.
-						array_merge( $tracks_props, [ 'mode' => WC_Payments_Onboarding_Service::is_test_mode_enabled() ? 'test' : 'live' ] )
+						array_merge( $tracks_props, [ 'mode' => OnboardingService::is_test_mode_enabled() ? 'test' : 'live' ] )
 					);
 
 					if ( $redirect_to_settings_page ) {
 						$this->redirect_service->redirect_to_settings_page(
-							WC_Payments_Onboarding_Service::FROM_WPCOM_CONNECTION,
+							OnboardingService::FROM_WPCOM_CONNECTION,
 							[
 								'source' => $onboarding_source,
 								'wcpay-connect-jetpack-error' => '1',
@@ -1567,7 +1579,7 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 							__( 'Connection to WordPress.com failed. Please connect to WordPress.com to start using %s.', 'woocommerce-payments' ),
 							'WooPayments'
 						),
-						WC_Payments_Onboarding_Service::FROM_WPCOM_CONNECTION,
+						OnboardingService::FROM_WPCOM_CONNECTION,
 						[
 							'source' => $onboarding_source,
 						]
@@ -1617,14 +1629,14 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 				in_array(
 					$from,
 					[
-						WC_Payments_Onboarding_Service::FROM_STRIPE,
+						OnboardingService::FROM_STRIPE,
 					],
 					true
 				)
 				// This is a weird case, but it is best to handle it.
-				|| ( WC_Payments_Onboarding_Service::FROM_ONBOARDING_WIZARD === $from && ! $this->has_working_jetpack_connection() )
+				|| ( OnboardingService::FROM_ONBOARDING_WIZARD === $from && ! $this->has_working_jetpack_connection() )
 				// Redirect merchants coming from settings page to the connect page only if $redirect_to_settings_page is false.
-				|| ( WC_Payments_Onboarding_Service::FROM_WCADMIN_PAYMENTS_SETTINGS === $from && ! $redirect_to_settings_page )
+				|| ( OnboardingService::FROM_WCADMIN_PAYMENTS_SETTINGS === $from && ! $redirect_to_settings_page )
 			) {
 				$this->redirect_service->redirect_to_connect_page(
 					! empty( $_GET['wcpay-connection-error'] ) ? sprintf(
@@ -1667,7 +1679,7 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 							// They are collected by the payment method step of the
 							// WC Payments settings page native onboarding experience.
 							'capabilities'                => rawurlencode( wp_json_encode( $this->onboarding_service->get_capabilities_from_request() ) ),
-							'from'                        => WC_Payments_Onboarding_Service::FROM_WPCOM_CONNECTION,
+							'from'                        => OnboardingService::FROM_WPCOM_CONNECTION,
 							'source'                      => $onboarding_source,
 							'redirect_to_settings_page'   => $redirect_to_settings_page ? 'true' : false,
 						],
@@ -1675,12 +1687,12 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 					),
 					$tracks_props
 				);
-			} catch ( API_Exception $e ) {
+			} catch ( ApiException $e ) {
 				Logger::error( 'Init Jetpack connection failed. ' . $e->getMessage() );
 				$this->redirect_service->redirect_to_connect_page(
 				/* translators: %s: error message. */
 					sprintf( __( 'There was a problem connecting your store to WordPress.com: "%s"', 'woocommerce-payments' ), $e->getMessage() ),
-					WC_Payments_Onboarding_Service::FROM_WPCOM_CONNECTION,
+					OnboardingService::FROM_WPCOM_CONNECTION,
 					[
 						'source' => $onboarding_source,
 					]
@@ -1692,7 +1704,7 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 			// All other more specific scenarios should have been handled by this point.
 			if ( ! $create_test_drive_account
 				// When we come from the onboarding wizard we obviously don't want to go back to it!
-				&& WC_Payments_Onboarding_Service::FROM_ONBOARDING_WIZARD !== $from
+				&& OnboardingService::FROM_ONBOARDING_WIZARD !== $from
 				&& ! $this->is_stripe_connected() ) {
 
 				$additional_params = [
@@ -1796,7 +1808,7 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 						'promo'                       => ! empty( $incentive_id ) ? $incentive_id : false,
 						'collect_payout_requirements' => $collect_payout_requirements ? 'true' : false,
 						'source'                      => $onboarding_source,
-						'from'                        => WC_Payments_Onboarding_Service::FROM_STRIPE,
+						'from'                        => OnboardingService::FROM_STRIPE,
 					]
 				);
 
@@ -1818,7 +1830,7 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 					// Redirect the user to where our Stripe onboarding instructed (or to our own embedded Stripe KYC).
 					$this->redirect_service->redirect_to( $redirect_to );
 				}
-			} catch ( API_Exception $e ) {
+			} catch ( ApiException $e ) {
 				$this->onboarding_service->clear_onboarding_init_in_progress();
 
 				// Always clear the account cache in case of errors.
@@ -1926,7 +1938,7 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 		];
 
 		// Attach our best guess of the onboarding source.
-		$url_params['source'] = WC_Payments_Onboarding_Service::get_source();
+		$url_params['source'] = OnboardingService::get_source();
 
 		return add_query_arg( $url_params, admin_url( 'admin.php' ) );
 	}
@@ -2010,7 +2022,7 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 	 * @param string $return_url Where to redirect the user back to.
 	 * @param array  $tracks_props Additional properties to attach to the Tracks event.
 	 *
-	 * @throws API_Exception If there was an error when registering the site on WP.com.
+	 * @throws ApiException If there was an error when registering the site on WP.com.
 	 */
 	private function maybe_init_jetpack_connection( string $return_url, array $tracks_props ) {
 		// Nothing to do if we already have a working Jetpack connection.
@@ -2053,7 +2065,7 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 		switch ( $wcpay_connect_from ) {
 			case 'WC_SUBSCRIPTIONS_TABLE':
 				return admin_url( add_query_arg( [ 'post_type' => 'shop_subscription' ], 'edit.php' ) );
-			case WC_Payments_Onboarding_Service::FROM_WCADMIN_NOX_IN_CONTEXT:
+			case OnboardingService::FROM_WCADMIN_NOX_IN_CONTEXT:
 				// Build the URL to point to the WC NOX in-context onboarding.
 				$params = [
 					'page' => 'wc-admin',
@@ -2093,7 +2105,7 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 	 * @param array  $additional_args    Additional query args to add to the return URL.
 	 *
 	 * @return string The URL to redirect the user to. Empty string if there is no URL to redirect to.
-	 * @throws API_Exception
+	 * @throws ApiException
 	 */
 	private function init_stripe_onboarding( string $setup_mode, string $wcpay_connect_from, array $additional_args = [] ): string {
 		if ( ! in_array( $setup_mode, [ 'live', 'test', 'test_drive' ], true ) ) {
@@ -2103,11 +2115,11 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 		$collect_payout_requirements = ! empty( $_GET['collect_payout_requirements'] ) && 'true' === $_GET['collect_payout_requirements'];
 
 		// Make sure the onboarding test mode DB flag is set.
-		WC_Payments_Onboarding_Service::set_test_mode( 'live' !== $setup_mode );
+		OnboardingService::set_test_mode( 'live' !== $setup_mode );
 
 		if ( ! $collect_payout_requirements ) {
 			// Clear onboarding related account options if this is an initial onboarding attempt.
-			WC_Payments_Onboarding_Service::clear_account_options();
+			OnboardingService::clear_account_options();
 		}
 
 		/*
@@ -2117,7 +2129,7 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 		if ( $this->onboarding_service->is_embedded_kyc_in_progress() || $collect_payout_requirements ) {
 			// We want to carry over the connect link from value because with embedded KYC
 			// there is no interim step for the user.
-			$additional_args['from'] = WC_Payments_Onboarding_Service::get_from();
+			$additional_args['from'] = OnboardingService::get_from();
 
 			return $this->get_onboarding_kyc_url( $additional_args );
 		}
@@ -2157,9 +2169,9 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 			'live' === $setup_mode,
 			$return_url,
 			$site_data,
-			WC_Payments_Utils::array_filter_recursive( $user_data ), // nosemgrep: audit.php.lang.misc.array-filter-no-callback -- output of array_filter is escaped.
-			WC_Payments_Utils::array_filter_recursive( $account_data ), // nosemgrep: audit.php.lang.misc.array-filter-no-callback -- output of array_filter is escaped.
-			WC_Payments_Onboarding_Service::get_actioned_notes(),
+			Utils::array_filter_recursive( $user_data ), // nosemgrep: audit.php.lang.misc.array-filter-no-callback -- output of array_filter is escaped.
+			Utils::array_filter_recursive( $account_data ), // nosemgrep: audit.php.lang.misc.array-filter-no-callback -- output of array_filter is escaped.
+			OnboardingService::get_actioned_notes(),
 			$collect_payout_requirements,
 			$this->onboarding_service->get_referral_code()
 		);
@@ -2183,7 +2195,7 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 		// Our platform will respond with a `false` URL in this case.
 		if ( $account_already_exists ) {
 			// Set the gateway options.
-			$gateway = WC_Payments::get_gateway();
+			$gateway = WooPayments::get_gateway();
 			$gateway->update_option( 'enabled', 'yes' );
 			$gateway->update_option( 'test_mode', empty( $onboarding_data['is_live'] ) ? 'yes' : 'no' );
 
@@ -2192,7 +2204,7 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 			 * Enforces the update of payment methods to 'enabled' based on the capabilities
 			 * provided during the NOX onboarding process.
 			 *
-			 * @see WC_Payments_Onboarding_Service::update_enabled_payment_methods_ids
+			 * @see OnboardingService::update_enabled_payment_methods_ids
 			 * ==================
 			 */
 			$capabilities = $this->onboarding_service->get_capabilities_from_request();
@@ -2234,12 +2246,12 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 		}
 
 		if ( get_transient( self::WOOPAY_ENABLED_BY_DEFAULT_TRANSIENT ) ) {
-			$gateway = WC_Payments::get_gateway();
+			$gateway = WooPayments::get_gateway();
 
 			// WooPay and Link by Stripe are mutually exclusive. When a merchant already opted into Link
 			// (e.g. in sandbox before going live), Link wins: the enable-by-default activation keeps WooPay
 			// off rather than overriding that choice. See #9404.
-			$is_link_enabled = in_array( \WCPay\PaymentMethods\Configs\Definitions\LinkDefinition::get_id(), $gateway->get_upe_enabled_payment_method_ids(), true );
+			$is_link_enabled = in_array( \Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\LinkDefinition::get_id(), $gateway->get_upe_enabled_payment_method_ids(), true );
 			$gateway->update_is_woopay_enabled( ! $is_link_enabled );
 
 			delete_transient( self::WOOPAY_ENABLED_BY_DEFAULT_TRANSIENT );
@@ -2263,7 +2275,7 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 			return;
 		}
 
-		$gateway                  = WC_Payments::get_gateway();
+		$gateway                  = WooPayments::get_gateway();
 		$restored_payment_methods = array_values(
 			array_unique(
 				array_merge( $gateway->get_upe_enabled_payment_method_ids(), $test_drive_settings['enabled_payment_methods'] )
@@ -2274,14 +2286,14 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 		// Mirror the cross-gateway sync in update_enabled_payment_methods_ids: enable each restored method's
 		// split gateway and keep their duplicated option in step, otherwise the methods stay disabled at checkout.
 		foreach ( $restored_payment_methods as $payment_method_id ) {
-			$payment_gateway = WC_Payments::get_payment_gateway_by_id( $payment_method_id );
+			$payment_gateway = WooPayments::get_payment_gateway_by_id( $payment_method_id );
 			if ( $payment_gateway ) {
 				$payment_gateway->enable();
 				$payment_gateway->update_option( 'upe_enabled_payment_method_ids', $restored_payment_methods );
 			}
 		}
 
-		if ( in_array( \WCPay\PaymentMethods\Configs\Definitions\LinkDefinition::get_id(), $restored_payment_methods, true ) ) {
+		if ( in_array( \Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\LinkDefinition::get_id(), $restored_payment_methods, true ) ) {
 			$gateway->update_is_woopay_enabled( false );
 		}
 
@@ -2302,7 +2314,7 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 		$this->clear_cache();
 
 		// Set the gateway options.
-		$gateway = WC_Payments::get_gateway();
+		$gateway = WooPayments::get_gateway();
 		$gateway->update_option( 'enabled', 'yes' );
 		$gateway->update_option( 'test_mode', 'live' !== $mode ? 'yes' : 'no' );
 
@@ -2371,7 +2383,7 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 		$this->clear_cache();
 
 		// Set the gateway options.
-		$gateway = WC_Payments::get_gateway();
+		$gateway = WooPayments::get_gateway();
 		$gateway->update_option( 'enabled', 'yes' );
 		$gateway->update_option( 'test_mode', 'live' !== $mode ? 'yes' : 'no' );
 
@@ -2380,7 +2392,7 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 		 * Enforces the update of payment methods to 'enabled' based on the capabilities
 		 * provided during the NOX onboarding process.
 		 *
-		 * @see WC_Payments_Onboarding_Service::update_enabled_payment_methods_ids
+		 * @see OnboardingService::update_enabled_payment_methods_ids
 		 * ==================
 		 */
 		$capabilities = $this->onboarding_service->get_capabilities_from_request();
@@ -2420,7 +2432,7 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 			// If we get this parameter, but we have a valid state, it means the merchant left KYC early and didn't finish it.
 			// While we do have an account, it is not yet valid. We need to redirect them back to the connect page.
 			$params['wcpay-connection-error'] = '1';
-			$this->redirect_service->redirect_to_connect_page( '', WC_Payments_Onboarding_Service::FROM_STRIPE, $params );
+			$this->redirect_service->redirect_to_connect_page( '', OnboardingService::FROM_STRIPE, $params );
 			return;
 		}
 
@@ -2428,7 +2440,7 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 		$this->onboarding_service->cleanup_on_account_onboarded();
 
 		$params['wcpay-connection-success'] = '1';
-		$this->redirect_service->redirect_to_overview_page( WC_Payments_Onboarding_Service::FROM_STRIPE, $params );
+		$this->redirect_service->redirect_to_overview_page( OnboardingService::FROM_STRIPE, $params );
 	}
 
 	/**
@@ -2446,14 +2458,14 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 		$refreshed = false;
 
 		$account = $this->database_cache->get_or_add(
-			Database_Cache::ACCOUNT_KEY,
+			DatabaseCache::ACCOUNT_KEY,
 			function () {
 				try {
 					// Since we're about to call the server again, clear out the onboarding disabled flag.
 					// We can let the code below re-create it if the server tells us onboarding is still disabled.
 					delete_transient( self::ONBOARDING_DISABLED_TRANSIENT );
 
-					$request      = Get_Account::create();
+					$request      = GetAccount::create();
 					$store_id_key = ( class_exists( '\WC_Install' ) && defined( '\WC_Install::STORE_ID_OPTION' ) )
 						? \WC_Install::STORE_ID_OPTION
 						: 'woocommerce_store_id';
@@ -2461,7 +2473,7 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 					$response = $request->send();
 					$account  = $response->to_array();
 
-				} catch ( API_Exception $e ) {
+				} catch ( ApiException $e ) {
 					if ( 'wcpay_account_not_found' === $e->get_error_code() ) {
 						// Special case - detect account not connected and cache it.
 						$account = [];
@@ -2515,7 +2527,7 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 	 * @return void
 	 */
 	public function update_account_data( $property, $data ) {
-		$account_data = $this->database_cache->get( Database_Cache::ACCOUNT_KEY, true );
+		$account_data = $this->database_cache->get( DatabaseCache::ACCOUNT_KEY, true );
 		if ( ! is_array( $account_data ) ) {
 			// Bail if we don't have any cached account data.
 			return;
@@ -2523,7 +2535,7 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 
 		$account_data[ $property ] = is_array( $data ) ? array_merge( $account_data[ $property ] ?? [], $data ) : $data;
 
-		$this->database_cache->add( Database_Cache::ACCOUNT_KEY, $account_data );
+		$this->database_cache->add( DatabaseCache::ACCOUNT_KEY, $account_data );
 	}
 
 	/**
@@ -2541,7 +2553,7 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 	 * @return void
 	 */
 	public function overwrite_cache_with_no_account(): void {
-		$this->database_cache->add( Database_Cache::ACCOUNT_KEY, [] );
+		$this->database_cache->add( DatabaseCache::ACCOUNT_KEY, [] );
 	}
 
 	/**
@@ -2577,13 +2589,13 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 		// Fix test mode enabled DB state starting with the account data.
 		// These two should be in sync when in test mode onboarding.
 		// This is a weird case that shouldn't happen under normal circumstances.
-		if ( ! WC_Payments_Onboarding_Service::is_test_mode_enabled() && WC_Payments::mode()->is_dev() ) {
+		if ( ! OnboardingService::is_test_mode_enabled() && WooPayments::mode()->is_dev() ) {
 			Logger::warning( 'Test mode account, account onboarding is NOT in test mode, but the plugin is in dev mode. Enabling test mode onboarding.' );
-			WC_Payments_Onboarding_Service::set_test_mode( true );
+			OnboardingService::set_test_mode( true );
 		}
 
 		// Test accounts are valid only when onboarding in test mode.
-		if ( WC_Payments_Onboarding_Service::is_test_mode_enabled() ) {
+		if ( OnboardingService::is_test_mode_enabled() ) {
 			return true;
 		}
 
@@ -2606,16 +2618,16 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 				return;
 			}
 
-			$request         = Update_Account::from_account_settings( $stripe_account_settings );
+			$request         = UpdateAccount::from_account_settings( $stripe_account_settings );
 			$response        = $request->send();
 			$updated_account = $response->to_array();
 
-			$this->database_cache->add( Database_Cache::ACCOUNT_KEY, $updated_account );
+			$this->database_cache->add( DatabaseCache::ACCOUNT_KEY, $updated_account );
 		} catch ( Exception $e ) {
 			Logger::error( 'Failed to update Stripe account ' . $e );
 
 			$error_data = [];
-			if ( $e instanceof API_Exception && null !== $e->get_param() ) {
+			if ( $e instanceof ApiException && null !== $e->get_param() ) {
 				$error_data['param'] = $e->get_param();
 			}
 
@@ -2631,7 +2643,7 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 	 * @return bool True if at least one parameter value is changed.
 	 */
 	private function settings_changed( $changes = [] ) {
-		$account = $this->database_cache->get( Database_Cache::ACCOUNT_KEY );
+		$account = $this->database_cache->get( DatabaseCache::ACCOUNT_KEY );
 
 		// Consider changes as valid if we don't have cached account data.
 		if ( ! $this->is_valid_cached_account( $account ) ) {
@@ -2656,11 +2668,11 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 					'locale' => $new_value ? $new_value : 'en_US',
 				];
 
-				$request         = Update_Account::from_account_settings( $account_settings );
+				$request         = UpdateAccount::from_account_settings( $account_settings );
 				$response        = $request->send();
 				$updated_account = $response->to_array();
 
-				$this->database_cache->add( Database_Cache::ACCOUNT_KEY, $updated_account );
+				$this->database_cache->add( DatabaseCache::ACCOUNT_KEY, $updated_account );
 			} catch ( Exception $e ) {
 				Logger::error( __( 'Failed to update Account locale. ', 'woocommerce-payments' ) . $e );
 			}
@@ -2730,7 +2742,7 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 	 */
 	public function get_account_country() {
 		$account = $this->get_cached_account_data();
-		return $account['country'] ?? Country_Code::UNITED_STATES;
+		return $account['country'] ?? CountryCode::UNITED_STATES;
 	}
 
 	/**
@@ -2740,7 +2752,7 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 	 */
 	public function get_account_default_currency(): string {
 		$account = $this->get_cached_account_data();
-		return $account['store_currencies']['default'] ?? strtolower( Currency_Code::UNITED_STATES_DOLLAR );
+		return $account['store_currencies']['default'] ?? strtolower( CurrencyCode::UNITED_STATES_DOLLAR );
 	}
 
 	/**
@@ -2763,8 +2775,7 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 		// Used to show an informative notice if they later become ineligible.
 		update_option( 'wcpay_instant_deposits_previously_eligible', true );
 
-		require_once WCPAY_ABSPATH . 'includes/notes/class-wc-payments-notes-instant-deposits-eligible.php';
-		WC_Payments_Notes_Instant_Deposits_Eligible::possibly_add_note();
+		NoteInstantDepositsEligible::possibly_add_note();
 		$this->maybe_add_instant_deposit_note_reminder();
 	}
 
@@ -2776,9 +2787,6 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 	 * @return void
 	 */
 	public function handle_loan_approved_inbox_note( $account ) {
-		require_once WCPAY_ABSPATH . 'includes/notes/class-wc-payments-notes-loan-approved.php';
-		require_once WCPAY_ABSPATH . 'includes/class-wc-payments-explicit-price-formatter.php';
-
 		// If the account cache is empty, don't try to create an inbox note.
 		if ( empty( $account ) ) {
 			return;
@@ -2786,22 +2794,22 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 
 		// Delete the loan note when the user doesn't have an active loan.
 		if ( ! isset( $account['capital']['has_active_loan'] ) || ! $account['capital']['has_active_loan'] ) {
-			WC_Payments_Notes_Loan_Approved::possibly_delete_note();
+			NoteLoanApproved::possibly_delete_note();
 			return;
 		}
 
 		// Get the loan summary.
 		try {
-			$request = Request::get( WC_Payments_API_Client::CAPITAL_API . '/active_loan_summary' );
+			$request = Request::get( ApiClient::CAPITAL_API . '/active_loan_summary' );
 			$request->assign_hook( 'wcpay_get_active_loan_summary_request' );
 			$loan_details = $request->send();
 
-		} catch ( API_Exception $ex ) {
+		} catch ( ApiException $ex ) {
 			return;
 		}
 
-		WC_Payments_Notes_Loan_Approved::set_loan_details( $loan_details );
-		WC_Payments_Notes_Loan_Approved::possibly_add_note();
+		NoteLoanApproved::set_loan_details( $loan_details );
+		NoteLoanApproved::possibly_add_note();
 	}
 
 	/**
@@ -2811,8 +2819,7 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 	 * @return void
 	 */
 	public function handle_instant_deposits_inbox_reminder() {
-		require_once WCPAY_ABSPATH . 'includes/notes/class-wc-payments-notes-instant-deposits-eligible.php';
-		WC_Payments_Notes_Instant_Deposits_Eligible::possibly_delete_note();
+		NoteInstantDepositsEligible::possibly_delete_note();
 		$this->handle_instant_deposits_inbox_note( $this->get_cached_account_data() );
 	}
 
@@ -2890,16 +2897,16 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 	 *
 	 * This overlaps heavily with the extension settings, but it is not limited to it.
 	 *
-	 * @see WC_REST_Payments_Settings_Controller::get_settings().
+	 * @see SettingsRestController::get_settings().
 	 *
 	 * @return array Store setup details.
 	 * @throws Exception In case things are not properly initialized yet.
 	 */
 	private function get_store_setup_details(): array {
-		$gateway = WC_Payments::get_gateway();
+		$gateway = WooPayments::get_gateway();
 		// If the gateway is not available, return an empty array.
 		// This should never happen, but better safe than sorry.
-		if ( empty( $gateway ) || ! $gateway instanceof WC_Payment_Gateway_WCPay ) {
+		if ( empty( $gateway ) || ! $gateway instanceof Gateway ) {
 			return [];
 		}
 
@@ -2931,8 +2938,8 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 			// The WooPayments setup details.
 			'gateway'                                     => [
 				'enabled'              => $gateway->is_enabled(),
-				'test_mode'            => WC_Payments::mode()->is_test(),
-				'test_mode_onboarding' => WC_Payments::mode()->is_test_mode_onboarding(),
+				'test_mode'            => WooPayments::mode()->is_test(),
+				'test_mode_onboarding' => WooPayments::mode()->is_test_mode_onboarding(),
 			],
 
 			// Payment methods setup.
@@ -2965,7 +2972,7 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 			],
 
 			'woopay'                                      => [
-				'enabled'                 => WC_Payments_Features::is_woopay_enabled(),
+				'enabled'                 => Features::is_woopay_enabled(),
 				'enabled_locations'       => $this->get_express_checkout_method_locations( $gateway, 'woopay' ),
 				'store_logo'              => $gateway->get_option( 'platform_checkout_store_logo' ),
 				'custom_message'          => $gateway->get_option( 'platform_checkout_custom_message' ),
@@ -2973,8 +2980,8 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 			],
 
 			// WooPayments features.
-			'multi_currency_enabled'                      => WC_Payments_Features::is_customer_multi_currency_enabled(),
-			'stripe_billing_enabled'                      => WC_Payments_Features::is_stripe_billing_enabled(),
+			'multi_currency_enabled'                      => Features::is_customer_multi_currency_enabled(),
+			'stripe_billing_enabled'                      => Features::is_stripe_billing_enabled(),
 
 			// Other WooPayments details.
 			'plugin'                                      => [
@@ -3125,12 +3132,12 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 	 *
 	 * Derives the locations from the location-centric express checkout settings.
 	 *
-	 * @param WC_Payment_Gateway_WCPay $gateway   The WCPay gateway instance.
+	 * @param Gateway $gateway   The WCPay gateway instance.
 	 * @param string                   $method_id The method identifier (e.g., 'payment_request', 'woopay').
 	 *
 	 * @return array Array of location identifiers where the method is enabled.
 	 */
-	private function get_express_checkout_method_locations( WC_Payment_Gateway_WCPay $gateway, string $method_id ): array {
+	private function get_express_checkout_method_locations( Gateway $gateway, string $method_id ): array {
 		$locations         = [ 'product', 'cart', 'checkout' ];
 		$enabled_locations = [];
 
@@ -3159,7 +3166,7 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 		}
 
 		return $this->database_cache->get_or_add(
-			Database_Cache::TRACKING_INFO_KEY,
+			DatabaseCache::TRACKING_INFO_KEY,
 			function (): array {
 				return $this->payments_api_client->get_tracking_info();
 			},
@@ -3211,7 +3218,7 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 		$properties = array_merge(
 			$properties,
 			[
-				'is_test_mode'      => WC_Payments::mode()->is_test(),
+				'is_test_mode'      => WooPayments::mode()->is_test(),
 				'jetpack_connected' => $this->payments_api_client->is_server_connected(),
 				'wcpay_version'     => WCPAY_VERSION_NUMBER,
 				'woo_country_code'  => WC()->countries->get_base_country(),
@@ -3223,7 +3230,7 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 		// WC_Pay\record_tracker_events() is never triggered due to the redirects.
 		wc_admin_record_tracks_event( $name, $properties );
 
-		Logger::info( 'Tracks event: ' . $name . ' with data: ' . wp_json_encode( WC_Payments_Utils::redact_array( $properties, [ 'woo_country_code' ] ) ) );
+		Logger::info( 'Tracks event: ' . $name . ' with data: ' . wp_json_encode( Utils::redact_array( $properties, [ 'woo_country_code' ] ) ) );
 	}
 
 	/**
@@ -3243,7 +3250,7 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 	 *
 	 * @return array Session data.
 	 *
-	 * @throws API_Exception|Exception
+	 * @throws ApiException|Exception
 	 */
 	public function create_embedded_account_session(): array {
 		if ( ! $this->payments_api_client->is_server_connected() ) {
@@ -3252,7 +3259,7 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 
 		try {
 			$account_session = $this->payments_api_client->create_embedded_account_session();
-		} catch ( API_Exception $e ) {
+		} catch ( ApiException $e ) {
 			// If we fail to create the session, return an empty array.
 			return [];
 		}
@@ -3275,7 +3282,7 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 	 * @return array The test drive settings for the live account.
 	 */
 	private function get_test_drive_settings_for_live_account(): array {
-		$gateway = WC_Payments::get_gateway();
+		$gateway = WooPayments::get_gateway();
 
 		$enabled_payment_methods = $gateway->get_upe_enabled_payment_method_ids();
 
@@ -3292,3 +3299,5 @@ class WC_Payments_Account implements MultiCurrencyAccountInterface {
 		];
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Account', false ) || \class_alias( Account::class, 'WC_Payments_Account', false );

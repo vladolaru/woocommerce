@@ -5,12 +5,17 @@
  * @package WooCommerce\Payments
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments\Subscriptions;
+
+use Automattic\WooCommerce\Internal\WooPayments\Features;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
  * Class for handling admin notices related to Stripe Billing deprecation.
  */
-class WC_Payments_Subscriptions_Admin_Notices {
+class SubscriptionsAdminNotices {
 	/**
 	 * Initializes this class's WP hooks.
 	 *
@@ -68,7 +73,7 @@ class WC_Payments_Subscriptions_Admin_Notices {
 			);
 		}
 
-		WC_Payments::display_admin_notice( $message, 'notice-warning' );
+		WooPayments::display_admin_notice( $message, 'notice-warning' );
 	}
 
 	/**
@@ -112,7 +117,7 @@ class WC_Payments_Subscriptions_Admin_Notices {
 	 * @return string
 	 */
 	protected function get_wcpay_version() {
-		return WC_Payments::get_file_version( WCPAY_PLUGIN_FILE );
+		return WooPayments::get_file_version( WCPAY_PLUGIN_FILE );
 	}
 
 	/**
@@ -124,9 +129,11 @@ class WC_Payments_Subscriptions_Admin_Notices {
 	 * @return bool
 	 */
 	protected function is_bundled_subscriptions_enabled() {
-		$has_bundled_subs = WC_Payments_Features::is_wcpay_subscriptions_enabled() || WC_Payments_Features::is_stripe_billing_enabled();
+		$has_bundled_subs = Features::is_wcpay_subscriptions_enabled() || Features::is_stripe_billing_enabled();
 		$has_wc_subs      = class_exists( 'WC_Subscriptions' );
 
 		return $has_bundled_subs && ! $has_wc_subs;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Subscriptions_Admin_Notices', false ) || \class_alias( SubscriptionsAdminNotices::class, 'WC_Payments_Subscriptions_Admin_Notices', false );

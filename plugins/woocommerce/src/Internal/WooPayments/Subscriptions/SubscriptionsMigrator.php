@@ -5,18 +5,29 @@
  * @package WooCommerce\Payments
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments\Subscriptions;
+
 defined( 'ABSPATH' ) || exit;
 
-use WCPay\Exceptions\API_Exception;
-
-require_once __DIR__ . '/class-wc-payments-subscription-migration-log-handler.php';
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
+use ActionScheduler_Store;
+use Automattic\WooCommerce\Internal\WooPayments\Features;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\TokenService;
+use Exception;
+use WC_Payment_Token;
+use WC_Payment_Tokens;
+use WC_Subscription;
+use WCS_Background_Repairer;
+use WP_User;
 
 /**
  * Handles migrating WCPay Subscriptions to tokenized subscriptions.
  *
  * This class extends the WCS_Background_Repairer for scheduling and running the individual migration actions.
  */
-class WC_Payments_Subscriptions_Migrator extends WCS_Background_Repairer {
+class SubscriptionsMigrator extends WCS_Background_Repairer {
 
 	/**
 	 * Valid subscription statuses to cancel a subscription at Stripe.
@@ -31,30 +42,30 @@ class WC_Payments_Subscriptions_Migrator extends WCS_Background_Repairer {
 	 * @var array $migrated_meta_keys
 	 */
 	private $meta_keys_to_migrate = [
-		WC_Payments_Subscription_Service::SUBSCRIPTION_ID_META_KEY,
-		WC_Payments_Invoice_Service::ORDER_INVOICE_ID_KEY,
-		WC_Payments_Invoice_Service::PENDING_INVOICE_ID_KEY,
-		WC_Payments_Subscription_Service::SUBSCRIPTION_DISCOUNT_IDS_META_KEY,
+		SubscriptionService::SUBSCRIPTION_ID_META_KEY,
+		InvoiceService::ORDER_INVOICE_ID_KEY,
+		InvoiceService::PENDING_INVOICE_ID_KEY,
+		SubscriptionService::SUBSCRIPTION_DISCOUNT_IDS_META_KEY,
 	];
 
 	/**
 	 * WC_Payments_API_Client instance.
 	 *
-	 * @var WC_Payments_API_Client
+	 * @var ApiClient
 	 */
 	private $api_client;
 
 	/**
 	 * WC_Payments_Token_Service instance.
 	 *
-	 * @var WC_Payments_Token_Service
+	 * @var TokenService
 	 */
 	private $token_service;
 
 	/**
 	 * WC_Payments_Subscription_Migration_Log_Handler instance.
 	 *
-	 * @var WC_Payments_Subscription_Migration_Log_Handler
+	 * @var SubscriptionMigrationLogHandler
 	 */
 	protected $logger;
 
@@ -82,13 +93,13 @@ class WC_Payments_Subscriptions_Migrator extends WCS_Background_Repairer {
 	/**
 	 * Constructor.
 	 *
-	 * @param WC_Payments_API_Client|null    $api_client    WC_Payments_API_Client instance.
-	 * @param WC_Payments_Token_Service|null $token_service WC_Payments_Token_Service instance.
+	 * @param ApiClient|null    $api_client    WC_Payments_API_Client instance.
+	 * @param TokenService|null $token_service WC_Payments_Token_Service instance.
 	 */
 	public function __construct( $api_client = null, $token_service = null ) {
 		$this->api_client    = $api_client;
 		$this->token_service = $token_service;
-		$this->logger        = new WC_Payments_Subscription_Migration_Log_Handler();
+		$this->logger        = new SubscriptionMigrationLogHandler();
 	}
 
 	/**
@@ -145,7 +156,7 @@ class WC_Payments_Subscriptions_Migrator extends WCS_Background_Repairer {
 
 			$this->update_wcpay_subscription_meta( $subscription );
 
-			if ( WC_Payment_Gateway_WCPay::GATEWAY_ID === $subscription->get_payment_method() ) {
+			if ( Gateway::GATEWAY_ID === $subscription->get_payment_method() ) {
 				$subscription->add_order_note( __( 'This subscription has been successfully migrated to a WooPayments tokenized subscription.', 'woocommerce-payments' ) );
 			}
 
@@ -178,7 +189,7 @@ class WC_Payments_Subscriptions_Migrator extends WCS_Background_Repairer {
 			throw new \Exception( sprintf( '---- Skipping migration of subscription #%d. The WooCommerce Subscriptions extension is not active.', $subscription_id ) );
 		}
 
-		if ( WC_Payments_Subscriptions::is_duplicate_site() ) {
+		if ( Subscriptions::is_duplicate_site() ) {
 			throw new \Exception( sprintf( '---- Skipping migration of subscription #%d. Site is in staging mode.', $subscription_id ) );
 		}
 
@@ -209,7 +220,7 @@ class WC_Payments_Subscriptions_Migrator extends WCS_Background_Repairer {
 	 * @throws \Exception If there's an error fetching the subscription from Stripe.
 	 */
 	private function fetch_wcpay_subscription( $subscription ) {
-		$wcpay_subscription_id = WC_Payments_Subscription_Service::get_wcpay_subscription_id( $subscription );
+		$wcpay_subscription_id = SubscriptionService::get_wcpay_subscription_id( $subscription );
 
 		if ( ! $wcpay_subscription_id ) {
 			throw new \Exception( sprintf( '---- Skipping migration of subscription #%d. Subscription is not a WCPay Subscription.', $subscription->get_id() ) );
@@ -218,7 +229,7 @@ class WC_Payments_Subscriptions_Migrator extends WCS_Background_Repairer {
 		try {
 			// Fetch the subscription from Stripe.
 			$wcpay_subscription = $this->api_client->get_subscription( $wcpay_subscription_id );
-		} catch ( API_Exception $e ) {
+		} catch ( ApiException $e ) {
 			throw new \Exception( sprintf( '---- ERROR: Failed to fetch subscription #%1$d (%2$s) from Stripe. %3$s', $subscription->get_id(), $wcpay_subscription_id, $e->getMessage() ) );
 		}
 
@@ -252,7 +263,7 @@ class WC_Payments_Subscriptions_Migrator extends WCS_Background_Repairer {
 			try {
 				// Cancel the subscription in Stripe.
 				$wcpay_subscription = $this->api_client->cancel_subscription( $wcpay_subscription['id'] );
-			} catch ( API_Exception $e ) {
+			} catch ( ApiException $e ) {
 				throw new \Exception( sprintf( '---- ERROR: Failed to cancel the Stripe subscription (%1$s). %2$s', $wcpay_subscription['id'], $e->getMessage() ) );
 			}
 
@@ -326,7 +337,7 @@ class WC_Payments_Subscriptions_Migrator extends WCS_Background_Repairer {
 			}
 
 			// If the subscription was still using WooPayments, use the Stripe subscription's next payment time (current_period_end) if it's in the future.
-			if ( WC_Payment_Gateway_WCPay::GATEWAY_ID === $subscription->get_payment_method() && isset( $wcpay_subscription['current_period_end'] ) && absint( $wcpay_subscription['current_period_end'] ) > time() ) {
+			if ( Gateway::GATEWAY_ID === $subscription->get_payment_method() && isset( $wcpay_subscription['current_period_end'] ) && absint( $wcpay_subscription['current_period_end'] ) > time() ) {
 				$new_next_payment = gmdate( 'Y-m-d H:i:s', absint( $wcpay_subscription['current_period_end'] ) );
 
 				$subscription->update_dates( [ 'next_payment' => $new_next_payment ] );
@@ -397,7 +408,7 @@ class WC_Payments_Subscriptions_Migrator extends WCS_Background_Repairer {
 	 */
 	private function verify_subscription_payment_token( $subscription, $wcpay_subscription ) {
 		// If the subscription's payment method isn't set to WooPayments, we skip this token step.
-		if ( $subscription->get_payment_method() !== WC_Payment_Gateway_WCPay::GATEWAY_ID ) {
+		if ( $subscription->get_payment_method() !== Gateway::GATEWAY_ID ) {
 			$this->logger->log( sprintf( '---- Skipped verifying the payment token. Subscription #%1$d has "%2$s" as the payment method.', $subscription->get_id(), $subscription->get_payment_method() ) );
 			return;
 		}
@@ -439,8 +450,8 @@ class WC_Payments_Subscriptions_Migrator extends WCS_Background_Repairer {
 		$customer_tokens = WC_Payment_Tokens::get_tokens(
 			[
 				'user_id'    => $user->ID,
-				'gateway_id' => WC_Payment_Gateway_WCPay::GATEWAY_ID,
-				'limit'      => WC_Payment_Gateway_WCPay::USER_FORMATTED_TOKENS_LIMIT,
+				'gateway_id' => Gateway::GATEWAY_ID,
+				'limit'      => Gateway::USER_FORMATTED_TOKENS_LIMIT,
 			]
 		);
 
@@ -463,12 +474,12 @@ class WC_Payments_Subscriptions_Migrator extends WCS_Background_Repairer {
 		}
 
 		// Prevent the WC_Payments_Subscriptions class from attempting to update the Stripe Billing subscription's payment method while we set the token.
-		remove_action( 'woocommerce_payment_token_added_to_order', [ WC_Payments_Subscriptions::get_subscription_service(), 'update_wcpay_subscription_payment_method' ], 10 );
+		remove_action( 'woocommerce_payment_token_added_to_order', [ Subscriptions::get_subscription_service(), 'update_wcpay_subscription_payment_method' ], 10 );
 
 		$subscription->add_payment_token( $token );
 
 		// Reattach.
-		add_action( 'woocommerce_payment_token_added_to_order', [ WC_Payments_Subscriptions::get_subscription_service(), 'update_wcpay_subscription_payment_method' ], 10, 3 );
+		add_action( 'woocommerce_payment_token_added_to_order', [ Subscriptions::get_subscription_service(), 'update_wcpay_subscription_payment_method' ], 10, 3 );
 
 		return $token;
 	}
@@ -538,7 +549,7 @@ class WC_Payments_Subscriptions_Migrator extends WCS_Background_Repairer {
 	 * @return array List of WC debug tools.
 	 */
 	public function add_manual_migration_tool( $tools ) {
-		if ( WC_Payments_Features::is_wcpay_subscriptions_enabled() || ! class_exists( 'WC_Subscriptions' ) ) {
+		if ( Features::is_wcpay_subscriptions_enabled() || ! class_exists( 'WC_Subscriptions' ) ) {
 			return $tools;
 		}
 
@@ -723,7 +734,7 @@ class WC_Payments_Subscriptions_Migrator extends WCS_Background_Repairer {
 				'meta_query' => [ // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
 					'relation' => 'OR',
 					[
-						'key'     => WC_Payments_Subscription_Service::SUBSCRIPTION_ID_META_KEY,
+						'key'     => SubscriptionService::SUBSCRIPTION_ID_META_KEY,
 						'compare' => 'EXISTS',
 					],
 					// We need to include subscriptions which have already been migrated as part of this migration group to make
@@ -760,7 +771,7 @@ class WC_Payments_Subscriptions_Migrator extends WCS_Background_Repairer {
 				'limit'      => - 1,
 				'meta_query' => [ // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
 					[
-						'key'     => WC_Payments_Subscription_Service::SUBSCRIPTION_ID_META_KEY,
+						'key'     => SubscriptionService::SUBSCRIPTION_ID_META_KEY,
 						'compare' => 'EXISTS',
 					],
 				],
@@ -791,3 +802,5 @@ class WC_Payments_Subscriptions_Migrator extends WCS_Background_Repairer {
 		delete_option( $this->migration_batch_identifier_option );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Subscriptions_Migrator', false ) || \class_alias( SubscriptionsMigrator::class, 'WC_Payments_Subscriptions_Migrator', false );

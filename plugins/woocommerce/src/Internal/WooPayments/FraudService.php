@@ -5,66 +5,70 @@
  * @package WooCommerce\Payments
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments;
+
 defined( 'ABSPATH' ) || exit;
 
-use WCPay\Database_Cache;
-use WCPay\Exceptions\API_Exception;
-use WCPay\Logger;
+use Automattic\WooCommerce\Internal\WooPayments\DatabaseCache;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
+use Automattic\WooCommerce\Internal\WooPayments\Logger;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Exception;
 
 /**
  * Class which includes all the fraud-specific logic.
  */
-class WC_Payments_Fraud_Service {
+class FraudService {
 	/**
 	 * Client for making requests to the WooCommerce Payments API
 	 *
-	 * @var WC_Payments_API_Client
+	 * @var ApiClient
 	 */
 	private $payments_api_client;
 
 	/**
 	 * WC_Payments_Account instance to get information about the account
 	 *
-	 * @var WC_Payments_Account
+	 * @var Account
 	 */
 	private $account;
 
 	/**
 	 * WC_Payments_Customer instance for working with customer information
 	 *
-	 * @var WC_Payments_Customer_Service
+	 * @var CustomerService
 	 */
 	private $customer_service;
 
 	/**
 	 * WC_Payments_Session_Service instance for working with session information
 	 *
-	 * @var WC_Payments_Session_Service
+	 * @var SessionService
 	 */
 	private $session_service;
 
 	/**
 	 * Cache util for managing the database cached data.
 	 *
-	 * @var Database_Cache
+	 * @var DatabaseCache
 	 */
 	private $database_cache;
 
 	/**
 	 * Constructor for WC_Payments_Fraud_Service.
 	 *
-	 * @param WC_Payments_API_Client       $payments_api_client      - WooCommerce Payments API client.
-	 * @param WC_Payments_Customer_Service $customer_service         - Customer class instance.
-	 * @param WC_Payments_Account          $account                  - Account class instance.
-	 * @param WC_Payments_Session_Service  $session_service          - Session Service class instance.
-	 * @param Database_Cache               $database_cache           - Database cache instance.
+	 * @param ApiClient       $payments_api_client      - WooCommerce Payments API client.
+	 * @param CustomerService $customer_service         - Customer class instance.
+	 * @param Account          $account                  - Account class instance.
+	 * @param SessionService  $session_service          - Session Service class instance.
+	 * @param DatabaseCache               $database_cache           - Database cache instance.
 	 */
 	public function __construct(
-		WC_Payments_API_Client $payments_api_client,
-		WC_Payments_Customer_Service $customer_service,
-		WC_Payments_Account $account,
-		WC_Payments_Session_Service $session_service,
-		Database_Cache $database_cache
+		ApiClient $payments_api_client,
+		CustomerService $customer_service,
+		Account $account,
+		SessionService $session_service,
+		DatabaseCache $database_cache
 	) {
 		$this->payments_api_client = $payments_api_client;
 		$this->customer_service    = $customer_service;
@@ -191,7 +195,7 @@ class WC_Payments_Fraud_Service {
 
 		try {
 			$this->session_service->link_current_session_to_customer( $customer_id );
-		} catch ( API_Exception $e ) {
+		} catch ( ApiException $e ) {
 			Logger::log( '[Tracking] Error when linking session with user: ' . $e->getMessage() );
 		}
 	}
@@ -270,7 +274,7 @@ class WC_Payments_Fraud_Service {
 	 */
 	private function get_cached_fraud_services(): ?array {
 		return $this->database_cache->get_or_add(
-			Database_Cache::FRAUD_SERVICES_KEY,
+			DatabaseCache::FRAUD_SERVICES_KEY,
 			function () {
 				$fraud_services = $this->fetch_public_fraud_services_config();
 
@@ -280,7 +284,7 @@ class WC_Payments_Fraud_Service {
 
 				// Sanitize the config just to be safe by applying a sweeping `sanitize_text_field` on all the data.
 				// This is OK to do since we are not accepting data entries with HTML.
-				return WC_Payments_Utils::array_map_recursive(
+				return Utils::array_map_recursive(
 					$fraud_services,
 					function ( $value ) {
 						// Only apply `sanitize_text_field()` to string values since this function will cast to string.
@@ -323,7 +327,7 @@ class WC_Payments_Fraud_Service {
 	private function prepare_sift_config( array $config ): ?array {
 		$test_mode = false;
 		try {
-			$test_mode = WC_Payments::mode()->is_test();
+			$test_mode = WooPayments::mode()->is_test();
 		} catch ( Exception $e ) {
 			Logger::log( sprintf( 'WooPayments JS settings: Could not determine if WCPay should be in test mode! Message: %s', $e->getMessage() ), 'warning' );
 		}
@@ -372,7 +376,7 @@ class WC_Payments_Fraud_Service {
 	 */
 	private function fetch_public_fraud_services_config(): ?array {
 		// Build the endpoint URL.
-		$url = WC_Payments_API_Client::ENDPOINT_BASE . '/' . WC_Payments_API_Client::ENDPOINT_REST_BASE . '/' . WC_Payments_API_Client::FRAUD_SERVICES_API;
+		$url = ApiClient::ENDPOINT_BASE . '/' . ApiClient::ENDPOINT_REST_BASE . '/' . ApiClient::FRAUD_SERVICES_API;
 
 		$response = wp_remote_get(
 			$url,
@@ -398,3 +402,5 @@ class WC_Payments_Fraud_Service {
 		return $config;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Fraud_Service', false ) || \class_alias( FraudService::class, 'WC_Payments_Fraud_Service', false );

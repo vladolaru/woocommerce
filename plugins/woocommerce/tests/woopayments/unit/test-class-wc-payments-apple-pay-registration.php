@@ -5,6 +5,11 @@
  * @package WooCommerce\\Payments\\Tests
  */
 
+use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\ApplePayRegistration;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+
 /**
  * WC_Payments_Apple_Pay_Registration unit tests.
  *
@@ -16,35 +21,35 @@ class WC_Payments_Apple_Pay_Registration_Test extends WCPAY_UnitTestCase {
 	/**
 	 * System under test.
 	 *
-	 * @var WC_Payments_Apple_Pay_Registration
+	 * @var ApplePayRegistration
 	 */
 	private $wc_apple_pay_registration;
 
 	/**
 	 * Mock WC_Payments_API_Client.
 	 *
-	 * @var WC_Payments_API_Client|PHPUnit_Framework_MockObject_MockObject
+	 * @var ApiClient|PHPUnit_Framework_MockObject_MockObject
 	 */
 	private $mock_api_client;
 
 	/**
 	 * Mock WC_Payments_Account.
 	 *
-	 * @var WC_Payments_Account|PHPUnit_Framework_MockObject_MockObject
+	 * @var Account|PHPUnit_Framework_MockObject_MockObject
 	 */
 	private $mock_account;
 
 	/**
 	 * Mock Gateway (card gateway, passed to constructor).
 	 *
-	 * @var WC_Payment_Gateway_WCPay|PHPUnit_Framework_MockObject_MockObject
+	 * @var Gateway|PHPUnit_Framework_MockObject_MockObject
 	 */
 	private $mock_gateway;
 
 	/**
 	 * Mock Apple Pay Gateway.
 	 *
-	 * @var WC_Payment_Gateway_WCPay|PHPUnit_Framework_MockObject_MockObject
+	 * @var Gateway|PHPUnit_Framework_MockObject_MockObject
 	 */
 	private $mock_apple_pay_gateway;
 
@@ -70,25 +75,25 @@ class WC_Payments_Apple_Pay_Registration_Test extends WCPAY_UnitTestCase {
 
 		$this->expected_domain = wp_parse_url( get_site_url(), PHP_URL_HOST );
 
-		$this->mock_api_client = $this->getMockBuilder( 'WC_Payments_API_Client' )
+		$this->mock_api_client = $this->getMockBuilder( 'Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient' )
 			->disableOriginalConstructor()
 			->getMock();
 
-		$this->mock_account = $this->getMockBuilder( 'WC_Payments_Account' )
+		$this->mock_account = $this->getMockBuilder( 'Automattic\WooCommerce\Internal\WooPayments\Account' )
 			->disableOriginalConstructor()
 			->getMock();
 
-		$this->mock_gateway = $this->getMockBuilder( WC_Payment_Gateway_WCPay::class )
+		$this->mock_gateway = $this->getMockBuilder( Gateway::class )
 			->disableOriginalConstructor()
 			->getMock();
 
-		$this->mock_apple_pay_gateway = $this->getMockBuilder( WC_Payment_Gateway_WCPay::class )
+		$this->mock_apple_pay_gateway = $this->getMockBuilder( Gateway::class )
 			->disableOriginalConstructor()
 			->getMock();
 
 		$this->original_payment_gateway_map = $this->get_payment_gateway_map();
 
-		$this->wc_apple_pay_registration = new WC_Payments_Apple_Pay_Registration( $this->mock_api_client, $this->mock_account, $this->mock_gateway );
+		$this->wc_apple_pay_registration = new ApplePayRegistration( $this->mock_api_client, $this->mock_account, $this->mock_gateway );
 		$this->wc_apple_pay_registration->init_hooks();
 	}
 
@@ -97,7 +102,7 @@ class WC_Payments_Apple_Pay_Registration_Test extends WCPAY_UnitTestCase {
 	 */
 	public function tear_down() {
 		$this->set_payment_gateway_map( $this->original_payment_gateway_map );
-		delete_option( WC_Payments_Apple_Pay_Registration::APPLE_PAY_DOMAIN_ERROR_OPTION );
+		delete_option( ApplePayRegistration::APPLE_PAY_DOMAIN_ERROR_OPTION );
 		parent::tear_down();
 	}
 
@@ -221,7 +226,7 @@ class WC_Payments_Apple_Pay_Registration_Test extends WCPAY_UnitTestCase {
 			[ 'enabled' => 'yes' ]
 		);
 
-		$this->assertEquals( $error_message, get_option( WC_Payments_Apple_Pay_Registration::APPLE_PAY_DOMAIN_ERROR_OPTION ) );
+		$this->assertEquals( $error_message, get_option( ApplePayRegistration::APPLE_PAY_DOMAIN_ERROR_OPTION ) );
 	}
 
 	public function test_register_domain_clears_error_on_success() {
@@ -229,7 +234,7 @@ class WC_Payments_Apple_Pay_Registration_Test extends WCPAY_UnitTestCase {
 		$this->mock_apple_pay_gateway->method( 'is_enabled' )->willReturn( true );
 		$this->set_payment_gateway_map( [ 'apple_pay' => $this->mock_apple_pay_gateway ] );
 
-		update_option( WC_Payments_Apple_Pay_Registration::APPLE_PAY_DOMAIN_ERROR_OPTION, 'Previous error' );
+		update_option( ApplePayRegistration::APPLE_PAY_DOMAIN_ERROR_OPTION, 'Previous error' );
 
 		$this->mock_api_client->expects( $this->once() )
 			->method( 'register_domain' )
@@ -246,7 +251,7 @@ class WC_Payments_Apple_Pay_Registration_Test extends WCPAY_UnitTestCase {
 			[ 'enabled' => 'yes' ]
 		);
 
-		$this->assertFalse( get_option( WC_Payments_Apple_Pay_Registration::APPLE_PAY_DOMAIN_ERROR_OPTION ) );
+		$this->assertFalse( get_option( ApplePayRegistration::APPLE_PAY_DOMAIN_ERROR_OPTION ) );
 	}
 
 	public function test_display_error_notice_clears_error_after_display() {
@@ -258,14 +263,14 @@ class WC_Payments_Apple_Pay_Registration_Test extends WCPAY_UnitTestCase {
 			->with( 'apple_pay_domain_set' )
 			->willReturn( 'no' );
 
-		update_option( WC_Payments_Apple_Pay_Registration::APPLE_PAY_DOMAIN_ERROR_OPTION, 'Test error message' );
+		update_option( ApplePayRegistration::APPLE_PAY_DOMAIN_ERROR_OPTION, 'Test error message' );
 
 		ob_start();
 		$this->wc_apple_pay_registration->display_error_notice();
 		$output = ob_get_clean();
 
 		$this->assertStringContainsString( 'Test error message', $output );
-		$this->assertFalse( get_option( WC_Payments_Apple_Pay_Registration::APPLE_PAY_DOMAIN_ERROR_OPTION ) );
+		$this->assertFalse( get_option( ApplePayRegistration::APPLE_PAY_DOMAIN_ERROR_OPTION ) );
 	}
 
 	public function test_display_error_notice_shows_generic_message_when_no_error_stored() {

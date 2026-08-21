@@ -5,7 +5,9 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\Database_Cache;
+use Automattic\WooCommerce\Internal\WooPayments\DatabaseCache;
+use Automattic\WooCommerce\Internal\WooPayments\Admin\Admin;
+use Automattic\WooCommerce\Internal\WooPayments\IncentivesService;
 
 /**
  * WC_Payments_Incentives_Service unit tests.
@@ -14,7 +16,7 @@ class WC_Payments_Incentives_Service_Test extends WCPAY_UnitTestCase {
 	/**
 	 * System under test.
 	 *
-	 * @var WC_Payments_Incentives_Service
+	 * @var IncentivesService
 	 */
 	private $incentives_service;
 
@@ -37,14 +39,14 @@ class WC_Payments_Incentives_Service_Test extends WCPAY_UnitTestCase {
 	 *
 	 * @var string
 	 */
-	private $transient_incentives_cache_key = WC_Payments_Incentives_Service::PREFIX . 'woopayments_cache';
+	private $transient_incentives_cache_key = IncentivesService::PREFIX . 'woopayments_cache';
 
 	/**
 	 * Transient key for has orders.
 	 *
 	 * @var string
 	 */
-	private $transient_has_orders_key = WC_Payments_Incentives_Service::PREFIX . 'woopayments_store_has_orders';
+	private $transient_has_orders_key = IncentivesService::PREFIX . 'woopayments_store_has_orders';
 
 	/**
 	 * Pre-test setup
@@ -52,7 +54,7 @@ class WC_Payments_Incentives_Service_Test extends WCPAY_UnitTestCase {
 	public function set_up() {
 		parent::set_up();
 
-		$this->incentives_service = new WC_Payments_Incentives_Service( $this->createMock( Database_Cache::class ) );
+		$this->incentives_service = new IncentivesService( $this->createMock( DatabaseCache::class ) );
 		$this->incentives_service->init_hooks();
 
 		$this->mock_incentive_data        = [
@@ -136,7 +138,7 @@ class WC_Payments_Incentives_Service_Test extends WCPAY_UnitTestCase {
 		$this->incentives_service->add_payments_menu_badge();
 
 		// Assert.
-		$this->assertSame( 'Payments' . WC_Payments_Admin::MENU_NOTIFICATION_BADGE, $menu[0][0] );
+		$this->assertSame( 'Payments' . Admin::MENU_NOTIFICATION_BADGE, $menu[0][0] );
 	}
 
 	public function test_allowed_promo_notes_without_incentive() {
@@ -369,7 +371,7 @@ class WC_Payments_Incentives_Service_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_get_connect_incentive_uses_cached_context() {
-		$had_woopayments_option_key = WC_Payments_Incentives_Service::PREFIX . 'woopayments_store_had_woopayments';
+		$had_woopayments_option_key = IncentivesService::PREFIX . 'woopayments_store_had_woopayments';
 
 		// Arrange.
 		set_transient( $this->transient_has_orders_key, 'yes', HOUR_IN_SECONDS );
@@ -682,11 +684,11 @@ class WC_Payments_Incentives_Service_Test extends WCPAY_UnitTestCase {
 	/**
 	 * Invokes the private has_wcpay() method on the given service instance.
 	 *
-	 * @param WC_Payments_Incentives_Service $service The service instance.
+	 * @param IncentivesService $service The service instance.
 	 *
 	 * @return bool The has_wcpay() result.
 	 */
-	private function invoke_has_wcpay( WC_Payments_Incentives_Service $service ): bool {
+	private function invoke_has_wcpay( IncentivesService $service ): bool {
 		$has_wcpay = new ReflectionMethod( $service, 'has_wcpay' );
 		$has_wcpay->setAccessible( true );
 
@@ -698,12 +700,12 @@ class WC_Payments_Incentives_Service_Test extends WCPAY_UnitTestCase {
 	 *
 	 * @param array $account_data The account data the database cache should return.
 	 *
-	 * @return WC_Payments_Incentives_Service The service instance.
+	 * @return IncentivesService The service instance.
 	 */
-	private function incentives_service_with_account_data( array $account_data ): WC_Payments_Incentives_Service {
-		$mock_database_cache = $this->createMock( Database_Cache::class );
+	private function incentives_service_with_account_data( array $account_data ): IncentivesService {
+		$mock_database_cache = $this->createMock( DatabaseCache::class );
 		$mock_database_cache->method( 'get' )->willReturn( $account_data );
 
-		return new WC_Payments_Incentives_Service( $mock_database_cache );
+		return new IncentivesService( $mock_database_cache );
 	}
 }

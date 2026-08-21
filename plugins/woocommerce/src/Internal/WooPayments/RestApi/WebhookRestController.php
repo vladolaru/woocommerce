@@ -5,15 +5,23 @@
  * @package WooCommerce\Payments\Admin
  */
 
-use WCPay\Exceptions\Invalid_Webhook_Data_Exception;
-use WCPay\Logger;
+namespace Automattic\WooCommerce\Internal\WooPayments\RestApi;
+
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\InvalidWebhookDataException;
+use Automattic\WooCommerce\Internal\WooPayments\Logger;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\WebhookProcessingService;
+use Exception;
+use WP_REST_Request;
+use WP_REST_Response;
+use WP_REST_Server;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * REST controller for webhooks.
  */
-class WC_REST_Payments_Webhook_Controller extends WC_Payments_REST_Controller {
+class WebhookRestController extends BaseRestController {
 
 	/**
 	 * Result codes for returning to the WCPay server API. They don't have any special meaning, but can will be logged
@@ -33,19 +41,19 @@ class WC_REST_Payments_Webhook_Controller extends WC_Payments_REST_Controller {
 	/**
 	 * Webhook Processing Service.
 	 *
-	 * @var WC_Payments_Webhook_Processing_Service
+	 * @var WebhookProcessingService
 	 */
 	private $webhook_processing_service;
 
 	/**
 	 * WC_REST_Payments_Webhook_Controller constructor.
 	 *
-	 * @param WC_Payments_API_Client                 $api_client                 WC_Payments_API_Client instance.
-	 * @param WC_Payments_Webhook_Processing_Service $webhook_processing_service WC_Payments_Webhook_Processing_Service instance.
+	 * @param ApiClient                 $api_client                 WC_Payments_API_Client instance.
+	 * @param WebhookProcessingService $webhook_processing_service WC_Payments_Webhook_Processing_Service instance.
 	 */
 	public function __construct(
-		WC_Payments_API_Client $api_client,
-		WC_Payments_Webhook_Processing_Service $webhook_processing_service
+		ApiClient $api_client,
+		WebhookProcessingService $webhook_processing_service
 	) {
 		parent::__construct( $api_client );
 		$this->webhook_processing_service = $webhook_processing_service;
@@ -78,7 +86,7 @@ class WC_REST_Payments_Webhook_Controller extends WC_Payments_REST_Controller {
 
 		try {
 			$this->webhook_processing_service->process( $body );
-		} catch ( Invalid_Webhook_Data_Exception $e ) {
+		} catch ( InvalidWebhookDataException $e ) {
 			Logger::error( $e );
 			return new WP_REST_Response( [ 'result' => self::RESULT_BAD_REQUEST ], 400 );
 		} catch ( Exception $e ) {
@@ -89,3 +97,5 @@ class WC_REST_Payments_Webhook_Controller extends WC_Payments_REST_Controller {
 		return new WP_REST_Response( [ 'result' => self::RESULT_SUCCESS ] );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_REST_Payments_Webhook_Controller', false ) || \class_alias( WebhookRestController::class, 'WC_REST_Payments_Webhook_Controller', false );

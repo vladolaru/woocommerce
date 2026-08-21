@@ -5,14 +5,14 @@
  * @package WCPay\PaymentMethods\Configs\Definitions
  */
 
-namespace WCPay\PaymentMethods\Configs\Definitions;
+namespace Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions;
 
-use WC_Payments_Utils;
-use WCPay\PaymentMethods\Configs\Interfaces\PaymentMethodDefinitionInterface;
-use WCPay\PaymentMethods\Configs\Constants\PaymentMethodCapability;
-use WCPay\Constants\Country_Code;
-use WCPay\Constants\Currency_Code;
-use WCPay\PaymentMethods\Configs\Utils\PaymentMethodUtils;
+use Automattic\WooCommerce\Internal\WooPayments\Utils;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Interfaces\PaymentMethodDefinitionInterface;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Constants\PaymentMethodCapability;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CountryCode;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CurrencyCode;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Utils\PaymentMethodUtils;
 
 /**
  * Class implementing the Klarna payment method definition.
@@ -106,12 +106,12 @@ class KlarnaDefinition implements PaymentMethodDefinitionInterface {
 	 */
 	public static function get_supported_currencies(): array {
 		return [
-			Currency_Code::UNITED_STATES_DOLLAR,
-			Currency_Code::POUND_STERLING,
-			Currency_Code::EURO,
-			Currency_Code::DANISH_KRONE,
-			Currency_Code::NORWEGIAN_KRONE,
-			Currency_Code::SWEDISH_KRONA,
+			CurrencyCode::UNITED_STATES_DOLLAR,
+			CurrencyCode::POUND_STERLING,
+			CurrencyCode::EURO,
+			CurrencyCode::DANISH_KRONE,
+			CurrencyCode::NORWEGIAN_KRONE,
+			CurrencyCode::SWEDISH_KRONA,
 		];
 	}
 
@@ -130,20 +130,20 @@ class KlarnaDefinition implements PaymentMethodDefinitionInterface {
 	public static function get_supported_countries( ?string $account_country = null ): array {
 		// All countries where Klarna is available.
 		$all_supported_countries = [
-			Country_Code::UNITED_STATES,
-			Country_Code::UNITED_KINGDOM,
-			Country_Code::AUSTRIA,
-			Country_Code::GERMANY,
-			Country_Code::NETHERLANDS,
-			Country_Code::BELGIUM,
-			Country_Code::SPAIN,
-			Country_Code::ITALY,
-			Country_Code::IRELAND,
-			Country_Code::DENMARK,
-			Country_Code::FINLAND,
-			Country_Code::NORWAY,
-			Country_Code::SWEDEN,
-			Country_Code::FRANCE,
+			CountryCode::UNITED_STATES,
+			CountryCode::UNITED_KINGDOM,
+			CountryCode::AUSTRIA,
+			CountryCode::GERMANY,
+			CountryCode::NETHERLANDS,
+			CountryCode::BELGIUM,
+			CountryCode::SPAIN,
+			CountryCode::ITALY,
+			CountryCode::IRELAND,
+			CountryCode::DENMARK,
+			CountryCode::FINLAND,
+			CountryCode::NORWAY,
+			CountryCode::SWEDEN,
+			CountryCode::FRANCE,
 		];
 
 		if ( null === $account_country ) {
@@ -155,8 +155,8 @@ class KlarnaDefinition implements PaymentMethodDefinitionInterface {
 		// Countries in the EEA can transact across all other EEA countries.
 		// This includes Switzerland and the UK who aren't strictly in the EU.
 		$eea_extended_countries = array_merge(
-			WC_Payments_Utils::get_european_economic_area_countries(),
-			[ Country_Code::SWITZERLAND, Country_Code::UNITED_KINGDOM ]
+			Utils::get_european_economic_area_countries(),
+			[ CountryCode::SWITZERLAND, CountryCode::UNITED_KINGDOM ]
 		);
 
 		// If the merchant is NOT in the EEA/UK/Switzerland, apply strict domestic restriction.
@@ -246,70 +246,70 @@ class KlarnaDefinition implements PaymentMethodDefinitionInterface {
 	 */
 	public static function get_limits_per_currency(): array {
 		return [
-			Currency_Code::UNITED_STATES_DOLLAR => [
-				Country_Code::UNITED_STATES => [
+			CurrencyCode::UNITED_STATES_DOLLAR => [
+				CountryCode::UNITED_STATES => [
 					'min' => 100,
 					'max' => 1000000,
 				], // Represents USD 1 - 10,000 USD.
 			],
-			Currency_Code::POUND_STERLING       => [
-				Country_Code::UNITED_KINGDOM => [
+			CurrencyCode::POUND_STERLING       => [
+				CountryCode::UNITED_KINGDOM => [
 					'min' => 100,
 					'max' => 500000,
 				], // Represents GBP 1 - 5,000 GBP.
 			],
-			Currency_Code::EURO                 => [
-				Country_Code::AUSTRIA     => [
+			CurrencyCode::EURO                 => [
+				CountryCode::AUSTRIA     => [
 					'min' => 100,
 					'max' => 1000000,
 				], // Represents EUR 1 - 10,000 EUR.
-				Country_Code::BELGIUM     => [
+				CountryCode::BELGIUM     => [
 					'min' => 100,
 					'max' => 1000000,
 				], // Represents EUR 1 - 10,000 EUR.
-				Country_Code::GERMANY     => [
+				CountryCode::GERMANY     => [
 					'min' => 100,
 					'max' => 1000000,
 				], // Represents EUR 1 - 10,000 EUR.
-				Country_Code::NETHERLANDS => [
+				CountryCode::NETHERLANDS => [
 					'min' => 100,
 					'max' => 500000,
 				], // Represents EUR 1 - 5,000 EUR.
-				Country_Code::FINLAND     => [
+				CountryCode::FINLAND     => [
 					'min' => 100,
 					'max' => 1000000,
 				], // Represents EUR 1 - 10,000 EUR.
-				Country_Code::SPAIN       => [
+				CountryCode::SPAIN       => [
 					'min' => 100,
 					'max' => 1000000,
 				], // Represents EUR 1 - 10,000 EUR.
-				Country_Code::IRELAND     => [
+				CountryCode::IRELAND     => [
 					'min' => 100,
 					'max' => 400000,
 				], // Represents EUR 1 - 4,000 EUR.
-				Country_Code::ITALY       => [
+				CountryCode::ITALY       => [
 					'min' => 100,
 					'max' => 400000,
 				], // Represents EUR 1 - 4,000 EUR.
-				Country_Code::FRANCE      => [
+				CountryCode::FRANCE      => [
 					'min' => 100,
 					'max' => 400000,
 				], // Represents EUR 1 - 4,000 EUR.
 			],
-			Currency_Code::DANISH_KRONE         => [
-				Country_Code::DENMARK => [
+			CurrencyCode::DANISH_KRONE         => [
+				CountryCode::DENMARK => [
 					'min' => 100,
 					'max' => 10000000,
 				], // Represents DKK 1 - 100,000 DKK.
 			],
-			Currency_Code::NORWEGIAN_KRONE      => [
-				Country_Code::NORWAY => [
+			CurrencyCode::NORWEGIAN_KRONE      => [
+				CountryCode::NORWAY => [
 					'min' => 100,
 					'max' => 10000000,
 				], // Represents NOK 1 - 100,000 NOK.
 			],
-			Currency_Code::SWEDISH_KRONA        => [
-				Country_Code::SWEDEN => [
+			CurrencyCode::SWEDISH_KRONA        => [
+				CountryCode::SWEDEN => [
 					'min' => 100,
 					'max' => 10000000,
 				], // Represents SEK 1 - 100,000 SEK.
@@ -365,3 +365,5 @@ class KlarnaDefinition implements PaymentMethodDefinitionInterface {
 		return null;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\PaymentMethods\\Configs\\Definitions\\KlarnaDefinition', false ) || \class_alias( KlarnaDefinition::class, 'WCPay\\PaymentMethods\\Configs\\Definitions\\KlarnaDefinition', false );

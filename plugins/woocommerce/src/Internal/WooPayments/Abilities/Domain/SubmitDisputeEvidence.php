@@ -5,11 +5,11 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Internal\Abilities\Domain;
+namespace Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain;
 
 use Automattic\WooCommerce\Abilities\AbilityDefinition;
-use WCPay\Internal\Abilities\AbilitiesRegistrar;
-use WCPay\Internal\Service\DisputeService;
+use Automattic\WooCommerce\Internal\WooPayments\Abilities\AbilitiesRegistrar;
+use Automattic\WooCommerce\Internal\WooPayments\Service\DisputeService;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -25,7 +25,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * @internal Only loaded when WooCommerce 10.9+ is active.
  *
- * @see \WCPay\Internal\Service\DisputeService::submit_evidence()
+ * @see \Automattic\WooCommerce\Internal\WooPayments\Service\DisputeService::submit_evidence()
  */
 class SubmitDisputeEvidence extends AbstractWCPayAbility implements AbilityDefinition {
 
@@ -181,3 +181,5 @@ class SubmitDisputeEvidence extends AbstractWCPayAbility implements AbilityDefin
 		return \wcpay_get_container()->get( DisputeService::class );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Internal\\Abilities\\Domain\\SubmitDisputeEvidence', false ) || \class_alias( SubmitDisputeEvidence::class, 'WCPay\\Internal\\Abilities\\Domain\\SubmitDisputeEvidence', false );

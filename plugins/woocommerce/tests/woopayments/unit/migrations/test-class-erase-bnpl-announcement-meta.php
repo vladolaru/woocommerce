@@ -7,7 +7,7 @@
 
 namespace unit\migrations;
 
-use WCPay\Migrations\Erase_Bnpl_Announcement_Meta;
+use Automattic\WooCommerce\Internal\WooPayments\Migrations\EraseBnplAnnouncementMeta;
 use WCPAY_UnitTestCase;
 
 /**
@@ -16,12 +16,12 @@ use WCPAY_UnitTestCase;
 class Erase_Bnpl_Announcement_Meta_Test extends WCPAY_UnitTestCase {
 
 	/**
-	 * @var Erase_Bnpl_Announcement_Meta
+	 * @var EraseBnplAnnouncementMeta
 	 */
 	private $migration;
 
 	public function set_up() {
-		$this->migration = new Erase_Bnpl_Announcement_Meta();
+		$this->migration = new EraseBnplAnnouncementMeta();
 		set_transient( 'wcpay_bnpl_april15_successful_purchases_count', '5', 10 * DAY_IN_SECONDS );
 		add_user_meta( 1, '__unrelated_meta', 'fake-value', true );
 		// adding the meta for a couple of users, just in case.

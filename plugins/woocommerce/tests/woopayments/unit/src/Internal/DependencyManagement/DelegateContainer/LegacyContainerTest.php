@@ -5,13 +5,13 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Tests\Internal\DependencyManagement\DelegateContainer;
+namespace Automattic\WooCommerce\Internal\WooPayments\Tests\Internal\DependencyManagement\DelegateContainer;
 
 use WCPAY_UnitTestCase;
-use WCPay\Core\Mode;
-use WCPay\Database_Cache;
-use WCPay\Internal\DependencyManagement\DelegateContainer\LegacyContainer;
-use WCPay\Vendor\League\Container\Exception\ContainerException;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Mode;
+use Automattic\WooCommerce\Internal\WooPayments\DatabaseCache;
+use Automattic\WooCommerce\Internal\WooPayments\DependencyManagement\DelegateContainer\LegacyContainer;
+use Automattic\WooCommerce\Internal\WooPayments\Vendor\League\Container\Exception\ContainerException;
 
 /**
  * Tests for the legacy container.
@@ -37,18 +37,18 @@ class LegacyContainerTest extends WCPAY_UnitTestCase {
 	 */
 	public function available_classes_provider() {
 		return [
-			[ \WCPay\Core\Mode::class ],
-			[ \WC_Payment_Gateway_WCPay::class ],
-			[ \WCPay\WooPay_Tracker::class ],
-			[ \WCPay\WC_Payments_Checkout::class ],
-			[ \WCPay\Database_Cache::class ],
-			[ \WC_Payments_Account::class ],
-			[ \WC_Payments_API_Client::class ],
-			[ \WC_Payments_Localization_Service::class ],
-			[ \WC_Payments_Action_Scheduler_Service::class ],
-			[ \WC_Payments_Fraud_Service::class ],
-			[ \WC_Payments_Customer_Service::class ],
-			[ \WC_Payments_Order_Service::class ],
+			[ \Automattic\WooCommerce\Internal\WooPayments\Core\Mode::class ],
+			[ \Automattic\WooCommerce\Internal\WooPayments\Gateway::class ],
+			[ \Automattic\WooCommerce\Internal\WooPayments\WooPayTracker::class ],
+			[ \Automattic\WooCommerce\Internal\WooPayments\Checkout::class ],
+			[ \Automattic\WooCommerce\Internal\WooPayments\DatabaseCache::class ],
+			[ \Automattic\WooCommerce\Internal\WooPayments\Account::class ],
+			[ \Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient::class ],
+			[ \Automattic\WooCommerce\Internal\WooPayments\LocalizationService::class ],
+			[ \Automattic\WooCommerce\Internal\WooPayments\ActionSchedulerService::class ],
+			[ \Automattic\WooCommerce\Internal\WooPayments\FraudService::class ],
+			[ \Automattic\WooCommerce\Internal\WooPayments\CustomerService::class ],
+			[ \Automattic\WooCommerce\Internal\WooPayments\OrderService::class ],
 		];
 	}
 

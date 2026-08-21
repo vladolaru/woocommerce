@@ -5,13 +5,13 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\Core\Server\Request\Order_Info;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\OrderInfo;
 
 /**
  * WCPay\Core\Server\Order_Info unit tests.
  */
 class Trait_Order_Info_Test extends WCPAY_UnitTestCase {
-	use Order_Info;
+	use OrderInfo;
 
 	public function test_build_order_info() {
 		$mock_order     = WC_Helper_Order::create_order();

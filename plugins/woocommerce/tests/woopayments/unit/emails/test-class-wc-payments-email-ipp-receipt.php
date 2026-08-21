@@ -5,6 +5,9 @@
  * @package WooCommerce\Payments\Tests
  */
 
+use Automattic\WooCommerce\Internal\WooPayments\Emails\EmailIppReceipt;
+use Automattic\WooCommerce\Internal\WooPayments\OrderService;
+
 /**
  * WC_Payments_Email_IPP_Receipt unit tests.
  */
@@ -12,7 +15,7 @@ class WC_Payments_Email_IPP_Receipt_Test extends WCPAY_UnitTestCase {
 	/**
 	 * System under test.
 	 *
-	 * @var WC_Payments_Email_IPP_Receipt
+	 * @var EmailIppReceipt
 	 */
 	private $email;
 
@@ -23,11 +26,11 @@ class WC_Payments_Email_IPP_Receipt_Test extends WCPAY_UnitTestCase {
 		parent::set_up();
 
 		// Load the email class - it extends WC_Email which requires WooCommerce to be initialized.
-		if ( ! class_exists( 'WC_Payments_Email_IPP_Receipt' ) ) {
-			require_once WCPAY_ABSPATH . 'includes/emails/class-wc-payments-email-ipp-receipt.php';
+		if ( ! class_exists( 'Automattic\WooCommerce\Internal\WooPayments\Emails\EmailIppReceipt' ) ) {
+			require_once WCPAY_ABSPATH . '../includes/woopayments/emails/class-wc-payments-email-ipp-receipt.php';
 		}
 
-		$this->email = new WC_Payments_Email_IPP_Receipt();
+		$this->email = new EmailIppReceipt();
 		$this->email->init_hooks();
 	}
 
@@ -70,7 +73,7 @@ class WC_Payments_Email_IPP_Receipt_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_trigger_skips_sending_for_pos_order() {
 		$order = WC_Helper_Order::create_order();
-		$order->update_meta_data( WC_Payments_Order_Service::IPP_CHANNEL_META_KEY, 'mobile_pos' );
+		$order->update_meta_data( OrderService::IPP_CHANNEL_META_KEY, 'mobile_pos' );
 		$order->save();
 
 		$merchant_settings = [
@@ -106,7 +109,7 @@ class WC_Payments_Email_IPP_Receipt_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_trigger_sends_for_store_management_order() {
 		$order = WC_Helper_Order::create_order();
-		$order->update_meta_data( WC_Payments_Order_Service::IPP_CHANNEL_META_KEY, 'mobile_store_management' );
+		$order->update_meta_data( OrderService::IPP_CHANNEL_META_KEY, 'mobile_store_management' );
 		$order->set_billing_email( 'test@example.com' );
 		$order->save();
 

@@ -5,7 +5,13 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\Constants\Order_Mode;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\OrderMode;
+use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\Admin\AttachRate\TestToLiveNotice;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\OnboardingService;
+use Automattic\WooCommerce\Internal\WooPayments\OrderService;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 
 /**
  * WC_Payments_Test_To_Live_Notice unit tests.
@@ -29,17 +35,17 @@ class WC_Payments_Test_To_Live_Notice_Test extends WCPAY_UnitTestCase {
 		// live() is the only Mode method that clears dev_mode. Calling test()
 		// alone leaves dev_mode set if a prior test called dev() without a
 		// full live() reset.
-		WC_Payments::mode()->live();
-		WC_Payments::mode()->test();
+		WooPayments::mode()->live();
+		WooPayments::mode()->test();
 		$this->admin_user_id = self::factory()->user->create( [ 'role' => 'administrator' ] );
 		wp_set_current_user( $this->admin_user_id );
 		// Default: eight days in test mode — past the 7-day eligibility threshold.
-		update_option( WC_Payments_Onboarding_Service::TEST_MODE_ENABLED_DATE_OPTION, time() - 8 * DAY_IN_SECONDS );
+		update_option( OnboardingService::TEST_MODE_ENABLED_DATE_OPTION, time() - 8 * DAY_IN_SECONDS );
 	}
 
 	public function tear_down(): void {
-		WC_Payments::mode()->live();
-		delete_option( WC_Payments_Onboarding_Service::TEST_MODE_ENABLED_DATE_OPTION );
+		WooPayments::mode()->live();
+		delete_option( OnboardingService::TEST_MODE_ENABLED_DATE_OPTION );
 		delete_user_meta( get_current_user_id(), 'wcpay_test_to_live_notice_dismissed' );
 		delete_user_meta( get_current_user_id(), 'wcpay_test_to_live_notice_snoozed' );
 		delete_user_meta( get_current_user_id(), 'wcpay_test_to_live_notice_shown' );
@@ -133,7 +139,7 @@ class WC_Payments_Test_To_Live_Notice_Test extends WCPAY_UnitTestCase {
 
 	public function test_should_show_returns_false_when_not_in_test_mode(): void {
 		$this->create_wcpay_test_order();
-		WC_Payments::mode()->live();
+		WooPayments::mode()->live();
 		$notice = $this->make_notice();
 
 		$this->assertFalse( $notice->should_show() );
@@ -141,7 +147,7 @@ class WC_Payments_Test_To_Live_Notice_Test extends WCPAY_UnitTestCase {
 
 	public function test_should_show_returns_false_in_dev_mode(): void {
 		$this->create_wcpay_test_order();
-		WC_Payments::mode()->dev();
+		WooPayments::mode()->dev();
 		$notice = $this->make_notice();
 
 		$this->assertFalse( $notice->should_show() );
@@ -149,7 +155,7 @@ class WC_Payments_Test_To_Live_Notice_Test extends WCPAY_UnitTestCase {
 
 	public function test_should_show_returns_false_when_threshold_not_reached(): void {
 		$this->create_wcpay_test_order();
-		update_option( WC_Payments_Onboarding_Service::TEST_MODE_ENABLED_DATE_OPTION, time() - 3 * DAY_IN_SECONDS );
+		update_option( OnboardingService::TEST_MODE_ENABLED_DATE_OPTION, time() - 3 * DAY_IN_SECONDS );
 		$notice = $this->make_notice();
 
 		$this->assertFalse( $notice->should_show() );
@@ -157,7 +163,7 @@ class WC_Payments_Test_To_Live_Notice_Test extends WCPAY_UnitTestCase {
 
 	public function test_should_show_returns_false_when_no_enabled_date(): void {
 		$this->create_wcpay_test_order();
-		delete_option( WC_Payments_Onboarding_Service::TEST_MODE_ENABLED_DATE_OPTION );
+		delete_option( OnboardingService::TEST_MODE_ENABLED_DATE_OPTION );
 		$notice = $this->make_notice();
 
 		$this->assertFalse( $notice->should_show() );
@@ -198,7 +204,7 @@ class WC_Payments_Test_To_Live_Notice_Test extends WCPAY_UnitTestCase {
 	public function test_should_show_memoizes_expensive_check(): void {
 		$this->create_wcpay_test_order();
 
-		$mock_account = $this->getMockBuilder( WC_Payments_Account::class )
+		$mock_account = $this->getMockBuilder( Account::class )
 			->disableOriginalConstructor()
 			->getMock();
 		$mock_account->expects( $this->once() )
@@ -211,12 +217,12 @@ class WC_Payments_Test_To_Live_Notice_Test extends WCPAY_UnitTestCase {
 			);
 		$mock_account->method( 'is_stripe_account_valid' )->willReturn( true );
 
-		$mock_gateway = $this->getMockBuilder( WC_Payment_Gateway_WCPay::class )
+		$mock_gateway = $this->getMockBuilder( Gateway::class )
 			->disableOriginalConstructor()
 			->getMock();
 		$mock_gateway->method( 'is_connected' )->willReturn( true );
 
-		$notice = new WC_Payments_Test_To_Live_Notice( $mock_gateway, $mock_account );
+		$notice = new TestToLiveNotice( $mock_gateway, $mock_account );
 
 		$notice->should_show();
 		$notice->should_show();
@@ -330,7 +336,7 @@ class WC_Payments_Test_To_Live_Notice_Test extends WCPAY_UnitTestCase {
 	 * @param bool $is_test_drive    Whether the account is a test-drive account.
 	 * @param bool $payments_enabled Whether payments are enabled on the account.
 	 * @param bool $is_live          Whether the account already has a live Stripe identity (drives CTA forking).
-	 * @return WC_Payments_Test_To_Live_Notice
+	 * @return TestToLiveNotice
 	 */
 	private function make_notice(
 		bool $is_connected = true,
@@ -338,13 +344,13 @@ class WC_Payments_Test_To_Live_Notice_Test extends WCPAY_UnitTestCase {
 		bool $is_test_drive = false,
 		bool $payments_enabled = true,
 		bool $is_live = false
-	): WC_Payments_Test_To_Live_Notice {
-		$mock_gateway = $this->getMockBuilder( WC_Payment_Gateway_WCPay::class )
+	): TestToLiveNotice {
+		$mock_gateway = $this->getMockBuilder( Gateway::class )
 			->disableOriginalConstructor()
 			->getMock();
 		$mock_gateway->method( 'is_connected' )->willReturn( $is_connected );
 
-		$mock_account = $this->getMockBuilder( WC_Payments_Account::class )
+		$mock_account = $this->getMockBuilder( Account::class )
 			->disableOriginalConstructor()
 			->getMock();
 		$mock_account->method( 'is_stripe_account_valid' )->willReturn( $is_account_valid );
@@ -356,7 +362,7 @@ class WC_Payments_Test_To_Live_Notice_Test extends WCPAY_UnitTestCase {
 		);
 		$mock_account->method( 'get_is_live' )->willReturn( $is_live );
 
-		return new WC_Payments_Test_To_Live_Notice( $mock_gateway, $mock_account );
+		return new TestToLiveNotice( $mock_gateway, $mock_account );
 	}
 
 	/**
@@ -369,14 +375,14 @@ class WC_Payments_Test_To_Live_Notice_Test extends WCPAY_UnitTestCase {
 		$order = wc_create_order();
 		$order->set_payment_method( 'woocommerce_payments' );
 		$order->set_status( 'completed' );
-		$order->update_meta_data( WC_Payments_Order_Service::WCPAY_MODE_META_KEY, Order_Mode::TEST );
+		$order->update_meta_data( OrderService::WCPAY_MODE_META_KEY, OrderMode::TEST );
 		$order->save();
 		$this->created_order_ids[] = $order->get_id();
 		return $order->get_id();
 	}
 
 	/** @return void */
-	private function cleanup_admin_init_hooks( WC_Payments_Test_To_Live_Notice $notice ): void {
+	private function cleanup_admin_init_hooks( TestToLiveNotice $notice ): void {
 		remove_action( 'admin_init', [ $notice, 'hide_notice' ] );
 		remove_action( 'admin_init', [ $notice, 'snooze_notice' ] );
 		remove_action( 'admin_init', [ $notice, 'handle_cta' ] );

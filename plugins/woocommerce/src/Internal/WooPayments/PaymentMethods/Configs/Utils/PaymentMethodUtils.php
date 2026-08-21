@@ -5,10 +5,10 @@
  * @package WCPay\PaymentMethods\Configs\Utils
  */
 
-namespace WCPay\PaymentMethods\Configs\Utils;
+namespace Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Utils;
 
-use WCPay\PaymentMethods\Configs\Constants\PaymentMethodCapability;
-use WCPay\PaymentMethods\Configs\Registry\PaymentMethodDefinitionRegistry;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Constants\PaymentMethodCapability;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Registry\PaymentMethodDefinitionRegistry;
 
 /**
  * Utility class for payment method related functions.
@@ -144,3 +144,5 @@ class PaymentMethodUtils {
 		return false === $encoded_response ? '' : $encoded_response;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\PaymentMethods\\Configs\\Utils\\PaymentMethodUtils', false ) || \class_alias( PaymentMethodUtils::class, 'WCPay\\PaymentMethods\\Configs\\Utils\\PaymentMethodUtils', false );

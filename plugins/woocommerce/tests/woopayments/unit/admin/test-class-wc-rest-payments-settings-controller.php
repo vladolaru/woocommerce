@@ -8,27 +8,41 @@
 use Automattic\WooCommerce\Blocks\Package;
 use Automattic\WooCommerce\Blocks\RestApi;
 use PHPUnit\Framework\MockObject\MockObject;
-use WCPay\Compatibility_Service;
-use WCPay\Constants\Country_Code;
-use WCPay\Constants\Payment_Method;
-use WCPay\Database_Cache;
-use WCPay\Duplicate_Payment_Prevention_Service;
-use WCPay\Internal\Service\DisputeReadinessService;
-use WCPay\Duplicates_Detection_Service;
-use WCPay\Payment_Methods\UPE_Payment_Method;
-use WCPay\PaymentMethods\Configs\Definitions\AmazonPayDefinition;
-use WCPay\PaymentMethods\Configs\Definitions\ApplePayDefinition;
-use WCPay\PaymentMethods\Configs\Definitions\BancontactDefinition;
-use WCPay\PaymentMethods\Configs\Definitions\BecsDefinition;
-use WCPay\PaymentMethods\Configs\Definitions\CardDefinition;
-use WCPay\PaymentMethods\Configs\Definitions\EpsDefinition;
-use WCPay\PaymentMethods\Configs\Definitions\GooglePayDefinition;
-use WCPay\PaymentMethods\Configs\Definitions\IdealDefinition;
-use WCPay\PaymentMethods\Configs\Definitions\LinkDefinition;
-use WCPay\PaymentMethods\Configs\Definitions\P24Definition;
-use WCPay\PaymentMethods\Configs\Definitions\SepaDefinition;
-use WCPay\PaymentMethods\Configs\Registry\PaymentMethodDefinitionRegistry;
-use WCPay\Session_Rate_Limiter;
+use Automattic\WooCommerce\Internal\WooPayments\CompatibilityService;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CountryCode;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentMethod;
+use Automattic\WooCommerce\Internal\WooPayments\DatabaseCache;
+use Automattic\WooCommerce\Internal\WooPayments\DuplicatePaymentPreventionService;
+use Automattic\WooCommerce\Internal\WooPayments\Service\DisputeReadinessService;
+use Automattic\WooCommerce\Internal\WooPayments\DuplicatesDetectionService;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\UpePaymentMethod;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\AmazonPayDefinition;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\ApplePayDefinition;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\BancontactDefinition;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\BecsDefinition;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\CardDefinition;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\EpsDefinition;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\GooglePayDefinition;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\IdealDefinition;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\LinkDefinition;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\P24Definition;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\SepaDefinition;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Registry\PaymentMethodDefinitionRegistry;
+use Automattic\WooCommerce\Internal\WooPayments\SessionRateLimiter;
+use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\ActionSchedulerService;
+use Automattic\WooCommerce\Internal\WooPayments\CustomerService;
+use Automattic\WooCommerce\Internal\WooPayments\Features;
+use Automattic\WooCommerce\Internal\WooPayments\FraudService;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\LocalizationService;
+use Automattic\WooCommerce\Internal\WooPayments\OrderService;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethodPromotionsService;
+use Automattic\WooCommerce\Internal\WooPayments\RestApi\SettingsRestController;
+use Automattic\WooCommerce\Internal\WooPayments\SessionService;
+use Automattic\WooCommerce\Internal\WooPayments\TokenService;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 
 /**
  * WC_REST_Payments_Settings_Controller_Test unit tests.
@@ -44,66 +58,66 @@ class WC_REST_Payments_Settings_Controller_Test extends WCPAY_UnitTestCase {
 	/**
 	 * The system under test.
 	 *
-	 * @var WC_REST_Payments_Settings_Controller
+	 * @var SettingsRestController
 	 */
 	private $controller;
 
 	/**
 	 * Gateway.
 	 *
-	 * @var WC_Payment_Gateway_WCPay
+	 * @var Gateway
 	 */
 	private $gateway;
 
 	/**
-	 * @var WC_Payments_API_Client|MockObject
+	 * @var ApiClient|MockObject
 	 */
 	private $mock_api_client;
 
 	/**
 	 * Mock WC_Payments_Account.
 	 *
-	 * @var WC_Payments_Account|MockObject
+	 * @var Account|MockObject
 	 */
 	private $mock_wcpay_account;
 
 	/**
 	 * Mock Duplicate_Payment_Prevention_Service.
 	 *
-	 * @var Duplicates_Detection_Service|MockObject
+	 * @var DuplicatesDetectionService|MockObject
 	 */
 	private $mock_duplicates_detection_service;
 
 	/**
-	 * @var Database_Cache|MockObject
+	 * @var DatabaseCache|MockObject
 	 */
 	private $mock_cache;
 
 	/**
 	 * WC_Payments_Localization_Service instance.
 	 *
-	 * @var WC_Payments_Localization_Service|MockObject
+	 * @var LocalizationService|MockObject
 	 */
 	private $mock_localization_service;
 
 	/**
 	 * Mock Fraud Service.
 	 *
-	 * @var WC_Payments_Fraud_Service|MockObject
+	 * @var FraudService|MockObject
 	 */
 	private $mock_fraud_service;
 
 	/**
 	 * Mock WC_Payments_Session_Service.
 	 *
-	 * @var WC_Payments_Session_Service|MockObject
+	 * @var SessionService|MockObject
 	 */
 	private $mock_session_service;
 
 	/**
 	 * Mock PM Promotions Service.
 	 *
-	 * @var WC_Payments_PM_Promotions_Service|MockObject
+	 * @var PaymentMethodPromotionsService|MockObject
 	 */
 	private $mock_pm_promotions_service;
 
@@ -136,27 +150,27 @@ class WC_REST_Payments_Settings_Controller_Test extends WCPAY_UnitTestCase {
 
 		wp_set_current_user( 1 );
 
-		$this->_cache     = WC_Payments::get_database_cache();
-		$this->mock_cache = $this->createMock( Database_Cache::class );
-		WC_Payments::set_database_cache( $this->mock_cache );
+		$this->_cache     = WooPayments::get_database_cache();
+		$this->mock_cache = $this->createMock( DatabaseCache::class );
+		WooPayments::set_database_cache( $this->mock_cache );
 
-		$this->mock_api_client = $this->getMockBuilder( WC_Payments_API_Client::class )
+		$this->mock_api_client = $this->getMockBuilder( ApiClient::class )
 			->disableOriginalConstructor()
 			->getMock();
 
-		$this->mock_wcpay_account                = $this->createMock( WC_Payments_Account::class );
-		$this->mock_session_service              = $this->createMock( WC_Payments_Session_Service::class );
-		$order_service                           = new WC_Payments_Order_Service( $this->mock_api_client );
-		$customer_service                        = new WC_Payments_Customer_Service( $this->mock_api_client, $this->mock_wcpay_account, $this->mock_session_service, $order_service );
-		$token_service                           = new WC_Payments_Token_Service( $this->mock_api_client, $customer_service );
-		$compatibility_service                   = new Compatibility_Service( $this->mock_api_client );
-		$action_scheduler_service                = new WC_Payments_Action_Scheduler_Service( $this->mock_api_client, $order_service, $compatibility_service );
-		$mock_rate_limiter                       = $this->createMock( Session_Rate_Limiter::class );
-		$mock_dpps                               = $this->createMock( Duplicate_Payment_Prevention_Service::class );
-		$this->mock_localization_service         = $this->createMock( WC_Payments_Localization_Service::class );
-		$this->mock_fraud_service                = $this->createMock( WC_Payments_Fraud_Service::class );
-		$this->mock_duplicates_detection_service = $this->createMock( Duplicates_Detection_Service::class );
-		$this->mock_pm_promotions_service        = $this->createMock( WC_Payments_PM_Promotions_Service::class );
+		$this->mock_wcpay_account                = $this->createMock( Account::class );
+		$this->mock_session_service              = $this->createMock( SessionService::class );
+		$order_service                           = new OrderService( $this->mock_api_client );
+		$customer_service                        = new CustomerService( $this->mock_api_client, $this->mock_wcpay_account, $this->mock_session_service, $order_service );
+		$token_service                           = new TokenService( $this->mock_api_client, $customer_service );
+		$compatibility_service                   = new CompatibilityService( $this->mock_api_client );
+		$action_scheduler_service                = new ActionSchedulerService( $this->mock_api_client, $order_service, $compatibility_service );
+		$mock_rate_limiter                       = $this->createMock( SessionRateLimiter::class );
+		$mock_dpps                               = $this->createMock( DuplicatePaymentPreventionService::class );
+		$this->mock_localization_service         = $this->createMock( LocalizationService::class );
+		$this->mock_fraud_service                = $this->createMock( FraudService::class );
+		$this->mock_duplicates_detection_service = $this->createMock( DuplicatesDetectionService::class );
+		$this->mock_pm_promotions_service        = $this->createMock( PaymentMethodPromotionsService::class );
 
 		$mock_payment_methods = [];
 
@@ -174,7 +188,7 @@ class WC_REST_Payments_Settings_Controller_Test extends WCPAY_UnitTestCase {
 			SepaDefinition::class,
 		];
 
-		$mock_cc_payment_method = $this->getMockBuilder( UPE_Payment_Method::class )
+		$mock_cc_payment_method = $this->getMockBuilder( UpePaymentMethod::class )
 			->setConstructorArgs( [ $token_service, CardDefinition::class ] )
 			->onlyMethods( [ 'is_subscription_item_in_cart' ] )
 			->getMock();
@@ -188,7 +202,7 @@ class WC_REST_Payments_Settings_Controller_Test extends WCPAY_UnitTestCase {
 		}
 
 		foreach ( $payment_method_definitions as $definition_class ) {
-			$mock_payment_method_instance = $this->getMockBuilder( UPE_Payment_Method::class )
+			$mock_payment_method_instance = $this->getMockBuilder( UpePaymentMethod::class )
 				->setConstructorArgs( [ $token_service, $definition_class ] )
 				->onlyMethods( [ 'is_subscription_item_in_cart' ] )
 				->getMock();
@@ -203,7 +217,7 @@ class WC_REST_Payments_Settings_Controller_Test extends WCPAY_UnitTestCase {
 			->method( 'get_account_default_currency' )
 			->willReturn( $this->domestic_currency );
 
-		$this->gateway    = new WC_Payment_Gateway_WCPay(
+		$this->gateway    = new Gateway(
 			$this->mock_api_client,
 			$this->mock_wcpay_account,
 			$customer_service,
@@ -218,7 +232,7 @@ class WC_REST_Payments_Settings_Controller_Test extends WCPAY_UnitTestCase {
 			$this->mock_duplicates_detection_service,
 			$mock_rate_limiter
 		);
-		$this->controller = new WC_REST_Payments_Settings_Controller( $this->mock_api_client, $this->gateway, $this->mock_wcpay_account, $this->mock_pm_promotions_service );
+		$this->controller = new SettingsRestController( $this->mock_api_client, $this->gateway, $this->mock_wcpay_account, $this->mock_pm_promotions_service );
 
 		$this->mock_api_client
 			->method( 'is_server_connected' )
@@ -243,7 +257,7 @@ class WC_REST_Payments_Settings_Controller_Test extends WCPAY_UnitTestCase {
 	public function tear_down() {
 		parent::tear_down();
 		WC_Blocks_REST_API_Registration_Preventer::stop_preventing();
-		WC_Payments::set_database_cache( $this->_cache );
+		WooPayments::set_database_cache( $this->_cache );
 		$this->set_payment_gateway_map( $this->original_payment_gateway_map );
 
 		$reflection        = new \ReflectionClass( PaymentMethodDefinitionRegistry::class );
@@ -272,7 +286,7 @@ class WC_REST_Payments_Settings_Controller_Test extends WCPAY_UnitTestCase {
 		$enabled_method_ids = $response->get_data()['enabled_payment_method_ids'];
 
 		$this->assertEquals(
-			[ Payment_Method::CARD ],
+			[ PaymentMethod::CARD ],
 			$enabled_method_ids
 		);
 	}
@@ -287,17 +301,17 @@ class WC_REST_Payments_Settings_Controller_Test extends WCPAY_UnitTestCase {
 		$available_method_ids = $response->get_data()['available_payment_method_ids'];
 
 		$expected_method_ids = [
-			Payment_Method::AMAZON_PAY,
-			Payment_Method::CARD,
-			Payment_Method::BECS,
-			Payment_Method::BANCONTACT,
-			Payment_Method::EPS,
-			Payment_Method::IDEAL,
-			Payment_Method::SEPA,
-			Payment_Method::P24,
-			Payment_Method::LINK,
-			Payment_Method::APPLE_PAY,
-			Payment_Method::GOOGLE_PAY,
+			PaymentMethod::AMAZON_PAY,
+			PaymentMethod::CARD,
+			PaymentMethod::BECS,
+			PaymentMethod::BANCONTACT,
+			PaymentMethod::EPS,
+			PaymentMethod::IDEAL,
+			PaymentMethod::SEPA,
+			PaymentMethod::P24,
+			PaymentMethod::LINK,
+			PaymentMethod::APPLE_PAY,
+			PaymentMethod::GOOGLE_PAY,
 		];
 
 		sort( $expected_method_ids );
@@ -315,16 +329,16 @@ class WC_REST_Payments_Settings_Controller_Test extends WCPAY_UnitTestCase {
 				'currency_code' => 'usd',
 			]
 		);
-		WC_Payments::mode()->dev();
+		WooPayments::mode()->dev();
 		$this->assertEquals( true, $this->controller->get_settings()->get_data()['is_test_mode_enabled'] );
 
 		$this->gateway->update_option( 'test_mode', 'no' );
 		$this->assertEquals( true, $this->controller->get_settings()->get_data()['is_test_mode_enabled'] );
 
-		WC_Payments::mode()->test();
+		WooPayments::mode()->test();
 		$this->assertEquals( true, $this->controller->get_settings()->get_data()['is_test_mode_enabled'] );
 
-		WC_Payments::mode()->live();
+		WooPayments::mode()->live();
 		$this->assertEquals( false, $this->controller->get_settings()->get_data()['is_test_mode_enabled'] );
 	}
 
@@ -366,23 +380,23 @@ class WC_REST_Payments_Settings_Controller_Test extends WCPAY_UnitTestCase {
 		$this->gateway->update_option(
 			'available_payment_method_ids',
 			[
-				Payment_Method::CARD,
-				Payment_Method::SEPA,
+				PaymentMethod::CARD,
+				PaymentMethod::SEPA,
 			]
 		);
 
 		$request = new WP_REST_Request();
-		$request->set_param( 'enabled_payment_method_ids', [ Payment_Method::CARD, Payment_Method::LINK ] );
+		$request->set_param( 'enabled_payment_method_ids', [ PaymentMethod::CARD, PaymentMethod::LINK ] );
 
 		$response = $this->controller->get_settings( $request );
 
-		$this->assertSame( [ Payment_Method::CARD ], $response->get_data()['enabled_payment_method_ids'] );
+		$this->assertSame( [ PaymentMethod::CARD ], $response->get_data()['enabled_payment_method_ids'] );
 	}
 
 	public function test_update_settings_request_returns_status_code_200() {
 		$request = new WP_REST_Request( 'POST', self::$settings_route );
 		$request->set_param( 'is_wcpay_enabled', true );
-		$request->set_param( 'enabled_payment_method_ids', [ Payment_Method::CARD ] );
+		$request->set_param( 'enabled_payment_method_ids', [ PaymentMethod::CARD ] );
 
 		$response = rest_do_request( $request );
 
@@ -427,7 +441,7 @@ class WC_REST_Payments_Settings_Controller_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_update_settings_saves_enabled_payment_methods() {
-		WC_Payments::get_gateway()->update_option( 'upe_enabled_payment_method_ids', [ Payment_Method::CARD ] );
+		WooPayments::get_gateway()->update_option( 'upe_enabled_payment_method_ids', [ PaymentMethod::CARD ] );
 
 		$this->mock_api_client
 			->method( 'request_capability' )
@@ -435,18 +449,18 @@ class WC_REST_Payments_Settings_Controller_Test extends WCPAY_UnitTestCase {
 
 		$request = new WP_REST_Request();
 
-		$request->set_param( 'enabled_payment_method_ids', [ Payment_Method::CARD, Payment_Method::IDEAL ] );
+		$request->set_param( 'enabled_payment_method_ids', [ PaymentMethod::CARD, PaymentMethod::IDEAL ] );
 
 		$this->controller->update_settings( $request );
 
-		$this->assertEquals( [ Payment_Method::CARD, Payment_Method::IDEAL ], WC_Payments::get_gateway()->get_option( 'upe_enabled_payment_method_ids' ) );
+		$this->assertEquals( [ PaymentMethod::CARD, PaymentMethod::IDEAL ], WooPayments::get_gateway()->get_option( 'upe_enabled_payment_method_ids' ) );
 	}
 
 	public function test_update_settings_requests_capability_absent_from_cached_account_data() {
 		// On a fresh account the cached account data does not enumerate every capability.
 		// Enabling such a method must still request its capability from the server, otherwise
 		// it shows as enabled in settings while never being activated on the account.
-		WC_Payments::get_gateway()->update_option( 'upe_enabled_payment_method_ids', [ Payment_Method::CARD ] );
+		WooPayments::get_gateway()->update_option( 'upe_enabled_payment_method_ids', [ PaymentMethod::CARD ] );
 
 		$this->mock_wcpay_account
 			->method( 'get_cached_account_data' )
@@ -463,27 +477,27 @@ class WC_REST_Payments_Settings_Controller_Test extends WCPAY_UnitTestCase {
 			->willReturn( [ 'status' => 'pending' ] );
 
 		$request = new WP_REST_Request();
-		$request->set_param( 'enabled_payment_method_ids', [ Payment_Method::CARD, Payment_Method::IDEAL ] );
+		$request->set_param( 'enabled_payment_method_ids', [ PaymentMethod::CARD, PaymentMethod::IDEAL ] );
 
 		$this->controller->update_settings( $request );
 	}
 
 	public function test_update_settings_calls_promotion_activation_for_newly_enabled_payment_methods() {
 		// Set up initial state: CARD is already enabled.
-		WC_Payments::get_gateway()->update_option( 'upe_enabled_payment_method_ids', [ Payment_Method::CARD ] );
+		WooPayments::get_gateway()->update_option( 'upe_enabled_payment_method_ids', [ PaymentMethod::CARD ] );
 
 		// Create a mock that expects maybe_activate_promotion_for_payment_method to be called only for IDEAL (the newly enabled method).
-		$mock_pm_promotions_service = $this->createMock( WC_Payments_PM_Promotions_Service::class );
+		$mock_pm_promotions_service = $this->createMock( PaymentMethodPromotionsService::class );
 		$mock_pm_promotions_service->expects( $this->once() )
 			->method( 'maybe_activate_promotion_for_payment_method' )
-			->with( Payment_Method::IDEAL );
+			->with( PaymentMethod::IDEAL );
 
 		$this->mock_api_client
 			->method( 'request_capability' )
 			->willReturn( [ 'status' => 'pending' ] );
 
 		// Create controller with the specific mock.
-		$controller = new WC_REST_Payments_Settings_Controller(
+		$controller = new SettingsRestController(
 			$this->mock_api_client,
 			$this->gateway,
 			$this->mock_wcpay_account,
@@ -491,22 +505,22 @@ class WC_REST_Payments_Settings_Controller_Test extends WCPAY_UnitTestCase {
 		);
 
 		$request = new WP_REST_Request();
-		$request->set_param( 'enabled_payment_method_ids', [ Payment_Method::CARD, Payment_Method::IDEAL ] );
+		$request->set_param( 'enabled_payment_method_ids', [ PaymentMethod::CARD, PaymentMethod::IDEAL ] );
 
 		$controller->update_settings( $request );
 	}
 
 	public function test_update_settings_does_not_call_promotion_activation_when_no_new_payment_methods() {
 		// Set up initial state: CARD is already enabled.
-		WC_Payments::get_gateway()->update_option( 'upe_enabled_payment_method_ids', [ Payment_Method::CARD ] );
+		WooPayments::get_gateway()->update_option( 'upe_enabled_payment_method_ids', [ PaymentMethod::CARD ] );
 
 		// Create a mock that expects maybe_activate_promotion_for_payment_method to never be called.
-		$mock_pm_promotions_service = $this->createMock( WC_Payments_PM_Promotions_Service::class );
+		$mock_pm_promotions_service = $this->createMock( PaymentMethodPromotionsService::class );
 		$mock_pm_promotions_service->expects( $this->never() )
 			->method( 'maybe_activate_promotion_for_payment_method' );
 
 		// Create controller with the specific mock.
-		$controller = new WC_REST_Payments_Settings_Controller(
+		$controller = new SettingsRestController(
 			$this->mock_api_client,
 			$this->gateway,
 			$this->mock_wcpay_account,
@@ -515,7 +529,7 @@ class WC_REST_Payments_Settings_Controller_Test extends WCPAY_UnitTestCase {
 
 		$request = new WP_REST_Request();
 		// Request with the same enabled payment methods (no change).
-		$request->set_param( 'enabled_payment_method_ids', [ Payment_Method::CARD ] );
+		$request->set_param( 'enabled_payment_method_ids', [ PaymentMethod::CARD ] );
 
 		$controller->update_settings( $request );
 	}
@@ -552,19 +566,19 @@ class WC_REST_Payments_Settings_Controller_Test extends WCPAY_UnitTestCase {
 		$request->set_param( 'is_manual_capture_enabled', true );
 		$request->set_param(
 			'enabled_payment_method_ids',
-			[ Payment_Method::CARD, Payment_Method::GOOGLE_PAY, Payment_Method::AMAZON_PAY, Payment_Method::IDEAL ]
+			[ PaymentMethod::CARD, PaymentMethod::GOOGLE_PAY, PaymentMethod::AMAZON_PAY, PaymentMethod::IDEAL ]
 		);
 
 		$this->controller->update_settings( $request );
 
-		$enabled = WC_Payments::get_gateway()->get_option( 'upe_enabled_payment_method_ids' );
+		$enabled = WooPayments::get_gateway()->get_option( 'upe_enabled_payment_method_ids' );
 
 		// Card, Google Pay, and Amazon Pay have CAPTURE_LATER capability and should remain enabled.
-		$this->assertContains( Payment_Method::CARD, $enabled );
-		$this->assertContains( Payment_Method::GOOGLE_PAY, $enabled );
-		$this->assertContains( Payment_Method::AMAZON_PAY, $enabled );
+		$this->assertContains( PaymentMethod::CARD, $enabled );
+		$this->assertContains( PaymentMethod::GOOGLE_PAY, $enabled );
+		$this->assertContains( PaymentMethod::AMAZON_PAY, $enabled );
 		// iDEAL does not support manual capture and should be filtered out.
-		$this->assertNotContains( Payment_Method::IDEAL, $enabled );
+		$this->assertNotContains( PaymentMethod::IDEAL, $enabled );
 	}
 
 	public function test_update_settings_disables_manual_capture() {
@@ -607,7 +621,7 @@ class WC_REST_Payments_Settings_Controller_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_update_settings_does_not_save_debug_log_when_dev_mode_enabled() {
-		WC_Payments::mode()->dev();
+		WooPayments::mode()->dev();
 		$this->assertEquals( 'no', $this->gateway->get_option( 'enable_logging' ) );
 
 		$request = new WP_REST_Request();
@@ -616,7 +630,7 @@ class WC_REST_Payments_Settings_Controller_Test extends WCPAY_UnitTestCase {
 		$this->controller->update_settings( $request );
 
 		$this->assertEquals( 'no', $this->gateway->get_option( 'enable_logging' ) );
-		WC_Payments::mode()->live();
+		WooPayments::mode()->live();
 	}
 
 	public function test_update_settings_saves_test_mode() {
@@ -631,9 +645,9 @@ class WC_REST_Payments_Settings_Controller_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_update_settings_does_not_save_test_mode_when_dev_mode_enabled() {
-		WC_Payments::mode()->dev();
+		WooPayments::mode()->dev();
 		$this->assertEquals( 'no', $this->gateway->get_option( 'test_mode' ) );
-		$this->assertEquals( true, WC_Payments::mode()->is_test() );
+		$this->assertEquals( true, WooPayments::mode()->is_test() );
 
 		$request = new WP_REST_Request();
 		$request->set_param( 'is_test_mode_enabled', true );
@@ -641,9 +655,9 @@ class WC_REST_Payments_Settings_Controller_Test extends WCPAY_UnitTestCase {
 		$this->controller->update_settings( $request );
 
 		$this->assertEquals( 'no', $this->gateway->get_option( 'test_mode' ) );
-		$this->assertEquals( true, WC_Payments::mode()->is_test() );
+		$this->assertEquals( true, WooPayments::mode()->is_test() );
 
-		WC_Payments::mode()->live();
+		WooPayments::mode()->live();
 	}
 
 	public function test_update_settings_saves_account() {
@@ -940,7 +954,7 @@ class WC_REST_Payments_Settings_Controller_Test extends WCPAY_UnitTestCase {
 
 	public function test_update_settings_disables_wcpay_subscriptions() {
 		// Set initial value to enabled.
-		$flag_name = WC_Payments_Features::WCPAY_SUBSCRIPTIONS_FLAG_NAME;
+		$flag_name = Features::WCPAY_SUBSCRIPTIONS_FLAG_NAME;
 		update_option( $flag_name, '1' );
 		// Verify it was set correctly.
 		$this->assertEquals( '1', get_option( $flag_name ) );
@@ -959,7 +973,7 @@ class WC_REST_Payments_Settings_Controller_Test extends WCPAY_UnitTestCase {
 
 	public function test_update_settings_does_not_enable_wcpay_subscriptions() {
 		// Set initial value to disabled.
-		update_option( WC_Payments_Features::WCPAY_SUBSCRIPTIONS_FLAG_NAME, '0' );
+		update_option( Features::WCPAY_SUBSCRIPTIONS_FLAG_NAME, '0' );
 
 		// Mock store_setup_sync to avoid side effects.
 		$this->mock_wcpay_account->expects( $this->once() )
@@ -971,13 +985,13 @@ class WC_REST_Payments_Settings_Controller_Test extends WCPAY_UnitTestCase {
 		$this->controller->update_settings( $request );
 
 		// Should remain disabled - feature is deprecated and cannot be re-enabled.
-		$this->assertEquals( '0', get_option( WC_Payments_Features::WCPAY_SUBSCRIPTIONS_FLAG_NAME ) );
+		$this->assertEquals( '0', get_option( Features::WCPAY_SUBSCRIPTIONS_FLAG_NAME ) );
 	}
 
 	public function test_update_settings_does_not_toggle_wcpay_subscriptions_if_not_supplied() {
 		// Set initial value to enabled.
-		update_option( WC_Payments_Features::WCPAY_SUBSCRIPTIONS_FLAG_NAME, '1' );
-		$status_before_request = get_option( WC_Payments_Features::WCPAY_SUBSCRIPTIONS_FLAG_NAME );
+		update_option( Features::WCPAY_SUBSCRIPTIONS_FLAG_NAME, '1' );
+		$status_before_request = get_option( Features::WCPAY_SUBSCRIPTIONS_FLAG_NAME );
 
 		// Mock store_setup_sync to avoid side effects.
 		$this->mock_wcpay_account->expects( $this->once() )
@@ -988,7 +1002,7 @@ class WC_REST_Payments_Settings_Controller_Test extends WCPAY_UnitTestCase {
 		$this->controller->update_settings( $request );
 
 		// Should remain unchanged when parameter is not supplied.
-		$this->assertEquals( $status_before_request, get_option( WC_Payments_Features::WCPAY_SUBSCRIPTIONS_FLAG_NAME ) );
+		$this->assertEquals( $status_before_request, get_option( Features::WCPAY_SUBSCRIPTIONS_FLAG_NAME ) );
 	}
 
 	public function deposit_schedules_data_provider() {
@@ -1216,7 +1230,7 @@ class WC_REST_Payments_Settings_Controller_Test extends WCPAY_UnitTestCase {
 			[
 				[
 					'city'    => 'test city',
-					'country' => Country_Code::UNITED_STATES,
+					'country' => CountryCode::UNITED_STATES,
 				],
 				$request,
 				'account_business_support_address',
@@ -1362,10 +1376,10 @@ class WC_REST_Payments_Settings_Controller_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_update_is_payment_request_enabled_updates_google_pay_and_apple_pay() {
-		$google_pay_gateway = $this->createMock( WC_Payment_Gateway_WCPay::class );
+		$google_pay_gateway = $this->createMock( Gateway::class );
 		$google_pay_gateway->expects( $this->once() )->method( 'enable' );
 
-		$apple_pay_gateway = $this->createMock( WC_Payment_Gateway_WCPay::class );
+		$apple_pay_gateway = $this->createMock( Gateway::class );
 		$apple_pay_gateway->expects( $this->once() )->method( 'enable' );
 
 		$this->set_payment_gateway_map(
@@ -1382,10 +1396,10 @@ class WC_REST_Payments_Settings_Controller_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_update_is_payment_request_disabled_updates_google_pay_and_apple_pay() {
-		$google_pay_gateway = $this->createMock( WC_Payment_Gateway_WCPay::class );
+		$google_pay_gateway = $this->createMock( Gateway::class );
 		$google_pay_gateway->expects( $this->once() )->method( 'disable' );
 
-		$apple_pay_gateway = $this->createMock( WC_Payment_Gateway_WCPay::class );
+		$apple_pay_gateway = $this->createMock( Gateway::class );
 		$apple_pay_gateway->expects( $this->once() )->method( 'disable' );
 
 		$this->set_payment_gateway_map(
@@ -1402,7 +1416,7 @@ class WC_REST_Payments_Settings_Controller_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_get_is_payment_request_enabled_reads_from_google_pay() {
-		$google_pay_gateway = $this->createMock( WC_Payment_Gateway_WCPay::class );
+		$google_pay_gateway = $this->createMock( Gateway::class );
 		$google_pay_gateway->expects( $this->once() )
 			->method( 'is_enabled' )
 			->willReturn( true );
@@ -1417,7 +1431,7 @@ class WC_REST_Payments_Settings_Controller_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_get_is_payment_request_enabled_falls_back_to_apple_pay() {
-		$apple_pay_gateway = $this->createMock( WC_Payment_Gateway_WCPay::class );
+		$apple_pay_gateway = $this->createMock( Gateway::class );
 		$apple_pay_gateway->expects( $this->once() )
 			->method( 'is_enabled' )
 			->willReturn( true );

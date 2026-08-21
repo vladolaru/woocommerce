@@ -7,6 +7,7 @@
 
 use Automattic\WooCommerce\StoreApi\Exceptions\RouteException;
 use PHPUnit\Framework\MockObject\MockObject;
+use Automattic\WooCommerce\Internal\WooPayments\ExpressCheckout\ExpressCheckoutCurrencyGuard;
 
 /**
  * Unit tests for the ECE currency guard that rejects order placement when
@@ -16,13 +17,13 @@ use PHPUnit\Framework\MockObject\MockObject;
 class WC_Payments_Express_Checkout_Currency_Guard_Test extends WCPAY_UnitTestCase {
 
 	/**
-	 * @var WC_Payments_Express_Checkout_Currency_Guard
+	 * @var ExpressCheckoutCurrencyGuard
 	 */
 	private $guard;
 
 	public function set_up() {
 		parent::set_up();
-		$this->guard = new WC_Payments_Express_Checkout_Currency_Guard();
+		$this->guard = new ExpressCheckoutCurrencyGuard();
 	}
 
 	/**
@@ -113,7 +114,7 @@ class WC_Payments_Express_Checkout_Currency_Guard_Test extends WCPAY_UnitTestCas
 	}
 
 	public function test_register_hooks_the_assertion_on_store_api_order_build() {
-		WC_Payments_Express_Checkout_Currency_Guard::register();
+		ExpressCheckoutCurrencyGuard::register();
 
 		$this->assertNotFalse(
 			has_action( 'woocommerce_store_api_checkout_update_order_from_request' ),

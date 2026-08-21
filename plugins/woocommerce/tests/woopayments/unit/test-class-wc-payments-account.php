@@ -6,15 +6,24 @@
  */
 
 use Automattic\WooCommerce\Admin\Notes\Notes;
-use WCPay\Core\Server\Request\Get_Account;
-use WCPay\Core\Server\Request\Get_Request;
-use WCPay\Core\Server\Request\Update_Account;
-use WCPay\Core\Server\Response;
-use WCPay\Exceptions\API_Exception;
-use WCPay\Constants\Currency_Code;
-use WCPay\Database_Cache;
-use WCPay\Onboarding_Experiment;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\GetAccount;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\GetRequest;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\UpdateAccount;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Response;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CurrencyCode;
+use Automattic\WooCommerce\Internal\WooPayments\DatabaseCache;
+use Automattic\WooCommerce\Internal\WooPayments\OnboardingExperiment;
 use PHPUnit\Framework\MockObject\MockObject;
+use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\ActionSchedulerService;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\Notes\NoteInstantDepositsEligible;
+use Automattic\WooCommerce\Internal\WooPayments\Notes\NoteLoanApproved;
+use Automattic\WooCommerce\Internal\WooPayments\OnboardingService;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\RedirectService;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 
 /**
  * WC_Payments_Account unit tests.
@@ -27,56 +36,56 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 	/**
 	 * System under test.
 	 *
-	 * @var WC_Payments_Account
+	 * @var Account
 	 */
 	private $wcpay_account;
 
 	/**
 	 * Mock WC_Payments_API_Client.
 	 *
-	 * @var WC_Payments_API_Client|MockObject
+	 * @var ApiClient|MockObject
 	 */
 	private $mock_api_client;
 
 	/**
 	 * Mock Database_Cache
 	 *
-	 * @var Database_Cache|MockObject
+	 * @var DatabaseCache|MockObject
 	 */
 	private $mock_database_cache;
 
 	/**
 	 * Mock WC_Payments_Action_Scheduler_Service
 	 *
-	 * @var WC_Payments_Action_Scheduler_Service|MockObject
+	 * @var ActionSchedulerService|MockObject
 	 */
 	private $mock_action_scheduler_service;
 
 	/**
 	 * Mock WC_Payments_Onboarding_Service.
 	 *
-	 * @var WC_Payments_Onboarding_Service|MockObject
+	 * @var OnboardingService|MockObject
 	 */
 	private $mock_onboarding_service;
 
 	/**
 	 * Mock WC_Payments_Redirect_Service.
 	 *
-	 * @var WC_Payments_Redirect_Service|MockObject
+	 * @var RedirectService|MockObject
 	 */
 	private $mock_redirect_service;
 
 	/**
 	 * Backup of the original card gateway instance.
 	 *
-	 * @var WC_Payment_Gateway_WCPay
+	 * @var Gateway
 	 */
 	private $card_gateway_backup;
 
 	/**
 	 * Backup of the original onboarding experiment instance.
 	 *
-	 * @var Onboarding_Experiment
+	 * @var OnboardingExperiment
 	 */
 	private $onboarding_experiment_backup;
 
@@ -92,33 +101,33 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 			'path' => '/payments/connect',
 		];
 
-		$this->card_gateway_backup          = WC_Payments::get_gateway();
-		$this->onboarding_experiment_backup = WC_Payments::get_onboarding_experiment();
+		$this->card_gateway_backup          = WooPayments::get_gateway();
+		$this->onboarding_experiment_backup = WooPayments::get_onboarding_experiment();
 
 		// Always start off with live mode. If you want another mode, you should set it in the test.
-		WC_Payments::mode()->live();
+		WooPayments::mode()->live();
 
-		$this->mock_api_client               = $this->createMock( WC_Payments_API_Client::class );
-		$this->mock_database_cache           = $this->createMock( Database_Cache::class );
-		$this->mock_action_scheduler_service = $this->createMock( WC_Payments_Action_Scheduler_Service::class );
-		$this->mock_onboarding_service       = $this->createMock( WC_Payments_Onboarding_Service::class );
-		$this->mock_redirect_service         = $this->createMock( WC_Payments_Redirect_Service::class );
+		$this->mock_api_client               = $this->createMock( ApiClient::class );
+		$this->mock_database_cache           = $this->createMock( DatabaseCache::class );
+		$this->mock_action_scheduler_service = $this->createMock( ActionSchedulerService::class );
+		$this->mock_onboarding_service       = $this->createMock( OnboardingService::class );
+		$this->mock_redirect_service         = $this->createMock( RedirectService::class );
 
-		$this->wcpay_account = new WC_Payments_Account( $this->mock_api_client, $this->mock_database_cache, $this->mock_action_scheduler_service, $this->mock_onboarding_service, $this->mock_redirect_service );
+		$this->wcpay_account = new Account( $this->mock_api_client, $this->mock_database_cache, $this->mock_action_scheduler_service, $this->mock_onboarding_service, $this->mock_redirect_service );
 		$this->wcpay_account->init_hooks();
 	}
 
 	public function tear_down() {
-		delete_transient( WC_Payments_Account::ONBOARDING_DISABLED_TRANSIENT );
-		delete_option( WC_Payments_Onboarding_Service::TEST_MODE_OPTION );
+		delete_transient( Account::ONBOARDING_DISABLED_TRANSIENT );
+		delete_option( OnboardingService::TEST_MODE_OPTION );
 		unset( $_GET );
 		unset( $_REQUEST );
 
 		// Restore the card gateway instance.
-		WC_Payments::set_gateway( $this->card_gateway_backup );
+		WooPayments::set_gateway( $this->card_gateway_backup );
 
 		// Restore the onboarding experiment so a mock set by a test does not leak into the next one.
-		WC_Payments::set_onboarding_experiment( $this->onboarding_experiment_backup );
+		WooPayments::set_onboarding_experiment( $this->onboarding_experiment_backup );
 
 		parent::tear_down();
 	}
@@ -141,7 +150,7 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 		$this->assertNotFalse( has_action( 'jetpack_site_disconnected', [ $this->wcpay_account, 'clear_cache' ] ), 'jetpack_site_disconnected action does not exist.' );
 		$this->assertNotFalse( has_action( 'updated_option', [ $this->wcpay_account, 'possibly_update_wcpay_account_locale' ] ), 'updated_option action does not exist.' );
 		$this->assertNotFalse( has_action( 'woocommerce_woocommerce_payments_updated', [ $this->wcpay_account, 'clear_cache' ] ), 'woocommerce_woocommerce_payments_updated action does not exist.' );
-		$this->assertNotFalse( has_action( WC_Payments_Account::STORE_SETUP_SYNC_ACTION, [ $this->wcpay_account, 'store_setup_sync' ] ), 'store_setup_sync action does not exist.' );
+		$this->assertNotFalse( has_action( Account::STORE_SETUP_SYNC_ACTION, [ $this->wcpay_account, 'store_setup_sync' ] ), 'store_setup_sync action does not exist.' );
 	}
 
 	public function test_maybe_handle_onboarding_unauthorized_user() {
@@ -248,7 +257,7 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 		// Jetpack will return to the Connect page.
 		$_GET['page']   = 'wc-admin';
 		$_GET['path']   = '/payments/connect';
-		$_GET['source'] = WC_Payments_Onboarding_Service::SOURCE_WCADMIN_INCENTIVE_PAGE; // This should not matter.
+		$_GET['source'] = OnboardingService::SOURCE_WCADMIN_INCENTIVE_PAGE; // This should not matter.
 
 		// It should not matter since the Jetpack connection takes precedence.
 		$this->cache_account_details(
@@ -267,9 +276,9 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 			->method( 'redirect_to_connect_page' )
 			->with(
 				'Connection to WordPress.com failed. Please connect to WordPress.com to start using WooPayments.',
-				WC_Payments_Onboarding_Service::FROM_WPCOM_CONNECTION,
+				OnboardingService::FROM_WPCOM_CONNECTION,
 				[
-					'source' => WC_Payments_Onboarding_Service::SOURCE_WCADMIN_INCENTIVE_PAGE,
+					'source' => OnboardingService::SOURCE_WCADMIN_INCENTIVE_PAGE,
 				]
 			);
 
@@ -296,11 +305,11 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 		// Test as an admin user.
 		wp_set_current_user( 1 );
 
-		$mock_redirect_service = $this->getMockBuilder( WC_Payments_Redirect_Service::class )
+		$mock_redirect_service = $this->getMockBuilder( RedirectService::class )
 			->disableOriginalConstructor()
 			->onlyMethods( [ 'redirect_to' ] )
 			->getMock();
-		$wcpay_account         = new WC_Payments_Account( $this->mock_api_client, $this->mock_database_cache, $this->mock_action_scheduler_service, $this->mock_onboarding_service, $mock_redirect_service );
+		$wcpay_account         = new Account( $this->mock_api_client, $this->mock_database_cache, $this->mock_action_scheduler_service, $this->mock_onboarding_service, $mock_redirect_service );
 
 		$_GET['wcpay-connect'] = 'connect-from';
 		$_REQUEST['_wpnonce']  = wp_create_nonce( 'wcpay-connect' );
@@ -325,7 +334,7 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 				]
 			);
 			// This should be in sync with the current account mode.
-			WC_Payments_Onboarding_Service::set_test_mode( false );
+			OnboardingService::set_test_mode( false );
 
 			$this->mock_api_client
 				->expects( $this->any() )
@@ -472,8 +481,8 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 	public function provider_onboarding_known_froms() {
 		return [
 			'From Woo Payments task - no Jetpack connection, Stripe connected' => [
-				WC_Payments_Onboarding_Service::FROM_WCADMIN_PAYMENTS_TASK,
-				WC_Payments_Onboarding_Service::SOURCE_WCADMIN_PAYMENT_TASK,
+				OnboardingService::FROM_WCADMIN_PAYMENTS_TASK,
+				OnboardingService::SOURCE_WCADMIN_PAYMENT_TASK,
 				false,
 				true,
 				false,
@@ -481,8 +490,8 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 				'start_jetpack_connection',
 			],
 			'From Woo Payments task - Jetpack connection, Stripe not connected' => [
-				WC_Payments_Onboarding_Service::FROM_WCADMIN_PAYMENTS_TASK,
-				WC_Payments_Onboarding_Service::SOURCE_WCADMIN_PAYMENT_TASK,
+				OnboardingService::FROM_WCADMIN_PAYMENTS_TASK,
+				OnboardingService::SOURCE_WCADMIN_PAYMENT_TASK,
 				true,
 				false,
 				false,
@@ -490,8 +499,8 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 				'onboarding_wizard',
 			],
 			'From Woo Payments task - Jetpack connection, Stripe connected' => [
-				WC_Payments_Onboarding_Service::FROM_WCADMIN_PAYMENTS_TASK,
-				WC_Payments_Onboarding_Service::SOURCE_WCADMIN_PAYMENT_TASK,
+				OnboardingService::FROM_WCADMIN_PAYMENTS_TASK,
+				OnboardingService::SOURCE_WCADMIN_PAYMENT_TASK,
 				true,
 				true,
 				false,
@@ -499,8 +508,8 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 				'overview_page',
 			],
 			'From Connect page - no Jetpack connection, Stripe connected' => [
-				WC_Payments_Onboarding_Service::FROM_CONNECT_PAGE,
-				WC_Payments_Onboarding_Service::SOURCE_WCPAY_CONNECT_PAGE,
+				OnboardingService::FROM_CONNECT_PAGE,
+				OnboardingService::SOURCE_WCPAY_CONNECT_PAGE,
 				false,
 				true,
 				false,
@@ -508,8 +517,8 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 				'start_jetpack_connection',
 			],
 			'From Connect page - Jetpack connection, Stripe not connected' => [
-				WC_Payments_Onboarding_Service::FROM_CONNECT_PAGE,
-				WC_Payments_Onboarding_Service::SOURCE_WCADMIN_SETTINGS_PAGE, // Some other original source.
+				OnboardingService::FROM_CONNECT_PAGE,
+				OnboardingService::SOURCE_WCADMIN_SETTINGS_PAGE, // Some other original source.
 				true,
 				false,
 				false,
@@ -517,8 +526,8 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 				'onboarding_wizard',
 			],
 			'From Connect page - Jetpack connection, Stripe connected' => [
-				WC_Payments_Onboarding_Service::FROM_CONNECT_PAGE,
-				WC_Payments_Onboarding_Service::SOURCE_WCADMIN_INCENTIVE_PAGE, // Some other original source.
+				OnboardingService::FROM_CONNECT_PAGE,
+				OnboardingService::SOURCE_WCADMIN_INCENTIVE_PAGE, // Some other original source.
 				true,
 				true,
 				false,
@@ -526,8 +535,8 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 				'overview_page',
 			],
 			'From Connect page - no Jetpack connection, Stripe connected - test-drive' => [
-				WC_Payments_Onboarding_Service::FROM_CONNECT_PAGE,
-				WC_Payments_Onboarding_Service::SOURCE_WCPAY_CONNECT_PAGE,
+				OnboardingService::FROM_CONNECT_PAGE,
+				OnboardingService::SOURCE_WCPAY_CONNECT_PAGE,
 				false,
 				true,
 				true,
@@ -535,8 +544,8 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 				'start_jetpack_connection',
 			],
 			'From Connect page - Jetpack connection, Stripe not connected - test-drive' => [
-				WC_Payments_Onboarding_Service::FROM_CONNECT_PAGE,
-				WC_Payments_Onboarding_Service::SOURCE_WCADMIN_SETTINGS_PAGE, // Some other original source.
+				OnboardingService::FROM_CONNECT_PAGE,
+				OnboardingService::SOURCE_WCADMIN_SETTINGS_PAGE, // Some other original source.
 				true,
 				false,
 				true,
@@ -544,8 +553,8 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 				'init_stripe_onboarding',
 			],
 			'From Connect page - Jetpack connection, Stripe connected - test-drive' => [
-				WC_Payments_Onboarding_Service::FROM_CONNECT_PAGE,
-				WC_Payments_Onboarding_Service::SOURCE_WCADMIN_INCENTIVE_PAGE, // Some other original source.
+				OnboardingService::FROM_CONNECT_PAGE,
+				OnboardingService::SOURCE_WCADMIN_INCENTIVE_PAGE, // Some other original source.
 				true,
 				true,
 				true,
@@ -553,8 +562,8 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 				'overview_page',
 			],
 			'From Connect page - Jetpack connection, Stripe connected - test-drive, redirect to settings' => [
-				WC_Payments_Onboarding_Service::FROM_CONNECT_PAGE,
-				WC_Payments_Onboarding_Service::SOURCE_WCADMIN_SETTINGS_PAGE, // Some other original source.
+				OnboardingService::FROM_CONNECT_PAGE,
+				OnboardingService::SOURCE_WCADMIN_SETTINGS_PAGE, // Some other original source.
 				true,
 				true,
 				true,
@@ -562,8 +571,8 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 				'settings_page',
 			],
 			'From Woo Payments Settings - no Jetpack connection, Stripe connected' => [
-				WC_Payments_Onboarding_Service::FROM_WCADMIN_PAYMENTS_SETTINGS,
-				WC_Payments_Onboarding_Service::SOURCE_WCADMIN_SETTINGS_PAGE,
+				OnboardingService::FROM_WCADMIN_PAYMENTS_SETTINGS,
+				OnboardingService::SOURCE_WCADMIN_SETTINGS_PAGE,
 				false,
 				true,
 				false,
@@ -571,8 +580,8 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 				'connect_page',
 			],
 			'From Woo Payments Settings - Jetpack connection, Stripe not connected' => [
-				WC_Payments_Onboarding_Service::FROM_WCADMIN_PAYMENTS_SETTINGS,
-				WC_Payments_Onboarding_Service::SOURCE_WCADMIN_SETTINGS_PAGE,
+				OnboardingService::FROM_WCADMIN_PAYMENTS_SETTINGS,
+				OnboardingService::SOURCE_WCADMIN_SETTINGS_PAGE,
 				true,
 				false,
 				false,
@@ -580,8 +589,8 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 				'connect_page',
 			],
 			'From Woo Payments Settings - Jetpack connection, Stripe connected' => [
-				WC_Payments_Onboarding_Service::FROM_WCADMIN_PAYMENTS_SETTINGS,
-				WC_Payments_Onboarding_Service::SOURCE_WCADMIN_SETTINGS_PAGE,
+				OnboardingService::FROM_WCADMIN_PAYMENTS_SETTINGS,
+				OnboardingService::SOURCE_WCADMIN_SETTINGS_PAGE,
 				true,
 				true,
 				false,
@@ -589,8 +598,8 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 				'overview_page',
 			],
 			'From Incentive page - no Jetpack connection, Stripe connected' => [
-				WC_Payments_Onboarding_Service::FROM_WCADMIN_INCENTIVE,
-				WC_Payments_Onboarding_Service::SOURCE_WCADMIN_INCENTIVE_PAGE,
+				OnboardingService::FROM_WCADMIN_INCENTIVE,
+				OnboardingService::SOURCE_WCADMIN_INCENTIVE_PAGE,
 				false,
 				true,
 				false,
@@ -598,8 +607,8 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 				'start_jetpack_connection',
 			],
 			'From Incentive page - Jetpack connection, Stripe not connected' => [
-				WC_Payments_Onboarding_Service::FROM_WCADMIN_INCENTIVE,
-				WC_Payments_Onboarding_Service::SOURCE_WCADMIN_INCENTIVE_PAGE,
+				OnboardingService::FROM_WCADMIN_INCENTIVE,
+				OnboardingService::SOURCE_WCADMIN_INCENTIVE_PAGE,
 				true,
 				false,
 				false,
@@ -607,8 +616,8 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 				'onboarding_wizard',
 			],
 			'From Incentive page - Jetpack connection, Stripe connected' => [
-				WC_Payments_Onboarding_Service::FROM_WCADMIN_INCENTIVE,
-				WC_Payments_Onboarding_Service::SOURCE_WCADMIN_INCENTIVE_PAGE,
+				OnboardingService::FROM_WCADMIN_INCENTIVE,
+				OnboardingService::SOURCE_WCADMIN_INCENTIVE_PAGE,
 				true,
 				true,
 				false,
@@ -617,8 +626,8 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 			],
 			// This is a weird scenario that should not happen under normal circumstances.
 			'From Onboarding wizard - no Jetpack connection, Stripe not connected' => [
-				WC_Payments_Onboarding_Service::FROM_ONBOARDING_WIZARD,
-				WC_Payments_Onboarding_Service::SOURCE_WCADMIN_INCENTIVE_PAGE,
+				OnboardingService::FROM_ONBOARDING_WIZARD,
+				OnboardingService::SOURCE_WCADMIN_INCENTIVE_PAGE,
 				false,
 				false,
 				false,
@@ -626,8 +635,8 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 				'connect_page',
 			],
 			'From Onboarding wizard - Jetpack connection, Stripe not connected' => [
-				WC_Payments_Onboarding_Service::FROM_ONBOARDING_WIZARD,
-				WC_Payments_Onboarding_Service::SOURCE_WCADMIN_INCENTIVE_PAGE,
+				OnboardingService::FROM_ONBOARDING_WIZARD,
+				OnboardingService::SOURCE_WCADMIN_INCENTIVE_PAGE,
 				true,
 				false,
 				false,
@@ -635,8 +644,8 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 				'init_stripe_onboarding',
 			],
 			'From Onboarding wizard - Jetpack connection, Stripe connected' => [
-				WC_Payments_Onboarding_Service::FROM_ONBOARDING_WIZARD,
-				WC_Payments_Onboarding_Service::SOURCE_WCADMIN_INCENTIVE_PAGE,
+				OnboardingService::FROM_ONBOARDING_WIZARD,
+				OnboardingService::SOURCE_WCADMIN_INCENTIVE_PAGE,
 				true,
 				true,
 				false,
@@ -684,7 +693,7 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 			);
 
 		// This should be in sync with the current account mode.
-		WC_Payments_Onboarding_Service::set_test_mode( true );
+		OnboardingService::set_test_mode( true );
 
 		// Assert.
 		// Test mode accounts get deleted.
@@ -704,9 +713,9 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 			->expects( $this->once() )
 			->method( 'redirect_to_onboarding_wizard' )
 			->with(
-				WC_Payments_Onboarding_Service::FROM_TEST_TO_LIVE,
+				OnboardingService::FROM_TEST_TO_LIVE,
 				[
-					'source' => WC_Payments_Onboarding_Service::SOURCE_WCPAY_SETUP_LIVE_PAYMENTS,
+					'source' => OnboardingService::SOURCE_WCPAY_SETUP_LIVE_PAYMENTS,
 				]
 			);
 
@@ -739,7 +748,7 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 			]
 		);
 		// This should be in sync with the current account mode.
-		WC_Payments_Onboarding_Service::set_test_mode( false );
+		OnboardingService::set_test_mode( false );
 
 		// The server needs to be connected.
 		$this->mock_api_client
@@ -755,11 +764,11 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 			->expects( $this->once() )
 			->method( 'redirect_to_nox_flow' )
 			->with(
-				WC_Payments_Onboarding_Service::FROM_RESET_ACCOUNT,
-				WC_Payments_Onboarding_Service::SOURCE_WCPAY_RESET_ACCOUNT,
+				OnboardingService::FROM_RESET_ACCOUNT,
+				OnboardingService::SOURCE_WCPAY_RESET_ACCOUNT,
 			);
 		// We should be in live mode now.
-		$this->assertFalse( WC_Payments_Onboarding_Service::is_test_mode_enabled() );
+		$this->assertFalse( OnboardingService::is_test_mode_enabled() );
 
 		// Act.
 		$this->wcpay_account->maybe_handle_onboarding();
@@ -783,7 +792,7 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 
 		$this->cache_account_details( [] );
 		// This should be in sync with the current account mode.
-		WC_Payments_Onboarding_Service::set_test_mode( false );
+		OnboardingService::set_test_mode( false );
 
 		// The server needs to be connected.
 		$this->mock_api_client
@@ -798,11 +807,11 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 			->expects( $this->once() )
 			->method( 'redirect_to_nox_flow' )
 			->with(
-				WC_Payments_Onboarding_Service::FROM_RESET_ACCOUNT,
-				WC_Payments_Onboarding_Service::SOURCE_WCPAY_RESET_ACCOUNT
+				OnboardingService::FROM_RESET_ACCOUNT,
+				OnboardingService::SOURCE_WCPAY_RESET_ACCOUNT
 			);
 		// We should be in live mode now.
-		$this->assertFalse( WC_Payments_Onboarding_Service::is_test_mode_enabled() );
+		$this->assertFalse( OnboardingService::is_test_mode_enabled() );
 
 		// Act.
 		$this->wcpay_account->maybe_handle_onboarding();
@@ -820,7 +829,7 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 		// Set the request as if the user is on some bogus page. It doesn't matter.
 		$_GET['page']   = 'wc-admin';
 		$_GET['path']   = '/payments/some-bogus-page';
-		$_GET['source'] = WC_Payments_Onboarding_Service::SOURCE_WCADMIN_INCENTIVE_PAGE; // This should not matter but be carried over.
+		$_GET['source'] = OnboardingService::SOURCE_WCADMIN_INCENTIVE_PAGE; // This should not matter but be carried over.
 		// Make sure important flags are carried over.
 		$_GET['promo']      = 'incentive_id';
 		$_GET['test_drive'] = 'true';
@@ -851,8 +860,8 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 					$this->stringContains( 'promo=incentive_id' ),
 					$this->stringContains( 'test_drive=true' ),
 					$this->stringContains( 'test_mode=true' ),
-					$this->stringContains( 'from=' . WC_Payments_Onboarding_Service::FROM_WPCOM_CONNECTION ),
-					$this->stringContains( 'source=' . WC_Payments_Onboarding_Service::SOURCE_WCADMIN_INCENTIVE_PAGE )
+					$this->stringContains( 'from=' . OnboardingService::FROM_WPCOM_CONNECTION ),
+					$this->stringContains( 'source=' . OnboardingService::SOURCE_WCADMIN_INCENTIVE_PAGE )
 				)
 			);
 
@@ -873,8 +882,8 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 		$_GET['page'] = 'wc-admin';
 		$_GET['path'] = '/payments/some-bogus-page';
 		// We need to come from the onboarding wizard to initialize an account!
-		$_GET['from']   = WC_Payments_Onboarding_Service::FROM_ONBOARDING_WIZARD;
-		$_GET['source'] = WC_Payments_Onboarding_Service::SOURCE_WCADMIN_INCENTIVE_PAGE;
+		$_GET['from']   = OnboardingService::FROM_ONBOARDING_WIZARD;
+		$_GET['source'] = OnboardingService::SOURCE_WCADMIN_INCENTIVE_PAGE;
 		// Make sure important flags are carried over.
 		$_GET['promo'] = 'incentive_id';
 		// There is no `test_mode` param and no test mode is set. It should end up as a live mode onboarding.
@@ -910,7 +919,7 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 					// It should be a connect link.
 					$this->stringContains( 'wcpay-connect=' ),
 					// It should have the correct from.
-					$this->stringContains( 'from=' . WC_Payments_Onboarding_Service::FROM_STRIPE ),
+					$this->stringContains( 'from=' . OnboardingService::FROM_STRIPE ),
 					// It should carry over contextual params.
 					$this->stringContains( 'promo=incentive_id' ),
 				),
@@ -944,8 +953,8 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 		$_GET['page'] = 'wc-admin';
 		$_GET['path'] = '/payments/some-bogus-page';
 		// We need to come from the onboarding wizard to initialize an account!
-		$_GET['from']   = WC_Payments_Onboarding_Service::FROM_ONBOARDING_WIZARD;
-		$_GET['source'] = WC_Payments_Onboarding_Service::SOURCE_WCADMIN_INCENTIVE_PAGE;
+		$_GET['from']   = OnboardingService::FROM_ONBOARDING_WIZARD;
+		$_GET['source'] = OnboardingService::SOURCE_WCADMIN_INCENTIVE_PAGE;
 		// Make sure important flags are carried over.
 		$_GET['promo'] = 'incentive_id';
 		// There is no `test_mode` param and no test mode is set. It should end up as a live mode onboarding.
@@ -1007,7 +1016,7 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 		$_GET['wcpay-connect'] = 'connect-from';
 		$_REQUEST['_wpnonce']  = wp_create_nonce( 'wcpay-connect' );
 		$_GET['test_mode']     = 'true';
-		$_GET['from']          = WC_Payments_Onboarding_Service::FROM_ONBOARDING_WIZARD;
+		$_GET['from']          = OnboardingService::FROM_ONBOARDING_WIZARD;
 
 		// The Jetpack connection is in working order.
 		$this->mock_jetpack_connection();
@@ -1027,14 +1036,14 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 			->method( 'should_enable_woopay' )
 			->willReturn( true );
 
-		$original_value = get_transient( WC_Payments_Account::WOOPAY_ENABLED_BY_DEFAULT_TRANSIENT );
+		$original_value = get_transient( Account::WOOPAY_ENABLED_BY_DEFAULT_TRANSIENT );
 
 		// Act.
 		$this->wcpay_account->maybe_handle_onboarding();
 
 		// Assert.
 		$this->assertFalse( $original_value );
-		$this->assertTrue( get_transient( WC_Payments_Account::WOOPAY_ENABLED_BY_DEFAULT_TRANSIENT ) );
+		$this->assertTrue( get_transient( Account::WOOPAY_ENABLED_BY_DEFAULT_TRANSIENT ) );
 	}
 
 	public function test_ensure_woopay_not_enabled_by_default_for_existing_live_accounts() {
@@ -1047,7 +1056,7 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 		// Configure the request to be in sandbox mode.
 		$_GET['wcpay-connect'] = 'connect-from';
 		$_REQUEST['_wpnonce']  = wp_create_nonce( 'wcpay-connect' );
-		$_GET['from']          = WC_Payments_Onboarding_Service::FROM_ONBOARDING_WIZARD;
+		$_GET['from']          = OnboardingService::FROM_ONBOARDING_WIZARD;
 
 		// The Jetpack connection is in working order.
 		$this->mock_jetpack_connection();
@@ -1066,45 +1075,45 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 		$this->wcpay_account->maybe_handle_onboarding();
 
 		// Assert.
-		$this->assertFalse( get_transient( WC_Payments_Account::WOOPAY_ENABLED_BY_DEFAULT_TRANSIENT ) );
+		$this->assertFalse( get_transient( Account::WOOPAY_ENABLED_BY_DEFAULT_TRANSIENT ) );
 	}
 
 	public function test_maybe_activate_woopay_does_not_enable_when_link_is_enabled() {
 		$_GET['wcpay-connection-success'] = '1';
-		set_transient( WC_Payments_Account::WOOPAY_ENABLED_BY_DEFAULT_TRANSIENT, true, DAY_IN_SECONDS );
+		set_transient( Account::WOOPAY_ENABLED_BY_DEFAULT_TRANSIENT, true, DAY_IN_SECONDS );
 
-		$gateway = WC_Payments::get_gateway();
+		$gateway = WooPayments::get_gateway();
 		$gateway->update_option( 'platform_checkout', 'no' );
 		$gateway->update_option( 'upe_enabled_payment_method_ids', [ 'card', 'link' ] );
 
 		$this->wcpay_account->maybe_activate_woopay();
 
 		$this->assertSame( 'no', $gateway->get_option( 'platform_checkout' ) );
-		$this->assertFalse( get_transient( WC_Payments_Account::WOOPAY_ENABLED_BY_DEFAULT_TRANSIENT ) );
+		$this->assertFalse( get_transient( Account::WOOPAY_ENABLED_BY_DEFAULT_TRANSIENT ) );
 	}
 
 	public function test_maybe_activate_woopay_enables_when_link_not_enabled() {
 		$_GET['wcpay-connection-success'] = '1';
-		set_transient( WC_Payments_Account::WOOPAY_ENABLED_BY_DEFAULT_TRANSIENT, true, DAY_IN_SECONDS );
+		set_transient( Account::WOOPAY_ENABLED_BY_DEFAULT_TRANSIENT, true, DAY_IN_SECONDS );
 
-		$gateway = WC_Payments::get_gateway();
+		$gateway = WooPayments::get_gateway();
 		$gateway->update_option( 'platform_checkout', 'no' );
 		$gateway->update_option( 'upe_enabled_payment_method_ids', [ 'card' ] );
 
 		$this->wcpay_account->maybe_activate_woopay();
 
 		$this->assertSame( 'yes', $gateway->get_option( 'platform_checkout' ) );
-		$this->assertFalse( get_transient( WC_Payments_Account::WOOPAY_ENABLED_BY_DEFAULT_TRANSIENT ) );
+		$this->assertFalse( get_transient( Account::WOOPAY_ENABLED_BY_DEFAULT_TRANSIENT ) );
 	}
 
 	public function test_restore_test_drive_enabled_payment_methods_restores_link_and_forces_woopay_off() {
 		set_transient(
-			WC_Payments_Account::ONBOARDING_TEST_DRIVE_SETTINGS_FOR_LIVE_ACCOUNT,
+			Account::ONBOARDING_TEST_DRIVE_SETTINGS_FOR_LIVE_ACCOUNT,
 			[ 'enabled_payment_methods' => [ 'card', 'link' ] ],
 			HOUR_IN_SECONDS
 		);
 
-		$gateway = WC_Payments::get_gateway();
+		$gateway = WooPayments::get_gateway();
 		// WooPay starting on simulates a live default; Link wins, so it must end off.
 		$gateway->update_option( 'platform_checkout', 'yes' );
 		$gateway->update_option( 'upe_enabled_payment_method_ids', [ 'card' ] );
@@ -1113,17 +1122,17 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 
 		$this->assertContains( 'link', $gateway->get_upe_enabled_payment_method_ids() );
 		$this->assertSame( 'no', $gateway->get_option( 'platform_checkout' ) );
-		$this->assertFalse( get_transient( WC_Payments_Account::ONBOARDING_TEST_DRIVE_SETTINGS_FOR_LIVE_ACCOUNT ) );
+		$this->assertFalse( get_transient( Account::ONBOARDING_TEST_DRIVE_SETTINGS_FOR_LIVE_ACCOUNT ) );
 	}
 
 	public function test_restore_test_drive_enabled_payment_methods_noop_when_transient_has_no_methods() {
 		set_transient(
-			WC_Payments_Account::ONBOARDING_TEST_DRIVE_SETTINGS_FOR_LIVE_ACCOUNT,
+			Account::ONBOARDING_TEST_DRIVE_SETTINGS_FOR_LIVE_ACCOUNT,
 			[ 'capabilities' => [ 'woopay_payments' => [ 'requested' => 'true' ] ] ],
 			HOUR_IN_SECONDS
 		);
 
-		$gateway = WC_Payments::get_gateway();
+		$gateway = WooPayments::get_gateway();
 		$gateway->update_option( 'upe_enabled_payment_method_ids', [ 'card' ] );
 
 		$this->wcpay_account->restore_test_drive_enabled_payment_methods();
@@ -1132,9 +1141,9 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_restore_test_drive_enabled_payment_methods_noop_when_no_transient() {
-		delete_transient( WC_Payments_Account::ONBOARDING_TEST_DRIVE_SETTINGS_FOR_LIVE_ACCOUNT );
+		delete_transient( Account::ONBOARDING_TEST_DRIVE_SETTINGS_FOR_LIVE_ACCOUNT );
 
-		$gateway = WC_Payments::get_gateway();
+		$gateway = WooPayments::get_gateway();
 		$gateway->update_option( 'platform_checkout', 'yes' );
 		$gateway->update_option( 'upe_enabled_payment_method_ids', [ 'card' ] );
 
@@ -1157,8 +1166,8 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 		$_GET['page'] = 'wc-admin';
 		$_GET['path'] = '/payments/some-bogus-page';
 		// We need to come from the onboarding wizard to initialize an account!
-		$_GET['from']   = WC_Payments_Onboarding_Service::FROM_ONBOARDING_WIZARD;
-		$_GET['source'] = WC_Payments_Onboarding_Service::SOURCE_WCADMIN_INCENTIVE_PAGE; // This should not matter.
+		$_GET['from']   = OnboardingService::FROM_ONBOARDING_WIZARD;
+		$_GET['source'] = OnboardingService::SOURCE_WCADMIN_INCENTIVE_PAGE; // This should not matter.
 		// Make sure important flags are carried over.
 		$_GET['promo'] = 'incentive_id';
 		// There is no `test_mode` param and no test mode is set.
@@ -1195,7 +1204,7 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 				// It should be a connect link.
 					$this->stringContains( 'wcpay-connect=' ),
 					// It should have the correct from.
-					$this->stringContains( 'from=' . WC_Payments_Onboarding_Service::FROM_STRIPE ),
+					$this->stringContains( 'from=' . OnboardingService::FROM_STRIPE ),
 					// It should carry over contextual params.
 					$this->stringContains( 'promo=incentive_id' ),
 				),
@@ -1215,7 +1224,7 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 				// It should be a connect link.
 					$this->stringContains( 'wcpay-connect=' ),
 					// It should have the correct from.
-					$this->stringContains( 'from=' . WC_Payments_Onboarding_Service::FROM_STRIPE ),
+					$this->stringContains( 'from=' . OnboardingService::FROM_STRIPE ),
 					// It should carry over contextual params.
 					$this->stringContains( 'promo=incentive_id' ),
 					// It should have the connection success flag.
@@ -1240,8 +1249,8 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 		$_GET['page'] = 'wc-admin';
 		$_GET['path'] = '/payments/some-bogus-page';
 		// We need to come from the onboarding wizard to initialize an account!
-		$_GET['from']   = WC_Payments_Onboarding_Service::FROM_ONBOARDING_WIZARD;
-		$_GET['source'] = WC_Payments_Onboarding_Service::SOURCE_WCADMIN_INCENTIVE_PAGE; // This should not matter.
+		$_GET['from']   = OnboardingService::FROM_ONBOARDING_WIZARD;
+		$_GET['source'] = OnboardingService::SOURCE_WCADMIN_INCENTIVE_PAGE; // This should not matter.
 		// Make sure important flags are carried over.
 		$_GET['promo'] = 'incentive_id';
 
@@ -1284,17 +1293,17 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 		// Set the request as if the user is on some bogus page. It doesn't matter.
 		$_GET['page']   = 'wc-admin';
 		$_GET['path']   = '/payments/some-bogus-page';
-		$_GET['from']   = WC_Payments_Onboarding_Service::FROM_STRIPE; // This should not matter.
-		$_GET['source'] = WC_Payments_Onboarding_Service::SOURCE_WCADMIN_INCENTIVE_PAGE; // This should not matter.
+		$_GET['from']   = OnboardingService::FROM_STRIPE; // This should not matter.
+		$_GET['source'] = OnboardingService::SOURCE_WCADMIN_INCENTIVE_PAGE; // This should not matter.
 
 		// The state of Jetpack connection should not matter.
 		$this->mock_jetpack_connection( false );
 
 		// The onboarding state should match.
-		set_transient( WC_Payments_Account::ONBOARDING_STATE_TRANSIENT, 'bogus_state', 100 );
+		set_transient( Account::ONBOARDING_STATE_TRANSIENT, 'bogus_state', 100 );
 
 		// The gateway starts off with no enabled or test mode value.
-		$gateway = WC_Payments::get_gateway();
+		$gateway = WooPayments::get_gateway();
 		$gateway->update_option( 'enabled', '' );
 		$gateway->update_option( 'test_mode', '' );
 
@@ -1309,25 +1318,25 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 		$this->mock_redirect_service
 			->expects( $this->once() )
 			->method( 'redirect_to_overview_page' )
-			->with( WC_Payments_Onboarding_Service::FROM_STRIPE, $this->arrayHasKey( 'wcpay-connection-success' ) );
+			->with( OnboardingService::FROM_STRIPE, $this->arrayHasKey( 'wcpay-connection-success' ) );
 
 		// The account cache should be cleared.
 		$this->mock_database_cache
 			->expects( $this->once() )
 			->method( 'delete' )
-			->with( Database_Cache::ACCOUNT_KEY );
+			->with( DatabaseCache::ACCOUNT_KEY );
 
 		// Act.
 		$this->wcpay_account->maybe_handle_onboarding();
 
 		// Assert.
 		// The gateway is enabled and in the proper mode.
-		$gateway = WC_Payments::get_gateway();
+		$gateway = WooPayments::get_gateway();
 		$this->assertEquals( 'yes', $gateway->get_option( 'enabled' ) );
 		$this->assertEquals( 'no', $gateway->get_option( 'test_mode' ) );
 
 		// The state transient is deleted.
-		$this->assertFalse( get_transient( WC_Payments_Account::ONBOARDING_STATE_TRANSIENT ) );
+		$this->assertFalse( get_transient( Account::ONBOARDING_STATE_TRANSIENT ) );
 	}
 
 	public function test_maybe_handle_onboarding_finalize_connection_via_non_connect_link_success_live_account() {
@@ -1345,17 +1354,17 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 		// Set the request as if the user is on some bogus page. It doesn't matter.
 		$_GET['page']   = 'wc-admin';
 		$_GET['path']   = '/payments/some-bogus-page';
-		$_GET['from']   = WC_Payments_Onboarding_Service::FROM_STRIPE; // This should not matter.
-		$_GET['source'] = WC_Payments_Onboarding_Service::SOURCE_WCADMIN_INCENTIVE_PAGE; // This should not matter.
+		$_GET['from']   = OnboardingService::FROM_STRIPE; // This should not matter.
+		$_GET['source'] = OnboardingService::SOURCE_WCADMIN_INCENTIVE_PAGE; // This should not matter.
 
 		// The state of Jetpack connection should not matter.
 		$this->mock_jetpack_connection( false );
 
 		// The onboarding state should match.
-		set_transient( WC_Payments_Account::ONBOARDING_STATE_TRANSIENT, 'bogus_state', 100 );
+		set_transient( Account::ONBOARDING_STATE_TRANSIENT, 'bogus_state', 100 );
 
 		// The gateway starts off with no enabled or test mode value.
-		$gateway = WC_Payments::get_gateway();
+		$gateway = WooPayments::get_gateway();
 		$gateway->update_option( 'enabled', '' );
 		$gateway->update_option( 'test_mode', '' );
 
@@ -1370,25 +1379,25 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 		$this->mock_redirect_service
 			->expects( $this->once() )
 			->method( 'redirect_to_overview_page' )
-			->with( WC_Payments_Onboarding_Service::FROM_STRIPE, $this->arrayHasKey( 'wcpay-connection-success' ) );
+			->with( OnboardingService::FROM_STRIPE, $this->arrayHasKey( 'wcpay-connection-success' ) );
 
 		// The account cache should be cleared.
 		$this->mock_database_cache
 			->expects( $this->once() )
 			->method( 'delete' )
-			->with( Database_Cache::ACCOUNT_KEY );
+			->with( DatabaseCache::ACCOUNT_KEY );
 
 		// Act.
 		$this->wcpay_account->maybe_handle_onboarding();
 
 		// Assert.
 		// The gateway is enabled and in the proper mode.
-		$gateway = WC_Payments::get_gateway();
+		$gateway = WooPayments::get_gateway();
 		$this->assertEquals( 'yes', $gateway->get_option( 'enabled' ) );
 		$this->assertEquals( 'no', $gateway->get_option( 'test_mode' ) );
 
 		// The state transient is deleted.
-		$this->assertFalse( get_transient( WC_Payments_Account::ONBOARDING_STATE_TRANSIENT ) );
+		$this->assertFalse( get_transient( Account::ONBOARDING_STATE_TRANSIENT ) );
 	}
 
 	public function test_maybe_handle_onboarding_finalize_connection_via_connect_link_success_test_account() {
@@ -1408,17 +1417,17 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 		// Set the request as if the user is on some bogus page. It doesn't matter.
 		$_GET['page']   = 'wc-admin';
 		$_GET['path']   = '/payments/some-bogus-page';
-		$_GET['from']   = WC_Payments_Onboarding_Service::FROM_STRIPE; // This should not matter.
-		$_GET['source'] = WC_Payments_Onboarding_Service::SOURCE_WCADMIN_INCENTIVE_PAGE; // This should not matter.
+		$_GET['from']   = OnboardingService::FROM_STRIPE; // This should not matter.
+		$_GET['source'] = OnboardingService::SOURCE_WCADMIN_INCENTIVE_PAGE; // This should not matter.
 
 		// The state of Jetpack connection should not matter.
 		$this->mock_jetpack_connection( false );
 
 		// The onboarding state should match.
-		set_transient( WC_Payments_Account::ONBOARDING_STATE_TRANSIENT, 'bogus_state', 100 );
+		set_transient( Account::ONBOARDING_STATE_TRANSIENT, 'bogus_state', 100 );
 
 		// The gateway starts off with no enabled or test mode value.
-		$gateway = WC_Payments::get_gateway();
+		$gateway = WooPayments::get_gateway();
 		$gateway->update_option( 'enabled', '' );
 		$gateway->update_option( 'test_mode', '' );
 
@@ -1433,25 +1442,25 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 		$this->mock_redirect_service
 			->expects( $this->once() )
 			->method( 'redirect_to_overview_page' )
-			->with( WC_Payments_Onboarding_Service::FROM_STRIPE, $this->arrayHasKey( 'wcpay-connection-success' ) );
+			->with( OnboardingService::FROM_STRIPE, $this->arrayHasKey( 'wcpay-connection-success' ) );
 
 		// The account cache should be cleared.
 		$this->mock_database_cache
 			->expects( $this->once() )
 			->method( 'delete' )
-			->with( Database_Cache::ACCOUNT_KEY );
+			->with( DatabaseCache::ACCOUNT_KEY );
 
 		// Act.
 		$this->wcpay_account->maybe_handle_onboarding();
 
 		// Assert.
 		// The gateway is enabled and in the proper mode.
-		$gateway = WC_Payments::get_gateway();
+		$gateway = WooPayments::get_gateway();
 		$this->assertEquals( 'yes', $gateway->get_option( 'enabled' ) );
 		$this->assertEquals( 'yes', $gateway->get_option( 'test_mode' ) );
 
 		// The state transient is deleted.
-		$this->assertFalse( get_transient( WC_Payments_Account::ONBOARDING_STATE_TRANSIENT ) );
+		$this->assertFalse( get_transient( Account::ONBOARDING_STATE_TRANSIENT ) );
 	}
 
 	public function test_maybe_handle_onboarding_finalize_connection_via_connect_link_error_state_mismatch() {
@@ -1471,17 +1480,17 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 		// Set the request as if the user is on some bogus page. It doesn't matter.
 		$_GET['page']   = 'wc-admin';
 		$_GET['path']   = '/payments/some-bogus-page';
-		$_GET['from']   = WC_Payments_Onboarding_Service::FROM_STRIPE; // This should not matter.
-		$_GET['source'] = WC_Payments_Onboarding_Service::SOURCE_WCADMIN_INCENTIVE_PAGE; // This should not matter.
+		$_GET['from']   = OnboardingService::FROM_STRIPE; // This should not matter.
+		$_GET['source'] = OnboardingService::SOURCE_WCADMIN_INCENTIVE_PAGE; // This should not matter.
 
 		// The state of Jetpack connection should not matter.
 		$this->mock_jetpack_connection( false );
 
 		// The onboarding state should NOT match.
-		set_transient( WC_Payments_Account::ONBOARDING_STATE_TRANSIENT, 'bogus_state_mismatch', 100 );
+		set_transient( Account::ONBOARDING_STATE_TRANSIENT, 'bogus_state_mismatch', 100 );
 
 		// The gateway starts off with no enabled or test mode value.
-		$gateway = WC_Payments::get_gateway();
+		$gateway = WooPayments::get_gateway();
 		$gateway->update_option( 'enabled', '' );
 		$gateway->update_option( 'test_mode', '' );
 
@@ -1523,17 +1532,17 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 		// Set the request as if the user is on some bogus page. It doesn't matter.
 		$_GET['page']   = 'wc-admin';
 		$_GET['path']   = '/payments/some-bogus-page';
-		$_GET['from']   = WC_Payments_Onboarding_Service::FROM_STRIPE; // This should not matter.
-		$_GET['source'] = WC_Payments_Onboarding_Service::SOURCE_WCADMIN_INCENTIVE_PAGE; // This should not matter.
+		$_GET['from']   = OnboardingService::FROM_STRIPE; // This should not matter.
+		$_GET['source'] = OnboardingService::SOURCE_WCADMIN_INCENTIVE_PAGE; // This should not matter.
 
 		// The state of Jetpack connection should not matter.
 		$this->mock_jetpack_connection( false );
 
 		// The onboarding state should match.
-		set_transient( WC_Payments_Account::ONBOARDING_STATE_TRANSIENT, 'bogus_state', 100 );
+		set_transient( Account::ONBOARDING_STATE_TRANSIENT, 'bogus_state', 100 );
 
 		// The gateway starts off with no enabled or test mode value.
-		$gateway = WC_Payments::get_gateway();
+		$gateway = WooPayments::get_gateway();
 		$gateway->update_option( 'enabled', '' );
 		$gateway->update_option( 'test_mode', '' );
 
@@ -1542,7 +1551,7 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 		$this->mock_redirect_service
 			->expects( $this->once() )
 			->method( 'redirect_to_connect_page' )
-			->with( '', WC_Payments_Onboarding_Service::FROM_STRIPE, $this->arrayHasKey( 'wcpay-connection-error' ) );
+			->with( '', OnboardingService::FROM_STRIPE, $this->arrayHasKey( 'wcpay-connection-error' ) );
 		$this->mock_redirect_service
 			->expects( $this->never() )
 			->method( 'redirect_to_overview_page' );
@@ -1568,15 +1577,15 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 		$cb = $this->create_can_manage_woocommerce_cap_override( true );
 		add_filter( 'user_has_cap', $cb );
 
-		$this->mock_wcpay_request( Get_Account::class )
+		$this->mock_wcpay_request( GetAccount::class )
 			->expects( $this->once() )
 			->method( 'format_response' )
 			->willThrowException(
-				new API_Exception( 'test', 'wcpay_account_not_found', 401 )
+				new ApiException( 'test', 'wcpay_account_not_found', 401 )
 			);
 
 		$this->assertTrue( $this->wcpay_account->maybe_redirect_after_plugin_activation() );
-		$this->assertFalse( WC_Payments_Account::is_on_boarding_disabled() );
+		$this->assertFalse( Account::is_on_boarding_disabled() );
 		// The option should be updated.
 		$this->assertFalse( (bool) get_option( 'wcpay_should_redirect_to_onboarding', false ) );
 
@@ -1595,11 +1604,11 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 		$cb = $this->create_can_manage_woocommerce_cap_override( true );
 		add_filter( 'user_has_cap', $cb );
 
-		$this->mock_wcpay_request( Get_Account::class )
+		$this->mock_wcpay_request( GetAccount::class )
 			->expects( $this->once() )
 			->method( 'format_response' )
 			->willThrowException(
-				new API_Exception(
+				new ApiException(
 					'test',
 					'wcpay_on_boarding_disabled',
 					401
@@ -1607,7 +1616,7 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 			);
 
 		$this->assertTrue( $this->wcpay_account->maybe_redirect_after_plugin_activation() );
-		$this->assertTrue( WC_Payments_Account::is_on_boarding_disabled() );
+		$this->assertTrue( Account::is_on_boarding_disabled() );
 		// The option should be updated.
 		$this->assertFalse( (bool) get_option( 'wcpay_should_redirect_to_onboarding', false ) );
 
@@ -1626,7 +1635,7 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 		$cb = $this->create_can_manage_woocommerce_cap_override( true );
 		add_filter( 'user_has_cap', $cb );
 
-		$this->mock_wcpay_request( Get_Account::class )
+		$this->mock_wcpay_request( GetAccount::class )
 			->expects( $this->once() )
 			->method( 'format_response' )
 			->willThrowException(
@@ -1654,7 +1663,7 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 		$cb = $this->create_can_manage_woocommerce_cap_override( true );
 		add_filter( 'user_has_cap', $cb );
 
-		$this->mock_wcpay_request( Get_Account::class )
+		$this->mock_wcpay_request( GetAccount::class )
 			->expects( $this->once() )
 			->method( 'format_response' )
 			->willReturn(
@@ -1691,7 +1700,7 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 		$cb = $this->create_can_manage_woocommerce_cap_override( false );
 		add_filter( 'user_has_cap', $cb );
 
-		$this->mock_wcpay_request( Get_Account::class, 0 );
+		$this->mock_wcpay_request( GetAccount::class, 0 );
 
 		$this->assertFalse( $this->wcpay_account->maybe_redirect_after_plugin_activation() );
 		// The option should NOT be updated.
@@ -1712,7 +1721,7 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 		$cb = $this->create_can_manage_woocommerce_cap_override( true );
 		add_filter( 'user_has_cap', $cb );
 
-		$this->mock_wcpay_request( Get_Account::class )
+		$this->mock_wcpay_request( GetAccount::class )
 			->expects( $this->once() )
 			->method( 'format_response' )
 			->willReturn(
@@ -1746,19 +1755,19 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 		// We will call get_account_data twice. The first call will tell us no account is connected and that on-boarding
 		// is disabled. The second call will just tell us that no account is connected (i.e. on-boarding was
 		// re-enabled).
-		$request1 = $this->mock_wcpay_request( Get_Account::class );
+		$request1 = $this->mock_wcpay_request( GetAccount::class );
 		$request1
 			->expects( $this->once() )
 			->method( 'format_response' )
 			->willThrowException(
-				new API_Exception(
+				new ApiException(
 					'test',
 					'wcpay_on_boarding_disabled',
 					401
 				)
 			);
 
-		$request2 = $this->mock_wcpay_request( Get_Account::class );
+		$request2 = $this->mock_wcpay_request( GetAccount::class );
 		$request2->expects( $this->once() )
 			->method( 'format_response' )
 			->willReturn(
@@ -1785,14 +1794,14 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 
 		// First call, on-boarding is disabled.
 		$this->wcpay_account->maybe_redirect_after_plugin_activation();
-		$this->assertTrue( WC_Payments_Account::is_on_boarding_disabled() );
+		$this->assertTrue( Account::is_on_boarding_disabled() );
 
 		// Simulate the situation where the redirect has not happened yet.
 		update_option( 'wcpay_should_redirect_to_onboarding', true );
 
 		// Second call, on-boarding re-enabled.
 		$this->wcpay_account->maybe_redirect_after_plugin_activation();
-		$this->assertFalse( WC_Payments_Account::is_on_boarding_disabled() );
+		$this->assertFalse( Account::is_on_boarding_disabled() );
 
 		remove_filter( 'user_has_cap', $cb );
 	}
@@ -2208,9 +2217,9 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 	public function test_accelerated_onboarding_treatment_redirects_to_nox_flow() {
 		$this->arrange_task_list_origin_with_partial_kyc();
 
-		$experiment = $this->createMock( Onboarding_Experiment::class );
-		$experiment->method( 'get_variation' )->willReturn( Onboarding_Experiment::VARIATION_TREATMENT );
-		WC_Payments::set_onboarding_experiment( $experiment );
+		$experiment = $this->createMock( OnboardingExperiment::class );
+		$experiment->method( 'get_variation' )->willReturn( OnboardingExperiment::VARIATION_TREATMENT );
+		WooPayments::set_onboarding_experiment( $experiment );
 
 		$this->mock_redirect_service->expects( $this->once() )->method( 'redirect_to_nox_flow' );
 		$this->mock_redirect_service->expects( $this->never() )->method( 'redirect_to_wcpay_connect' );
@@ -2221,9 +2230,9 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 	public function test_accelerated_onboarding_control_falls_through_to_existing_connect_redirect() {
 		$this->arrange_task_list_origin_with_partial_kyc();
 
-		$experiment = $this->createMock( Onboarding_Experiment::class );
-		$experiment->method( 'get_variation' )->willReturn( Onboarding_Experiment::VARIATION_CONTROL );
-		WC_Payments::set_onboarding_experiment( $experiment );
+		$experiment = $this->createMock( OnboardingExperiment::class );
+		$experiment->method( 'get_variation' )->willReturn( OnboardingExperiment::VARIATION_CONTROL );
+		WooPayments::set_onboarding_experiment( $experiment );
 
 		$this->mock_redirect_service->expects( $this->never() )->method( 'redirect_to_nox_flow' );
 		$this->mock_redirect_service->expects( $this->once() )->method( 'redirect_to_wcpay_connect' );
@@ -2236,7 +2245,7 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 		$_GET = [
 			'page' => 'wc-settings',
 			'tab'  => 'checkout',
-			'from' => WC_Payments_Onboarding_Service::FROM_WCADMIN_PAYMENTS_TASK,
+			'from' => OnboardingService::FROM_WCADMIN_PAYMENTS_TASK,
 		];
 		$this->cache_account_details(
 			[
@@ -2248,9 +2257,9 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 		);
 		$this->mock_jetpack_connection( true );
 
-		$experiment = $this->createMock( Onboarding_Experiment::class );
+		$experiment = $this->createMock( OnboardingExperiment::class );
 		$experiment->expects( $this->never() )->method( 'get_variation' );
-		WC_Payments::set_onboarding_experiment( $experiment );
+		WooPayments::set_onboarding_experiment( $experiment );
 
 		$this->mock_redirect_service->expects( $this->never() )->method( 'redirect_to_nox_flow' );
 
@@ -2262,7 +2271,7 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 		$_GET = [
 			'page' => 'wc-admin',
 			'path' => '/payments/connect',
-			'from' => WC_Payments_Onboarding_Service::FROM_WCADMIN_NOX_IN_CONTEXT,
+			'from' => OnboardingService::FROM_WCADMIN_NOX_IN_CONTEXT,
 		];
 		$this->cache_account_details(
 			[
@@ -2274,9 +2283,9 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 		);
 		$this->mock_jetpack_connection( false );
 
-		$experiment = $this->createMock( Onboarding_Experiment::class );
+		$experiment = $this->createMock( OnboardingExperiment::class );
 		$experiment->expects( $this->never() )->method( 'get_variation' );
-		WC_Payments::set_onboarding_experiment( $experiment );
+		WooPayments::set_onboarding_experiment( $experiment );
 
 		$this->mock_redirect_service->expects( $this->never() )->method( 'redirect_to_nox_flow' );
 		$this->mock_redirect_service->expects( $this->once() )->method( 'redirect_to_wcpay_connect' );
@@ -2289,7 +2298,7 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 		$_GET = [
 			'page' => 'wc-admin',
 			'path' => '/payments/connect',
-			'from' => WC_Payments_Onboarding_Service::FROM_WCADMIN_PAYMENTS_TASK,
+			'from' => OnboardingService::FROM_WCADMIN_PAYMENTS_TASK,
 		];
 		$this->cache_account_details(
 			[
@@ -2305,9 +2314,9 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 	public function test_redirect_from_payments_settings_treatment_redirects_to_nox_flow() {
 		$this->arrange_settings_url_task_list_origin_with_partial_kyc();
 
-		$experiment = $this->createMock( Onboarding_Experiment::class );
-		$experiment->method( 'get_variation' )->willReturn( Onboarding_Experiment::VARIATION_TREATMENT );
-		WC_Payments::set_onboarding_experiment( $experiment );
+		$experiment = $this->createMock( OnboardingExperiment::class );
+		$experiment->method( 'get_variation' )->willReturn( OnboardingExperiment::VARIATION_TREATMENT );
+		WooPayments::set_onboarding_experiment( $experiment );
 
 		$this->mock_redirect_service->expects( $this->once() )->method( 'redirect_to_nox_flow' );
 
@@ -2317,9 +2326,9 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 	public function test_redirect_from_payments_settings_control_falls_through() {
 		$this->arrange_settings_url_task_list_origin_with_partial_kyc();
 
-		$experiment = $this->createMock( Onboarding_Experiment::class );
-		$experiment->method( 'get_variation' )->willReturn( Onboarding_Experiment::VARIATION_CONTROL );
-		WC_Payments::set_onboarding_experiment( $experiment );
+		$experiment = $this->createMock( OnboardingExperiment::class );
+		$experiment->method( 'get_variation' )->willReturn( OnboardingExperiment::VARIATION_CONTROL );
+		WooPayments::set_onboarding_experiment( $experiment );
 
 		$this->mock_redirect_service->expects( $this->never() )->method( 'redirect_to_nox_flow' );
 
@@ -2332,12 +2341,12 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 			'page'    => 'wc-settings',
 			'tab'     => 'checkout',
 			'section' => 'woocommerce_payments',
-			'from'    => WC_Payments_Onboarding_Service::FROM_WCADMIN_PAYMENTS_TASK,
+			'from'    => OnboardingService::FROM_WCADMIN_PAYMENTS_TASK,
 		];
 
-		$experiment = $this->createMock( Onboarding_Experiment::class );
+		$experiment = $this->createMock( OnboardingExperiment::class );
 		$experiment->expects( $this->never() )->method( 'get_variation' );
-		WC_Payments::set_onboarding_experiment( $experiment );
+		WooPayments::set_onboarding_experiment( $experiment );
 
 		$this->mock_redirect_service->expects( $this->never() )->method( 'redirect_to_nox_flow' );
 
@@ -2350,12 +2359,12 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 			'page' => 'wc-settings',
 			'tab'  => 'checkout',
 			'path' => '/woopayments/onboarding',
-			'from' => WC_Payments_Onboarding_Service::FROM_WCADMIN_PAYMENTS_TASK,
+			'from' => OnboardingService::FROM_WCADMIN_PAYMENTS_TASK,
 		];
 
-		$experiment = $this->createMock( Onboarding_Experiment::class );
+		$experiment = $this->createMock( OnboardingExperiment::class );
 		$experiment->expects( $this->never() )->method( 'get_variation' );
-		WC_Payments::set_onboarding_experiment( $experiment );
+		WooPayments::set_onboarding_experiment( $experiment );
 
 		$this->mock_redirect_service->expects( $this->never() )->method( 'redirect_to_nox_flow' );
 
@@ -2369,9 +2378,9 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 			'tab'  => 'checkout',
 		];
 
-		$experiment = $this->createMock( Onboarding_Experiment::class );
+		$experiment = $this->createMock( OnboardingExperiment::class );
 		$experiment->expects( $this->never() )->method( 'get_variation' );
-		WC_Payments::set_onboarding_experiment( $experiment );
+		WooPayments::set_onboarding_experiment( $experiment );
 
 		$this->mock_redirect_service->expects( $this->never() )->method( 'redirect_to_nox_flow' );
 
@@ -2383,7 +2392,7 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 		$_GET = [
 			'page' => 'wc-settings',
 			'tab'  => 'checkout',
-			'from' => WC_Payments_Onboarding_Service::FROM_WCADMIN_PAYMENTS_TASK,
+			'from' => OnboardingService::FROM_WCADMIN_PAYMENTS_TASK,
 		];
 		$this->cache_account_details(
 			[
@@ -2633,7 +2642,7 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 
 		$this->mock_empty_cache();
 
-		$this->mock_wcpay_request( Get_Account::class )
+		$this->mock_wcpay_request( GetAccount::class )
 			->expects( $this->once() )
 			->method( 'format_response' )
 			->willReturn(
@@ -2699,11 +2708,11 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 
 		$this->mock_empty_cache();
 
-		$this->mock_wcpay_request( Get_Account::class )
+		$this->mock_wcpay_request( GetAccount::class )
 			->expects( $this->once() )
 			->method( 'format_response' )
 			->willThrowException(
-				new API_Exception( 'test', 'server_error', 500 )
+				new ApiException( 'test', 'server_error', 500 )
 			);
 
 		// Server exception is masked by generic exception.
@@ -2718,11 +2727,11 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 
 		$this->mock_empty_cache();
 
-		$this->mock_wcpay_request( Get_Account::class )
+		$this->mock_wcpay_request( GetAccount::class )
 			->expects( $this->once() )
 			->method( 'format_response' )
 			->willThrowException(
-				new API_Exception( 'test', 'wcpay_account_not_found', 401 )
+				new ApiException( 'test', 'wcpay_account_not_found', 401 )
 			);
 
 		$this->assertFalse( $this->wcpay_account->try_is_stripe_connected() );
@@ -2734,7 +2743,7 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 
 		$this->mock_empty_cache();
 
-		$this->mock_wcpay_request( Get_Account::class )
+		$this->mock_wcpay_request( GetAccount::class )
 			->expects( $this->once() )
 			->method( 'format_response' )
 			->willReturn(
@@ -2759,11 +2768,11 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 
 		$this->mock_empty_cache();
 
-		$this->mock_wcpay_request( Get_Account::class )
+		$this->mock_wcpay_request( GetAccount::class )
 			->expects( $this->once() )
 			->method( 'format_response' )
 			->willThrowException(
-				new API_Exception( 'test', 'server_error', 500 )
+				new ApiException( 'test', 'server_error', 500 )
 			);
 
 		$this->assertFalse( $this->wcpay_account->is_stripe_connected( false ) );
@@ -2775,11 +2784,11 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 
 		$this->mock_empty_cache();
 
-		$this->mock_wcpay_request( Get_Account::class )
+		$this->mock_wcpay_request( GetAccount::class )
 			->expects( $this->once() )
 			->method( 'format_response' )
 			->willThrowException(
-				new API_Exception( 'test', 'wcpay_account_not_found', 401 )
+				new ApiException( 'test', 'wcpay_account_not_found', 401 )
 			);
 
 		$this->assertFalse( $this->wcpay_account->is_stripe_connected( false ) );
@@ -2791,10 +2800,10 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 
 		$this->mock_empty_cache();
 
-		$this->mock_wcpay_request( Get_Account::class )
+		$this->mock_wcpay_request( GetAccount::class )
 			->expects( $this->once() )
 			->method( 'format_response' )
-			->willThrowException( new API_Exception( 'test', 'wcpay_mock', 500 ) );
+			->willThrowException( new ApiException( 'test', 'wcpay_mock', 500 ) );
 
 		$this->assertFalse( $this->wcpay_account->is_stripe_account_valid() );
 	}
@@ -2805,7 +2814,7 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 
 		$this->mock_empty_cache();
 
-		$this->mock_wcpay_request( Get_Account::class )
+		$this->mock_wcpay_request( GetAccount::class )
 			->expects( $this->once() )
 			->method( 'format_response' )
 			->willReturn(
@@ -2943,7 +2952,7 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 
 		$this->mock_empty_cache();
 
-		$this->mock_wcpay_request( Get_Account::class )
+		$this->mock_wcpay_request( GetAccount::class )
 			->expects( $this->once() )
 			->method( 'format_response' )
 			->willReturn(
@@ -2968,7 +2977,7 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 
 		$this->mock_empty_cache();
 
-		$this->mock_wcpay_request( Get_Account::class )
+		$this->mock_wcpay_request( GetAccount::class )
 			->expects( $this->once() )
 			->method( 'format_response' )
 			->willReturn(
@@ -2993,11 +3002,11 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 
 		$this->mock_empty_cache();
 
-		$this->mock_wcpay_request( Get_Account::class )
+		$this->mock_wcpay_request( GetAccount::class )
 			->expects( $this->once() )
 			->method( 'format_response' )
 			->willThrowException(
-				new API_Exception( 'test', 'test', 123 )
+				new ApiException( 'test', 'test', 123 )
 			);
 
 		$this->assertNull( $this->wcpay_account->get_publishable_key( true ) );
@@ -3009,7 +3018,7 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 
 		$this->mock_empty_cache();
 
-		$this->mock_wcpay_request( Get_Account::class )
+		$this->mock_wcpay_request( GetAccount::class )
 			->expects( $this->once() )
 			->method( 'format_response' )
 			->willReturn(
@@ -3034,11 +3043,11 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 
 		$this->mock_empty_cache();
 
-		$this->mock_wcpay_request( Get_Account::class )
+		$this->mock_wcpay_request( GetAccount::class )
 			->expects( $this->once() )
 			->method( 'format_response' )
 			->willThrowException(
-				new API_Exception( 'test', 'test', 123 )
+				new ApiException( 'test', 'test', 123 )
 			);
 
 		$this->assertNull( $this->wcpay_account->get_stripe_account_id() );
@@ -3080,7 +3089,7 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 		$this->mock_jetpack_connection();
 
 		// enable dev mode.
-		WC_Payments::mode()->dev();
+		WooPayments::mode()->dev();
 
 		// cache a dev account.
 		$this->cache_account_details(
@@ -3095,7 +3104,7 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 		);
 
 		// cached value should be used and the api should never be called.
-		$this->mock_wcpay_request( Get_Account::class, 0 );
+		$this->mock_wcpay_request( GetAccount::class, 0 );
 
 		$this->assertTrue( $this->wcpay_account->try_is_stripe_connected() );
 	}
@@ -3105,7 +3114,7 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 		$this->mock_jetpack_connection();
 
 		// disable dev mode.
-		WC_Payments::mode()->live();
+		WooPayments::mode()->live();
 
 		// cache a dev account.
 		$this->cache_account_details(
@@ -3120,11 +3129,11 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 		);
 
 		// cached value should be ignored and the api should return not-connected.
-		$this->mock_wcpay_request( Get_Account::class )
+		$this->mock_wcpay_request( GetAccount::class )
 			->expects( $this->once() )
 			->method( 'format_response' )
 			->willThrowException(
-				new API_Exception( 'test', 'wcpay_account_not_found', 401 )
+				new ApiException( 'test', 'wcpay_account_not_found', 401 )
 			);
 
 		$this->assertFalse( $this->wcpay_account->try_is_stripe_connected() );
@@ -3135,7 +3144,7 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 		$this->mock_jetpack_connection();
 
 		// enable dev mode.
-		WC_Payments::mode()->dev();
+		WooPayments::mode()->dev();
 
 		// cache a live account.
 		$this->cache_account_details(
@@ -3150,7 +3159,7 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 		);
 
 		// cached live account should be used and the api shouldn't be called.
-		$this->mock_wcpay_request( Get_Account::class, 0 );
+		$this->mock_wcpay_request( GetAccount::class, 0 );
 
 		$this->assertTrue( $this->wcpay_account->try_is_stripe_connected() );
 	}
@@ -3205,10 +3214,10 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 
 		$this->mock_empty_cache();
 
-		$this->mock_wcpay_request( Get_Account::class )
+		$this->mock_wcpay_request( GetAccount::class )
 			->expects( $this->once() )
 			->method( 'format_response' )
-			->willThrowException( new API_Exception( 'test', 'wcpay_mock', 500 ) );
+			->willThrowException( new ApiException( 'test', 'wcpay_mock', 500 ) );
 
 		$this->assertFalse( $this->wcpay_account->is_account_rejected() );
 	}
@@ -3260,7 +3269,7 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 			->expects( $this->once() )
 			->method( 'get_or_add' )
 			->with(
-				Database_Cache::ACCOUNT_KEY,
+				DatabaseCache::ACCOUNT_KEY,
 				$this->isType( 'callable' ),
 				$this->isType( 'callable' ),
 				true
@@ -3283,7 +3292,7 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 		$this->mock_database_cache
 			->expects( $this->once() )
 			->method( 'get' )
-			->with( Database_Cache::ACCOUNT_KEY )
+			->with( DatabaseCache::ACCOUNT_KEY )
 			->willReturn( $account );
 
 		$new_descriptor   = 'WCPAY_DEV';
@@ -3292,7 +3301,7 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 			[ 'statement_descriptor' => $new_descriptor ]
 		);
 
-		$request = $this->mock_wcpay_request( Update_Account::class );
+		$request = $this->mock_wcpay_request( UpdateAccount::class );
 
 		$request->expects( $this->once() )
 			->method( 'set_statement_descriptor' )
@@ -3305,7 +3314,7 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 		$this->mock_database_cache
 			->expects( $this->once() )
 			->method( 'add' )
-			->with( Database_Cache::ACCOUNT_KEY, $expected_account );
+			->with( DatabaseCache::ACCOUNT_KEY, $expected_account );
 
 		$this->wcpay_account->update_stripe_account( [ 'statement_descriptor' => $new_descriptor ] );
 	}
@@ -3324,10 +3333,10 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 		$this->mock_database_cache
 			->expects( $this->once() )
 			->method( 'get' )
-			->with( Database_Cache::ACCOUNT_KEY )
+			->with( DatabaseCache::ACCOUNT_KEY )
 			->willReturn( $account );
 
-		$this->mock_wcpay_request( Update_Account::class, 0 );
+		$this->mock_wcpay_request( UpdateAccount::class, 0 );
 		$this->wcpay_account->update_stripe_account( [ 'statement_descriptor' => 'WCPAY' ] );
 	}
 
@@ -3345,14 +3354,14 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 		$this->mock_database_cache
 			->expects( $this->once() )
 			->method( 'get' )
-			->with( Database_Cache::ACCOUNT_KEY )
+			->with( DatabaseCache::ACCOUNT_KEY )
 			->willReturn( $account );
 
-		$request = $this->mock_wcpay_request( Update_Account::class );
+		$request = $this->mock_wcpay_request( UpdateAccount::class );
 		$request->expects( $this->once() )
 			->method( 'format_response' )
 			->willThrowException(
-				new API_Exception( 'test', 'bad_request', 400 )
+				new ApiException( 'test', 'bad_request', 400 )
 			);
 
 		$result = $this->wcpay_account->update_stripe_account( [ 'statement_descriptor' => 'WCPAY_DEV' ] );
@@ -3368,7 +3377,7 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 		$this->cache_account_details( [] );
 
 		// Wire up the API client mock to return updated account data.
-		$this->mock_wcpay_request( Get_Account::class, 0 );
+		$this->mock_wcpay_request( GetAccount::class, 0 );
 
 		// Fetch the account.
 		$account = $this->wcpay_account->get_cached_account_data();
@@ -3407,7 +3416,7 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 
 		$this->wcpay_account->handle_instant_deposits_inbox_note( $account );
 
-		$note_id = WC_Payments_Notes_Instant_Deposits_Eligible::NOTE_NAME;
+		$note_id = NoteInstantDepositsEligible::NOTE_NAME;
 		$this->assertNotSame( [], ( WC_Data_Store::load( 'admin-note' ) )->get_notes_with_name( $note_id ) );
 
 		// Test to see if scheduled action was created.
@@ -3433,7 +3442,7 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 
 		$this->wcpay_account->handle_instant_deposits_inbox_note( $account );
 
-		$note_id = WC_Payments_Notes_Instant_Deposits_Eligible::NOTE_NAME;
+		$note_id = NoteInstantDepositsEligible::NOTE_NAME;
 		$this->assertSame( [], ( WC_Data_Store::load( 'admin-note' ) )->get_notes_with_name( $note_id ) );
 
 		// Test that the previously eligible option is NOT set when ineligible.
@@ -3458,7 +3467,7 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 		$this->mock_action_scheduler_service
 			->expects( $this->once() )
 			->method( 'pending_action_exists' )
-			->with( WC_Payments_Account::INSTANT_DEPOSITS_REMINDER_ACTION )
+			->with( Account::INSTANT_DEPOSITS_REMINDER_ACTION )
 			->willReturn( true );
 
 		$this->mock_action_scheduler_service
@@ -3486,7 +3495,7 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 		$this->mock_action_scheduler_service
 			->expects( $this->once() )
 			->method( 'pending_action_exists' )
-			->with( WC_Payments_Account::INSTANT_DEPOSITS_REMINDER_ACTION )
+			->with( Account::INSTANT_DEPOSITS_REMINDER_ACTION )
 			->willReturn( false );
 
 		$this->mock_action_scheduler_service
@@ -3494,7 +3503,7 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 			->method( 'schedule_job' )
 			->willReturn(
 				$this->greaterThan( time() ),
-				WC_Payments_Account::INSTANT_DEPOSITS_REMINDER_ACTION
+				Account::INSTANT_DEPOSITS_REMINDER_ACTION
 			);
 
 		$this->wcpay_account->handle_instant_deposits_inbox_reminder();
@@ -3519,7 +3528,7 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 		}
 
 		$this->wcpay_account->handle_loan_approved_inbox_note( $account );
-		$note_id = WC_Payments_Notes_Loan_Approved::NOTE_NAME;
+		$note_id = NoteLoanApproved::NOTE_NAME;
 		$this->assertSame( [], ( WC_Data_Store::load( 'admin-note' ) )->get_notes_with_name( $note_id ) );
 	}
 
@@ -3535,13 +3544,13 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 			return;
 		}
 
-		$request = $this->mock_wcpay_request( Get_Request::class );
+		$request = $this->mock_wcpay_request( GetRequest::class );
 		$request->expects( $this->once() )
 			->method( 'format_response' )
-			->willThrowException( new API_Exception( 'test_exception', 0, 400 ) );
+			->willThrowException( new ApiException( 'test_exception', 0, 400 ) );
 
 		$this->wcpay_account->handle_loan_approved_inbox_note( $this->get_cached_account_loan_data() );
-		$note_id = WC_Payments_Notes_Loan_Approved::NOTE_NAME;
+		$note_id = NoteLoanApproved::NOTE_NAME;
 		$this->assertSame( [], ( WC_Data_Store::load( 'admin-note' ) )->get_notes_with_name( $note_id ) );
 	}
 
@@ -3551,17 +3560,17 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 			return;
 		}
 
-		$request = $this->mock_wcpay_request( Get_Request::class );
+		$request = $this->mock_wcpay_request( GetRequest::class );
 		$request->expects( $this->once() )
 			->method( 'set_api' )
-			->with( WC_Payments_API_Client::CAPITAL_API . '/active_loan_summary' );
+			->with( ApiClient::CAPITAL_API . '/active_loan_summary' );
 
 		$request->expects( $this->once() )
 			->method( 'format_response' )
 			->willReturn( [ 'test' ] );
 
 		$this->wcpay_account->handle_loan_approved_inbox_note( $this->get_cached_account_loan_data() );
-		$note_id = WC_Payments_Notes_Loan_Approved::NOTE_NAME;
+		$note_id = NoteLoanApproved::NOTE_NAME;
 		$this->assertSame( [], ( WC_Data_Store::load( 'admin-note' ) )->get_notes_with_name( $note_id ) );
 	}
 
@@ -3575,7 +3584,7 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 		$formatted_advance_amount = wp_kses_normalize_entities( wp_strip_all_tags( wc_price( $advance_amount / 100 ) ) ); // Match it with note content sanitization process.
 		$time                     = time();
 
-		$request = $this->mock_wcpay_request( Get_Request::class );
+		$request = $this->mock_wcpay_request( GetRequest::class );
 
 		$request->expects( $this->once() )
 			->method( 'format_response' )
@@ -3584,13 +3593,13 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 					'details' => [
 						'advance_amount'      => $advance_amount,
 						'advance_paid_out_at' => $time,
-						'currency'            => Currency_Code::UNITED_STATES_DOLLAR,
+						'currency'            => CurrencyCode::UNITED_STATES_DOLLAR,
 					],
 				]
 			);
 
 		$this->wcpay_account->handle_loan_approved_inbox_note( $this->get_cached_account_loan_data() );
-		$note_id    = WC_Payments_Notes_Loan_Approved::NOTE_NAME;
+		$note_id    = NoteLoanApproved::NOTE_NAME;
 		$data_store = WC_Data_Store::load( 'admin-note' );
 		$notes      = $data_store->get_notes_with_name( $note_id );
 		$this->assertCount( 1, $notes );
@@ -3612,7 +3621,7 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 		$formatted_advance_amount = wp_kses_normalize_entities( wp_strip_all_tags( wc_price( $advance_amount / 100, [ 'currency' => 'CHF' ] ) ) ); // Match it with note content sanitization process.
 		$time                     = time();
 
-		$request = $this->mock_wcpay_request( Get_Request::class );
+		$request = $this->mock_wcpay_request( GetRequest::class );
 		$request->expects( $this->once() )
 			->method( 'format_response' )
 			->willReturn(
@@ -3620,13 +3629,13 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 					'details' => [
 						'advance_amount'      => $advance_amount,
 						'advance_paid_out_at' => $time,
-						'currency'            => Currency_Code::SWISS_FRANC,
+						'currency'            => CurrencyCode::SWISS_FRANC,
 					],
 				]
 			);
 
 		$this->wcpay_account->handle_loan_approved_inbox_note( $this->get_cached_account_loan_data() );
-		$note_id    = WC_Payments_Notes_Loan_Approved::NOTE_NAME;
+		$note_id    = NoteLoanApproved::NOTE_NAME;
 		$data_store = WC_Data_Store::load( 'admin-note' );
 		$notes      = $data_store->get_notes_with_name( $note_id );
 		$this->assertCount( 1, $notes );
@@ -3938,7 +3947,7 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 		$this->mock_api_client->method( 'is_server_connected' )->willReturn( true );
 
 		// Mock the gateway and its methods.
-		$mock_gateway = $this->createMock( WC_Payment_Gateway_WCPay::class );
+		$mock_gateway = $this->createMock( Gateway::class );
 		$mock_gateway->method( 'is_enabled' )->willReturn( true );
 		$mock_gateway->method( 'get_form_fields' )->willReturn(
 			[
@@ -3989,12 +3998,12 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 		$mock_gateway->method( 'is_payment_request_enabled' )->willReturn( true );
 
 		// Replace the real gateway with the mock.
-		WC_Payments::set_gateway( $mock_gateway );
+		WooPayments::set_gateway( $mock_gateway );
 
 		// Set the account mode to test mode.
-		WC_Payments::mode()->test();
+		WooPayments::mode()->test();
 		// Set the onboarding to test mode.
-		WC_Payments::mode()->test_mode_onboarding();
+		WooPayments::mode()->test_mode_onboarding();
 
 		// Capture the argument passed to send_store_setup.
 		$captured_data = null;
@@ -4127,7 +4136,7 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 		$this->mock_api_client->method( 'is_server_connected' )->willReturn( true );
 
 		// Mock the gateway.
-		$mock_gateway = $this->createMock( WC_Payment_Gateway_WCPay::class );
+		$mock_gateway = $this->createMock( Gateway::class );
 		$mock_gateway->method( 'is_enabled' )->willReturn( true );
 		$mock_gateway->method( 'get_form_fields' )->willReturn(
 			[
@@ -4146,7 +4155,7 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 		$mock_gateway->method( 'is_saved_cards_enabled' )->willReturn( true );
 
 		// Replace the real gateway with the mock.
-		WC_Payments::set_gateway( $mock_gateway );
+		WooPayments::set_gateway( $mock_gateway );
 
 		// Mock send_store_setup to throw an exception.
 		$exception = new Exception( 'API Error' );
@@ -4167,7 +4176,7 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 		$this->mock_api_client->method( 'is_server_connected' )->willReturn( true );
 
 		// Mock WC_Payments to return null gateway.
-		WC_Payments::set_gateway( null );
+		WooPayments::set_gateway( null );
 
 		// Assert: send_store_setup should be called with empty array when gateway is not available.
 		$this->mock_api_client->expects( $this->once() )
@@ -4250,7 +4259,7 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 		$this->mock_jetpack_connection();
 		$this->mock_empty_cache();
 
-		$request_mock = $this->mock_wcpay_request( Get_Account::class );
+		$request_mock = $this->mock_wcpay_request( GetAccount::class );
 		$request_mock
 			->expects( $this->once() )
 			->method( 'set_woocommerce_store_id' )
@@ -4280,7 +4289,7 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 		$this->mock_jetpack_connection();
 		$this->mock_empty_cache();
 
-		$request_mock = $this->mock_wcpay_request( Get_Account::class );
+		$request_mock = $this->mock_wcpay_request( GetAccount::class );
 		$request_mock
 			->expects( $this->once() )
 			->method( 'set_woocommerce_store_id' )
@@ -4309,8 +4318,8 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 	// -------------------------------------------------------------------------
 
 	public function test_maybe_record_kyc_completion_date_uses_current_time_for_post_launch_merchant(): void {
-		delete_option( WC_Payments_Account::KYC_COMPLETION_DATE_OPTION );
-		update_option( WC_Payments_Account::KYC_SUBMITTED_DATE_OPTION, time() );
+		delete_option( Account::KYC_COMPLETION_DATE_OPTION );
+		update_option( Account::KYC_SUBMITTED_DATE_OPTION, time() );
 
 		$this->wcpay_account->maybe_record_kyc_completion_date(
 			[
@@ -4321,16 +4330,16 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 			]
 		);
 
-		$completion_date = (int) get_option( WC_Payments_Account::KYC_COMPLETION_DATE_OPTION );
+		$completion_date = (int) get_option( Account::KYC_COMPLETION_DATE_OPTION );
 		$this->assertGreaterThan( time() - 60, $completion_date );
 
-		delete_option( WC_Payments_Account::KYC_COMPLETION_DATE_OPTION );
-		delete_option( WC_Payments_Account::KYC_SUBMITTED_DATE_OPTION );
+		delete_option( Account::KYC_COMPLETION_DATE_OPTION );
+		delete_option( Account::KYC_SUBMITTED_DATE_OPTION );
 	}
 
 	public function test_maybe_record_kyc_completion_date_falls_back_to_account_created_for_pre_existing_merchant(): void {
-		delete_option( WC_Payments_Account::KYC_COMPLETION_DATE_OPTION );
-		delete_option( WC_Payments_Account::KYC_SUBMITTED_DATE_OPTION );
+		delete_option( Account::KYC_COMPLETION_DATE_OPTION );
+		delete_option( Account::KYC_SUBMITTED_DATE_OPTION );
 
 		$account_created = time() - 90 * DAY_IN_SECONDS;
 		$this->wcpay_account->maybe_record_kyc_completion_date(
@@ -4342,14 +4351,14 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 			]
 		);
 
-		$this->assertSame( $account_created, (int) get_option( WC_Payments_Account::KYC_COMPLETION_DATE_OPTION ) );
+		$this->assertSame( $account_created, (int) get_option( Account::KYC_COMPLETION_DATE_OPTION ) );
 
-		delete_option( WC_Payments_Account::KYC_COMPLETION_DATE_OPTION );
+		delete_option( Account::KYC_COMPLETION_DATE_OPTION );
 	}
 
 	public function test_maybe_record_kyc_completion_date_bails_when_no_submitted_date_and_no_created(): void {
-		delete_option( WC_Payments_Account::KYC_COMPLETION_DATE_OPTION );
-		delete_option( WC_Payments_Account::KYC_SUBMITTED_DATE_OPTION );
+		delete_option( Account::KYC_COMPLETION_DATE_OPTION );
+		delete_option( Account::KYC_SUBMITTED_DATE_OPTION );
 
 		$this->wcpay_account->maybe_record_kyc_completion_date(
 			[
@@ -4359,12 +4368,12 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 			]
 		);
 
-		$this->assertFalse( get_option( WC_Payments_Account::KYC_COMPLETION_DATE_OPTION ) );
+		$this->assertFalse( get_option( Account::KYC_COMPLETION_DATE_OPTION ) );
 	}
 
 	public function test_maybe_record_kyc_completion_date_preserves_existing_date(): void {
 		$original_date = time() - 10 * DAY_IN_SECONDS;
-		update_option( WC_Payments_Account::KYC_COMPLETION_DATE_OPTION, $original_date );
+		update_option( Account::KYC_COMPLETION_DATE_OPTION, $original_date );
 
 		$this->wcpay_account->maybe_record_kyc_completion_date(
 			[
@@ -4375,21 +4384,21 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 			]
 		);
 
-		$this->assertSame( $original_date, (int) get_option( WC_Payments_Account::KYC_COMPLETION_DATE_OPTION ) );
+		$this->assertSame( $original_date, (int) get_option( Account::KYC_COMPLETION_DATE_OPTION ) );
 
-		delete_option( WC_Payments_Account::KYC_COMPLETION_DATE_OPTION );
+		delete_option( Account::KYC_COMPLETION_DATE_OPTION );
 	}
 
 	public function test_maybe_record_kyc_completion_date_skips_empty_account(): void {
-		delete_option( WC_Payments_Account::KYC_COMPLETION_DATE_OPTION );
+		delete_option( Account::KYC_COMPLETION_DATE_OPTION );
 
 		$this->wcpay_account->maybe_record_kyc_completion_date( [] );
 
-		$this->assertFalse( get_option( WC_Payments_Account::KYC_COMPLETION_DATE_OPTION ) );
+		$this->assertFalse( get_option( Account::KYC_COMPLETION_DATE_OPTION ) );
 	}
 
 	public function test_maybe_record_kyc_completion_date_skips_test_drive_account(): void {
-		delete_option( WC_Payments_Account::KYC_COMPLETION_DATE_OPTION );
+		delete_option( Account::KYC_COMPLETION_DATE_OPTION );
 
 		$this->wcpay_account->maybe_record_kyc_completion_date(
 			[
@@ -4399,11 +4408,11 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 			]
 		);
 
-		$this->assertFalse( get_option( WC_Payments_Account::KYC_COMPLETION_DATE_OPTION ) );
+		$this->assertFalse( get_option( Account::KYC_COMPLETION_DATE_OPTION ) );
 	}
 
 	public function test_maybe_record_kyc_completion_date_skips_when_payments_not_enabled(): void {
-		delete_option( WC_Payments_Account::KYC_COMPLETION_DATE_OPTION );
+		delete_option( Account::KYC_COMPLETION_DATE_OPTION );
 
 		$this->wcpay_account->maybe_record_kyc_completion_date(
 			[
@@ -4413,11 +4422,11 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 			]
 		);
 
-		$this->assertFalse( get_option( WC_Payments_Account::KYC_COMPLETION_DATE_OPTION ) );
+		$this->assertFalse( get_option( Account::KYC_COMPLETION_DATE_OPTION ) );
 	}
 
 	public function test_maybe_record_kyc_completion_date_skips_when_not_live(): void {
-		delete_option( WC_Payments_Account::KYC_COMPLETION_DATE_OPTION );
+		delete_option( Account::KYC_COMPLETION_DATE_OPTION );
 
 		$this->wcpay_account->maybe_record_kyc_completion_date(
 			[
@@ -4427,6 +4436,6 @@ class WC_Payments_Account_Test extends WCPAY_UnitTestCase {
 			]
 		);
 
-		$this->assertFalse( get_option( WC_Payments_Account::KYC_COMPLETION_DATE_OPTION ) );
+		$this->assertFalse( get_option( Account::KYC_COMPLETION_DATE_OPTION ) );
 	}
 }

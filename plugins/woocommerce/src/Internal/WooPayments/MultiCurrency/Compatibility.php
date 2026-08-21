@@ -5,20 +5,20 @@
  * @package WooCommerce\Payments\Compatibility
  */
 
-namespace WCPay\MultiCurrency;
+namespace Automattic\WooCommerce\Internal\WooPayments\MultiCurrency;
 
 use WC_Order;
 use WC_Order_Refund;
-use WCPay\MultiCurrency\Compatibility\BaseCompatibility;
-use WCPay\MultiCurrency\Compatibility\WooCommerceBookings;
-use WCPay\MultiCurrency\Compatibility\WooCommerceFedEx;
-use WCPay\MultiCurrency\Compatibility\WooCommerceNameYourPrice;
-use WCPay\MultiCurrency\Compatibility\WooCommercePreOrders;
-use WCPay\MultiCurrency\Compatibility\WooCommerceProductAddOns;
-use WCPay\MultiCurrency\Compatibility\WooCommerceSubscriptions;
-use WCPay\MultiCurrency\Compatibility\WooCommerceUPS;
-use WCPay\MultiCurrency\Compatibility\WooCommerceDeposits;
-use WCPay\MultiCurrency\Compatibility\WooCommercePointsAndRewards;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Compatibility\BaseCompatibility;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Compatibility\WooCommerceBookings;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Compatibility\WooCommerceFedEx;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Compatibility\WooCommerceNameYourPrice;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Compatibility\WooCommercePreOrders;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Compatibility\WooCommerceProductAddOns;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Compatibility\WooCommerceSubscriptions;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Compatibility\WooCommerceUPS;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Compatibility\WooCommerceDeposits;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Compatibility\WooCommercePointsAndRewards;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -292,3 +292,5 @@ class Compatibility extends BaseCompatibility {
 		return $results;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\MultiCurrency\\Compatibility', false ) || \class_alias( Compatibility::class, 'WCPay\\MultiCurrency\\Compatibility', false );

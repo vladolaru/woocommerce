@@ -5,15 +5,20 @@
  * @package WooCommerce\Payments\Admin
  */
 
-use WCPay\Core\Server\Request;
-use WCPay\Core\Server\Request\List_Deposits;
+namespace Automattic\WooCommerce\Internal\WooPayments\RestApi;
+
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\ListDeposits;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use WP_REST_Request;
+use WP_REST_Server;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * REST controller for deposits.
  */
-class WC_REST_Payments_Deposits_Controller extends WC_Payments_REST_Controller {
+class DepositsRestController extends BaseRestController {
 
 	/**
 	 * Endpoint path.
@@ -96,12 +101,12 @@ class WC_REST_Payments_Deposits_Controller extends WC_Payments_REST_Controller {
 	/**
 	 * Retrieve deposits to respond with via API.
 	 *
-	 * @see \WCPay\Internal\Abilities\Domain\GetDeposits
+	 * @see \Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\GetDeposits
 	 *
 	 * @param WP_REST_Request $request Full data about the request.
 	 */
 	public function get_deposits( $request ) {
-		$wcpay_request = List_Deposits::from_rest_request( $request );
+		$wcpay_request = ListDeposits::from_rest_request( $request );
 
 		return $wcpay_request->handle_rest_request();
 	}
@@ -109,7 +114,7 @@ class WC_REST_Payments_Deposits_Controller extends WC_Payments_REST_Controller {
 	/**
 	 * Retrieve deposits summary to respond with via API.
 	 *
-	 * @see \WCPay\Internal\Abilities\Domain\GetDepositsSummary
+	 * @see \Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\GetDepositsSummary
 	 *
 	 * @param WP_REST_Request $request Full data about the request.
 	 */
@@ -121,10 +126,10 @@ class WC_REST_Payments_Deposits_Controller extends WC_Payments_REST_Controller {
 	/**
 	 * Retrieve an overview of all deposits from the API.
 	 *
-	 * @see \WCPay\Internal\Abilities\Domain\GetDepositsOverview
+	 * @see \Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\GetDepositsOverview
 	 */
 	public function get_all_deposits_overviews() {
-		$request = Request::get( WC_Payments_API_Client::DEPOSITS_API . '/overview-all' );
+		$request = Request::get( ApiClient::DEPOSITS_API . '/overview-all' );
 		$request->assign_hook( 'wcpay_get_all_deposits_overviews' );
 		return $request->handle_rest_request();
 	}
@@ -136,7 +141,7 @@ class WC_REST_Payments_Deposits_Controller extends WC_Payments_REST_Controller {
 	 */
 	public function get_deposit( $request ) {
 		$deposit_id    = $request->get_param( 'deposit_id' );
-		$wcpay_request = Request::get( WC_Payments_API_Client::DEPOSITS_API, $deposit_id );
+		$wcpay_request = Request::get( ApiClient::DEPOSITS_API, $deposit_id );
 		$wcpay_request->assign_hook( 'wcpay_get_deposit' );
 		return $wcpay_request->handle_rest_request();
 	}
@@ -196,3 +201,5 @@ class WC_REST_Payments_Deposits_Controller extends WC_Payments_REST_Controller {
 		);
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_REST_Payments_Deposits_Controller', false ) || \class_alias( DepositsRestController::class, 'WC_REST_Payments_Deposits_Controller', false );

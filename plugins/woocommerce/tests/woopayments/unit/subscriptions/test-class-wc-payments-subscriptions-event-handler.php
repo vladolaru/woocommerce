@@ -5,7 +5,10 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\Exceptions\Invalid_Webhook_Data_Exception;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\InvalidWebhookDataException;
+use Automattic\WooCommerce\Internal\WooPayments\Subscriptions\InvoiceService;
+use Automattic\WooCommerce\Internal\WooPayments\Subscriptions\SubscriptionService;
+use Automattic\WooCommerce\Internal\WooPayments\Subscriptions\SubscriptionsEventHandler;
 
 /**
  * WC_Payments_Subscriptions_Event_Handler unit tests.
@@ -29,21 +32,21 @@ class WC_Payments_Subscriptions_Event_Handler_Test extends WCPAY_UnitTestCase {
 	/**
 	 * Mock WC_Payments_Invoice_Service.
 	 *
-	 * @var WC_Payments_Invoice_Service|MockObject
+	 * @var InvoiceService|MockObject
 	 */
 	private $mock_invoice_service;
 
 	/**
 	 * Mock WC_Payments_Subscription_Service
 	 *
-	 * @var WC_Payments_Subscription_Service
+	 * @var SubscriptionService
 	 */
 	private $mock_subscription_service;
 
 	/**
 	 * Mock WC_Payments_Subscriptions_Event_Handler.
 	 *
-	 * @var WC_Payments_Subscriptions_Event_Handler
+	 * @var SubscriptionsEventHandler
 	 */
 	private $subscriptions_event_handler;
 
@@ -53,10 +56,10 @@ class WC_Payments_Subscriptions_Event_Handler_Test extends WCPAY_UnitTestCase {
 	public function set_up() {
 		parent::set_up();
 
-		$this->mock_invoice_service      = $this->createMock( WC_Payments_Invoice_Service::class );
-		$this->mock_subscription_service = $this->createMock( WC_Payments_Subscription_Service::class );
+		$this->mock_invoice_service      = $this->createMock( InvoiceService::class );
+		$this->mock_subscription_service = $this->createMock( SubscriptionService::class );
 
-		$this->subscriptions_event_handler = new WC_Payments_Subscriptions_Event_Handler( $this->mock_invoice_service, $this->mock_subscription_service );
+		$this->subscriptions_event_handler = new SubscriptionsEventHandler( $this->mock_invoice_service, $this->mock_subscription_service );
 
 		WC_Subscriptions::set_wcs_get_subscription(
 			function ( $_unused_id ) {
@@ -69,7 +72,7 @@ class WC_Payments_Subscriptions_Event_Handler_Test extends WCPAY_UnitTestCase {
 	 * Test exception thrown during get_event_property.
 	 */
 	public function test_get_event_property_exception() {
-		$this->expectException( Invalid_Webhook_Data_Exception::class );
+		$this->expectException( InvalidWebhookDataException::class );
 		$this->expectExceptionMessage( 'garbage not found in array' );
 
 		PHPUnit_Utils::call_method(
@@ -85,7 +88,7 @@ class WC_Payments_Subscriptions_Event_Handler_Test extends WCPAY_UnitTestCase {
 	public function test_handle_invoice_upcoming_exception() {
 		$test_body = $this->get_mock_test_body( 'sub_ID_not_exists', 'cus_test1234' );
 
-		$this->expectException( Invalid_Webhook_Data_Exception::class );
+		$this->expectException( InvalidWebhookDataException::class );
 		$this->expectExceptionMessage( 'Cannot find subscription to handle the "invoice.upcoming" event.' );
 
 		$this->subscriptions_event_handler->handle_invoice_upcoming( $test_body );
@@ -164,7 +167,7 @@ class WC_Payments_Subscriptions_Event_Handler_Test extends WCPAY_UnitTestCase {
 	public function test_handle_invoice_paid_exception() {
 		$test_body = $this->get_mock_test_body( 'sub_ID_no_invoice_paid', 'cus_test1234', 'ii_testInvoiceID' );
 
-		$this->expectException( Invalid_Webhook_Data_Exception::class );
+		$this->expectException( InvalidWebhookDataException::class );
 		$this->expectExceptionMessage( 'Cannot find subscription for the incoming "invoice.paid" event.' );
 
 		$this->subscriptions_event_handler->handle_invoice_paid( $test_body );
@@ -182,7 +185,7 @@ class WC_Payments_Subscriptions_Event_Handler_Test extends WCPAY_UnitTestCase {
 		$mock_subscription->update_meta_data( self::SUBSCRIPTION_ID_META_KEY, $wcpay_subscription_id );
 		$mock_subscription->next_payment = time();
 
-		$this->expectException( Invalid_Webhook_Data_Exception::class );
+		$this->expectException( InvalidWebhookDataException::class );
 		$this->expectExceptionMessage( 'Cannot find subscription for the incoming "invoice.paid" event.' );
 
 		$this->subscriptions_event_handler->handle_invoice_paid( $test_body );
@@ -249,7 +252,7 @@ class WC_Payments_Subscriptions_Event_Handler_Test extends WCPAY_UnitTestCase {
 
 		unset( $test_body['data']['object']['attempt_count'] );
 
-		$this->expectException( Invalid_Webhook_Data_Exception::class );
+		$this->expectException( InvalidWebhookDataException::class );
 		$this->expectExceptionMessage( 'attempt_count not found in array' );
 
 		$this->subscriptions_event_handler->handle_invoice_payment_failed( $test_body );

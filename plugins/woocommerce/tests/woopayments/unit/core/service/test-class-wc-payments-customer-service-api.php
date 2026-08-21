@@ -6,10 +6,13 @@
  */
 
 use PHPUnit\Framework\MockObject\MockObject;
-use WCPay\Constants\Country_Code;
-use WCPay\Database_Cache;
-use WCPay\Exceptions\API_Exception;
-use WCPay\Core\WC_Payments_Customer_Service_API;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CountryCode;
+use Automattic\WooCommerce\Internal\WooPayments\DatabaseCache;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
+use Automattic\WooCommerce\Internal\WooPayments\Core\CustomerServiceApi;
+use Automattic\WooCommerce\Internal\WooPayments\CustomerService;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\Http;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 
 /**
  * WC_Payments_Customer_Service unit tests.
@@ -21,27 +24,27 @@ class WC_Payments_Customer_Service_API_Test extends WCPAY_UnitTestCase {
 	/**
 	 * System under test.
 	 *
-	 * @var WC_Payments_Customer_Service_API
+	 * @var CustomerServiceApi
 	 */
 	private $customer_service_api;
 
 	/**
 	 *
-	 * @var WC_Payments_Customer_Service
+	 * @var CustomerService
 	 */
 	private $customer_service;
 
 	/**
 	 * Mock WC_Payments_Http.
 	 *
-	 * @var WC_Payments_Http|MockObject
+	 * @var Http|MockObject
 	 */
 	private $mock_http_client;
 
 	/**
 	 * Filter callback to return the mock http client
 	 *
-	 * @return WC_Payments_Http|MockObject
+	 * @return Http|MockObject
 	 */
 	public function replace_http_client() {
 		return $this->mock_http_client;
@@ -54,11 +57,11 @@ class WC_Payments_Customer_Service_API_Test extends WCPAY_UnitTestCase {
 		parent::set_up();
 
 		// Reset the mode.
-		WC_Payments::mode()->live();
+		WooPayments::mode()->live();
 
 		// mock WC_Payments_Http and use it to set up system under test.
 		$this->mock_http_client = $this
-			->getMockBuilder( 'WC_Payments_Http' )
+			->getMockBuilder( 'Automattic\WooCommerce\Internal\WooPayments\PaymentApi\Http' )
 			->disableOriginalConstructor()
 			->setMethods( [ 'get_blog_id', 'is_connected', 'remote_request' ] )
 			->getMock();
@@ -66,8 +69,8 @@ class WC_Payments_Customer_Service_API_Test extends WCPAY_UnitTestCase {
 			'wc_payments_http',
 			[ $this, 'replace_http_client' ]
 		);
-		$this->customer_service     = new WC_Payments_Customer_Service( WC_Payments::create_api_client(), WC_Payments::get_account_service(), WC_Payments::get_session_service(), WC_Payments::get_order_service() );
-		$this->customer_service_api = new WC_Payments_Customer_Service_API( $this->customer_service, WC_Payments::get_token_service() );
+		$this->customer_service     = new CustomerService( WooPayments::create_api_client(), WooPayments::get_account_service(), WooPayments::get_session_service(), WooPayments::get_order_service() );
+		$this->customer_service_api = new CustomerServiceApi( $this->customer_service, WooPayments::get_token_service() );
 	}
 
 	/**
@@ -105,7 +108,7 @@ class WC_Payments_Customer_Service_API_Test extends WCPAY_UnitTestCase {
 	/**
 	 * Test create customer for user for live mode.
 	 *
-	 * @throws API_Exception
+	 * @throws ApiException
 	 */
 	public function test_create_customer_for_user() {
 		$user             = new WP_User( 1 );
@@ -139,7 +142,7 @@ class WC_Payments_Customer_Service_API_Test extends WCPAY_UnitTestCase {
 	/**
 	 * Test update customer for user.
 	 *
-	 * @throws API_Exception
+	 * @throws ApiException
 	 */
 	public function test_update_customer_for_user() {
 		$user = new WP_User( 0 );
@@ -156,7 +159,7 @@ class WC_Payments_Customer_Service_API_Test extends WCPAY_UnitTestCase {
 	/**
 	 * Test error in update customer for user.
 	 *
-	 * @throws API_Exception
+	 * @throws ApiException
 	 */
 	public function test_update_customer_for_user_error() {
 		$user = new WP_User( 0 );
@@ -207,7 +210,7 @@ class WC_Payments_Customer_Service_API_Test extends WCPAY_UnitTestCase {
 	/**
 	 * Test setting default payment methods for customer
 	 *
-	 * @throws API_Exception
+	 * @throws ApiException
 	 */
 	public function test_set_default_payment_method_for_customer() {
 		$this->mock_http_client
@@ -410,7 +413,7 @@ class WC_Payments_Customer_Service_API_Test extends WCPAY_UnitTestCase {
 				]
 			);
 
-		$this->expectException( API_Exception::class );
+		$this->expectException( ApiException::class );
 		$this->expectExceptionMessage( 'No such payment method' );
 		$this->customer_service_api->update_payment_method_with_billing_details_from_order( 'pm_mock', $order );
 	}
@@ -432,7 +435,7 @@ class WC_Payments_Customer_Service_API_Test extends WCPAY_UnitTestCase {
 				'postal_code' => '09876',
 				'city'        => 'City',
 				'state'       => 'State',
-				'country'     => Country_Code::UNITED_STATES,
+				'country'     => CountryCode::UNITED_STATES,
 			],
 			'shipping'    => [
 				'name'    => 'Shipping Ship',
@@ -442,7 +445,7 @@ class WC_Payments_Customer_Service_API_Test extends WCPAY_UnitTestCase {
 					'postal_code' => '76543',
 					'city'        => 'City2',
 					'state'       => 'State2',
-					'country'     => Country_Code::UNITED_STATES,
+					'country'     => CountryCode::UNITED_STATES,
 				],
 			],
 		];

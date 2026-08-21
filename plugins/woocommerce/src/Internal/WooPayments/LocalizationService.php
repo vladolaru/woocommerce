@@ -5,14 +5,16 @@
  * @package WooCommerce\Payments
  */
 
-use WCPay\MultiCurrency\Interfaces\MultiCurrencyLocalizationInterface;
+namespace Automattic\WooCommerce\Internal\WooPayments;
+
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Interfaces\MultiCurrencyLocalizationInterface;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * WC_Payments_Localization_Service.
  */
-class WC_Payments_Localization_Service implements MultiCurrencyLocalizationInterface {
+class LocalizationService implements MultiCurrencyLocalizationInterface {
 	const WCPAY_CURRENCY_FORMAT_TRANSIENT = 'wcpay_currency_format';
 	const WCPAY_LOCALE_INFO_TRANSIENT     = 'wcpay_locale_info';
 
@@ -146,3 +148,5 @@ class WC_Payments_Localization_Service implements MultiCurrencyLocalizationInter
 		}
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Localization_Service', false ) || \class_alias( LocalizationService::class, 'WC_Payments_Localization_Service', false );

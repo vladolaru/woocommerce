@@ -8,14 +8,14 @@
 use Automattic\WooCommerce\Blocks\Package;
 use Automattic\WooCommerce\Blocks\Assets\AssetDataRegistry;
 use PHPUnit\Framework\MockObject\MockObject;
-use WCPay\MultiCurrency\Analytics;
-use WCPay\MultiCurrency\Currency;
-use WCPay\MultiCurrency\Interfaces\MultiCurrencyAccountInterface;
-use WCPay\MultiCurrency\Interfaces\MultiCurrencyApiClientInterface;
-use WCPay\MultiCurrency\Interfaces\MultiCurrencyCacheInterface;
-use WCPay\MultiCurrency\Interfaces\MultiCurrencyLocalizationInterface;
-use WCPay\MultiCurrency\Interfaces\MultiCurrencySettingsInterface;
-use WCPay\MultiCurrency\MultiCurrency;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Analytics;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Currency;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Interfaces\MultiCurrencyAccountInterface;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Interfaces\MultiCurrencyApiClientInterface;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Interfaces\MultiCurrencyCacheInterface;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Interfaces\MultiCurrencyLocalizationInterface;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Interfaces\MultiCurrencySettingsInterface;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency;
 
 /**
  * Analytics unit tests.

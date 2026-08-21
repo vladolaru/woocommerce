@@ -5,11 +5,11 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Tests\Internal\Proxy;
+namespace Automattic\WooCommerce\Internal\WooPayments\Tests\Internal\Proxy;
 
 use Exception;
 use WCPAY_UnitTestCase;
-use WCPay\Internal\Proxy\LegacyProxy;
+use Automattic\WooCommerce\Internal\WooPayments\Proxy\LegacyProxy;
 use PHPUnit\Framework\MockObject\MockObject;
 
 // We'll have a helper here, which is not used outside of this file.

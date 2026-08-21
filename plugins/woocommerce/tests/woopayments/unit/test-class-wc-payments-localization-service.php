@@ -5,7 +5,8 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\Constants\Country_Code;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CountryCode;
+use Automattic\WooCommerce\Internal\WooPayments\LocalizationService;
 
 /**
  * WC_Payments_Localization_Service_Test unit tests.
@@ -14,7 +15,7 @@ class WC_Payments_Localization_Service_Test extends WCPAY_UnitTestCase {
 	/**
 	 * WC_Payments_Localization_Service instance.
 	 *
-	 * @var WC_Payments_Localization_Service
+	 * @var LocalizationService
 	 */
 	private $localization_service;
 
@@ -24,7 +25,7 @@ class WC_Payments_Localization_Service_Test extends WCPAY_UnitTestCase {
 	public function set_up() {
 		parent::set_up();
 
-		$this->localization_service = new WC_Payments_Localization_Service();
+		$this->localization_service = new LocalizationService();
 	}
 
 	public function tear_down() {
@@ -160,7 +161,7 @@ class WC_Payments_Localization_Service_Test extends WCPAY_UnitTestCase {
 					],
 				],
 			],
-			$this->localization_service->get_country_locale_data( Country_Code::BRAZIL )
+			$this->localization_service->get_country_locale_data( CountryCode::BRAZIL )
 		);
 	}
 
@@ -172,8 +173,8 @@ class WC_Payments_Localization_Service_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_transient_data_set() {
-		$this->assertTrue( is_array( get_transient( WC_Payments_Localization_Service::WCPAY_CURRENCY_FORMAT_TRANSIENT ) ) );
-		$this->assertTrue( is_array( get_transient( WC_Payments_Localization_Service::WCPAY_LOCALE_INFO_TRANSIENT ) ) );
+		$this->assertTrue( is_array( get_transient( LocalizationService::WCPAY_CURRENCY_FORMAT_TRANSIENT ) ) );
+		$this->assertTrue( is_array( get_transient( LocalizationService::WCPAY_LOCALE_INFO_TRANSIENT ) ) );
 	}
 
 	private function mock_locale( $locale ) {

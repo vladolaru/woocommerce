@@ -5,6 +5,8 @@
  * @package WooCommerce\Payments\Tests
  */
 
+use Automattic\WooCommerce\Internal\WooPayments\StylesCache;
+
 /**
  * WC_Payments_Styles_Cache unit tests.
  */
@@ -12,26 +14,26 @@ class WC_Payments_Styles_Cache_Test extends WCPAY_UnitTestCase {
 
 	public function test_get_styles_cache_version_returns_md5_string() {
 		delete_option( 'wcpay_styles_cache_version' );
-		$version = WC_Payments_Styles_Cache::get_styles_cache_version();
+		$version = StylesCache::get_styles_cache_version();
 		$this->assertMatchesRegularExpression( '/^[a-f0-9]{32}$/', $version );
 	}
 
 	public function test_get_styles_cache_version_stores_in_option() {
 		delete_option( 'wcpay_styles_cache_version' );
-		$version = WC_Payments_Styles_Cache::get_styles_cache_version();
+		$version = StylesCache::get_styles_cache_version();
 		$this->assertEquals( $version, get_option( 'wcpay_styles_cache_version' ) );
 	}
 
 	public function test_get_styles_cache_version_reads_from_option() {
 		update_option( 'wcpay_styles_cache_version', 'cached_hash_value' );
-		$version = WC_Payments_Styles_Cache::get_styles_cache_version();
+		$version = StylesCache::get_styles_cache_version();
 		$this->assertEquals( 'cached_hash_value', $version );
 		delete_option( 'wcpay_styles_cache_version' );
 	}
 
 	public function test_invalidate_styles_cache_version_deletes_option() {
 		update_option( 'wcpay_styles_cache_version', 'some_hash' );
-		WC_Payments_Styles_Cache::invalidate_styles_cache_version();
+		StylesCache::invalidate_styles_cache_version();
 		$this->assertFalse( get_option( 'wcpay_styles_cache_version' ) );
 	}
 
@@ -63,8 +65,8 @@ class WC_Payments_Styles_Cache_Test extends WCPAY_UnitTestCase {
 			'rules' => [ '.Input' => [ 'color' => '#333' ] ],
 		];
 
-		WC_Payments_Styles_Cache::set_woopay_appearance( $appearance );
-		$result = WC_Payments_Styles_Cache::get_woopay_appearance();
+		StylesCache::set_woopay_appearance( $appearance );
+		$result = StylesCache::get_woopay_appearance();
 
 		$this->assertEquals( $appearance, $result );
 	}
@@ -80,15 +82,15 @@ class WC_Payments_Styles_Cache_Test extends WCPAY_UnitTestCase {
 			delete_option( 'wcpay_styles_cache_version' );
 
 			$appearance = [ 'theme' => 'stripe' ];
-			WC_Payments_Styles_Cache::set_woopay_appearance( $appearance );
+			StylesCache::set_woopay_appearance( $appearance );
 
 			// Invalidate the styles cache version so a new one is computed.
-			WC_Payments_Styles_Cache::invalidate_styles_cache_version();
+			StylesCache::invalidate_styles_cache_version();
 
 			// Manually set a different version to simulate a theme change.
 			update_option( 'wcpay_styles_cache_version', 'different_version' );
 
-			$result = WC_Payments_Styles_Cache::get_woopay_appearance();
+			$result = StylesCache::get_woopay_appearance();
 			$this->assertNull( $result );
 		} finally {
 			remove_filter( 'stylesheet', $stylesheet_filter );
@@ -105,7 +107,7 @@ class WC_Payments_Styles_Cache_Test extends WCPAY_UnitTestCase {
 		try {
 			delete_option( 'wcpay_woopay_checkout_appearance' );
 
-			$result = WC_Payments_Styles_Cache::get_woopay_appearance();
+			$result = StylesCache::get_woopay_appearance();
 			$this->assertNull( $result );
 		} finally {
 			remove_filter( 'stylesheet', $stylesheet_filter );
@@ -113,8 +115,8 @@ class WC_Payments_Styles_Cache_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_invalidate_woopay_appearance_deletes_option() {
-		WC_Payments_Styles_Cache::set_woopay_appearance( [ 'theme' => 'stripe' ] );
-		WC_Payments_Styles_Cache::invalidate_woopay_appearance();
+		StylesCache::set_woopay_appearance( [ 'theme' => 'stripe' ] );
+		StylesCache::invalidate_woopay_appearance();
 
 		$this->assertFalse( get_option( 'wcpay_woopay_checkout_appearance' ) );
 	}
@@ -135,9 +137,9 @@ class WC_Payments_Styles_Cache_Test extends WCPAY_UnitTestCase {
 				'rules' => [ '.Input' => [ 'color' => '#333' ] ],
 			];
 
-			$result = WC_Payments_Styles_Cache::maybe_set_woopay_appearance( $appearance );
+			$result = StylesCache::maybe_set_woopay_appearance( $appearance );
 			$this->assertTrue( $result );
-			$this->assertEquals( $appearance, WC_Payments_Styles_Cache::get_woopay_appearance() );
+			$this->assertEquals( $appearance, StylesCache::get_woopay_appearance() );
 		} finally {
 			remove_filter( 'stylesheet', $stylesheet_filter );
 		}
@@ -156,11 +158,11 @@ class WC_Payments_Styles_Cache_Test extends WCPAY_UnitTestCase {
 			'rules' => [],
 		];
 
-		WC_Payments_Styles_Cache::set_woopay_appearance( $first );
-		$result = WC_Payments_Styles_Cache::maybe_set_woopay_appearance( $second );
+		StylesCache::set_woopay_appearance( $first );
+		$result = StylesCache::maybe_set_woopay_appearance( $second );
 
 		$this->assertFalse( $result );
-		$this->assertEquals( $first, WC_Payments_Styles_Cache::get_woopay_appearance() );
+		$this->assertEquals( $first, StylesCache::get_woopay_appearance() );
 	}
 
 	public function test_validate_appearance_schema_accepts_valid_appearance() {
@@ -184,7 +186,7 @@ class WC_Payments_Styles_Cache_Test extends WCPAY_UnitTestCase {
 			],
 		];
 
-		$this->assertTrue( WC_Payments_Styles_Cache::validate_appearance_schema( $appearance ) );
+		$this->assertTrue( StylesCache::validate_appearance_schema( $appearance ) );
 	}
 
 	public function test_validate_appearance_schema_accepts_footer_link_rule() {
@@ -196,12 +198,12 @@ class WC_Payments_Styles_Cache_Test extends WCPAY_UnitTestCase {
 			],
 		];
 
-		$this->assertTrue( WC_Payments_Styles_Cache::validate_appearance_schema( $appearance ) );
+		$this->assertTrue( StylesCache::validate_appearance_schema( $appearance ) );
 	}
 
 	public function test_validate_appearance_schema_rejects_invalid_theme() {
 		$appearance = [ 'theme' => 'invalid_theme' ];
-		$this->assertFalse( WC_Payments_Styles_Cache::validate_appearance_schema( $appearance ) );
+		$this->assertFalse( StylesCache::validate_appearance_schema( $appearance ) );
 	}
 
 	public function test_validate_appearance_schema_rejects_unknown_top_key() {
@@ -209,7 +211,7 @@ class WC_Payments_Styles_Cache_Test extends WCPAY_UnitTestCase {
 			'theme'     => 'stripe',
 			'malicious' => 'data',
 		];
-		$this->assertFalse( WC_Payments_Styles_Cache::validate_appearance_schema( $appearance ) );
+		$this->assertFalse( StylesCache::validate_appearance_schema( $appearance ) );
 	}
 
 	public function test_validate_appearance_schema_rejects_unknown_rule_key() {
@@ -218,7 +220,7 @@ class WC_Payments_Styles_Cache_Test extends WCPAY_UnitTestCase {
 				'.UnknownElement' => [ 'color' => '#333' ],
 			],
 		];
-		$this->assertFalse( WC_Payments_Styles_Cache::validate_appearance_schema( $appearance ) );
+		$this->assertFalse( StylesCache::validate_appearance_schema( $appearance ) );
 	}
 
 	public function test_validate_appearance_schema_rejects_long_values() {
@@ -227,7 +229,7 @@ class WC_Payments_Styles_Cache_Test extends WCPAY_UnitTestCase {
 				'colorBackground' => str_repeat( 'a', 201 ),
 			],
 		];
-		$this->assertFalse( WC_Payments_Styles_Cache::validate_appearance_schema( $appearance ) );
+		$this->assertFalse( StylesCache::validate_appearance_schema( $appearance ) );
 	}
 
 	public function test_validate_appearance_schema_rejects_non_string_values() {
@@ -236,20 +238,20 @@ class WC_Payments_Styles_Cache_Test extends WCPAY_UnitTestCase {
 				'colorBackground' => 12345,
 			],
 		];
-		$this->assertFalse( WC_Payments_Styles_Cache::validate_appearance_schema( $appearance ) );
+		$this->assertFalse( StylesCache::validate_appearance_schema( $appearance ) );
 	}
 
 	public function test_get_styles_cache_version_recomputes_after_invalidation() {
 		// Populate the cache.
 		delete_option( 'wcpay_styles_cache_version' );
-		WC_Payments_Styles_Cache::get_styles_cache_version();
+		StylesCache::get_styles_cache_version();
 
 		// Invalidate.
-		WC_Payments_Styles_Cache::invalidate_styles_cache_version();
+		StylesCache::invalidate_styles_cache_version();
 		$this->assertFalse( get_option( 'wcpay_styles_cache_version' ) );
 
 		// Recompute — should get a new stored value.
-		$second_version = WC_Payments_Styles_Cache::get_styles_cache_version();
+		$second_version = StylesCache::get_styles_cache_version();
 		$this->assertNotEmpty( get_option( 'wcpay_styles_cache_version' ) );
 		$this->assertMatchesRegularExpression( '/^[a-f0-9]{32}$/', $second_version );
 	}
@@ -267,10 +269,10 @@ class WC_Payments_Styles_Cache_Test extends WCPAY_UnitTestCase {
 			[ 'cssSrc' => 'https://fonts.bunny.net/css?family=Inter' ],
 		];
 
-		WC_Payments_Styles_Cache::set_woopay_appearance( $appearance, $font_rules );
+		StylesCache::set_woopay_appearance( $appearance, $font_rules );
 
-		$this->assertEquals( $appearance, WC_Payments_Styles_Cache::get_woopay_appearance() );
-		$this->assertEquals( $font_rules, WC_Payments_Styles_Cache::get_woopay_font_rules() );
+		$this->assertEquals( $appearance, StylesCache::get_woopay_appearance() );
+		$this->assertEquals( $font_rules, StylesCache::get_woopay_font_rules() );
 	}
 
 	public function test_get_woopay_font_rules_returns_empty_when_not_set() {
@@ -283,7 +285,7 @@ class WC_Payments_Styles_Cache_Test extends WCPAY_UnitTestCase {
 		try {
 			delete_option( 'wcpay_woopay_checkout_appearance' );
 
-			$result = WC_Payments_Styles_Cache::get_woopay_font_rules();
+			$result = StylesCache::get_woopay_font_rules();
 			$this->assertEmpty( $result );
 		} finally {
 			remove_filter( 'stylesheet', $stylesheet_filter );
@@ -304,15 +306,15 @@ class WC_Payments_Styles_Cache_Test extends WCPAY_UnitTestCase {
 			$font_rules = [
 				[ 'cssSrc' => 'https://fonts.googleapis.com/css?family=Roboto' ],
 			];
-			WC_Payments_Styles_Cache::set_woopay_appearance( $appearance, $font_rules );
+			StylesCache::set_woopay_appearance( $appearance, $font_rules );
 
 			// Invalidate the styles cache version so a new one is computed.
-			WC_Payments_Styles_Cache::invalidate_styles_cache_version();
+			StylesCache::invalidate_styles_cache_version();
 
 			// Manually set a different version to simulate a theme change.
 			update_option( 'wcpay_styles_cache_version', 'different_version' );
 
-			$result = WC_Payments_Styles_Cache::get_woopay_font_rules();
+			$result = StylesCache::get_woopay_font_rules();
 			$this->assertEmpty( $result );
 		} finally {
 			remove_filter( 'stylesheet', $stylesheet_filter );
@@ -327,7 +329,7 @@ class WC_Payments_Styles_Cache_Test extends WCPAY_UnitTestCase {
 		// phpcs:enable WordPress.WP.EnqueuedResourceParameters.MissingVersion
 
 		try {
-			$result = WC_Payments_Styles_Cache::get_font_rules_from_registered_styles();
+			$result = StylesCache::get_font_rules_from_registered_styles();
 
 			$sources = array_column( $result, 'cssSrc' );
 			$this->assertContains( 'https://fonts.googleapis.com/css?family=Roboto', $sources );
@@ -345,7 +347,7 @@ class WC_Payments_Styles_Cache_Test extends WCPAY_UnitTestCase {
 		wp_register_style( 'test-non-cdn', 'https://example.com/styles.css', [], null );
 
 		try {
-			$result  = WC_Payments_Styles_Cache::get_font_rules_from_registered_styles();
+			$result  = StylesCache::get_font_rules_from_registered_styles();
 			$sources = array_column( $result, 'cssSrc' );
 			$this->assertNotContains( 'https://example.com/styles.css', $sources );
 		} finally {
@@ -364,7 +366,7 @@ class WC_Payments_Styles_Cache_Test extends WCPAY_UnitTestCase {
 		// phpcs:enable WordPress.WP.EnqueuedResourceParameters.MissingVersion
 
 		try {
-			$result = WC_Payments_Styles_Cache::get_font_rules_from_registered_styles();
+			$result = StylesCache::get_font_rules_from_registered_styles();
 			$this->assertCount( 10, $result );
 		} finally {
 			foreach ( $handles as $handle ) {
@@ -392,16 +394,16 @@ class WC_Payments_Styles_Cache_Test extends WCPAY_UnitTestCase {
 				[ 'cssSrc' => 'https://fonts.googleapis.com/css?family=Roboto' ],
 			];
 
-			$result = WC_Payments_Styles_Cache::maybe_set_woopay_appearance( $appearance, $font_rules );
+			$result = StylesCache::maybe_set_woopay_appearance( $appearance, $font_rules );
 			$this->assertTrue( $result );
-			$this->assertEquals( $font_rules, WC_Payments_Styles_Cache::get_woopay_font_rules() );
+			$this->assertEquals( $font_rules, StylesCache::get_woopay_font_rules() );
 		} finally {
 			remove_filter( 'stylesheet', $stylesheet_filter );
 		}
 	}
 
 	public function test_resolve_style_value_returns_string_as_is() {
-		$method = new ReflectionMethod( WC_Payments_Styles_Cache::class, 'resolve_style_value' );
+		$method = new ReflectionMethod( StylesCache::class, 'resolve_style_value' );
 		$method->setAccessible( true );
 
 		$result = $method->invoke( null, '#ffffff', '#000000' );
@@ -409,7 +411,7 @@ class WC_Payments_Styles_Cache_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_resolve_style_value_returns_default_for_non_string_array() {
-		$method = new ReflectionMethod( WC_Payments_Styles_Cache::class, 'resolve_style_value' );
+		$method = new ReflectionMethod( StylesCache::class, 'resolve_style_value' );
 		$method->setAccessible( true );
 
 		$result = $method->invoke( null, [ 'unexpected' => 'array' ], '#000000' );
@@ -417,7 +419,7 @@ class WC_Payments_Styles_Cache_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_resolve_style_value_returns_default_for_non_string_non_array() {
-		$method = new ReflectionMethod( WC_Payments_Styles_Cache::class, 'resolve_style_value' );
+		$method = new ReflectionMethod( StylesCache::class, 'resolve_style_value' );
 		$method->setAccessible( true );
 
 		$result = $method->invoke( null, 12345, 'fallback' );
@@ -425,7 +427,7 @@ class WC_Payments_Styles_Cache_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_resolve_style_value_resolves_ref_object() {
-		$method = new ReflectionMethod( WC_Payments_Styles_Cache::class, 'resolve_style_value' );
+		$method = new ReflectionMethod( StylesCache::class, 'resolve_style_value' );
 		$method->setAccessible( true );
 
 		$styles_context = [
@@ -441,7 +443,7 @@ class WC_Payments_Styles_Cache_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_resolve_style_value_returns_default_for_null() {
-		$method = new ReflectionMethod( WC_Payments_Styles_Cache::class, 'resolve_style_value' );
+		$method = new ReflectionMethod( StylesCache::class, 'resolve_style_value' );
 		$method->setAccessible( true );
 
 		$result = $method->invoke( null, null, 'default_val' );
@@ -449,7 +451,7 @@ class WC_Payments_Styles_Cache_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_resolve_style_value_returns_default_for_non_existent_ref_path() {
-		$method = new ReflectionMethod( WC_Payments_Styles_Cache::class, 'resolve_style_value' );
+		$method = new ReflectionMethod( StylesCache::class, 'resolve_style_value' );
 		$method->setAccessible( true );
 
 		$styles_context = [
@@ -464,7 +466,7 @@ class WC_Payments_Styles_Cache_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_resolve_css_var_returns_empty_string_for_non_string_input() {
-		$method = new ReflectionMethod( WC_Payments_Styles_Cache::class, 'resolve_css_var' );
+		$method = new ReflectionMethod( StylesCache::class, 'resolve_css_var' );
 		$method->setAccessible( true );
 
 		$this->assertSame( '', $method->invoke( null, 12345 ) );
@@ -491,7 +493,7 @@ class WC_Payments_Styles_Cache_Test extends WCPAY_UnitTestCase {
 		);
 
 		try {
-			$method = new ReflectionMethod( WC_Payments_Styles_Cache::class, 'compute_woopay_appearance_from_theme' );
+			$method = new ReflectionMethod( StylesCache::class, 'compute_woopay_appearance_from_theme' );
 			$method->setAccessible( true );
 
 			// This should NOT throw a TypeError.
@@ -509,7 +511,7 @@ class WC_Payments_Styles_Cache_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_resolve_pattern_blocks_replaces_pattern_with_content() {
-		$method = new ReflectionMethod( WC_Payments_Styles_Cache::class, 'resolve_pattern_blocks' );
+		$method = new ReflectionMethod( StylesCache::class, 'resolve_pattern_blocks' );
 		$method->setAccessible( true );
 
 		$pattern_content = '<!-- wp:group {"backgroundColor":"vivid-red"} --><div class="wp-block-group has-vivid-red-background-color has-background"></div><!-- /wp:group -->';
@@ -545,7 +547,7 @@ class WC_Payments_Styles_Cache_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_resolve_pattern_blocks_passes_through_non_pattern_blocks() {
-		$method = new ReflectionMethod( WC_Payments_Styles_Cache::class, 'resolve_pattern_blocks' );
+		$method = new ReflectionMethod( StylesCache::class, 'resolve_pattern_blocks' );
 		$method->setAccessible( true );
 
 		$blocks = [
@@ -566,7 +568,7 @@ class WC_Payments_Styles_Cache_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_resolve_pattern_blocks_keeps_unregistered_pattern() {
-		$method = new ReflectionMethod( WC_Payments_Styles_Cache::class, 'resolve_pattern_blocks' );
+		$method = new ReflectionMethod( StylesCache::class, 'resolve_pattern_blocks' );
 		$method->setAccessible( true );
 
 		$blocks = [
@@ -595,7 +597,7 @@ class WC_Payments_Styles_Cache_Test extends WCPAY_UnitTestCase {
 			$this->markTestSkipped( 'Block style variations require WordPress 6.6+.' );
 		}
 
-		$method = new ReflectionMethod( WC_Payments_Styles_Cache::class, 'extract_block_colors' );
+		$method = new ReflectionMethod( StylesCache::class, 'extract_block_colors' );
 		$method->setAccessible( true );
 
 		// Ensure core/group is a registered block type so theme.json schema
@@ -666,7 +668,7 @@ class WC_Payments_Styles_Cache_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_extract_block_colors_inline_attrs_take_precedence_over_variation() {
-		$method = new ReflectionMethod( WC_Payments_Styles_Cache::class, 'extract_block_colors' );
+		$method = new ReflectionMethod( StylesCache::class, 'extract_block_colors' );
 		$method->setAccessible( true );
 
 		$block = [
@@ -698,7 +700,7 @@ class WC_Payments_Styles_Cache_Test extends WCPAY_UnitTestCase {
 			$this->markTestSkipped( 'Block style variations require WordPress 6.6+.' );
 		}
 
-		$method = new ReflectionMethod( WC_Payments_Styles_Cache::class, 'get_style_variation_colors' );
+		$method = new ReflectionMethod( StylesCache::class, 'get_style_variation_colors' );
 		$method->setAccessible( true );
 
 		$result = $method->invoke( null, 'core/group', '' );
@@ -710,7 +712,7 @@ class WC_Payments_Styles_Cache_Test extends WCPAY_UnitTestCase {
 			$this->markTestSkipped( 'Block style variations require WordPress 6.6+.' );
 		}
 
-		$method = new ReflectionMethod( WC_Payments_Styles_Cache::class, 'get_style_variation_colors' );
+		$method = new ReflectionMethod( StylesCache::class, 'get_style_variation_colors' );
 		$method->setAccessible( true );
 
 		// "is-style-default" should be excluded per WP core behavior.
@@ -719,7 +721,7 @@ class WC_Payments_Styles_Cache_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_classify_block_area_detects_template_part_area() {
-		$method = new ReflectionMethod( WC_Payments_Styles_Cache::class, 'classify_block_area' );
+		$method = new ReflectionMethod( StylesCache::class, 'classify_block_area' );
 		$method->setAccessible( true );
 
 		$block = [
@@ -737,7 +739,7 @@ class WC_Payments_Styles_Cache_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_classify_block_area_detects_metadata_categories() {
-		$method = new ReflectionMethod( WC_Payments_Styles_Cache::class, 'classify_block_area' );
+		$method = new ReflectionMethod( StylesCache::class, 'classify_block_area' );
 		$method->setAccessible( true );
 
 		$block = [
@@ -757,7 +759,7 @@ class WC_Payments_Styles_Cache_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_classify_block_area_detects_tag_name() {
-		$method = new ReflectionMethod( WC_Payments_Styles_Cache::class, 'classify_block_area' );
+		$method = new ReflectionMethod( StylesCache::class, 'classify_block_area' );
 		$method->setAccessible( true );
 
 		$block = [
@@ -772,7 +774,7 @@ class WC_Payments_Styles_Cache_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_classify_block_area_returns_null_for_content_blocks() {
-		$method = new ReflectionMethod( WC_Payments_Styles_Cache::class, 'classify_block_area' );
+		$method = new ReflectionMethod( StylesCache::class, 'classify_block_area' );
 		$method->setAccessible( true );
 
 		$block = [
@@ -787,7 +789,7 @@ class WC_Payments_Styles_Cache_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_flatten_blocks_finds_nested_blocks() {
-		$method = new ReflectionMethod( WC_Payments_Styles_Cache::class, 'flatten_blocks' );
+		$method = new ReflectionMethod( StylesCache::class, 'flatten_blocks' );
 		$method->setAccessible( true );
 
 		$blocks = [
@@ -833,7 +835,7 @@ class WC_Payments_Styles_Cache_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_resolve_pattern_blocks_recurses_into_inner_blocks() {
-		$method = new ReflectionMethod( WC_Payments_Styles_Cache::class, 'resolve_pattern_blocks' );
+		$method = new ReflectionMethod( StylesCache::class, 'resolve_pattern_blocks' );
 		$method->setAccessible( true );
 
 		$pattern_slug    = 'test-theme/nested-pattern';
@@ -878,7 +880,7 @@ class WC_Payments_Styles_Cache_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_classify_block_area_falls_back_to_theme_attr() {
-		$method = new ReflectionMethod( WC_Payments_Styles_Cache::class, 'classify_block_area' );
+		$method = new ReflectionMethod( StylesCache::class, 'classify_block_area' );
 		$method->setAccessible( true );
 
 		// Template part with no area attr, slug not in active theme,
@@ -902,7 +904,7 @@ class WC_Payments_Styles_Cache_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_classify_block_area_uses_area_attr_before_theme_lookup() {
-		$method = new ReflectionMethod( WC_Payments_Styles_Cache::class, 'classify_block_area' );
+		$method = new ReflectionMethod( StylesCache::class, 'classify_block_area' );
 		$method->setAccessible( true );
 
 		// When area attr is present, the theme lookup is skipped entirely.
@@ -922,7 +924,7 @@ class WC_Payments_Styles_Cache_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_get_template_part_colors_falls_back_to_theme_attr() {
-		$method = new ReflectionMethod( WC_Payments_Styles_Cache::class, 'get_template_part_colors' );
+		$method = new ReflectionMethod( StylesCache::class, 'get_template_part_colors' );
 		$method->setAccessible( true );
 
 		// With a slug not in the active theme and no valid theme fallback,
@@ -967,7 +969,7 @@ class WC_Payments_Styles_Cache_Test extends WCPAY_UnitTestCase {
 		add_filter( 'wp_theme_json_data_default', $filter );
 
 		try {
-			$method = new ReflectionMethod( WC_Payments_Styles_Cache::class, 'compute_woopay_appearance_from_theme' );
+			$method = new ReflectionMethod( StylesCache::class, 'compute_woopay_appearance_from_theme' );
 			$method->setAccessible( true );
 
 			WP_Theme_JSON_Resolver::clean_cached_data();
@@ -1015,7 +1017,7 @@ class WC_Payments_Styles_Cache_Test extends WCPAY_UnitTestCase {
 		add_filter( 'wp_theme_json_data_default', $filter );
 
 		try {
-			$method = new ReflectionMethod( WC_Payments_Styles_Cache::class, 'compute_woopay_appearance_from_theme' );
+			$method = new ReflectionMethod( StylesCache::class, 'compute_woopay_appearance_from_theme' );
 			$method->setAccessible( true );
 
 			WP_Theme_JSON_Resolver::clean_cached_data();
@@ -1062,7 +1064,7 @@ class WC_Payments_Styles_Cache_Test extends WCPAY_UnitTestCase {
 		add_filter( 'wp_theme_json_data_default', $filter );
 
 		try {
-			$method = new ReflectionMethod( WC_Payments_Styles_Cache::class, 'compute_woopay_appearance_from_theme' );
+			$method = new ReflectionMethod( StylesCache::class, 'compute_woopay_appearance_from_theme' );
 			$method->setAccessible( true );
 
 			WP_Theme_JSON_Resolver::clean_cached_data();
@@ -1109,7 +1111,7 @@ class WC_Payments_Styles_Cache_Test extends WCPAY_UnitTestCase {
 		add_filter( 'wp_theme_json_data_default', $filter );
 
 		try {
-			$method = new ReflectionMethod( WC_Payments_Styles_Cache::class, 'compute_woopay_appearance_from_theme' );
+			$method = new ReflectionMethod( StylesCache::class, 'compute_woopay_appearance_from_theme' );
 			$method->setAccessible( true );
 
 			WP_Theme_JSON_Resolver::clean_cached_data();
@@ -1125,14 +1127,14 @@ class WC_Payments_Styles_Cache_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_resolve_current_color_substitutes_text_color() {
-		$method = new ReflectionMethod( WC_Payments_Styles_Cache::class, 'resolve_current_color' );
+		$method = new ReflectionMethod( StylesCache::class, 'resolve_current_color' );
 		$method->setAccessible( true );
 
 		$this->assertSame( '#1e1e1e', $method->invoke( null, 'currentColor', '#1e1e1e' ) );
 	}
 
 	public function test_resolve_current_color_is_case_insensitive() {
-		$method = new ReflectionMethod( WC_Payments_Styles_Cache::class, 'resolve_current_color' );
+		$method = new ReflectionMethod( StylesCache::class, 'resolve_current_color' );
 		$method->setAccessible( true );
 
 		$this->assertSame( '#333333', $method->invoke( null, 'currentcolor', '#333333' ) );
@@ -1141,7 +1143,7 @@ class WC_Payments_Styles_Cache_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_resolve_current_color_falls_back_to_black_when_text_unresolved() {
-		$method = new ReflectionMethod( WC_Payments_Styles_Cache::class, 'resolve_current_color' );
+		$method = new ReflectionMethod( StylesCache::class, 'resolve_current_color' );
 		$method->setAccessible( true );
 
 		// When the substitute text color is itself currentColor (degenerate
@@ -1153,7 +1155,7 @@ class WC_Payments_Styles_Cache_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_resolve_current_color_passes_through_concrete_values() {
-		$method = new ReflectionMethod( WC_Payments_Styles_Cache::class, 'resolve_current_color' );
+		$method = new ReflectionMethod( StylesCache::class, 'resolve_current_color' );
 		$method->setAccessible( true );
 
 		$this->assertSame( '#0066cc', $method->invoke( null, '#0066cc', '#1e1e1e' ) );
@@ -1182,7 +1184,7 @@ class WC_Payments_Styles_Cache_Test extends WCPAY_UnitTestCase {
 		add_filter( 'wp_theme_json_data_default', $filter );
 
 		try {
-			$method = new ReflectionMethod( WC_Payments_Styles_Cache::class, 'compute_woopay_appearance_from_theme' );
+			$method = new ReflectionMethod( StylesCache::class, 'compute_woopay_appearance_from_theme' );
 			$method->setAccessible( true );
 
 			WP_Theme_JSON_Resolver::clean_cached_data();
@@ -1217,7 +1219,7 @@ class WC_Payments_Styles_Cache_Test extends WCPAY_UnitTestCase {
 		add_filter( 'wp_theme_json_data_default', $filter );
 
 		try {
-			$method = new ReflectionMethod( WC_Payments_Styles_Cache::class, 'compute_woopay_appearance_from_theme' );
+			$method = new ReflectionMethod( StylesCache::class, 'compute_woopay_appearance_from_theme' );
 			$method->setAccessible( true );
 
 			WP_Theme_JSON_Resolver::clean_cached_data();
@@ -1232,7 +1234,7 @@ class WC_Payments_Styles_Cache_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_resolve_oklch_evaluates_relative_color() {
-		$method = new ReflectionMethod( WC_Payments_Styles_Cache::class, 'resolve_oklch' );
+		$method = new ReflectionMethod( StylesCache::class, 'resolve_oklch' );
 		$method->setAccessible( true );
 
 		// White input: oklch(from #ffffff calc(l * 1.05) calc(c * 1.075) h).
@@ -1250,7 +1252,7 @@ class WC_Payments_Styles_Cache_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_resolve_oklch_returns_null_for_unsupported_expressions() {
-		$method = new ReflectionMethod( WC_Payments_Styles_Cache::class, 'resolve_oklch' );
+		$method = new ReflectionMethod( StylesCache::class, 'resolve_oklch' );
 		$method->setAccessible( true );
 
 		// Unsupported calc expressions.
@@ -1261,7 +1263,7 @@ class WC_Payments_Styles_Cache_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_evaluate_channel_expr_handles_all_expression_types() {
-		$method = new ReflectionMethod( WC_Payments_Styles_Cache::class, 'evaluate_channel_expr' );
+		$method = new ReflectionMethod( StylesCache::class, 'evaluate_channel_expr' );
 		$method->setAccessible( true );
 
 		$l = 0.63;
@@ -1317,7 +1319,7 @@ class WC_Payments_Styles_Cache_Test extends WCPAY_UnitTestCase {
 		add_filter( 'wp_theme_json_data_default', $filter );
 
 		try {
-			$method = new ReflectionMethod( WC_Payments_Styles_Cache::class, 'compute_woopay_appearance_from_theme' );
+			$method = new ReflectionMethod( StylesCache::class, 'compute_woopay_appearance_from_theme' );
 			$method->setAccessible( true );
 
 			WP_Theme_JSON_Resolver::clean_cached_data();
@@ -1361,7 +1363,7 @@ class WC_Payments_Styles_Cache_Test extends WCPAY_UnitTestCase {
 		add_filter( 'wp_theme_json_data_default', $filter );
 
 		try {
-			$method = new ReflectionMethod( WC_Payments_Styles_Cache::class, 'compute_woopay_appearance_from_theme' );
+			$method = new ReflectionMethod( StylesCache::class, 'compute_woopay_appearance_from_theme' );
 			$method->setAccessible( true );
 
 			WP_Theme_JSON_Resolver::clean_cached_data();
@@ -1381,7 +1383,7 @@ class WC_Payments_Styles_Cache_Test extends WCPAY_UnitTestCase {
 			$this->markTestSkipped( 'Palette injection via wp_theme_json_data_default requires WP 6.5+.' );
 		}
 
-		$method = new ReflectionMethod( WC_Payments_Styles_Cache::class, 'resolve_vars_in_expression' );
+		$method = new ReflectionMethod( StylesCache::class, 'resolve_vars_in_expression' );
 		$method->setAccessible( true );
 
 		$filter = function ( $theme_json ) {
@@ -1465,7 +1467,7 @@ class WC_Payments_Styles_Cache_Test extends WCPAY_UnitTestCase {
 		add_filter( 'wp_theme_json_data_default', $filter );
 
 		try {
-			$method = new ReflectionMethod( WC_Payments_Styles_Cache::class, 'compute_woopay_appearance_from_theme' );
+			$method = new ReflectionMethod( StylesCache::class, 'compute_woopay_appearance_from_theme' );
 			$method->setAccessible( true );
 
 			WP_Theme_JSON_Resolver::clean_cached_data();
@@ -1483,7 +1485,7 @@ class WC_Payments_Styles_Cache_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_parse_color_handles_hex_formats_and_rejects_malformed_input() {
-		$method = new ReflectionMethod( WC_Payments_Styles_Cache::class, 'parse_color' );
+		$method = new ReflectionMethod( StylesCache::class, 'parse_color' );
 		$method->setAccessible( true );
 
 		// Six-digit hex.
@@ -1533,7 +1535,7 @@ class WC_Payments_Styles_Cache_Test extends WCPAY_UnitTestCase {
 		add_filter( 'wp_theme_json_data_default', $filter );
 
 		try {
-			$method = new ReflectionMethod( WC_Payments_Styles_Cache::class, 'compute_woopay_appearance_from_theme' );
+			$method = new ReflectionMethod( StylesCache::class, 'compute_woopay_appearance_from_theme' );
 			$method->setAccessible( true );
 
 			WP_Theme_JSON_Resolver::clean_cached_data();
@@ -1576,7 +1578,7 @@ class WC_Payments_Styles_Cache_Test extends WCPAY_UnitTestCase {
 		add_filter( 'wp_theme_json_data_default', $filter );
 
 		try {
-			$method = new ReflectionMethod( WC_Payments_Styles_Cache::class, 'compute_woopay_appearance_from_theme' );
+			$method = new ReflectionMethod( StylesCache::class, 'compute_woopay_appearance_from_theme' );
 			$method->setAccessible( true );
 
 			WP_Theme_JSON_Resolver::clean_cached_data();

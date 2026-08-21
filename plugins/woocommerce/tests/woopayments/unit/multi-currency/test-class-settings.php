@@ -12,14 +12,14 @@ class WCPay_Multi_Currency_Settings_Tests extends WCPAY_UnitTestCase {
 	/**
 	 * Mock WCPay\MultiCurrency\MultiCurrency.
 	 *
-	 * @var WCPay\MultiCurrency\MultiCurrency|PHPUnit_Framework_MockObject_MockObject
+	 * @var \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency|PHPUnit_Framework_MockObject_MockObject
 	 */
 	private $mock_multi_currency;
 
 	/**
 	 * WCPay\MultiCurrency\Settings instance.
 	 *
-	 * @var WCPay\MultiCurrency\Settings
+	 * @var \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Settings
 	 */
 	private $settings;
 
@@ -29,11 +29,11 @@ class WCPay_Multi_Currency_Settings_Tests extends WCPAY_UnitTestCase {
 	public function set_up() {
 		parent::set_up();
 
-		/** @var WCPay\MultiCurrency\MultiCurrency|PHPUnit_Framework_MockObject_MockObject */
-		$this->mock_multi_currency = $this->createMock( WCPay\MultiCurrency\MultiCurrency::class );
+		/** @var \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency|PHPUnit_Framework_MockObject_MockObject */
+		$this->mock_multi_currency = $this->createMock( \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency::class );
 
 		// The settings pages file is only included in woocommerce_get_settings_pages, so we need to manually include it here.
-		$this->settings = new WCPay\MultiCurrency\Settings( $this->mock_multi_currency );
+		$this->settings = new \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Settings( $this->mock_multi_currency );
 		$this->settings->init_hooks();
 	}
 

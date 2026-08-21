@@ -5,13 +5,13 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay;
+namespace Automattic\WooCommerce\Internal\WooPayments;
 
 use Jetpack_Tracks_Client;
 use Jetpack_Tracks_Event;
-use WC_Payments;
-use WC_Payments_Features;
-use WCPay\Constants\Country_Code;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use Automattic\WooCommerce\Internal\WooPayments\Features;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CountryCode;
 use WP_Error;
 
 defined( 'ABSPATH' ) || exit; // block direct access.
@@ -19,7 +19,7 @@ defined( 'ABSPATH' ) || exit; // block direct access.
 /**
  * Track WooPay related events
  */
-class WooPay_Tracker extends Jetpack_Tracks_Client {
+class WooPayTracker extends Jetpack_Tracks_Client {
 
 	/**
 	 * WCPay user event prefix
@@ -53,7 +53,7 @@ class WooPay_Tracker extends Jetpack_Tracks_Client {
 	/**
 	 * Constructor.
 	 *
-	 * @param \WC_Payments_Http_Interface $http    A class implementing WC_Payments_Http_Interface.
+	 * @param \Automattic\WooCommerce\Internal\WooPayments\PaymentApi\HttpInterface $http    A class implementing WC_Payments_Http_Interface.
 	 */
 	public function __construct( $http ) {
 
@@ -213,7 +213,7 @@ class WooPay_Tracker extends Jetpack_Tracks_Client {
 		}
 
 		$store_base_location = wc_get_base_location();
-		return ! empty( $store_base_location['country'] ) && Country_Code::UNITED_STATES === $store_base_location['country'];
+		return ! empty( $store_base_location['country'] ) && CountryCode::UNITED_STATES === $store_base_location['country'];
 	}
 
 
@@ -240,13 +240,13 @@ class WooPay_Tracker extends Jetpack_Tracks_Client {
 		}
 
 		// Don't track if the gateway is not enabled.
-		$gateway = \WC_Payments::get_gateway();
+		$gateway = \Automattic\WooCommerce\Internal\WooPayments\WooPayments::get_gateway();
 		if ( ! $gateway->is_enabled() ) {
 			return false;
 		}
 
 		// Don't track if the account is not connected.
-		$account = WC_Payments::get_account_service();
+		$account = WooPayments::get_account_service();
 		if ( is_null( $account ) || ! $account->is_stripe_connected() ) {
 			return false;
 		}
@@ -287,7 +287,7 @@ class WooPay_Tracker extends Jetpack_Tracks_Client {
 		}
 
 		// For the remaining events, don't track when woopay is disabled.
-		$is_woopay_eligible = WC_Payments_Features::is_woopay_eligible(); // Feature flag.
+		$is_woopay_eligible = Features::is_woopay_eligible(); // Feature flag.
 		$is_woopay_enabled  = 'yes' === $gateway->get_option( 'platform_checkout', 'no' );
 		if ( ! ( $is_woopay_eligible && $is_woopay_enabled ) ) {
 			return false;
@@ -376,7 +376,7 @@ class WooPay_Tracker extends Jetpack_Tracks_Client {
 		$properties['store_id']  = $this->get_wc_store_id();
 
 		// Add event property for test mode vs. live mode events.
-		$properties['test_mode']     = WC_Payments::mode()->is_test() ? 1 : 0;
+		$properties['test_mode']     = WooPayments::mode()->is_test() ? 1 : 0;
 		$properties['wcpay_version'] = WCPAY_VERSION_NUMBER;
 
 		// Add client's user agent to the event properties.
@@ -465,7 +465,7 @@ class WooPay_Tracker extends Jetpack_Tracks_Client {
 	 * Record a Tracks event that the classic checkout page has loaded.
 	 */
 	public function classic_checkout_start() {
-		$is_woopay_enabled = WC_Payments_Features::is_woopay_enabled();
+		$is_woopay_enabled = Features::is_woopay_enabled();
 		$this->maybe_record_wcpay_shopper_event(
 			'checkout_page_view',
 			[
@@ -479,7 +479,7 @@ class WooPay_Tracker extends Jetpack_Tracks_Client {
 	 * Record a Tracks event that the blocks checkout page has loaded.
 	 */
 	public function blocks_checkout_start() {
-		$is_woopay_enabled = WC_Payments_Features::is_woopay_enabled();
+		$is_woopay_enabled = Features::is_woopay_enabled();
 		$this->maybe_record_wcpay_shopper_event(
 			'checkout_page_view',
 			[
@@ -550,7 +550,7 @@ class WooPay_Tracker extends Jetpack_Tracks_Client {
 			return false;
 		}
 
-		if ( WC_Payments::mode()->is_test() ) {
+		if ( WooPayments::mode()->is_test() ) {
 			return false;
 		}
 
@@ -692,10 +692,10 @@ class WooPay_Tracker extends Jetpack_Tracks_Client {
 			return;
 		}
 
-		WC_Payments::register_script_with_dependencies( 'wcpay-frontend-tracks', 'dist/frontend-tracks' );
+		WooPayments::register_script_with_dependencies( 'wcpay-frontend-tracks', 'dist/frontend-tracks' );
 
 		// Define wcpayConfig before the frontend tracks script if it hasn't been defined yet.
-		$wcpay_config = rawurlencode( wp_json_encode( WC_Payments::get_wc_payments_checkout()->get_payment_fields_js_config() ) );
+		$wcpay_config = rawurlencode( wp_json_encode( WooPayments::get_wc_payments_checkout()->get_payment_fields_js_config() ) );
 		wp_add_inline_script(
 			'wcpay-frontend-tracks',
 			"
@@ -713,3 +713,5 @@ class WooPay_Tracker extends Jetpack_Tracks_Client {
 		wp_enqueue_script( 'wcpay-frontend-tracks' );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\WooPay_Tracker', false ) || \class_alias( WooPayTracker::class, 'WCPay\\WooPay_Tracker', false );

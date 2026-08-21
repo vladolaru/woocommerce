@@ -5,11 +5,11 @@
  * @package WooCommerce\Payments\MultiCurrency
  */
 
-namespace WCPay\MultiCurrency;
+namespace Automattic\WooCommerce\Internal\WooPayments\MultiCurrency;
 
 use Exception;
-use WCPay\MultiCurrency\Exceptions\InvalidCurrencyException;
-use WCPay\MultiCurrency\MultiCurrency;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Exceptions\InvalidCurrencyException;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -313,3 +313,5 @@ class RestController extends \WP_REST_Controller {
 		return current_user_can( 'manage_woocommerce' );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\MultiCurrency\\RestController', false ) || \class_alias( RestController::class, 'WCPay\\MultiCurrency\\RestController', false );

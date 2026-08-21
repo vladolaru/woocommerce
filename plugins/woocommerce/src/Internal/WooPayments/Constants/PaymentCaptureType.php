@@ -5,7 +5,7 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Constants;
+namespace Automattic\WooCommerce\Internal\WooPayments\Constants;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -17,7 +17,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @phpstan-immutable
  */
-class Payment_Capture_Type extends Base_Constant {
+class PaymentCaptureType extends BaseConstant {
 	const AUTOMATIC = 'automatic_capture';
 	const MANUAL    = 'manual_capture';
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Constants\\Payment_Capture_Type', false ) || \class_alias( PaymentCaptureType::class, 'WCPay\\Constants\\Payment_Capture_Type', false );

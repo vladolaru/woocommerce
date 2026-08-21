@@ -5,14 +5,14 @@
  * @package WooCommerce\Payments\Tests
  */
 
-namespace WCPay\Tests\Internal\Abilities\Domain;
+namespace Automattic\WooCommerce\Internal\WooPayments\Tests\Internal\Abilities\Domain;
 
 use WCPAY_UnitTestCase;
-use WCPay\Internal\Abilities\AbilitiesRegistrar;
-use WCPay\Internal\Abilities\Domain\GetTransactionsSummary;
+use Automattic\WooCommerce\Internal\WooPayments\Abilities\AbilitiesRegistrar;
+use Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\GetTransactionsSummary;
 
 /**
- * @coversDefaultClass \WCPay\Internal\Abilities\Domain\GetTransactionsSummary
+ * @coversDefaultClass \Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\GetTransactionsSummary
  */
 class GetTransactionsSummaryTest extends WCPAY_UnitTestCase {
 

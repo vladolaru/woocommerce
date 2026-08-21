@@ -6,9 +6,11 @@
  */
 
 use PHPUnit\Framework\MockObject\MockObject;
-use WCPay\Constants\Country_Code;
-use WCPay\Exceptions\Connection_Exception;
-use WCPay\Core\Server\Request\List_Authorizations;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CountryCode;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ConnectionException;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\ListAuthorizations;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\RestApi\Reports\ReportsAuthorizationsRestController;
 
 /**
  * WC_REST_Payments_Reports_Authorizations_Controller unit tests.
@@ -17,19 +19,19 @@ class WC_REST_Payments_Reports_Authorizations_Controller_Test extends WCPAY_Unit
 	/**
 	 * Controller under test.
 	 *
-	 * @var WC_REST_Payments_Reports_Authorizations_Controller
+	 * @var ReportsAuthorizationsRestController
 	 */
 	private $controller;
 
 	/**
-	 * @var WC_Payments_API_Client|MockObject
+	 * @var ApiClient|MockObject
 	 */
 	private $mock_api_client;
 
 	public function set_up() {
 		parent::set_up();
-		$this->mock_api_client = $this->createMock( WC_Payments_API_Client::class );
-		$this->controller      = new WC_REST_Payments_Reports_Authorizations_Controller( $this->mock_api_client );
+		$this->mock_api_client = $this->createMock( ApiClient::class );
+		$this->controller      = new ReportsAuthorizationsRestController( $this->mock_api_client );
 	}
 
 
@@ -37,7 +39,7 @@ class WC_REST_Payments_Reports_Authorizations_Controller_Test extends WCPAY_Unit
 		$request = new WP_REST_Request( 'POST' );
 		$request->set_param( 'per_page', 3 );
 
-		$mock_request = $this->mock_wcpay_request( List_Authorizations::class );
+		$mock_request = $this->mock_wcpay_request( ListAuthorizations::class );
 		$mock_request->expects( $this->once() )
 			->method( 'format_response' )
 			->willReturn( $this->get_authorizations_list_from_server() );
@@ -57,12 +59,12 @@ class WC_REST_Payments_Reports_Authorizations_Controller_Test extends WCPAY_Unit
 	public function test_get_authorizations_response_error() {
 		$request = new WP_REST_Request( 'POST' );
 
-		$mock_request = $this->mock_wcpay_request( List_Authorizations::class );
+		$mock_request = $this->mock_wcpay_request( ListAuthorizations::class );
 		$mock_request->expects( $this->once() )
 			->method( 'format_response' )
 			->will(
 				$this->throwException(
-					new Connection_Exception(
+					new ConnectionException(
 						'Test error.',
 						'wcpay_http_request_failed',
 						400
@@ -82,7 +84,7 @@ class WC_REST_Payments_Reports_Authorizations_Controller_Test extends WCPAY_Unit
 		$request->set_param( 'customer_email', 'test@woocommerce.com' );
 		$request->set_param( 'payment_method_type', 'visa' );
 
-		$mock_request = $this->mock_wcpay_request( List_Authorizations::class );
+		$mock_request = $this->mock_wcpay_request( ListAuthorizations::class );
 		$mock_request->expects( $this->once() )
 			->method( 'set_filters' )
 			->with(
@@ -108,7 +110,7 @@ class WC_REST_Payments_Reports_Authorizations_Controller_Test extends WCPAY_Unit
 		$translated_timestamp_date_after  = strtotime( '2023-08-20 00:00:00' ) - 9000;
 		$translated_timestamp_date_before = strtotime( '2023-08-21 23:59:59' ) - 9000;
 
-		$mock_request = $this->mock_wcpay_request( List_Authorizations::class );
+		$mock_request = $this->mock_wcpay_request( ListAuthorizations::class );
 		$mock_request->expects( $this->once() )
 			->method( 'set_filters' )
 			->with(
@@ -127,7 +129,7 @@ class WC_REST_Payments_Reports_Authorizations_Controller_Test extends WCPAY_Unit
 		$request = new WP_REST_Request( 'POST' );
 		$request->set_param( 'id', 'ch_123' );
 
-		$mock_request = $this->mock_wcpay_request( List_Authorizations::class );
+		$mock_request = $this->mock_wcpay_request( ListAuthorizations::class );
 		// test the params are set correctly.
 		$mock_request->expects( $this->once() )
 			->method( 'set_filters' )
@@ -149,12 +151,12 @@ class WC_REST_Payments_Reports_Authorizations_Controller_Test extends WCPAY_Unit
 	public function test_get_authorization_response_error() {
 		$request = new WP_REST_Request( 'POST' );
 
-		$mock_request = $this->mock_wcpay_request( List_Authorizations::class );
+		$mock_request = $this->mock_wcpay_request( ListAuthorizations::class );
 		$mock_request->expects( $this->once() )
 			->method( 'format_response' )
 			->will(
 				$this->throwException(
-					new Connection_Exception(
+					new ConnectionException(
 						'Test error.',
 						'wcpay_http_request_failed',
 						400
@@ -170,7 +172,7 @@ class WC_REST_Payments_Reports_Authorizations_Controller_Test extends WCPAY_Unit
 	public function test_get_authorization_empty_result() {
 		$request = new WP_REST_Request( 'POST' );
 
-		$mock_request = $this->mock_wcpay_request( List_Authorizations::class );
+		$mock_request = $this->mock_wcpay_request( ListAuthorizations::class );
 		$mock_request->expects( $this->once() )
 			->method( 'format_response' )
 			->willReturn( [ 'data' => [] ] );
@@ -197,7 +199,7 @@ class WC_REST_Payments_Reports_Authorizations_Controller_Test extends WCPAY_Unit
 					'source_identifier' => '4242',
 					'customer_name'     => 'Test One',
 					'customer_email'    => 'test1@woocommerce.com',
-					'customer_country'  => Country_Code::UNITED_STATES,
+					'customer_country'  => CountryCode::UNITED_STATES,
 					'fees'              => 312,
 					'currency'          => 'eur',
 					'risk_level'        => 0,
@@ -222,7 +224,7 @@ class WC_REST_Payments_Reports_Authorizations_Controller_Test extends WCPAY_Unit
 					'source_identifier' => '4242',
 					'customer_name'     => 'Test Two',
 					'customer_email'    => 'test2@woocommerce.com',
-					'customer_country'  => Country_Code::UNITED_STATES,
+					'customer_country'  => CountryCode::UNITED_STATES,
 					'fees'              => 98,
 					'currency'          => 'eur',
 					'risk_level'        => 0,
@@ -247,7 +249,7 @@ class WC_REST_Payments_Reports_Authorizations_Controller_Test extends WCPAY_Unit
 					'source_identifier' => '4242',
 					'customer_name'     => 'Test One',
 					'customer_email'    => 'test1@woocommerce.com',
-					'customer_country'  => Country_Code::UNITED_STATES,
+					'customer_country'  => CountryCode::UNITED_STATES,
 					'fees'              => 312,
 					'currency'          => 'eur',
 					'risk_level'        => 0,
@@ -278,7 +280,7 @@ class WC_REST_Payments_Reports_Authorizations_Controller_Test extends WCPAY_Unit
 				'customer'         => [
 					'name'    => 'Test One',
 					'email'   => 'test1@woocommerce.com',
-					'country' => Country_Code::UNITED_STATES,
+					'country' => CountryCode::UNITED_STATES,
 				],
 				'net_amount'       => 6988,
 				'order_id'         => 123,
@@ -299,7 +301,7 @@ class WC_REST_Payments_Reports_Authorizations_Controller_Test extends WCPAY_Unit
 				'customer'         => [
 					'name'    => 'Test Two',
 					'email'   => 'test2@woocommerce.com',
-					'country' => Country_Code::UNITED_STATES,
+					'country' => CountryCode::UNITED_STATES,
 				],
 				'net_amount'       => 1702,
 				'order_id'         => 456,
@@ -320,7 +322,7 @@ class WC_REST_Payments_Reports_Authorizations_Controller_Test extends WCPAY_Unit
 				'customer'         => [
 					'name'    => 'Test One',
 					'email'   => 'test1@woocommerce.com',
-					'country' => Country_Code::UNITED_STATES,
+					'country' => CountryCode::UNITED_STATES,
 				],
 				'net_amount'       => 6988,
 				'order_id'         => 789,

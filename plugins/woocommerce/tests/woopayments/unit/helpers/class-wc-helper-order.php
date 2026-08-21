@@ -5,9 +5,9 @@
  * @package WooCommerce/Tests
  */
 
-use WCPay\Constants\Country_Code;
-use WCPay\Constants\Currency_Code;
-use WCPay\Constants\Order_Status;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CountryCode;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CurrencyCode;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\OrderStatus;
 
 /**
  * Class WC_Helper_Order.
@@ -37,7 +37,7 @@ class WC_Helper_Order {
 	}
 
 	public static function woocommerce_currency_usd() {
-		return Currency_Code::UNITED_STATES_DOLLAR;
+		return CurrencyCode::UNITED_STATES_DOLLAR;
 	}
 
 	/**
@@ -67,7 +67,7 @@ class WC_Helper_Order {
 		WC_Helper_Shipping::create_simple_flat_rate();
 
 		$order_data = [
-			'status'        => Order_Status::PENDING,
+			'status'        => OrderStatus::PENDING,
 			'customer_id'   => $customer_id,
 			'customer_note' => '',
 			'created_via'   => 'checkout',
@@ -100,7 +100,7 @@ class WC_Helper_Order {
 		$order->set_billing_city( 'WooCity' );
 		$order->set_billing_state( 'NY' );
 		$order->set_billing_postcode( '12345' );
-		$order->set_billing_country( Country_Code::UNITED_STATES );
+		$order->set_billing_country( CountryCode::UNITED_STATES );
 		$order->set_billing_email( 'admin@example.org' );
 		$order->set_billing_phone( '555-32123' );
 

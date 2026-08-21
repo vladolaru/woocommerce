@@ -5,10 +5,10 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Internal\Abilities\Domain;
+namespace Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain;
 
 use Automattic\WooCommerce\Abilities\AbilityDefinition;
-use WCPay\Internal\Abilities\AbilitiesRegistrar;
+use Automattic\WooCommerce\Internal\WooPayments\Abilities\AbilitiesRegistrar;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -20,7 +20,7 @@ defined( 'ABSPATH' ) || exit;
  * `per_page` echo what the ability sent to the controller (the caller's
  * input, or this class's defaults).
  *
- * @see \WC_REST_Payments_Deposits_Controller::get_deposits()
+ * @see \Automattic\WooCommerce\Internal\WooPayments\RestApi\DepositsRestController::get_deposits()
  */
 class GetDeposits extends AbstractWCPayAbility implements AbilityDefinition {
 
@@ -99,7 +99,7 @@ class GetDeposits extends AbstractWCPayAbility implements AbilityDefinition {
 	/**
 	 * Execute the get-deposits ability.
 	 *
-	 * @see \WC_REST_Payments_Deposits_Controller::get_deposits()
+	 * @see \Automattic\WooCommerce\Internal\WooPayments\RestApi\DepositsRestController::get_deposits()
 	 *
 	 * @param array<string, mixed> $input Pagination + filter parameters. See
 	 *                                    `get_registration_args()` for shape.
@@ -119,3 +119,5 @@ class GetDeposits extends AbstractWCPayAbility implements AbilityDefinition {
 		return self::wrap_paginated_response( $response, 'deposits', $input['page'], $input['per_page'] );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Internal\\Abilities\\Domain\\GetDeposits', false ) || \class_alias( GetDeposits::class, 'WCPay\\Internal\\Abilities\\Domain\\GetDeposits', false );

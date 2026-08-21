@@ -7,7 +7,7 @@
 
 declare( strict_types=1 );
 
-namespace WCPay\Internal\Service;
+namespace Automattic\WooCommerce\Internal\WooPayments\Service;
 
 /**
  * Builds the dispute readiness overview payload.
@@ -27,16 +27,16 @@ class DisputeReadinessService {
 	/**
 	 * WooPayments account service.
 	 *
-	 * @var \WC_Payments_Account
+	 * @var \Automattic\WooCommerce\Internal\WooPayments\Account
 	 */
 	private $account;
 
 	/**
 	 * DisputeReadinessService constructor.
 	 *
-	 * @param \WC_Payments_Account $account WooPayments account service.
+	 * @param \Automattic\WooCommerce\Internal\WooPayments\Account $account WooPayments account service.
 	 */
-	public function __construct( \WC_Payments_Account $account ) {
+	public function __construct( \Automattic\WooCommerce\Internal\WooPayments\Account $account ) {
 		$this->account = $account;
 	}
 
@@ -552,3 +552,5 @@ class DisputeReadinessService {
 		return is_string( $value ) ? $value : '';
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Internal\\Service\\DisputeReadinessService', false ) || \class_alias( DisputeReadinessService::class, 'WCPay\\Internal\\Service\\DisputeReadinessService', false );

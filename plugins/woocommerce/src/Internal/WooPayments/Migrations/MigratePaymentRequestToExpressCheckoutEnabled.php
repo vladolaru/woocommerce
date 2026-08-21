@@ -5,9 +5,9 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Migrations;
+namespace Automattic\WooCommerce\Internal\WooPayments\Migrations;
 
-use WC_Payments;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -25,7 +25,7 @@ defined( 'ABSPATH' ) || exit;
  * @see https://github.com/Automattic/woocommerce-payments/pull/11182
  * @since 10.4.0
  */
-class Migrate_Payment_Request_To_Express_Checkout_Enabled {
+class MigratePaymentRequestToExpressCheckoutEnabled {
 
 	/**
 	 * Version in which this migration was introduced.
@@ -67,3 +67,5 @@ class Migrate_Payment_Request_To_Express_Checkout_Enabled {
 		update_option( 'woocommerce_woocommerce_payments_settings', $card_settings );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Migrations\\Migrate_Payment_Request_To_Express_Checkout_Enabled', false ) || \class_alias( MigratePaymentRequestToExpressCheckoutEnabled::class, 'WCPay\\Migrations\\Migrate_Payment_Request_To_Express_Checkout_Enabled', false );

@@ -5,14 +5,14 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay;
+namespace Automattic\WooCommerce\Internal\WooPayments;
 
 defined( 'ABSPATH' ) || exit; // block direct access.
 
 /**
  * A wrapper class for keeping track of events in registries, and to trigger a rate limiter after a threshold.
  */
-class Session_Rate_Limiter {
+class SessionRateLimiter {
 
 	/**
 	 * Key used in the session to store card declined transactions.
@@ -109,3 +109,5 @@ class Session_Rate_Limiter {
 		return false;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Session_Rate_Limiter', false ) || \class_alias( SessionRateLimiter::class, 'WCPay\\Session_Rate_Limiter', false );

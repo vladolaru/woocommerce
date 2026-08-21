@@ -5,42 +5,46 @@
  * @package WooCommerce\Payments
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
 
-use WCPay\Exceptions\API_Exception;
-use WCPay\Logger;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
+use Automattic\WooCommerce\Internal\WooPayments\Logger;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use WC_Order;
 
 /**
  * Class handling payment method-related functionality.
  *
  * Note that this is regarding Stripe-like PaymentMethod objects, not payment methods (p24, card, etc.).
  */
-class WC_Payments_Payment_Method_Service {
+class PaymentMethodService {
 	/**
 	 * Client for making requests to the WooCommerce Payments API
 	 *
-	 * @var WC_Payments_API_Client
+	 * @var ApiClient
 	 */
 	private $payments_api_client;
 
 	/**
 	 * Order service.
 	 *
-	 * @var WC_Payments_Order_Service
+	 * @var OrderService
 	 */
 	private $order_service;
 
 	/**
 	 * Constructor for WC_Payments_Payment_Method_Service.
 	 *
-	 * @param WC_Payments_API_Client    $payments_api_client Client for making requests to the WooCommerce Payments API.
-	 * @param WC_Payments_Order_Service $order_service Order service.
+	 * @param ApiClient    $payments_api_client Client for making requests to the WooCommerce Payments API.
+	 * @param OrderService $order_service Order service.
 	 */
 	public function __construct(
-		WC_Payments_API_Client $payments_api_client,
-		WC_Payments_Order_Service $order_service
+		ApiClient $payments_api_client,
+		OrderService $order_service
 	) {
 		$this->payments_api_client = $payments_api_client;
 		$this->order_service       = $order_service;
@@ -64,7 +68,7 @@ class WC_Payments_Payment_Method_Service {
 	 * @return array The card info.
 	 */
 	public function get_card_info( $card_info, WC_Order $order ) {
-		if ( WC_Payment_Gateway_WCPay::GATEWAY_ID !== $order->get_payment_method() ) {
+		if ( Gateway::GATEWAY_ID !== $order->get_payment_method() ) {
 			return $card_info;
 		}
 
@@ -77,7 +81,7 @@ class WC_Payments_Payment_Method_Service {
 
 			try {
 				$payment_method_details = $this->payments_api_client->get_payment_method( $payment_method_id );
-			} catch ( API_Exception $ex ) {
+			} catch ( ApiException $ex ) {
 				Logger::error(
 					sprintf(
 						'Retrieving info for payment method for order %s: %s',
@@ -105,13 +109,13 @@ class WC_Payments_Payment_Method_Service {
 					break;
 				case 'card_present':
 				case 'interac_present':
-					$card_info['brand']        = WC_Payments_Utils::get_terminal_card_display_brand( $details );
+					$card_info['brand']        = Utils::get_terminal_card_display_brand( $details );
 					$card_info['last4']        = $details['last4'] ?? '';
 					$card_info['account_type'] = $details['receipt']['account_type'] ?? '';
 					$card_info['aid']          = $details['receipt']['dedicated_file_name'] ?? '';
 					$card_info['app_name']     = $details['receipt']['application_preferred_name'] ?? '';
 
-					$card_brand_icon = WC_Payments_Utils::get_terminal_card_brand_icon_base64( $card_info['brand'] );
+					$card_brand_icon = Utils::get_terminal_card_brand_icon_base64( $card_info['brand'] );
 					if ( '' !== $card_brand_icon ) {
 						$card_info['icon'] = $card_brand_icon;
 					}
@@ -122,3 +126,5 @@ class WC_Payments_Payment_Method_Service {
 		return array_map( 'sanitize_text_field', $card_info );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Payment_Method_Service', false ) || \class_alias( PaymentMethodService::class, 'WC_Payments_Payment_Method_Service', false );

@@ -6,14 +6,24 @@
  */
 
 use PHPUnit\Framework\MockObject\MockObject;
-use WCPay\Core\Server\Request\Create_And_Confirm_Intention;
-use WCPay\Constants\Payment_Method;
-use WCPay\Duplicate_Payment_Prevention_Service;
-use WCPay\Duplicates_Detection_Service;
-use WCPay\Session_Rate_Limiter;
-use WCPay\Fraud_Prevention\Fraud_Prevention_Service;
-use WCPay\Payment_Methods\UPE_Payment_Method;
-use WCPay\PaymentMethods\Configs\Definitions\CardDefinition;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\CreateAndConfirmIntention;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentMethod;
+use Automattic\WooCommerce\Internal\WooPayments\DuplicatePaymentPreventionService;
+use Automattic\WooCommerce\Internal\WooPayments\DuplicatesDetectionService;
+use Automattic\WooCommerce\Internal\WooPayments\SessionRateLimiter;
+use Automattic\WooCommerce\Internal\WooPayments\FraudPrevention\FraudPreventionService;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\UpePaymentMethod;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\CardDefinition;
+use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\ActionSchedulerService;
+use Automattic\WooCommerce\Internal\WooPayments\CustomerService;
+use Automattic\WooCommerce\Internal\WooPayments\FraudService;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\LocalizationService;
+use Automattic\WooCommerce\Internal\WooPayments\OrderService;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\TokenService;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 
 /**
  * WC_Payment_Gateway_WCPay unit tests.
@@ -22,56 +32,56 @@ class WC_Payment_Gateway_WCPay_Payment_Types extends WCPAY_UnitTestCase {
 	/**
 	 * Original WCPay gateway.
 	 *
-	 * @var WC_Payment_Gateway_WCPay
+	 * @var Gateway
 	 */
 	private $wcpay_gateway;
 
 	/**
 	 * System under test.
 	 *
-	 * @var WC_Payment_Gateway_WCPay
+	 * @var Gateway
 	 */
 	private $mock_wcpay_gateway;
 
 	/**
 	 * Mock WC_Payments_Customer_Service.
 	 *
-	 * @var WC_Payments_Customer_Service|MockObject
+	 * @var CustomerService|MockObject
 	 */
 	private $mock_customer_service;
 
 	/**
 	 * Mock WC_Payments_Token_Service.
 	 *
-	 * @var WC_Payments_Token_Service|MockObject
+	 * @var TokenService|MockObject
 	 */
 	private $mock_token_service;
 
 	/**
 	 * Mock WC_Payments_Order_Service.
 	 *
-	 * @var WC_Payments_Order_Service|MockObject
+	 * @var OrderService|MockObject
 	 */
 	private $mock_order_service;
 
 	/**
 	 * Mock WC_Payments_API_Client.
 	 *
-	 * @var WC_Payments_API_Client|MockObject
+	 * @var ApiClient|MockObject
 	 */
 	private $mock_api_client;
 
 	/**
 	 * Mock WC_Payments_Action_Scheduler_Service.
 	 *
-	 * @var WC_Payments_Action_Scheduler_Service|MockObject
+	 * @var ActionSchedulerService|MockObject
 	 */
 	private $mock_action_scheduler_service;
 
 	/**
 	 * Mock Session_Rate_Limiter.
 	 *
-	 * @var Session_Rate_Limiter|MockObject
+	 * @var SessionRateLimiter|MockObject
 	 */
 	private $mock_rate_limiter;
 
@@ -79,7 +89,7 @@ class WC_Payment_Gateway_WCPay_Payment_Types extends WCPAY_UnitTestCase {
 	/**
 	 * Mock WC_Payments_Account.
 	 *
-	 * @var WC_Payments_Account|MockObject
+	 * @var Account|MockObject
 	 */
 	private $mock_wcpay_account;
 
@@ -102,26 +112,26 @@ class WC_Payment_Gateway_WCPay_Payment_Types extends WCPAY_UnitTestCase {
 		// Arrange: Mock WC_Payments_API_Client so we can configure the
 		// return value of create_and_confirm_intention().
 		// Note that we cannot use createStub here since it's not defined in PHPUnit 6.5.
-		$this->mock_api_client = $this->getMockBuilder( 'WC_Payments_API_Client' )
+		$this->mock_api_client = $this->getMockBuilder( 'Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient' )
 			->disableOriginalConstructor()
 			->setMethods( [ 'create_and_confirm_intention', 'get_payment_method', 'is_server_connected' ] )
 			->getMock();
 
 		// Arrange: Mock WC_Payments_Account instance to use later.
-		$this->mock_wcpay_account = $this->createMock( WC_Payments_Account::class );
+		$this->mock_wcpay_account = $this->createMock( Account::class );
 
 		// Arrange: Mock WC_Payments_Customer_Service so its methods aren't called directly.
-		$this->mock_customer_service = $this->getMockBuilder( 'WC_Payments_Customer_Service' )
+		$this->mock_customer_service = $this->getMockBuilder( 'Automattic\WooCommerce\Internal\WooPayments\CustomerService' )
 			->disableOriginalConstructor()
 			->getMock();
 
 		// Arrange: Mock WC_Payments_Customer_Service so its methods aren't called directly.
-		$this->mock_token_service = $this->getMockBuilder( 'WC_Payments_Token_Service' )
+		$this->mock_token_service = $this->getMockBuilder( 'Automattic\WooCommerce\Internal\WooPayments\TokenService' )
 			->disableOriginalConstructor()
 			->getMock();
 
 		// Arrange: Mock WC_Payments_Action_Scheduler_Service so its methods aren't called directly.
-		$this->mock_action_scheduler_service = $this->getMockBuilder( 'WC_Payments_Action_Scheduler_Service' )
+		$this->mock_action_scheduler_service = $this->getMockBuilder( 'Automattic\WooCommerce\Internal\WooPayments\ActionSchedulerService' )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -131,16 +141,16 @@ class WC_Payment_Gateway_WCPay_Payment_Types extends WCPAY_UnitTestCase {
 			->method( 'add_payment_method_to_user' )
 			->willReturn( $this->token );
 
-		$this->mock_rate_limiter = $this->createMock( Session_Rate_Limiter::class );
+		$this->mock_rate_limiter = $this->createMock( SessionRateLimiter::class );
 
-		$this->mock_order_service = $this->createMock( WC_Payments_Order_Service::class );
+		$this->mock_order_service = $this->createMock( OrderService::class );
 
-		$mock_dpps           = $this->createMock( Duplicate_Payment_Prevention_Service::class );
-		$mock_payment_method = $this->createMock( UPE_Payment_Method::class );
+		$mock_dpps           = $this->createMock( DuplicatePaymentPreventionService::class );
+		$mock_payment_method = $this->createMock( UpePaymentMethod::class );
 
 		// Arrange: Mock WC_Payment_Gateway_WCPay so that some of its methods can be
 		// mocked, and their return values can be used for testing.
-		$this->mock_wcpay_gateway = $this->getMockBuilder( 'WC_Payment_Gateway_WCPay' )
+		$this->mock_wcpay_gateway = $this->getMockBuilder( 'Automattic\WooCommerce\Internal\WooPayments\Gateway' )
 			->setConstructorArgs(
 				[
 					$this->mock_api_client,
@@ -152,9 +162,9 @@ class WC_Payment_Gateway_WCPay_Payment_Types extends WCPAY_UnitTestCase {
 					[ 'card' => $mock_payment_method ],
 					$this->mock_order_service,
 					$mock_dpps,
-					$this->createMock( WC_Payments_Localization_Service::class ),
-					$this->createMock( WC_Payments_Fraud_Service::class ),
-					$this->createMock( Duplicates_Detection_Service::class ),
+					$this->createMock( LocalizationService::class ),
+					$this->createMock( FraudService::class ),
+					$this->createMock( DuplicatesDetectionService::class ),
 					$this->mock_rate_limiter,
 				]
 			)
@@ -172,15 +182,15 @@ class WC_Payment_Gateway_WCPay_Payment_Types extends WCPAY_UnitTestCase {
 		$this->mock_wcpay_gateway
 			->expects( $this->any() )
 			->method( 'get_payment_method_ids_enabled_at_checkout' )
-			->willReturn( [ Payment_Method::CARD ] );
+			->willReturn( [ PaymentMethod::CARD ] );
 
-		$this->wcpay_gateway = WC_Payments::get_gateway();
-		WC_Payments::set_gateway( $this->mock_wcpay_gateway );
+		$this->wcpay_gateway = WooPayments::get_gateway();
+		WooPayments::set_gateway( $this->mock_wcpay_gateway );
 		// Arrange: Define a $_POST array which includes the payment method,
 		// so that get_payment_method_from_request() does not throw error.
 		$_POST = [
 			'wcpay-payment-method' => 'pm_mock',
-			'payment_method'       => WC_Payment_Gateway_WCPay::GATEWAY_ID,
+			'payment_method'       => Gateway::GATEWAY_ID,
 		];
 
 		// Intent metadata is generated elsewhere, use empty arrays here.
@@ -194,7 +204,7 @@ class WC_Payment_Gateway_WCPay_Payment_Types extends WCPAY_UnitTestCase {
 	 */
 	public function tear_down() {
 		parent::tear_down();
-		WC_Payments::set_gateway( $this->wcpay_gateway );
+		WooPayments::set_gateway( $this->wcpay_gateway );
 	}
 
 	/**
@@ -236,7 +246,7 @@ class WC_Payment_Gateway_WCPay_Payment_Types extends WCPAY_UnitTestCase {
 		$this->mock_wcs_get_subscriptions_for_order( [] );
 
 		$intent  = WC_Helper_Intention::create_intention();
-		$request = $this->mock_wcpay_request( Create_And_Confirm_Intention::class );
+		$request = $this->mock_wcpay_request( CreateAndConfirmIntention::class );
 
 		$request->expects( $this->once() )
 			->method( 'set_metadata' )
@@ -246,8 +256,8 @@ class WC_Payment_Gateway_WCPay_Payment_Types extends WCPAY_UnitTestCase {
 			->method( 'format_response' )
 			->willReturn( $intent );
 
-		$mock_fraud_prevention = $this->createMock( Fraud_Prevention_Service::class );
-		Fraud_Prevention_Service::set_instance( $mock_fraud_prevention );
+		$mock_fraud_prevention = $this->createMock( FraudPreventionService::class );
+		FraudPreventionService::set_instance( $mock_fraud_prevention );
 		$mock_fraud_prevention
 			->expects( $this->once() )
 			->method( 'is_enabled' )
@@ -264,7 +274,7 @@ class WC_Payment_Gateway_WCPay_Payment_Types extends WCPAY_UnitTestCase {
 		$this->mock_wcs_get_subscriptions_for_order( [ $subscription ] );
 
 		$intent  = WC_Helper_Intention::create_intention();
-		$request = $this->mock_wcpay_request( Create_And_Confirm_Intention::class );
+		$request = $this->mock_wcpay_request( CreateAndConfirmIntention::class );
 
 		$request->expects( $this->once() )
 			->method( 'set_metadata' )
@@ -289,7 +299,7 @@ class WC_Payment_Gateway_WCPay_Payment_Types extends WCPAY_UnitTestCase {
 		$order->add_payment_token( $this->token );
 
 		$intent  = WC_Helper_Intention::create_intention();
-		$request = $this->mock_wcpay_request( Create_And_Confirm_Intention::class );
+		$request = $this->mock_wcpay_request( CreateAndConfirmIntention::class );
 
 		$request->expects( $this->once() )
 			->method( 'set_metadata' )

@@ -5,17 +5,17 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay;
+namespace Automattic\WooCommerce\Internal\WooPayments;
 
-use WCPay\MultiCurrency\Interfaces\MultiCurrencyCacheInterface;
-use WCPay\MultiCurrency\Utils;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Interfaces\MultiCurrencyCacheInterface;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Utils;
 
 defined( 'ABSPATH' ) || exit; // block direct access.
 
 /**
  * A class for caching data as an option in the database.
  */
-class Database_Cache implements MultiCurrencyCacheInterface {
+class DatabaseCache implements MultiCurrencyCacheInterface {
 	const ACCOUNT_KEY                  = 'wcpay_account_data';
 	const ONBOARDING_FIELDS_DATA_KEY   = 'wcpay_onboarding_fields_data';
 	const BUSINESS_TYPES_KEY           = 'wcpay_business_types_data';
@@ -530,3 +530,5 @@ class Database_Cache implements MultiCurrencyCacheInterface {
 		return $ladder[ $index ];
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Database_Cache', false ) || \class_alias( DatabaseCache::class, 'WCPay\\Database_Cache', false );

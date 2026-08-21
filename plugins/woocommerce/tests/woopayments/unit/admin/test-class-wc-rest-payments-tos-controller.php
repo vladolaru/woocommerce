@@ -6,14 +6,25 @@
  */
 
 use PHPUnit\Framework\MockObject\MockObject;
-use WCPay\Compatibility_Service;
-use WCPay\Core\Server\Request\Add_Account_Tos_Agreement;
-use WCPay\Database_Cache;
-use WCPay\Duplicate_Payment_Prevention_Service;
-use WCPay\Duplicates_Detection_Service;
-use WCPay\Payment_Methods\UPE_Payment_Method;
-use WCPay\PaymentMethods\Configs\Definitions\CardDefinition;
-use WCPay\Session_Rate_Limiter;
+use Automattic\WooCommerce\Internal\WooPayments\CompatibilityService;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\AddAccountTosAgreement;
+use Automattic\WooCommerce\Internal\WooPayments\DatabaseCache;
+use Automattic\WooCommerce\Internal\WooPayments\DuplicatePaymentPreventionService;
+use Automattic\WooCommerce\Internal\WooPayments\DuplicatesDetectionService;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\UpePaymentMethod;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\CardDefinition;
+use Automattic\WooCommerce\Internal\WooPayments\SessionRateLimiter;
+use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\ActionSchedulerService;
+use Automattic\WooCommerce\Internal\WooPayments\CustomerService;
+use Automattic\WooCommerce\Internal\WooPayments\FraudService;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\LocalizationService;
+use Automattic\WooCommerce\Internal\WooPayments\OrderService;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\RestApi\TosRestController;
+use Automattic\WooCommerce\Internal\WooPayments\SessionService;
+use Automattic\WooCommerce\Internal\WooPayments\TokenService;
 
 /**
  * WC_REST_Payments_Tos_Controller unit tests.
@@ -23,14 +34,14 @@ class WC_REST_Payments_Tos_Controller_Test extends WCPAY_UnitTestCase {
 	/**
 	 * The system under test.
 	 *
-	 * @var WC_REST_Payments_Tos_Controller
+	 * @var TosRestController
 	 */
 	private $controller;
 
 	/**
 	 * Gateway.
 	 *
-	 * @var WC_Payment_Gateway_WCPay
+	 * @var Gateway
 	 */
 	private $gateway;
 
@@ -49,28 +60,28 @@ class WC_REST_Payments_Tos_Controller_Test extends WCPAY_UnitTestCase {
 		// Set the user so that we can pass the authentication.
 		wp_set_current_user( 1 );
 
-		/** @var WC_Payments_API_Client|MockObject $mock_api_client */
-		$mock_api_client = $this->getMockBuilder( WC_Payments_API_Client::class )
+		/** @var ApiClient|MockObject $mock_api_client */
+		$mock_api_client = $this->getMockBuilder( ApiClient::class )
 			->disableOriginalConstructor()
 			->getMock();
 
-		$mock_rate_limiter = $this->getMockBuilder( Session_Rate_Limiter::class )
+		$mock_rate_limiter = $this->getMockBuilder( SessionRateLimiter::class )
 			->disableOriginalConstructor()
 			->getMock();
 
-		$mock_wcpay_account                = $this->createMock( WC_Payments_Account::class );
-		$mock_fraud_service                = $this->createMock( WC_Payments_Fraud_Service::class );
-		$mock_session_service              = $this->createMock( WC_Payments_Session_Service::class );
-		$order_service                     = new WC_Payments_Order_Service( $this->createMock( WC_Payments_API_Client::class ) );
-		$customer_service                  = new WC_Payments_Customer_Service( $mock_api_client, $mock_wcpay_account, $mock_session_service, $order_service );
-		$token_service                     = new WC_Payments_Token_Service( $mock_api_client, $customer_service );
-		$mock_compatibility_service        = $this->createMock( Compatibility_Service::class );
-		$action_scheduler_service          = new WC_Payments_Action_Scheduler_Service( $mock_api_client, $order_service, $mock_compatibility_service );
-		$mock_dpps                         = $this->createMock( Duplicate_Payment_Prevention_Service::class );
-		$mock_payment_method               = $this->createMock( UPE_Payment_Method::class );
-		$mock_duplicates_detection_service = $this->createMock( Duplicates_Detection_Service::class );
+		$mock_wcpay_account                = $this->createMock( Account::class );
+		$mock_fraud_service                = $this->createMock( FraudService::class );
+		$mock_session_service              = $this->createMock( SessionService::class );
+		$order_service                     = new OrderService( $this->createMock( ApiClient::class ) );
+		$customer_service                  = new CustomerService( $mock_api_client, $mock_wcpay_account, $mock_session_service, $order_service );
+		$token_service                     = new TokenService( $mock_api_client, $customer_service );
+		$mock_compatibility_service        = $this->createMock( CompatibilityService::class );
+		$action_scheduler_service          = new ActionSchedulerService( $mock_api_client, $order_service, $mock_compatibility_service );
+		$mock_dpps                         = $this->createMock( DuplicatePaymentPreventionService::class );
+		$mock_payment_method               = $this->createMock( UpePaymentMethod::class );
+		$mock_duplicates_detection_service = $this->createMock( DuplicatesDetectionService::class );
 
-		$this->gateway    = new WC_Payment_Gateway_WCPay(
+		$this->gateway    = new Gateway(
 			$mock_api_client,
 			$mock_wcpay_account,
 			$customer_service,
@@ -80,12 +91,12 @@ class WC_REST_Payments_Tos_Controller_Test extends WCPAY_UnitTestCase {
 			[ 'card' => $mock_payment_method ],
 			$order_service,
 			$mock_dpps,
-			$this->createMock( WC_Payments_Localization_Service::class ),
+			$this->createMock( LocalizationService::class ),
 			$mock_fraud_service,
 			$mock_duplicates_detection_service,
 			$mock_rate_limiter
 		);
-		$this->controller = new WC_REST_Payments_Tos_Controller( $mock_api_client, $this->gateway, $mock_wcpay_account );
+		$this->controller = new TosRestController( $mock_api_client, $this->gateway, $mock_wcpay_account );
 
 		// Setup a test request.
 		$this->request = new WP_REST_Request(
@@ -114,7 +125,7 @@ class WC_REST_Payments_Tos_Controller_Test extends WCPAY_UnitTestCase {
 	public function test_gateway_enabled_on_tos_accepted() {
 		$this->gateway->disable();
 		$this->request->set_body( wp_json_encode( [ 'accept' => true ] ) );
-		$this->mock_wcpay_request( Add_Account_Tos_Agreement::class, 1 );
+		$this->mock_wcpay_request( AddAccountTosAgreement::class, 1 );
 
 		// Run the test.
 		$response = $this->controller->handle_tos( $this->request );

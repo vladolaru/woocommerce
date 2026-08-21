@@ -17,6 +17,11 @@
  * @package WooCommerce\Payments
  */
 
+use Automattic\WooCommerce\Internal\WooPayments\Features;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentRequestSession;
+use Automattic\WooCommerce\Internal\WooPayments\Tasks;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+
 defined( 'ABSPATH' ) || exit;
 
 define( 'WCPAY_PLUGIN_FILE', __FILE__ );
@@ -25,8 +30,7 @@ define( 'WCPAY_MIN_WC_ADMIN_VERSION', '0.23.2' );
 define( 'WCPAY_SUBSCRIPTIONS_ABSPATH', __DIR__ . '/vendor/woocommerce/subscriptions-core/' );
 
 require_once __DIR__ . '/vendor/autoload_packages.php';
-require_once __DIR__ . '/includes/class-wc-payments-features.php';
-require_once __DIR__ . '/includes/woopay/class-woopay-session.php';
+\Automattic\WooCommerce\Internal\WooPayments\Legacy\OldNames::register();
 
 /**
  * Plugin activation hook.
@@ -60,8 +64,7 @@ function wcpay_deactivated() {
 	// This way we don't end up with stale incentives that were caller-bound.
 	delete_transient( 'woocommerce_admin_pes_incentive_woopayments_cache' );
 
-	require_once WCPAY_ABSPATH . '/includes/class-wc-payments.php';
-	WC_Payments::remove_woo_admin_notes();
+	WooPayments::remove_woo_admin_notes();
 }
 
 register_activation_hook( __FILE__, 'wcpay_activated' );
@@ -160,14 +163,12 @@ add_action( 'plugins_loaded', 'wcpay_jetpack_init', 1 );
  * so WooCommerce classes are guaranteed to exist at this point (if WooCommerce is enabled).
  */
 function wcpay_init() {
-	require_once WCPAY_ABSPATH . '/includes/class-wc-payments.php';
-	require_once WCPAY_ABSPATH . '/includes/class-wc-payments-payment-request-session.php';
-	WC_Payments::init();
+	WooPayments::init();
 	/**
 	 * Needs to be loaded as soon as possible
 	 * Check https://github.com/Automattic/woocommerce-payments/issues/4759
 	 */
-	\WCPay\WooPay\WooPay_Session::init();
+	\Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPaySession::init();
 
 	/**
 	 * Only initialize the ECE product page session handler when needed to avoid interfering
@@ -200,13 +201,12 @@ function wcpay_init() {
 	// phpcs:enable WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash
 
 	if ( $should_init_ece_session_handler ) {
-		( new WC_Payments_Payment_Request_Session() )->init();
+		( new PaymentRequestSession() )->init();
 	}
 
 	// @todo This is a temporary solution that will be replaced by a dedicated VAT settings section.
 	// Remove this initialization when the permanent solution is implemented.
-	require_once WCPAY_ABSPATH . '/includes/class-wc-payments-vat-redirect-service.php';
-	( new \WCPay\WC_Payments_VAT_Redirect_Service() )->init_hooks();
+	( new \Automattic\WooCommerce\Internal\WooPayments\VatRedirectService() )->init_hooks();
 }
 
 // Make sure this is run *after* WooCommerce has a chance to initialize its packages (wc-admin, etc). That is run with priority 10.
@@ -219,7 +219,7 @@ if ( ! function_exists( 'wcpay_init_subscriptions_core' ) ) {
 	 * Initialise subscriptions-core if WC Subscriptions (the plugin) isn't loaded
 	 */
 	function wcpay_init_subscriptions_core() {
-		if ( ! class_exists( 'WooCommerce' ) || ! WC_Payments_Features::is_wcpay_subscriptions_enabled() ) {
+		if ( ! class_exists( 'WooCommerce' ) || ! Features::is_wcpay_subscriptions_enabled() ) {
 			return;
 		}
 
@@ -462,8 +462,7 @@ function wcpay_get_jetpack_idc_custom_content(): array {
  */
 function wcpay_tasks_init() {
 	if ( class_exists( 'Automattic\WooCommerce\Admin\Features\OnboardingTasks\Task' ) ) {
-		include_once WCPAY_ABSPATH . '/includes/class-wc-payments-tasks.php';
-		WC_Payments_Tasks::init();
+		Tasks::init();
 	}
 }
 

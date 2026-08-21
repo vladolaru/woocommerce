@@ -5,16 +5,22 @@
  * @package WooCommerce\Payments
  */
 
-use WCPay\Exceptions\API_Exception;
-use WCPay\Logger;
-use WCPay\Constants\Payment_Method;
+namespace Automattic\WooCommerce\Internal\WooPayments;
+
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
+use Automattic\WooCommerce\Internal\WooPayments\Logger;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentMethod;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use WC_Customer;
+use WC_Order;
+use WP_User;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * Class handling any customer functionality
  */
-class WC_Payments_Customer_Service {
+class CustomerService {
 	/**
 	 * Deprecated Stripe customer ID option.
 	 *
@@ -45,44 +51,44 @@ class WC_Payments_Customer_Service {
 	/**
 	 * Client for making requests to the WooCommerce Payments API
 	 *
-	 * @var WC_Payments_API_Client
+	 * @var ApiClient
 	 */
 	private $payments_api_client;
 
 	/**
 	 * WC_Payments_Account instance to get information about the account
 	 *
-	 * @var WC_Payments_Account
+	 * @var Account
 	 */
 	private $account;
 
 	/**
 	 * WC_Payments_Session_Service instance for working with session information
 	 *
-	 * @var WC_Payments_Session_Service
+	 * @var SessionService
 	 */
 	private $session_service;
 
 	/**
 	 * WC_Payments_Order_Service instance
 	 *
-	 * @var WC_Payments_Order_Service
+	 * @var OrderService
 	 */
 	private $order_service;
 
 	/**
 	 * Class constructor
 	 *
-	 * @param WC_Payments_API_Client      $payments_api_client Payments API client.
-	 * @param WC_Payments_Account         $account WC_Payments_Account instance.
-	 * @param WC_Payments_Session_Service $session_service Session Service class instance.
-	 * @param WC_Payments_Order_Service   $order_service Order Service class instance.
+	 * @param ApiClient      $payments_api_client Payments API client.
+	 * @param Account         $account WC_Payments_Account instance.
+	 * @param SessionService $session_service Session Service class instance.
+	 * @param OrderService   $order_service Order Service class instance.
 	 */
 	public function __construct(
-		WC_Payments_API_Client $payments_api_client,
-		WC_Payments_Account $account,
-		WC_Payments_Session_Service $session_service,
-		WC_Payments_Order_Service $order_service
+		ApiClient $payments_api_client,
+		Account $account,
+		SessionService $session_service,
+		OrderService $order_service
 	) {
 		$this->payments_api_client = $payments_api_client;
 		$this->account             = $account;
@@ -143,7 +149,7 @@ class WC_Payments_Customer_Service {
 	 *
 	 * @return string The created customer's ID
 	 *
-	 * @throws API_Exception Error creating customer.
+	 * @throws ApiException Error creating customer.
 	 */
 	public function create_customer_for_user( ?WP_User $user, array $customer_data = [] ): string {
 		// Include the session ID for the user.
@@ -171,7 +177,7 @@ class WC_Payments_Customer_Service {
 	 * @param WC_Order $order   Woo Order.
 	 *
 	 * @return string           WooPayments customer ID.
-	 * @throws API_Exception    Throws when server API request fails.
+	 * @throws ApiException    Throws when server API request fails.
 	 */
 	public function get_or_create_customer_id_from_order( ?int $user_id, WC_Order $order ): string {
 		// Determine the customer making the payment, create one if we don't have one already.
@@ -195,7 +201,7 @@ class WC_Payments_Customer_Service {
 	 *
 	 * @return string The updated customer's ID. Can be different to the ID parameter if the customer was re-created.
 	 *
-	 * @throws API_Exception Error updating the customer.
+	 * @throws ApiException Error updating the customer.
 	 */
 	public function update_customer_for_user( string $customer_id, ?WP_User $user, array $customer_data ): string {
 		try {
@@ -207,7 +213,7 @@ class WC_Payments_Customer_Service {
 
 			// We successfully updated the existing customer, so return the passed in ID unchanged.
 			return $customer_id;
-		} catch ( API_Exception $e ) {
+		} catch ( ApiException $e ) {
 			// If we failed to find the customer we wanted to update, then create a new customer and associate it to the
 			// current user instead. This might happen if the customer was deleted from the server, the linked WCPay
 			// account was changed, or if users were imported from another site.
@@ -245,7 +251,7 @@ class WC_Payments_Customer_Service {
 	 * @param string $type        Type of payment methods to fetch.
 	 * @return array
 	 *
-	 * @throws API_Exception We only handle 'resource_missing' code types and rethrow anything else.
+	 * @throws ApiException We only handle 'resource_missing' code types and rethrow anything else.
 	 */
 	public function get_payment_methods_for_customer( $customer_id, $type = 'card' ) {
 		if ( ! $customer_id ) {
@@ -254,7 +260,7 @@ class WC_Payments_Customer_Service {
 
 		try {
 			return $this->payments_api_client->get_payment_methods( $customer_id, $type )['data'];
-		} catch ( API_Exception $e ) {
+		} catch ( ApiException $e ) {
 			// If we failed to find the payment methods, we can simply return empty payment methods as this customer
 			// will be recreated when the user successfully adds a payment method.
 			if ( $e->get_error_code() === 'resource_missing' ) {
@@ -356,7 +362,7 @@ class WC_Payments_Customer_Service {
 	 *
 	 * @return string The newly created customer's ID
 	 *
-	 * @throws API_Exception Error creating customer.
+	 * @throws ApiException Error creating customer.
 	 */
 	public function recreate_customer_for_user( ?WP_User $user, array $customer_data ): string {
 		return $this->recreate_customer( $user, $customer_data );
@@ -370,7 +376,7 @@ class WC_Payments_Customer_Service {
 	 *
 	 * @return string The newly created customer's ID
 	 *
-	 * @throws API_Exception Error creating customer.
+	 * @throws ApiException Error creating customer.
 	 */
 	private function recreate_customer( ?WP_User $user, array $customer_data ): string {
 		if ( $user instanceof WP_User && $user->ID > 0 ) {
@@ -390,7 +396,7 @@ class WC_Payments_Customer_Service {
 	 * @return string The customer ID option name.
 	 */
 	private function get_customer_id_option(): string {
-		return WC_Payments::mode()->is_test()
+		return WooPayments::mode()->is_test()
 			? self::WCPAY_TEST_CUSTOMER_ID_OPTION
 			: self::WCPAY_LIVE_CUSTOMER_ID_OPTION;
 	}
@@ -426,7 +432,7 @@ class WC_Payments_Customer_Service {
 	 * @param WC_Order $order WC Order object.
 	 *
 	 * @return string|null    WCPay customer ID.
-	 * @throws API_Exception  If there's an error creating customer.
+	 * @throws ApiException  If there's an error creating customer.
 	 */
 	public function get_customer_id_for_order( $order ) {
 		$customer_id = null;
@@ -453,7 +459,7 @@ class WC_Payments_Customer_Service {
 	 * @param string $customer_id The WooCommerce Payments customer ID.
 	 */
 	public function update_user_customer_id( int $user_id, string $customer_id ) {
-		$global = WC_Payments::is_network_saved_cards_enabled();
+		$global = WooPayments::is_network_saved_cards_enabled();
 		$result = update_user_option( $user_id, $this->get_customer_id_option(), $customer_id, $global );
 		if ( ! $result ) {
 			Logger::error( 'Failed to update customer ID for user ' . $user_id );
@@ -544,3 +550,5 @@ class WC_Payments_Customer_Service {
 		];
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Customer_Service', false ) || \class_alias( CustomerService::class, 'WC_Payments_Customer_Service', false );

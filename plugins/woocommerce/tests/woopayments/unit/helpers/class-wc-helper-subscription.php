@@ -5,7 +5,7 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\Constants\Currency_Code;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CurrencyCode;
 
 // WC_Mock_WC_Data is needed to mock '*_meta_data' methods required in tests.
 require_once __DIR__ . '/class-wc-mock-wc-data.php';
@@ -92,7 +92,7 @@ class WC_Subscription extends WC_Mock_WC_Data {
 	 *
 	 * @var string
 	 */
-	public $currency = Currency_Code::UNITED_STATES_DOLLAR;
+	public $currency = CurrencyCode::UNITED_STATES_DOLLAR;
 
 	/**
 	 * Created timestamp
@@ -230,7 +230,7 @@ class WC_Subscription extends WC_Mock_WC_Data {
 		return $this->currency;
 	}
 
-	public function set_currency( $currency = Currency_Code::UNITED_STATES_DOLLAR ) {
+	public function set_currency( $currency = CurrencyCode::UNITED_STATES_DOLLAR ) {
 		$this->currency = $currency;
 	}
 

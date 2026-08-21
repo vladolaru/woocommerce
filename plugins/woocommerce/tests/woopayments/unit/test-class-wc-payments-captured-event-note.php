@@ -5,7 +5,8 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\Constants\Currency_Code;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CurrencyCode;
+use Automattic\WooCommerce\Internal\WooPayments\CapturedEventNote;
 
 /**
  * WC_Payments_Captured_Event_Note_Test unit tests.
@@ -14,7 +15,7 @@ class WC_Payments_Captured_Event_Note_Test extends WCPAY_UnitTestCase {
 	/**
 	 * System under test.
 	 *
-	 * @var WC_Payments_Captured_Event_Note
+	 * @var CapturedEventNote
 	 */
 	private $captured_event_note;
 
@@ -28,7 +29,7 @@ class WC_Payments_Captured_Event_Note_Test extends WCPAY_UnitTestCase {
 			$this->markTestSkipped( 'SEK currency formatting changed in WooCommerce 7.8.0' );
 		}
 
-		$this->captured_event_note = new WC_Payments_Captured_Event_Note( $captured_event );
+		$this->captured_event_note = new CapturedEventNote( $captured_event );
 
 		$this->assertSame( $expectation['fxString'] ?? null, $this->captured_event_note->compose_fx_string() );
 		$this->assertSame( $expectation['feeString'], $this->captured_event_note->compose_fee_string() );
@@ -44,11 +45,11 @@ class WC_Payments_Captured_Event_Note_Test extends WCPAY_UnitTestCase {
 			'amount_captured'     => 1000,
 			'fee'                 => 57,
 			'transaction_details' => [
-				'customer_currency'        => Currency_Code::UNITED_STATES_DOLLAR,
+				'customer_currency'        => CurrencyCode::UNITED_STATES_DOLLAR,
 				'customer_amount'          => 1000,
 				'customer_amount_captured' => 1000,
 				'customer_fee'             => 57,
-				'store_currency'           => Currency_Code::UNITED_STATES_DOLLAR,
+				'store_currency'           => CurrencyCode::UNITED_STATES_DOLLAR,
 				'store_amount'             => 1000,
 				'store_amount_captured'    => 1000,
 				'store_fee'                => 57,
@@ -56,7 +57,7 @@ class WC_Payments_Captured_Event_Note_Test extends WCPAY_UnitTestCase {
 			'fee_rates'           => [
 				'percentage'     => 0.0425,
 				'fixed'          => 28,
-				'fixed_currency' => Currency_Code::UNITED_STATES_DOLLAR,
+				'fixed_currency' => CurrencyCode::UNITED_STATES_DOLLAR,
 				'history'        => [
 					[
 						'type'            => 'base',
@@ -141,7 +142,7 @@ class WC_Payments_Captured_Event_Note_Test extends WCPAY_UnitTestCase {
 			],
 		];
 
-		$note = new WC_Payments_Captured_Event_Note( $captured_event );
+		$note = new CapturedEventNote( $captured_event );
 		$html = $note->generate_html_note();
 
 		// Envelope-path rendering of the discount row must mirror the
@@ -194,7 +195,7 @@ class WC_Payments_Captured_Event_Note_Test extends WCPAY_UnitTestCase {
 			'fee_rates'           => [
 				'percentage'     => 0.029,
 				'fixed'          => 30,
-				'fixed_currency' => Currency_Code::UNITED_STATES_DOLLAR,
+				'fixed_currency' => CurrencyCode::UNITED_STATES_DOLLAR,
 				'history'        => [
 					[
 						'type'            => 'base',
@@ -207,11 +208,11 @@ class WC_Payments_Captured_Event_Note_Test extends WCPAY_UnitTestCase {
 				],
 			],
 			'transaction_details' => [
-				'customer_currency'        => Currency_Code::UNITED_STATES_DOLLAR,
+				'customer_currency'        => CurrencyCode::UNITED_STATES_DOLLAR,
 				'customer_amount'          => 1000,
 				'customer_amount_captured' => 1000,
 				'customer_fee'             => 59,
-				'store_currency'           => Currency_Code::UNITED_STATES_DOLLAR,
+				'store_currency'           => CurrencyCode::UNITED_STATES_DOLLAR,
 				'store_amount'             => 1000,
 				'store_amount_captured'    => 1000,
 				'store_fee'                => 59,
@@ -239,11 +240,11 @@ class WC_Payments_Captured_Event_Note_Test extends WCPAY_UnitTestCase {
 					'label'          => null,
 					'amount'         => 59,
 					'display_amount' => -59,
-					'currency'       => Currency_Code::UNITED_STATES_DOLLAR,
+					'currency'       => CurrencyCode::UNITED_STATES_DOLLAR,
 					'rate'           => [
 						'percentage'         => 0.029,
 						'fixed'              => 30,
-						'fixed_currency'     => Currency_Code::UNITED_STATES_DOLLAR,
+						'fixed_currency'     => CurrencyCode::UNITED_STATES_DOLLAR,
 						'percentage_display' => '2.9%',
 					],
 					'meta'           => null,
@@ -253,31 +254,31 @@ class WC_Payments_Captured_Event_Note_Test extends WCPAY_UnitTestCase {
 				'fee'         => [
 					'amount'         => 59,
 					'display_amount' => -59,
-					'currency'       => Currency_Code::UNITED_STATES_DOLLAR,
+					'currency'       => CurrencyCode::UNITED_STATES_DOLLAR,
 					'key'            => null,
 					'rate'           => [
 						'percentage'         => 0.029,
 						'fixed'              => 30,
-						'fixed_currency'     => Currency_Code::UNITED_STATES_DOLLAR,
+						'fixed_currency'     => CurrencyCode::UNITED_STATES_DOLLAR,
 						'percentage_display' => '2.9%',
 					],
 				],
 				'tax'         => [
 					'amount'         => 0,
 					'display_amount' => 0,
-					'currency'       => Currency_Code::UNITED_STATES_DOLLAR,
+					'currency'       => CurrencyCode::UNITED_STATES_DOLLAR,
 				],
 				'net'         => [
 					'amount'   => 941,
-					'currency' => Currency_Code::UNITED_STATES_DOLLAR,
+					'currency' => CurrencyCode::UNITED_STATES_DOLLAR,
 				],
 				'capture_net' => [
 					'amount'   => 941,
-					'currency' => Currency_Code::UNITED_STATES_DOLLAR,
+					'currency' => CurrencyCode::UNITED_STATES_DOLLAR,
 				],
 				'gross'       => [
 					'amount'   => 1000,
-					'currency' => Currency_Code::UNITED_STATES_DOLLAR,
+					'currency' => CurrencyCode::UNITED_STATES_DOLLAR,
 				],
 			],
 			'notes'  => [],
@@ -286,7 +287,7 @@ class WC_Payments_Captured_Event_Note_Test extends WCPAY_UnitTestCase {
 
 	public function test_generate_html_note_from_breakdown_happy_path(): void {
 		$event = $this->build_captured_event_with_envelope( $this->build_minimal_envelope() );
-		$html  = ( new WC_Payments_Captured_Event_Note( $event ) )->generate_html_note();
+		$html  = ( new CapturedEventNote( $event ) )->generate_html_note();
 
 		$this->assertStringContainsString( '<div class="captured-event-details">', $html );
 		// Fee line renders with rate + amount as "Fee (2.9% + $0.30): -$0.59".
@@ -299,7 +300,7 @@ class WC_Payments_Captured_Event_Note_Test extends WCPAY_UnitTestCase {
 		$envelope['totals']['fee']['key']  = 'processing_fee';
 		$envelope['totals']['fee']['rate'] = null;
 		$event                             = $this->build_captured_event_with_envelope( $envelope );
-		$html                              = ( new WC_Payments_Captured_Event_Note( $event ) )->generate_html_note();
+		$html                              = ( new CapturedEventNote( $event ) )->generate_html_note();
 
 		// With `processing_fee` as the totals key the top-line label
 		// flips to "Processing fee" and the rate suffix is dropped — matching
@@ -316,12 +317,12 @@ class WC_Payments_Captured_Event_Note_Test extends WCPAY_UnitTestCase {
 			'severity' => 'info',
 			'meta'     => [
 				'refunded_amount'   => 41,
-				'refunded_currency' => Currency_Code::UNITED_STATES_DOLLAR,
+				'refunded_currency' => CurrencyCode::UNITED_STATES_DOLLAR,
 				'reason'            => 'amazon_pay_non_card_double_fee',
 			],
 		];
 		$event               = $this->build_captured_event_with_envelope( $envelope );
-		$html                = ( new WC_Payments_Captured_Event_Note( $event ) )->generate_html_note();
+		$html                = ( new CapturedEventNote( $event ) )->generate_html_note();
 
 		$this->assertStringContainsString(
 			'WooPayments refunded its $0.41 USD application fee on this transaction.',
@@ -338,12 +339,12 @@ class WC_Payments_Captured_Event_Note_Test extends WCPAY_UnitTestCase {
 				// No `refunded_amount` — defensive path for old envelopes
 				// or a server-side omission. Renderer drops the amount and
 				// uses the generic copy.
-				'refunded_currency' => Currency_Code::UNITED_STATES_DOLLAR,
+				'refunded_currency' => CurrencyCode::UNITED_STATES_DOLLAR,
 				'reason'            => 'amazon_pay_non_card_double_fee',
 			],
 		];
 		$event               = $this->build_captured_event_with_envelope( $envelope );
-		$html                = ( new WC_Payments_Captured_Event_Note( $event ) )->generate_html_note();
+		$html                = ( new CapturedEventNote( $event ) )->generate_html_note();
 
 		$this->assertStringContainsString(
 			'WooPayments refunded its application fee on this transaction.',
@@ -361,7 +362,7 @@ class WC_Payments_Captured_Event_Note_Test extends WCPAY_UnitTestCase {
 			'label'          => 'IT VAT',
 			'amount'         => 13,
 			'display_amount' => -13,
-			'currency'       => Currency_Code::UNITED_STATES_DOLLAR,
+			'currency'       => CurrencyCode::UNITED_STATES_DOLLAR,
 			'rate'           => [
 				'percentage'         => 0.22,
 				'percentage_display' => '22.00%',
@@ -371,10 +372,10 @@ class WC_Payments_Captured_Event_Note_Test extends WCPAY_UnitTestCase {
 		$envelope['totals']['tax'] = [
 			'amount'         => 13,
 			'display_amount' => -13,
-			'currency'       => Currency_Code::UNITED_STATES_DOLLAR,
+			'currency'       => CurrencyCode::UNITED_STATES_DOLLAR,
 		];
 		$event                     = $this->build_captured_event_with_envelope( $envelope );
-		$html                      = ( new WC_Payments_Captured_Event_Note( $event ) )->generate_html_note();
+		$html                      = ( new CapturedEventNote( $event ) )->generate_html_note();
 
 		// Tax line carries the localized description + percentage + signed amount.
 		$this->assertMatchesRegularExpression(
@@ -396,7 +397,7 @@ class WC_Payments_Captured_Event_Note_Test extends WCPAY_UnitTestCase {
 			'label'          => '<script>alert("row")</script>',
 			'amount'         => 10,
 			'display_amount' => -10,
-			'currency'       => Currency_Code::UNITED_STATES_DOLLAR,
+			'currency'       => CurrencyCode::UNITED_STATES_DOLLAR,
 			'rate'           => null,
 			'meta'           => null,
 		];
@@ -413,7 +414,7 @@ class WC_Payments_Captured_Event_Note_Test extends WCPAY_UnitTestCase {
 			],
 		];
 		$event               = $this->build_captured_event_with_envelope( $envelope );
-		$html                = ( new WC_Payments_Captured_Event_Note( $event ) )->generate_html_note();
+		$html                = ( new CapturedEventNote( $event ) )->generate_html_note();
 
 		// Hostile strings must not appear as raw HTML tags anywhere in
 		// the rendered note. The entity-encoded form is fine — the text
@@ -438,7 +439,7 @@ class WC_Payments_Captured_Event_Note_Test extends WCPAY_UnitTestCase {
 			'totals' => [
 				'fee' => [
 					'amount'   => 59,
-					'currency' => Currency_Code::UNITED_STATES_DOLLAR,
+					'currency' => CurrencyCode::UNITED_STATES_DOLLAR,
 					'key'      => 'processing_fee',
 				],
 				'tax' => [ 'amount' => 0 ],
@@ -446,7 +447,7 @@ class WC_Payments_Captured_Event_Note_Test extends WCPAY_UnitTestCase {
 			// `rows` intentionally absent.
 		];
 		$event = $this->build_captured_event_with_envelope( $malformed_envelope );
-		$html  = ( new WC_Payments_Captured_Event_Note( $event ) )->generate_html_note();
+		$html  = ( new CapturedEventNote( $event ) )->generate_html_note();
 
 		// Legacy composer output: "Base fee" top line from `compose_fee_string`.
 		// If the renderer had used the envelope path, the key `processing_fee`

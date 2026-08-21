@@ -5,9 +5,14 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\Exceptions\API_Exception;
-use WCPay\Database_Cache;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
+use Automattic\WooCommerce\Internal\WooPayments\DatabaseCache;
 use PHPUnit\Framework\MockObject\MockObject;
+use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\ActionSchedulerService;
+use Automattic\WooCommerce\Internal\WooPayments\OnboardingService;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\RedirectService;
 
 /**
  * WC_Payments_Account unit tests for Server Links related methods.
@@ -16,21 +21,21 @@ class WC_Payments_Account_Server_Links_Test extends WCPAY_UnitTestCase {
 	/**
 	 * System under test.
 	 *
-	 * @var WC_Payments_Account
+	 * @var Account
 	 */
 	private $wcpay_account;
 
 	/**
 	 * Mock WC_Payments_API_Client.
 	 *
-	 * @var WC_Payments_API_Client|MockObject
+	 * @var ApiClient|MockObject
 	 */
 	private $mock_api_client;
 
 	/**
 	 * Mock Database_Cache
 	 *
-	 * @var Database_Cache|MockObject
+	 * @var DatabaseCache|MockObject
 	 */
 	private $mock_database_cache;
 
@@ -43,21 +48,21 @@ class WC_Payments_Account_Server_Links_Test extends WCPAY_UnitTestCase {
 	/**
 	 * Mock WC_Payments_Action_Scheduler_Service
 	 *
-	 * @var WC_Payments_Action_Scheduler_Service|MockObject
+	 * @var ActionSchedulerService|MockObject
 	 */
 	private $mock_action_scheduler_service;
 
 	/**
 	 * Mock WC_Payments_Onboarding_Service.
 	 *
-	 * @var WC_Payments_Onboarding_Service|MockObject
+	 * @var OnboardingService|MockObject
 	 */
 	private $mock_onboarding_service;
 
 	/**
 	 * Mock WC_Payments_Redirect_Service.
 	 *
-	 * @var WC_Payments_Redirect_Service|MockObject
+	 * @var RedirectService|MockObject
 	 */
 	private $mock_redirect_service;
 
@@ -75,14 +80,14 @@ class WC_Payments_Account_Server_Links_Test extends WCPAY_UnitTestCase {
 		add_filter( 'wp_doing_ajax', '__return_false' );
 		$_GET['wcpay-link-handler'] = '';
 
-		$this->mock_api_client               = $this->createMock( WC_Payments_API_Client::class );
-		$this->mock_database_cache           = $this->createMock( Database_Cache::class );
-		$this->mock_action_scheduler_service = $this->createMock( WC_Payments_Action_Scheduler_Service::class );
-		$this->mock_onboarding_service       = $this->createMock( WC_Payments_Onboarding_Service::class );
-		$this->mock_redirect_service         = $this->createMock( WC_Payments_Redirect_Service::class );
+		$this->mock_api_client               = $this->createMock( ApiClient::class );
+		$this->mock_database_cache           = $this->createMock( DatabaseCache::class );
+		$this->mock_action_scheduler_service = $this->createMock( ActionSchedulerService::class );
+		$this->mock_onboarding_service       = $this->createMock( OnboardingService::class );
+		$this->mock_redirect_service         = $this->createMock( RedirectService::class );
 
 		// Mock WC_Payments_Account without redirect_to to prevent headers already sent error.
-		$this->wcpay_account = $this->getMockBuilder( WC_Payments_Account::class )
+		$this->wcpay_account = $this->getMockBuilder( Account::class )
 			->setMethods( [ 'init_hooks' ] )
 			->setConstructorArgs( [ $this->mock_api_client, $this->mock_database_cache, $this->mock_action_scheduler_service, $this->mock_onboarding_service, $this->mock_redirect_service ] )
 			->getMock();

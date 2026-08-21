@@ -6,8 +6,10 @@
  */
 
 use PHPUnit\Framework\MockObject\MockObject;
-use WCPay\Core\Exceptions\Server\Request\Invalid_Request_Parameter_Exception;
-use WCPay\Core\Server\Request\List_Fraud_Outcome_Transactions;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Exceptions\Server\Request\InvalidRequestParameterException;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\ListFraudOutcomeTransactions;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\HttpInterface;
 
 /**
  * WCPay\Core\Server\List_Fraud_Outcome_Transactions_Test unit tests.
@@ -17,13 +19,13 @@ class List_Fraud_Outcome_Transactions_Test extends WCPAY_UnitTestCase {
 	/**
 	 * Mock WC_Payments_API_Client.
 	 *
-	 * @var WC_Payments_API_Client|MockObject
+	 * @var ApiClient|MockObject
 	 */
 	private $mock_api_client;
 	/**
 	 * Mock WC_Payments_API_Client.
 	 *
-	 * @var WC_Payments_Http_Interface|MockObject
+	 * @var HttpInterface|MockObject
 	 */
 	private $mock_wc_payments_http_client;
 
@@ -35,8 +37,8 @@ class List_Fraud_Outcome_Transactions_Test extends WCPAY_UnitTestCase {
 	public function set_up() {
 		parent::set_up();
 
-		$this->mock_api_client              = $this->createMock( WC_Payments_API_Client::class );
-		$this->mock_wc_payments_http_client = $this->createMock( WC_Payments_Http_Interface::class );
+		$this->mock_api_client              = $this->createMock( ApiClient::class );
+		$this->mock_wc_payments_http_client = $this->createMock( HttpInterface::class );
 	}
 
 	public function test_list_fraud_outcome_transactions_request() {
@@ -48,7 +50,7 @@ class List_Fraud_Outcome_Transactions_Test extends WCPAY_UnitTestCase {
 		$search_term = 'search_term';
 		$status      = 'block';
 
-		$request = new List_Fraud_Outcome_Transactions( $this->mock_api_client, $this->mock_wc_payments_http_client );
+		$request = new ListFraudOutcomeTransactions( $this->mock_api_client, $this->mock_wc_payments_http_client );
 		$request->set_page( $page );
 		$request->set_page_size( $page_size );
 		$request->set_sort_direction( $direction );
@@ -67,7 +69,7 @@ class List_Fraud_Outcome_Transactions_Test extends WCPAY_UnitTestCase {
 		$this->assertSame( $search, $params['search'] );
 		$this->assertSame( $search_term, $params['search_term'] );
 		$this->assertSame( 'GET', $request->get_method() );
-		$this->assertSame( WC_Payments_API_Client::FRAUD_OUTCOMES_API . '/status/' . $status, $request->get_api() );
+		$this->assertSame( ApiClient::FRAUD_OUTCOMES_API . '/status/' . $status, $request->get_api() );
 	}
 
 	public function test_list_fraud_outcome_transactions_request_using_from_rest_request_function() {
@@ -88,7 +90,7 @@ class List_Fraud_Outcome_Transactions_Test extends WCPAY_UnitTestCase {
 		$rest_request->set_param( 'search_term', $search_term );
 		$rest_request->set_param( 'status', $status );
 
-		$request = List_Fraud_Outcome_Transactions::from_rest_request( $rest_request );
+		$request = ListFraudOutcomeTransactions::from_rest_request( $rest_request );
 
 		$params = $request->get_params();
 
@@ -100,7 +102,7 @@ class List_Fraud_Outcome_Transactions_Test extends WCPAY_UnitTestCase {
 		$this->assertSame( $search, $params['search'] );
 		$this->assertSame( $search_term, $params['search_term'] );
 		$this->assertSame( 'GET', $request->get_method() );
-		$this->assertSame( WC_Payments_API_Client::FRAUD_OUTCOMES_API . '/status/' . $status, $request->get_api() );
+		$this->assertSame( ApiClient::FRAUD_OUTCOMES_API . '/status/' . $status, $request->get_api() );
 	}
 
 	public function test_list_fraud_outcome_transactions_request_format_response() {
@@ -125,7 +127,7 @@ class List_Fraud_Outcome_Transactions_Test extends WCPAY_UnitTestCase {
 			],
 		];
 
-		$request = new List_Fraud_Outcome_Transactions( $this->mock_api_client, $this->mock_wc_payments_http_client );
+		$request = new ListFraudOutcomeTransactions( $this->mock_api_client, $this->mock_wc_payments_http_client );
 		$request->set_sort_direction( 'asc' );
 		$request->set_sort_by( 'date' );
 		$request->set_search( [] );
@@ -153,7 +155,7 @@ class List_Fraud_Outcome_Transactions_Test extends WCPAY_UnitTestCase {
 	public function test_list_fraud_outcome_transactions_request_format_response_invalid_response() {
 		$mock_response = null;
 
-		$request = new List_Fraud_Outcome_Transactions( $this->mock_api_client, $this->mock_wc_payments_http_client );
+		$request = new ListFraudOutcomeTransactions( $this->mock_api_client, $this->mock_wc_payments_http_client );
 		$request->set_sort_direction( 'asc' );
 		$request->set_sort_by( 'date' );
 		$request->set_search( [] );
@@ -188,7 +190,7 @@ class List_Fraud_Outcome_Transactions_Test extends WCPAY_UnitTestCase {
 			],
 		];
 
-		$request = new List_Fraud_Outcome_Transactions( $this->mock_api_client, $this->mock_wc_payments_http_client );
+		$request = new ListFraudOutcomeTransactions( $this->mock_api_client, $this->mock_wc_payments_http_client );
 		$request->set_sort_direction( 'desc' );
 		$request->set_sort_by( 'date' );
 		$request->set_search( [] );
@@ -252,7 +254,7 @@ class List_Fraud_Outcome_Transactions_Test extends WCPAY_UnitTestCase {
 			],
 		];
 
-		$request = new List_Fraud_Outcome_Transactions( $this->mock_api_client, $this->mock_wc_payments_http_client );
+		$request = new ListFraudOutcomeTransactions( $this->mock_api_client, $this->mock_wc_payments_http_client );
 		$request->set_sort_direction( 'asc' );
 		$request->set_sort_by( 'date' );
 		$request->set_search( [] );
@@ -319,7 +321,7 @@ class List_Fraud_Outcome_Transactions_Test extends WCPAY_UnitTestCase {
 			],
 		];
 
-		$request = new List_Fraud_Outcome_Transactions( $this->mock_api_client, $this->mock_wc_payments_http_client );
+		$request = new ListFraudOutcomeTransactions( $this->mock_api_client, $this->mock_wc_payments_http_client );
 		$request->set_sort_direction( 'asc' );
 		$request->set_sort_by( $sort_key );
 		$request->set_search( [] );
@@ -390,7 +392,7 @@ class List_Fraud_Outcome_Transactions_Test extends WCPAY_UnitTestCase {
 			],
 		];
 
-		$request = new List_Fraud_Outcome_Transactions( $this->mock_api_client, $this->mock_wc_payments_http_client );
+		$request = new ListFraudOutcomeTransactions( $this->mock_api_client, $this->mock_wc_payments_http_client );
 		$request->set_sort_direction( 'desc' );
 		$request->set_sort_by( 'date' );
 		$request->set_search( [ 'Order #' . $mock_first_order->get_id() ] );
@@ -441,7 +443,7 @@ class List_Fraud_Outcome_Transactions_Test extends WCPAY_UnitTestCase {
 			],
 		];
 
-		$request = new List_Fraud_Outcome_Transactions( $this->mock_api_client, $this->mock_wc_payments_http_client );
+		$request = new ListFraudOutcomeTransactions( $this->mock_api_client, $this->mock_wc_payments_http_client );
 		$request->set_sort_direction( 'desc' );
 		$request->set_sort_by( 'date' );
 		$request->set_search( [ 'Order #' . $mock_first_order->get_id(), wc_clean( $mock_first_order->get_billing_first_name() ) ] );
@@ -493,7 +495,7 @@ class List_Fraud_Outcome_Transactions_Test extends WCPAY_UnitTestCase {
 			],
 		];
 
-		$request = new List_Fraud_Outcome_Transactions( $this->mock_api_client, $this->mock_wc_payments_http_client );
+		$request = new ListFraudOutcomeTransactions( $this->mock_api_client, $this->mock_wc_payments_http_client );
 		$request->set_sort_direction( 'desc' );
 		$request->set_sort_by( 'date' );
 		$request->set_search( [ $mock_first_order->get_billing_last_name() ] );
@@ -545,7 +547,7 @@ class List_Fraud_Outcome_Transactions_Test extends WCPAY_UnitTestCase {
 			],
 		];
 
-		$request = new List_Fraud_Outcome_Transactions( $this->mock_api_client, $this->mock_wc_payments_http_client );
+		$request = new ListFraudOutcomeTransactions( $this->mock_api_client, $this->mock_wc_payments_http_client );
 		$request->set_sort_direction( 'desc' );
 		$request->set_sort_by( 'date' );
 		$request->set_search( [] );
@@ -582,12 +584,12 @@ class List_Fraud_Outcome_Transactions_Test extends WCPAY_UnitTestCase {
 	 * @dataProvider provider_get_api_exception_on_invalid_status
 	 */
 	public function test_get_api_exception_on_invalid_status( $status ): void {
-		$request = new List_Fraud_Outcome_Transactions( $this->mock_api_client, $this->mock_wc_payments_http_client );
+		$request = new ListFraudOutcomeTransactions( $this->mock_api_client, $this->mock_wc_payments_http_client );
 		$request->set_status( $status );
 
 		$status = $status ?? 'null';
 
-		$this->expectException( Invalid_Request_Parameter_Exception::class );
+		$this->expectException( InvalidRequestParameterException::class );
 		$this->expectExceptionMessage( "Invalid fraud outcome status provided: $status" );
 
 		$request->get_api();

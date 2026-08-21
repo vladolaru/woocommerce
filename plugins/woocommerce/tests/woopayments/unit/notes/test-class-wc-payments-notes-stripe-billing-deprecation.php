@@ -5,6 +5,8 @@
  * @package WooCommerce\Payments\Tests
  */
 
+use Automattic\WooCommerce\Internal\WooPayments\Notes\NoteStripeBillingDeprecation;
+
 /**
  * Class WC_Payments_Notes_Stripe_Billing_Deprecation tests.
  */
@@ -14,14 +16,14 @@ class WC_Payments_Notes_Stripe_Billing_Deprecation_Test extends WCPAY_UnitTestCa
 	 */
 	public function set_up() {
 		parent::set_up();
-		require_once WCPAY_ABSPATH . 'includes/notes/class-wc-payments-notes-stripe-billing-deprecation.php';
+		require_once WCPAY_ABSPATH . '../src/Internal/WooPayments/Notes/NoteStripeBillingDeprecation.php';
 	}
 
 	/**
 	 * Tests for WC_Payments_Notes_Stripe_Billing_Deprecation::get_note()
 	 */
 	public function test_get_note() {
-		$note = WC_Payments_Notes_Stripe_Billing_Deprecation::get_note();
+		$note = NoteStripeBillingDeprecation::get_note();
 
 		$this->assertInstanceOf( 'Automattic\WooCommerce\Admin\Notes\Note', $note );
 		$this->assertEquals( 'Built-in subscriptions functionality has been removed. Here\'s what to do', $note->get_title() );

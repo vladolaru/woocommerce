@@ -5,8 +5,10 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\WooPay\WooPay_Utilities;
-use WCPay\WooPay\WooPay_Session;
+use Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPayUtilities;
+use Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPaySession;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 
 /**
  * WooPay_Utilities unit tests.
@@ -14,17 +16,17 @@ use WCPay\WooPay\WooPay_Session;
 class WooPay_Utilities_Test extends WCPAY_UnitTestCase {
 	public function set_up() {
 		parent::set_up();
-		$this->gateway_mock = $this->createMock( WC_Payment_Gateway_WCPay::class );
+		$this->gateway_mock = $this->createMock( Gateway::class );
 
 		// Mock the main class's cache service.
-		$this->_cache     = WC_Payments::get_database_cache();
-		$this->mock_cache = $this->createMock( WCPay\Database_Cache::class );
-		WC_Payments::set_database_cache( $this->mock_cache );
+		$this->_cache     = WooPayments::get_database_cache();
+		$this->mock_cache = $this->createMock( \Automattic\WooCommerce\Internal\WooPayments\DatabaseCache::class );
+		WooPayments::set_database_cache( $this->mock_cache );
 	}
 
 	public function tear_down() {
 		// Restore the cache service in the main class.
-		WC_Payments::set_database_cache( $this->_cache );
+		WooPayments::set_database_cache( $this->_cache );
 
 		parent::tear_down();
 	}
@@ -57,7 +59,7 @@ class WooPay_Utilities_Test extends WCPAY_UnitTestCase {
 			->with( 'platform_checkout', 'no' )
 			->willReturn( $gateway_woopay_enabled );
 
-		$woopay_utilities = new WooPay_Utilities();
+		$woopay_utilities = new WooPayUtilities();
 		$actual           = $woopay_utilities->should_enable_woopay( $this->gateway_mock );
 		$this->assertSame( $expected, $actual );
 	}
@@ -85,17 +87,17 @@ class WooPay_Utilities_Test extends WCPAY_UnitTestCase {
 	public function test_is_country_available( $ip_address, $expected ) {
 		$_SERVER['REMOTE_ADDR'] = $ip_address;
 
-		WC_Payments::mode()->live();
+		WooPayments::mode()->live();
 
-		$woopay_utilities = new WooPay_Utilities();
+		$woopay_utilities = new WooPayUtilities();
 		$actual           = $woopay_utilities->is_country_available();
 		$this->assertSame( $expected, $actual );
 	}
 
 	public function test_is_country_available_in_test_mode_return_true() {
-		WC_Payments::mode()->test();
+		WooPayments::mode()->test();
 
-		$woopay_utilities = new WooPay_Utilities();
+		$woopay_utilities = new WooPayUtilities();
 		$actual           = $woopay_utilities->is_country_available();
 		$this->assertSame( true, $actual );
 	}
@@ -109,7 +111,7 @@ class WooPay_Utilities_Test extends WCPAY_UnitTestCase {
 		add_filter( 'woocommerce_is_checkout', '__return_true' );
 		wp_set_current_user( 0 );
 
-		$woopay_utilities = new WooPay_Utilities();
+		$woopay_utilities = new WooPayUtilities();
 
 		$this->assertTrue( $woopay_utilities->should_enable_woopay_on_guest_checkout() );
 		$this->clean_up_should_enable_woopay_tests();
@@ -124,7 +126,7 @@ class WooPay_Utilities_Test extends WCPAY_UnitTestCase {
 		add_filter( 'woocommerce_is_checkout', '__return_true' );
 		wp_set_current_user( 1 );
 
-		$woopay_utilities = new WooPay_Utilities();
+		$woopay_utilities = new WooPayUtilities();
 
 		$this->assertTrue( $woopay_utilities->should_enable_woopay_on_guest_checkout() );
 		$this->clean_up_should_enable_woopay_tests();
@@ -140,7 +142,7 @@ class WooPay_Utilities_Test extends WCPAY_UnitTestCase {
 		wp_set_current_user( 0 );
 		WC_Subscriptions_Cart::set_cart_contains_subscription( true );
 
-		$woopay_utilities = new WooPay_Utilities();
+		$woopay_utilities = new WooPayUtilities();
 
 		$this->assertFalse( $woopay_utilities->should_enable_woopay_on_guest_checkout() );
 		$this->clean_up_should_enable_woopay_tests();
@@ -156,7 +158,7 @@ class WooPay_Utilities_Test extends WCPAY_UnitTestCase {
 		wp_set_current_user( 1 );
 		WC_Subscriptions_Cart::set_cart_contains_subscription( true );
 
-		$woopay_utilities = new WooPay_Utilities();
+		$woopay_utilities = new WooPayUtilities();
 
 		$this->assertTrue( $woopay_utilities->should_enable_woopay_on_guest_checkout() );
 		$this->clean_up_should_enable_woopay_tests();
@@ -172,7 +174,7 @@ class WooPay_Utilities_Test extends WCPAY_UnitTestCase {
 		wp_set_current_user( 0 );
 		update_option( 'woocommerce_enable_guest_checkout', 'no' );
 
-		$woopay_utilities = new WooPay_Utilities();
+		$woopay_utilities = new WooPayUtilities();
 
 		$this->assertFalse( $woopay_utilities->should_enable_woopay_on_guest_checkout() );
 		$this->clean_up_should_enable_woopay_tests();
@@ -184,7 +186,7 @@ class WooPay_Utilities_Test extends WCPAY_UnitTestCase {
 	 * @return void
 	 */
 	public function test_should_save_platform_customer_in_classic_checkout() {
-		$woopay_utilities = new WooPay_Utilities();
+		$woopay_utilities = new WooPayUtilities();
 
 		$_POST['save_user_in_woopay'] = 'true';
 		$this->assertTrue( $woopay_utilities->should_save_platform_customer() );
@@ -199,7 +201,7 @@ class WooPay_Utilities_Test extends WCPAY_UnitTestCase {
 	public function test_should_enable_woopay_on_guest_checkout_logged_in() {
 		wp_set_current_user( 1 );
 
-		$woopay_utilities = new WooPay_Utilities();
+		$woopay_utilities = new WooPayUtilities();
 
 		$this->assertTrue( $woopay_utilities->should_enable_woopay_on_guest_checkout() );
 	}
@@ -218,7 +220,7 @@ class WooPay_Utilities_Test extends WCPAY_UnitTestCase {
 			}
 		);
 
-		$woopay_utilities = new WooPay_Utilities();
+		$woopay_utilities = new WooPayUtilities();
 
 		$this->assertTrue( $woopay_utilities->should_enable_woopay_on_guest_checkout() );
 
@@ -239,7 +241,7 @@ class WooPay_Utilities_Test extends WCPAY_UnitTestCase {
 			}
 		);
 
-		$woopay_utilities = new WooPay_Utilities();
+		$woopay_utilities = new WooPayUtilities();
 
 		$this->assertFalse( $woopay_utilities->should_enable_woopay_on_guest_checkout() );
 
@@ -262,7 +264,7 @@ class WooPay_Utilities_Test extends WCPAY_UnitTestCase {
 
 		WC_Subscriptions_Cart::set_cart_contains_subscription( true );
 
-		$woopay_utilities = new WooPay_Utilities();
+		$woopay_utilities = new WooPayUtilities();
 
 		$this->assertFalse( $woopay_utilities->should_enable_woopay_on_guest_checkout() );
 

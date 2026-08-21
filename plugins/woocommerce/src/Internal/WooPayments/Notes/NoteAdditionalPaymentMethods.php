@@ -6,6 +6,8 @@
  * @package WooCommerce\Payments\Admin
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments\Notes;
+
 use Automattic\WooCommerce\Admin\Notes\NoteTraits;
 
 defined( 'ABSPATH' ) || exit;
@@ -13,7 +15,7 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Class WC_Payments_Notes_Additional_Payment_Methods
  */
-class WC_Payments_Notes_Additional_Payment_Methods {
+class NoteAdditionalPaymentMethods {
 	use NoteTraits;
 
 	/**
@@ -29,3 +31,5 @@ class WC_Payments_Notes_Additional_Payment_Methods {
 		return false;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Notes_Additional_Payment_Methods', false ) || \class_alias( NoteAdditionalPaymentMethods::class, 'WC_Payments_Notes_Additional_Payment_Methods', false );

@@ -5,30 +5,33 @@
  * @package WooCommerce\Payments
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments\PaymentApi;
+
 defined( 'ABSPATH' ) || exit;
 
-use WCPay\Exceptions\API_Exception;
-use WCPay\Exceptions\Connection_Exception;
-use WCPay\Logger;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ConnectionException;
+use Automattic\WooCommerce\Internal\WooPayments\Logger;
+use Jetpack_Options;
 
 /**
  * A wrapper around Jetpack HTTP request library. Necessary to increase
  * the testability of WC_Payments_API_Client, and allow dependency
  * injection.
  */
-class WC_Payments_Http implements WC_Payments_Http_Interface {
+class Http implements HttpInterface {
 
 	/**
 	 * Jetpack connection handler.
 	 *
-	 * @var Automattic\Jetpack\Connection\Manager
+	 * @var \Automattic\Jetpack\Connection\Manager
 	 */
 	private $connection_manager;
 
 	/**
 	 * WC_Payments_Http constructor.
 	 *
-	 * @param Automattic\Jetpack\Connection\Manager $connection_manager - Jetpack connection handler.
+	 * @param \Automattic\Jetpack\Connection\Manager $connection_manager - Jetpack connection handler.
 	 */
 	public function __construct( $connection_manager ) {
 		$this->connection_manager = $connection_manager;
@@ -52,13 +55,13 @@ class WC_Payments_Http implements WC_Payments_Http_Interface {
 	 * @param bool   $use_user_token   - If true, the request will be signed with the Jetpack connection owner user token rather than blog token. Defaults to false.
 	 *
 	 * @return array HTTP response on success.
-	 * @throws API_Exception - If not connected or request failed.
+	 * @throws ApiException - If not connected or request failed.
 	 */
 	public function remote_request( $args, $body = null, $is_site_specific = true, $use_user_token = false ) {
 		// Make sure we're not sending requests if Jetpack is not connected.
 		if ( ! $this->is_connected() ) {
 			Logger::error( 'HTTP_REQUEST_ERROR Site is not connected to WordPress.com' );
-			throw new API_Exception(
+			throw new ApiException(
 				__( 'Site is not connected to WordPress.com', 'woocommerce-payments' ),
 				'wcpay_wpcom_not_connected',
 				409 // HTTP Conflict status code.
@@ -99,7 +102,7 @@ class WC_Payments_Http implements WC_Payments_Http_Interface {
 		$body = null,
 		$base_api_path = 'wpcom'
 	) {
-		return Automattic\Jetpack\Connection\Client::wpcom_json_api_request_as_user( $path, $version, $args, $body, $base_api_path );
+		return \Automattic\Jetpack\Connection\Client::wpcom_json_api_request_as_user( $path, $version, $args, $body, $base_api_path );
 	}
 
 	/**
@@ -109,10 +112,10 @@ class WC_Payments_Http implements WC_Payments_Http_Interface {
 	 * @param string $body - The body passed to the HTTP request.
 	 *
 	 * @return array HTTP response on success.
-	 * @throws Connection_Exception - If request returns WP_Error.
+	 * @throws ConnectionException - If request returns WP_Error.
 	 */
 	private static function make_request( $args, $body ) {
-		$response = Automattic\Jetpack\Connection\Client::remote_request( $args, $body );
+		$response = \Automattic\Jetpack\Connection\Client::remote_request( $args, $body );
 
 		if ( is_wp_error( $response ) || ! is_array( $response ) ) {
 			Logger::error( 'HTTP_REQUEST_ERROR ' . var_export( $response, true ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_var_export
@@ -121,7 +124,7 @@ class WC_Payments_Http implements WC_Payments_Http_Interface {
 				__( 'Http request failed. Reason: %1$s', 'woocommerce-payments' ),
 				$response->get_error_message()
 			);
-			throw new Connection_Exception( $message, 'wcpay_http_request_failed', 500 );
+			throw new ConnectionException( $message, 'wcpay_http_request_failed', 500 );
 		}
 
 		return $response;
@@ -181,14 +184,14 @@ class WC_Payments_Http implements WC_Payments_Http_Interface {
 	 *
 	 * @param string $redirect - URL to redirect to after the connection process is over.
 	 *
-	 * @throws API_Exception - Exception thrown on failure.
+	 * @throws ApiException - Exception thrown on failure.
 	 */
 	public function start_connection( $redirect ) {
 		// Register the site to wp.com.
 		if ( ! $this->connection_manager->is_connected() ) {
 			$result = $this->connection_manager->try_registration();
 			if ( is_wp_error( $result ) ) {
-				throw new API_Exception( $result->get_error_message(), 'wcpay_jetpack_register_site_failed', 500 );
+				throw new ApiException( $result->get_error_message(), 'wcpay_jetpack_register_site_failed', 500 );
 			}
 		}
 
@@ -221,3 +224,5 @@ class WC_Payments_Http implements WC_Payments_Http_Interface {
 		return $hosts;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Http', false ) || \class_alias( Http::class, 'WC_Payments_Http', false );

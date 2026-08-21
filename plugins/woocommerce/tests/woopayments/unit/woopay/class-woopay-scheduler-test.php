@@ -5,9 +5,10 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\Constants\Country_Code;
-use WCPay\WooPay\WooPay_Scheduler;
-use WCPay\WooPay\WooPay_Utilities;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CountryCode;
+use Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPayScheduler;
+use Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPayUtilities;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
 
 /**
  * WooPay_Scheduler_Test unit tests.
@@ -16,22 +17,22 @@ class WooPay_Scheduler_Test extends WP_UnitTestCase {
 
 	/**
 	 * Mocked WC_Payments_API_Client.
-	 * @var WC_Payments_API_Client
+	 * @var ApiClient
 	 */
 	private $mock_api;
 
 	/**
 	 * WooPay_Scheduler instance.
-	 * @var WooPay_Scheduler
+	 * @var WooPayScheduler
 	 */
 	private $scheduler;
 
 	public function set_up() {
 		parent::set_up();
 
-		$this->mock_api = $this->createMock( WC_Payments_API_Client::class );
+		$this->mock_api = $this->createMock( ApiClient::class );
 
-		$this->scheduler = new WooPay_Scheduler( $this->mock_api );
+		$this->scheduler = new WooPayScheduler( $this->mock_api );
 	}
 
 	/**
@@ -52,11 +53,11 @@ class WooPay_Scheduler_Test extends WP_UnitTestCase {
 
 		add_filter( 'pre_option_active_plugins', $active_plugins_mock, 10, 3 );
 
-		delete_option( WooPay_Scheduler::INVALID_EXTENSIONS_FOUND_OPTION_NAME );
+		delete_option( WooPayScheduler::INVALID_EXTENSIONS_FOUND_OPTION_NAME );
 
 		$this->scheduler->update_compatibility_and_maybe_show_incompatibility_warning();
 
-		$this->assertTrue( get_option( WooPay_Scheduler::INVALID_EXTENSIONS_FOUND_OPTION_NAME, null ) );
+		$this->assertTrue( get_option( WooPayScheduler::INVALID_EXTENSIONS_FOUND_OPTION_NAME, null ) );
 
 		remove_filter( 'pre_option_active_plugins', $active_plugins_mock );
 	}
@@ -77,13 +78,13 @@ class WooPay_Scheduler_Test extends WP_UnitTestCase {
 			return [ 'test-extension/test-extension-3.php' ];
 		};
 
-		update_option( WooPay_Scheduler::INVALID_EXTENSIONS_FOUND_OPTION_NAME, true );
+		update_option( WooPayScheduler::INVALID_EXTENSIONS_FOUND_OPTION_NAME, true );
 
 		add_filter( 'pre_option_active_plugins', $active_plugins_mock, 10, 3 );
 
 		$this->scheduler->update_compatibility_and_maybe_show_incompatibility_warning();
 
-		$this->assertNull( get_option( WooPay_Scheduler::INVALID_EXTENSIONS_FOUND_OPTION_NAME, null ) );
+		$this->assertNull( get_option( WooPayScheduler::INVALID_EXTENSIONS_FOUND_OPTION_NAME, null ) );
 
 		remove_filter( 'pre_option_active_plugins', $active_plugins_mock );
 	}
@@ -92,31 +93,31 @@ class WooPay_Scheduler_Test extends WP_UnitTestCase {
 	 * Checks if the warning will show up after activating an incompatible extension.
 	 */
 	public function test_show_warning_when_incompatible_extension_is_enabled() {
-		update_option( WooPay_Scheduler::INCOMPATIBLE_EXTENSIONS_LIST_OPTION_NAME, [ 'test-extension' ] );
-		delete_option( WooPay_Scheduler::INVALID_EXTENSIONS_FOUND_OPTION_NAME );
+		update_option( WooPayScheduler::INCOMPATIBLE_EXTENSIONS_LIST_OPTION_NAME, [ 'test-extension' ] );
+		delete_option( WooPayScheduler::INVALID_EXTENSIONS_FOUND_OPTION_NAME );
 
 		$this->scheduler->show_warning_when_incompatible_extension_is_enabled( 'test-extension/test-extension.php' );
 
-		$this->assertTrue( get_option( WooPay_Scheduler::INVALID_EXTENSIONS_FOUND_OPTION_NAME, null ) );
+		$this->assertTrue( get_option( WooPayScheduler::INVALID_EXTENSIONS_FOUND_OPTION_NAME, null ) );
 	}
 
 	/**
 	 * Checks if the warning will not show up after activating a compatible extension.
 	 */
 	public function test_will_not_show_warning_when_compatible_extension_is_enabled() {
-		update_option( WooPay_Scheduler::INCOMPATIBLE_EXTENSIONS_LIST_OPTION_NAME, [ 'test-extension' ] );
-		delete_option( WooPay_Scheduler::INVALID_EXTENSIONS_FOUND_OPTION_NAME );
+		update_option( WooPayScheduler::INCOMPATIBLE_EXTENSIONS_LIST_OPTION_NAME, [ 'test-extension' ] );
+		delete_option( WooPayScheduler::INVALID_EXTENSIONS_FOUND_OPTION_NAME );
 
 		$this->scheduler->show_warning_when_incompatible_extension_is_enabled( 'test-extension/test-extension-2.php' );
 
-		$this->assertNull( get_option( WooPay_Scheduler::INVALID_EXTENSIONS_FOUND_OPTION_NAME, null ) );
+		$this->assertNull( get_option( WooPayScheduler::INVALID_EXTENSIONS_FOUND_OPTION_NAME, null ) );
 	}
 
 	/**
 	 * Checks if the warning will not show up after deactivating the last incompatible extension.
 	 */
 	public function test_will_stop_showing_warning_when_incompatible_extension_is_removed() {
-		update_option( WooPay_Scheduler::INCOMPATIBLE_EXTENSIONS_LIST_OPTION_NAME, [ 'test-extension' ] );
+		update_option( WooPayScheduler::INCOMPATIBLE_EXTENSIONS_LIST_OPTION_NAME, [ 'test-extension' ] );
 
 		$active_plugins_mock = function () {
 			return [
@@ -126,11 +127,11 @@ class WooPay_Scheduler_Test extends WP_UnitTestCase {
 		};
 		add_filter( 'pre_option_active_plugins', $active_plugins_mock, 10, 3 );
 
-		update_option( WooPay_Scheduler::INVALID_EXTENSIONS_FOUND_OPTION_NAME, true );
+		update_option( WooPayScheduler::INVALID_EXTENSIONS_FOUND_OPTION_NAME, true );
 
 		$this->scheduler->hide_warning_when_incompatible_extension_is_disabled( 'test-extension/test-extension.php' );
 
-		$this->assertNull( get_option( WooPay_Scheduler::INVALID_EXTENSIONS_FOUND_OPTION_NAME, null ) );
+		$this->assertNull( get_option( WooPayScheduler::INVALID_EXTENSIONS_FOUND_OPTION_NAME, null ) );
 
 		remove_filter( 'pre_option_active_plugins', $active_plugins_mock );
 	}
@@ -140,7 +141,7 @@ class WooPay_Scheduler_Test extends WP_UnitTestCase {
 	 */
 	public function test_will_keep_showing_warning_when_only_one_incompatible_extension_is_removed() {
 		update_option(
-			WooPay_Scheduler::INCOMPATIBLE_EXTENSIONS_LIST_OPTION_NAME,
+			WooPayScheduler::INCOMPATIBLE_EXTENSIONS_LIST_OPTION_NAME,
 			[
 				'test-extension',
 				'test-extension-3',
@@ -155,11 +156,11 @@ class WooPay_Scheduler_Test extends WP_UnitTestCase {
 		};
 		add_filter( 'pre_option_active_plugins', $active_plugins_mock, 10, 3 );
 
-		update_option( WooPay_Scheduler::INVALID_EXTENSIONS_FOUND_OPTION_NAME, true );
+		update_option( WooPayScheduler::INVALID_EXTENSIONS_FOUND_OPTION_NAME, true );
 
 		$this->scheduler->hide_warning_when_incompatible_extension_is_disabled( 'test-extension/test-extension.php' );
 
-		$this->assertTrue( get_option( WooPay_Scheduler::INVALID_EXTENSIONS_FOUND_OPTION_NAME, null ) );
+		$this->assertTrue( get_option( WooPayScheduler::INVALID_EXTENSIONS_FOUND_OPTION_NAME, null ) );
 
 		remove_filter( 'pre_option_active_plugins', $active_plugins_mock );
 	}
@@ -207,7 +208,7 @@ class WooPay_Scheduler_Test extends WP_UnitTestCase {
 			'test-extension',
 			'test-extension-2',
 		];
-		$available_countries = [ Country_Code::UNITED_STATES, Country_Code::BRAZIL ];
+		$available_countries = [ CountryCode::UNITED_STATES, CountryCode::BRAZIL ];
 
 		$this->mock_api_response( [], $adapted_extensions, $available_countries );
 
@@ -217,15 +218,15 @@ class WooPay_Scheduler_Test extends WP_UnitTestCase {
 
 		add_filter( 'pre_option_active_plugins', $active_plugins_mock, 10, 3 );
 
-		delete_option( WooPay_Scheduler::ADAPTED_EXTENSIONS_LIST_OPTION_NAME );
-		delete_option( WooPay_Utilities::AVAILABLE_COUNTRIES_OPTION_NAME );
-		delete_option( WooPay_Scheduler::ENABLED_ADAPTED_EXTENSIONS_OPTION_NAME );
+		delete_option( WooPayScheduler::ADAPTED_EXTENSIONS_LIST_OPTION_NAME );
+		delete_option( WooPayUtilities::AVAILABLE_COUNTRIES_OPTION_NAME );
+		delete_option( WooPayScheduler::ENABLED_ADAPTED_EXTENSIONS_OPTION_NAME );
 
 		$this->scheduler->update_compatibility_and_maybe_show_incompatibility_warning();
 
-		$this->assertEquals( get_option( WooPay_Scheduler::ADAPTED_EXTENSIONS_LIST_OPTION_NAME ), $adapted_extensions );
-		$this->assertEquals( get_option( WooPay_Utilities::AVAILABLE_COUNTRIES_OPTION_NAME ), '["US","BR"]' );
-		$this->assertEquals( get_option( WooPay_Scheduler::ENABLED_ADAPTED_EXTENSIONS_OPTION_NAME, [] ), [ 'test-extension' ] );
+		$this->assertEquals( get_option( WooPayScheduler::ADAPTED_EXTENSIONS_LIST_OPTION_NAME ), $adapted_extensions );
+		$this->assertEquals( get_option( WooPayUtilities::AVAILABLE_COUNTRIES_OPTION_NAME ), '["US","BR"]' );
+		$this->assertEquals( get_option( WooPayScheduler::ENABLED_ADAPTED_EXTENSIONS_OPTION_NAME, [] ), [ 'test-extension' ] );
 
 		remove_filter( 'pre_option_active_plugins', $active_plugins_mock );
 	}

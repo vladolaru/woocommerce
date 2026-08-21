@@ -5,10 +5,10 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Internal\Abilities\Domain;
+namespace Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain;
 
 use Automattic\WooCommerce\Abilities\AbilityDefinition;
-use WCPay\Internal\Abilities\AbilitiesRegistrar;
+use Automattic\WooCommerce\Internal\WooPayments\Abilities\AbilitiesRegistrar;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -19,7 +19,7 @@ defined( 'ABSPATH' ) || exit;
  * for pending authorizations. Answers "how much money is held in uncaptured
  * authorizations?".
  *
- * @see \WC_REST_Payments_Authorizations_Controller::get_authorizations_summary()
+ * @see \Automattic\WooCommerce\Internal\WooPayments\RestApi\AuthorizationsRestController::get_authorizations_summary()
  */
 class GetAuthorizationsSummary implements AbilityDefinition {
 
@@ -67,7 +67,7 @@ class GetAuthorizationsSummary implements AbilityDefinition {
 	/**
 	 * Execute the get-authorizations-summary ability.
 	 *
-	 * @see \WC_REST_Payments_Authorizations_Controller::get_authorizations_summary()
+	 * @see \Automattic\WooCommerce\Internal\WooPayments\RestApi\AuthorizationsRestController::get_authorizations_summary()
 	 *
 	 * @param mixed $_unused_input Unused (zero-arg ability).
 	 * @return array|\WP_Error
@@ -76,3 +76,5 @@ class GetAuthorizationsSummary implements AbilityDefinition {
 		return AbilitiesRegistrar::delegate_to_rest_controller( 'GET', '/wc/v3/payments/authorizations/summary' );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Internal\\Abilities\\Domain\\GetAuthorizationsSummary', false ) || \class_alias( GetAuthorizationsSummary::class, 'WCPay\\Internal\\Abilities\\Domain\\GetAuthorizationsSummary', false );

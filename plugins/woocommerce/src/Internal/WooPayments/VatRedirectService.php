@@ -5,7 +5,7 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay;
+namespace Automattic\WooCommerce\Internal\WooPayments;
 
 defined( 'ABSPATH' ) || exit; // block direct access.
 
@@ -15,7 +15,7 @@ defined( 'ABSPATH' ) || exit; // block direct access.
  * @todo This is a temporary solution that will be replaced by a dedicated VAT settings section.
  *       Remove this class when the permanent solution is implemented.
  */
-class WC_Payments_VAT_Redirect_Service {
+class VatRedirectService {
 
 	/**
 	 * Initialize hooks.
@@ -52,3 +52,5 @@ class WC_Payments_VAT_Redirect_Service {
 		exit;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\WC_Payments_VAT_Redirect_Service', false ) || \class_alias( VatRedirectService::class, 'WCPay\\WC_Payments_VAT_Redirect_Service', false );

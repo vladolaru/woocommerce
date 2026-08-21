@@ -5,14 +5,14 @@
  * @package WooCommerce\Payments\Tests
  */
 
-namespace WCPay\Tests\Internal\Abilities\Domain;
+namespace Automattic\WooCommerce\Internal\WooPayments\Tests\Internal\Abilities\Domain;
 
 use WCPAY_UnitTestCase;
-use WCPay\Internal\Abilities\AbilitiesRegistrar;
-use WCPay\Internal\Abilities\Domain\SubmitDisputeEvidence;
+use Automattic\WooCommerce\Internal\WooPayments\Abilities\AbilitiesRegistrar;
+use Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\SubmitDisputeEvidence;
 
 /**
- * @coversDefaultClass \WCPay\Internal\Abilities\Domain\SubmitDisputeEvidence
+ * @coversDefaultClass \Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\SubmitDisputeEvidence
  */
 class SubmitDisputeEvidenceTest extends WCPAY_UnitTestCase {
 
@@ -83,11 +83,11 @@ class SubmitDisputeEvidenceTest extends WCPAY_UnitTestCase {
 	public function test_execute_delegates_to_dispute_service(): void {
 		$evidence     = [ 'customer_communication' => 'file_1' ];
 		$metadata     = [ 'k' => 'v' ];
-		$mock_service = $this->createMock( \WCPay\Internal\Service\DisputeService::class );
+		$mock_service = $this->createMock( \Automattic\WooCommerce\Internal\WooPayments\Service\DisputeService::class );
 		$mock_service->expects( $this->once() )->method( 'submit_evidence' )
 			->with( 'du_1', $evidence, true, $metadata )
 			->willReturn( [ 'id' => 'du_1' ] );
-		wcpay_get_test_container()->replace( \WCPay\Internal\Service\DisputeService::class, $mock_service );
+		wcpay_get_test_container()->replace( \Automattic\WooCommerce\Internal\WooPayments\Service\DisputeService::class, $mock_service );
 		try {
 			$result = SubmitDisputeEvidence::execute(
 				[

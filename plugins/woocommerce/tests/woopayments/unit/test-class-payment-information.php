@@ -5,10 +5,11 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\Payment_Information;
-use WCPay\Constants\Payment_Type;
-use WCPay\Constants\Payment_Initiated_By;
-use WCPay\Constants\Payment_Capture_Type;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentInformation;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentType;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentInitiatedBy;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentCaptureType;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
 
 /**
  * Payment_Information unit tests.
@@ -18,7 +19,7 @@ class Payment_Information_Test extends WCPAY_UnitTestCase {
 	const CONFIRMATION_TOKEN_REQUEST_KEY = 'wcpay-confirmation-token';
 	const PAYMENT_METHOD                 = 'pm_mock';
 	const CONFIRMATION_TOKEN             = 'ctoken_mock';
-	const CARD_TOKEN_REQUEST_KEY         = 'wc-' . WC_Payment_Gateway_WCPay::GATEWAY_ID . '-payment-token';
+	const CARD_TOKEN_REQUEST_KEY         = 'wc-' . Gateway::GATEWAY_ID . '-payment-token';
 	const TOKEN                          = 'pm_mock_token';
 
 	/**
@@ -37,71 +38,71 @@ class Payment_Information_Test extends WCPAY_UnitTestCase {
 		$this->expectException( Exception::class );
 		$this->expectExceptionMessage( 'Invalid or missing payment details. Please ensure the provided payment method is correctly entered.' );
 
-		new Payment_Information( '' );
+		new PaymentInformation( '' );
 	}
 
 	public function test_is_merchant_initiated_defaults_to_false() {
-		$payment_information = new Payment_Information( self::PAYMENT_METHOD, null, Payment_Type::SINGLE(), null );
+		$payment_information = new PaymentInformation( self::PAYMENT_METHOD, null, PaymentType::SINGLE(), null );
 		$this->assertFalse( $payment_information->is_merchant_initiated() );
 	}
 
 	public function test_is_merchant_initiated_returns_true_when_payment_initiated_by_merchant() {
-		$payment_information = new Payment_Information( self::PAYMENT_METHOD, null, Payment_Type::SINGLE(), null, Payment_Initiated_By::MERCHANT() );
+		$payment_information = new PaymentInformation( self::PAYMENT_METHOD, null, PaymentType::SINGLE(), null, PaymentInitiatedBy::MERCHANT() );
 		$this->assertTrue( $payment_information->is_merchant_initiated() );
 	}
 
 	public function test_is_merchant_initiated_returns_false_when_payment_initiated_by_customer() {
-		$payment_information = new Payment_Information( self::PAYMENT_METHOD, null, Payment_Type::SINGLE(), null, Payment_Initiated_By::CUSTOMER() );
+		$payment_information = new PaymentInformation( self::PAYMENT_METHOD, null, PaymentType::SINGLE(), null, PaymentInitiatedBy::CUSTOMER() );
 		$this->assertFalse( $payment_information->is_merchant_initiated() );
 	}
 
 	public function test_is_using_manual_capture_defaults_to_false() {
-		$payment_information = new Payment_Information( self::PAYMENT_METHOD, null, Payment_Type::SINGLE(), null );
+		$payment_information = new PaymentInformation( self::PAYMENT_METHOD, null, PaymentType::SINGLE(), null );
 		$this->assertFalse( $payment_information->is_using_manual_capture() );
 	}
 
 	public function test_is_using_manual_capture_returns_true_when_set_to_manual_capture() {
-		$payment_information = new Payment_Information( self::PAYMENT_METHOD, null, Payment_Type::SINGLE(), null, null, Payment_Capture_Type::MANUAL() );
+		$payment_information = new PaymentInformation( self::PAYMENT_METHOD, null, PaymentType::SINGLE(), null, null, PaymentCaptureType::MANUAL() );
 		$this->assertTrue( $payment_information->is_using_manual_capture() );
 	}
 
 	public function test_is_using_manual_capture_returns_false_when_set_to_automatic_capture() {
-		$payment_information = new Payment_Information( self::PAYMENT_METHOD, null, Payment_Type::SINGLE(), null, null, Payment_Capture_Type::AUTOMATIC() );
+		$payment_information = new PaymentInformation( self::PAYMENT_METHOD, null, PaymentType::SINGLE(), null, null, PaymentCaptureType::AUTOMATIC() );
 		$this->assertFalse( $payment_information->is_using_manual_capture() );
 	}
 
 	public function test_get_payment_method_returns_payment_method() {
-		$payment_information = new Payment_Information( self::PAYMENT_METHOD, null, Payment_Type::SINGLE(), null );
+		$payment_information = new PaymentInformation( self::PAYMENT_METHOD, null, PaymentType::SINGLE(), null );
 		$this->assertEquals( self::PAYMENT_METHOD, $payment_information->get_payment_method() );
 	}
 
 	public function test_get_payment_method_returns_token_if_present() {
-		$payment_information = new Payment_Information( self::PAYMENT_METHOD, null, Payment_Type::SINGLE(), $this->card_token );
+		$payment_information = new PaymentInformation( self::PAYMENT_METHOD, null, PaymentType::SINGLE(), $this->card_token );
 		$this->assertEquals( self::TOKEN, $payment_information->get_payment_method() );
 	}
 
 	public function test_is_using_confirmation_token_returns_true_for_confirmation_token() {
-		$payment_information = new Payment_Information( self::CONFIRMATION_TOKEN );
+		$payment_information = new PaymentInformation( self::CONFIRMATION_TOKEN );
 		$this->assertTrue( $payment_information->is_using_confirmation_token() );
 	}
 
 	public function test_is_using_confirmation_token_returns_false_for_payment_method() {
-		$payment_information = new Payment_Information( self::PAYMENT_METHOD );
+		$payment_information = new PaymentInformation( self::PAYMENT_METHOD );
 		$this->assertFalse( $payment_information->is_using_confirmation_token() );
 	}
 
 	public function test_get_payment_token_returns_token() {
-		$payment_information = new Payment_Information( self::PAYMENT_METHOD, null, Payment_Type::SINGLE(), $this->card_token );
+		$payment_information = new PaymentInformation( self::PAYMENT_METHOD, null, PaymentType::SINGLE(), $this->card_token );
 		$this->assertEquals( $this->card_token, $payment_information->get_payment_token() );
 	}
 
 	public function is_using_saved_payment_method_returns_true_if_token() {
-		$payment_information = new Payment_Information( self::PAYMENT_METHOD, null, Payment_Type::SINGLE(), $this->card_token );
+		$payment_information = new PaymentInformation( self::PAYMENT_METHOD, null, PaymentType::SINGLE(), $this->card_token );
 		$this->assertTrue( $payment_information->is_using_saved_payment_method() );
 	}
 
 	public function test_set_token_updates_token() {
-		$payment_information = new Payment_Information( self::PAYMENT_METHOD );
+		$payment_information = new PaymentInformation( self::PAYMENT_METHOD );
 		$this->assertFalse( $payment_information->is_using_saved_payment_method() );
 
 		$payment_information->set_token( $this->card_token );
@@ -111,10 +112,10 @@ class Payment_Information_Test extends WCPAY_UnitTestCase {
 
 	public function test_get_customer_id() {
 		$expected_customer_id = 'old_customer_id';
-		$payment_information  = new Payment_Information(
+		$payment_information  = new PaymentInformation(
 			self::PAYMENT_METHOD,
 			null,
-			Payment_Type::SINGLE(),
+			PaymentType::SINGLE(),
 			$this->card_token,
 			null,
 			null,
@@ -127,21 +128,21 @@ class Payment_Information_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_get_payment_method_from_request() {
-		$payment_method = Payment_Information::get_payment_method_from_request(
+		$payment_method = PaymentInformation::get_payment_method_from_request(
 			[ self::PAYMENT_METHOD_REQUEST_KEY => self::PAYMENT_METHOD ]
 		);
 		$this->assertEquals( self::PAYMENT_METHOD, $payment_method );
 	}
 
 	public function test_get_payment_method_from_request_with_confirmation_token() {
-		$payment_method = Payment_Information::get_payment_method_from_request(
+		$payment_method = PaymentInformation::get_payment_method_from_request(
 			[ self::CONFIRMATION_TOKEN_REQUEST_KEY => self::CONFIRMATION_TOKEN ]
 		);
 		$this->assertEquals( self::CONFIRMATION_TOKEN, $payment_method );
 	}
 
 	public function test_get_payment_method_from_request_prefers_confirmation_token_over_payment_method() {
-		$payment_method = Payment_Information::get_payment_method_from_request(
+		$payment_method = PaymentInformation::get_payment_method_from_request(
 			[
 				self::CONFIRMATION_TOKEN_REQUEST_KEY => self::CONFIRMATION_TOKEN,
 				self::PAYMENT_METHOD_REQUEST_KEY     => self::PAYMENT_METHOD,
@@ -151,14 +152,14 @@ class Payment_Information_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_get_token_from_request_returns_null_when_not_set() {
-		$token = Payment_Information::get_token_from_request( [] );
+		$token = PaymentInformation::get_token_from_request( [] );
 		$this->assertNull( $token );
 	}
 
 	public function test_get_token_from_request_returns_null_when_new() {
-		$token = Payment_Information::get_token_from_request(
+		$token = PaymentInformation::get_token_from_request(
 			[
-				'payment_method'             => WC_Payment_Gateway_WCPay::GATEWAY_ID,
+				'payment_method'             => Gateway::GATEWAY_ID,
 				self::CARD_TOKEN_REQUEST_KEY => 'new',
 			]
 		);
@@ -166,9 +167,9 @@ class Payment_Information_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_get_token_from_request_returns_null_when_invalid() {
-		$token = Payment_Information::get_token_from_request(
+		$token = PaymentInformation::get_token_from_request(
 			[
-				'payment_method'             => WC_Payment_Gateway_WCPay::GATEWAY_ID,
+				'payment_method'             => Gateway::GATEWAY_ID,
 				self::CARD_TOKEN_REQUEST_KEY => $this->card_token->get_id() + 1,
 			]
 		);
@@ -178,9 +179,9 @@ class Payment_Information_Test extends WCPAY_UnitTestCase {
 	public function test_get_token_from_request_returns_null_when_wrong_gateway() {
 		$this->card_token->set_gateway_id( 'wrong_gateway' );
 		$this->card_token->save();
-		$token = Payment_Information::get_token_from_request(
+		$token = PaymentInformation::get_token_from_request(
 			[
-				'payment_method'             => WC_Payment_Gateway_WCPay::GATEWAY_ID,
+				'payment_method'             => Gateway::GATEWAY_ID,
 				self::CARD_TOKEN_REQUEST_KEY => $this->card_token->get_id(),
 			]
 		);
@@ -190,9 +191,9 @@ class Payment_Information_Test extends WCPAY_UnitTestCase {
 	public function test_get_token_from_request_returns_null_when_wrong_customer() {
 		$this->card_token->set_user_id( get_current_user_id() + 1 );
 		$this->card_token->save();
-		$token = Payment_Information::get_token_from_request(
+		$token = PaymentInformation::get_token_from_request(
 			[
-				'payment_method'             => WC_Payment_Gateway_WCPay::GATEWAY_ID,
+				'payment_method'             => Gateway::GATEWAY_ID,
 				self::CARD_TOKEN_REQUEST_KEY => $this->card_token->get_id(),
 			]
 		);
@@ -200,16 +201,16 @@ class Payment_Information_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_get_token_from_request_returns_null_when_missing_payment_method() {
-		$token = Payment_Information::get_token_from_request(
+		$token = PaymentInformation::get_token_from_request(
 			[ self::CARD_TOKEN_REQUEST_KEY => $this->card_token->get_id() + 1 ]
 		);
 		$this->assertNull( $token );
 	}
 
 	public function test_get_token_from_request_returns_token() {
-		$token = Payment_Information::get_token_from_request(
+		$token = PaymentInformation::get_token_from_request(
 			[
-				'payment_method'             => WC_Payment_Gateway_WCPay::GATEWAY_ID,
+				'payment_method'             => Gateway::GATEWAY_ID,
 				self::CARD_TOKEN_REQUEST_KEY => $this->card_token->get_id(),
 			]
 		);
@@ -217,15 +218,15 @@ class Payment_Information_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_from_payment_request_with_token() {
-		$payment_information = Payment_Information::from_payment_request(
+		$payment_information = PaymentInformation::from_payment_request(
 			[
-				'payment_method'                 => WC_Payment_Gateway_WCPay::GATEWAY_ID,
+				'payment_method'                 => Gateway::GATEWAY_ID,
 				self::PAYMENT_METHOD_REQUEST_KEY => self::PAYMENT_METHOD,
 				self::CARD_TOKEN_REQUEST_KEY     => $this->card_token->get_id(),
 			],
 			null,
-			Payment_Type::SINGLE(),
-			Payment_Initiated_By::MERCHANT()
+			PaymentType::SINGLE(),
+			PaymentInitiatedBy::MERCHANT()
 		);
 		$this->assertEquals( self::TOKEN, $payment_information->get_payment_method() );
 		$this->assertTrue( $payment_information->is_using_saved_payment_method() );
@@ -235,7 +236,7 @@ class Payment_Information_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_from_payment_request_without_token() {
-		$payment_information = Payment_Information::from_payment_request(
+		$payment_information = PaymentInformation::from_payment_request(
 			[ self::PAYMENT_METHOD_REQUEST_KEY => self::PAYMENT_METHOD ]
 		);
 		$this->assertEquals( self::PAYMENT_METHOD, $payment_information->get_payment_method() );
@@ -245,15 +246,15 @@ class Payment_Information_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_from_payment_request_with_error() {
-		$payment_information = Payment_Information::from_payment_request(
+		$payment_information = PaymentInformation::from_payment_request(
 			[
-				'payment_method'                     => WC_Payment_Gateway_WCPay::GATEWAY_ID,
-				self::PAYMENT_METHOD_REQUEST_KEY     => Payment_Information::PAYMENT_METHOD_ERROR,
+				'payment_method'                     => Gateway::GATEWAY_ID,
+				self::PAYMENT_METHOD_REQUEST_KEY     => PaymentInformation::PAYMENT_METHOD_ERROR,
 				'wcpay-payment-method-error-message' => 'Invalid Card',
 				'wcpay-payment-method-error-code'    => 'invalid_card',
 			]
 		);
-		$this->assertEquals( Payment_Information::PAYMENT_METHOD_ERROR, $payment_information->get_payment_method() );
+		$this->assertEquals( PaymentInformation::PAYMENT_METHOD_ERROR, $payment_information->get_payment_method() );
 		$this->assertFalse( $payment_information->is_using_saved_payment_method() );
 		$this->assertFalse( $payment_information->is_merchant_initiated() );
 
@@ -264,13 +265,13 @@ class Payment_Information_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_from_payment_request_with_error_no_details() {
-		$payment_information = Payment_Information::from_payment_request(
+		$payment_information = PaymentInformation::from_payment_request(
 			[
-				'payment_method'                 => WC_Payment_Gateway_WCPay::GATEWAY_ID,
-				self::PAYMENT_METHOD_REQUEST_KEY => Payment_Information::PAYMENT_METHOD_ERROR,
+				'payment_method'                 => Gateway::GATEWAY_ID,
+				self::PAYMENT_METHOD_REQUEST_KEY => PaymentInformation::PAYMENT_METHOD_ERROR,
 			]
 		);
-		$this->assertEquals( Payment_Information::PAYMENT_METHOD_ERROR, $payment_information->get_payment_method() );
+		$this->assertEquals( PaymentInformation::PAYMENT_METHOD_ERROR, $payment_information->get_payment_method() );
 		$this->assertFalse( $payment_information->is_using_saved_payment_method() );
 		$this->assertFalse( $payment_information->is_merchant_initiated() );
 
@@ -281,10 +282,10 @@ class Payment_Information_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_from_payment_request_with_error_empty_message() {
-		$payment_information = Payment_Information::from_payment_request(
+		$payment_information = PaymentInformation::from_payment_request(
 			[
-				'payment_method'                     => WC_Payment_Gateway_WCPay::GATEWAY_ID,
-				self::PAYMENT_METHOD_REQUEST_KEY     => Payment_Information::PAYMENT_METHOD_ERROR,
+				'payment_method'                     => Gateway::GATEWAY_ID,
+				self::PAYMENT_METHOD_REQUEST_KEY     => PaymentInformation::PAYMENT_METHOD_ERROR,
 				'wcpay-payment-method-error-message' => '',
 				'wcpay-payment-method-error-code'    => 'unknown-error',
 			]
@@ -296,23 +297,23 @@ class Payment_Information_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_get_cvc_confirmation_from_request_returns_null_if_payment_method_is_empty() {
-		$cvc_confirmation = Payment_Information::get_cvc_confirmation_from_request( [ 'payment_method' => null ] );
+		$cvc_confirmation = PaymentInformation::get_cvc_confirmation_from_request( [ 'payment_method' => null ] );
 		$this->assertEquals( null, $cvc_confirmation );
 	}
 
 	public function test_get_fingerprint_from_request() {
 		$fingerprint = '123abc';
-		$result      = Payment_Information::get_fingerprint_from_request( [ 'wcpay-fingerprint' => $fingerprint ] );
+		$result      = PaymentInformation::get_fingerprint_from_request( [ 'wcpay-fingerprint' => $fingerprint ] );
 		$this->assertEquals( $fingerprint, $result );
 	}
 
 	public function test_get_fingerprint_from_request_returns_empty_string_if_invalid() {
-		$result = Payment_Information::get_fingerprint_from_request( [ 'wcpay-fingerprint' => [] ] );
+		$result = PaymentInformation::get_fingerprint_from_request( [ 'wcpay-fingerprint' => [] ] );
 		$this->assertEquals( '', $result );
 	}
 
 	public function test_get_fingerprint_from_request_returns_empty_string_if_empty() {
-		$result = Payment_Information::get_fingerprint_from_request( [] );
+		$result = PaymentInformation::get_fingerprint_from_request( [] );
 		$this->assertEquals( '', $result );
 	}
 }

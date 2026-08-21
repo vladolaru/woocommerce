@@ -5,18 +5,18 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Tests;
+namespace Automattic\WooCommerce\Internal\WooPayments\Tests;
 
 use WCPAY_UnitTestCase;
 use WC_Logger;
 use WC_Log_Levels;
-use WC_Payment_Gateway_WCPay;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
 use Exception;
-use WCPay\Core\Mode;
-use WCPay\Internal\Logger;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Mode;
+use Automattic\WooCommerce\Internal\WooPayments\Logging\Logger;
 use PHPUnit\Framework\MockObject\MockObject;
 
-use WCPay\Logger as LoggerWrapper;
+use Automattic\WooCommerce\Internal\WooPayments\Logger as LoggerWrapper;
 
 /**
  * Internal Logger tests.

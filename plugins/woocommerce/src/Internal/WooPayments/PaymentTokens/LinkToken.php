@@ -5,6 +5,10 @@
  * @package WooCommerce\Payments
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments\PaymentTokens;
+
+use WC_Payment_Token;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
@@ -16,7 +20,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @class    WC_Payment_Token_WCPay_Link
  */
-class WC_Payment_Token_WCPay_Link extends WC_Payment_Token {
+class LinkToken extends WC_Payment_Token {
 
 	/**
 	 * Class Constant so other code can be unambiguous.
@@ -120,3 +124,5 @@ class WC_Payment_Token_WCPay_Link extends WC_Payment_Token {
 		return "$placeholder$redacted_handle@$domain";
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payment_Token_WCPay_Link', false ) || \class_alias( LinkToken::class, 'WC_Payment_Token_WCPay_Link', false );

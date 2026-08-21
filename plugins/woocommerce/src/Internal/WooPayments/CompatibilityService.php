@@ -5,33 +5,33 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay;
+namespace Automattic\WooCommerce\Internal\WooPayments;
 
-use WC_Payments;
-use WC_Payments_API_Client;
-use WCPay\Exceptions\API_Exception;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
 
 defined( 'ABSPATH' ) || exit; // block direct access.
 
 /**
  * Class to send compatibility data to the server.
  */
-class Compatibility_Service {
+class CompatibilityService {
 	const UPDATE_COMPATIBILITY_DATA = 'wcpay_update_compatibility_data';
 
 	/**
 	 * Client for making requests to the WooCommerce Payments API
 	 *
-	 * @var WC_Payments_API_Client
+	 * @var ApiClient
 	 */
 	private $payments_api_client;
 
 	/**
 	 * Constructor for Compatibility_Service.
 	 *
-	 * @param WC_Payments_API_Client $payments_api_client WooCommerce Payments API client.
+	 * @param ApiClient $payments_api_client WooCommerce Payments API client.
 	 */
-	public function __construct( WC_Payments_API_Client $payments_api_client ) {
+	public function __construct( ApiClient $payments_api_client ) {
 		$this->payments_api_client = $payments_api_client;
 	}
 
@@ -53,7 +53,7 @@ class Compatibility_Service {
 	 */
 	public function update_compatibility_data() {
 		// This will delete the previous compatibility requests in the last two minutes, and only send the last update to the server, ensuring there's only one update in two minutes.
-		WC_Payments::get_action_scheduler_service()->schedule_job( time() + 2 * MINUTE_IN_SECONDS, self::UPDATE_COMPATIBILITY_DATA );
+		WooPayments::get_action_scheduler_service()->schedule_job( time() + 2 * MINUTE_IN_SECONDS, self::UPDATE_COMPATIBILITY_DATA );
 	}
 
 	/**
@@ -137,3 +137,5 @@ class Compatibility_Service {
 		return $permalink ? $permalink : 'Not set';
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Compatibility_Service', false ) || \class_alias( CompatibilityService::class, 'WCPay\\Compatibility_Service', false );

@@ -5,17 +5,28 @@
  * @package WooCommerce\Payments
  */
 
-use WCPay\Constants\Order_Status;
-use WCPay\Constants\Payment_Method;
-use WCPay\Core\Server\Request\Get_Intention;
-use WCPay\Database_Cache;
-use WCPay\Exceptions\Invalid_Payment_Method_Exception;
-use WCPay\Exceptions\Invalid_Webhook_Data_Exception;
-use WCPay\Exceptions\Order_Not_Found_Exception;
-use WCPay\Exceptions\Rest_Request_Exception;
-use WCPay\Logger;
-use WCPay\Constants\Refund_Status;
-use WCPay\Constants\Refund_Failure_Reason;
+namespace Automattic\WooCommerce\Internal\WooPayments;
+
+use Automattic\WooCommerce\Internal\WooPayments\Constants\OrderStatus;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentMethod;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\GetIntention;
+use Automattic\WooCommerce\Internal\WooPayments\DatabaseCache;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\InvalidPaymentMethodException;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\InvalidWebhookDataException;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\OrderNotFoundException;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\RestRequestException;
+use Automattic\WooCommerce\Internal\WooPayments\Logger;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\RefundStatus;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\RefundFailureReason;
+use Automattic\WooCommerce\Internal\WooPayments\InPersonPayments\InPersonPaymentsReceiptsService;
+use Automattic\WooCommerce\Internal\WooPayments\Notes\RemoteNoteService;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\Models\ApiPaymentIntention;
+use Automattic\WooCommerce\Internal\WooPayments\Subscriptions\Subscriptions;
+use Exception;
+use WC_Order;
+use WC_Order_Refund;
+use WC_Payment_Token;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -24,102 +35,102 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Service to process webhook data.
  */
-class WC_Payments_Webhook_Processing_Service {
+class WebhookProcessingService {
 	/**
 	 * Client for making requests to the WooCommerce Payments API
 	 *
-	 * @var WC_Payments_API_Client
+	 * @var ApiClient
 	 */
 	protected $api_client;
 
 	/**
 	 * DB wrapper.
 	 *
-	 * @var WC_Payments_DB
+	 * @var Db
 	 */
 	private $wcpay_db;
 
 	/**
 	 * WC Payments Account.
 	 *
-	 * @var WC_Payments_Account
+	 * @var Account
 	 */
 	private $account;
 
 	/**
 	 * WC Payments Remote Note Service.
 	 *
-	 * @var WC_Payments_Remote_Note_Service
+	 * @var RemoteNoteService
 	 */
 	private $remote_note_service;
 
 	/**
 	 * WC_Payments_Order_Service instance
 	 *
-	 * @var WC_Payments_Order_Service
+	 * @var OrderService
 	 */
 	protected $order_service;
 
 	/**
 	 * WC_Payments_In_Person_Payments_Receipts_Service
 	 *
-	 * @var WC_Payments_In_Person_Payments_Receipts_Service
+	 * @var InPersonPaymentsReceiptsService
 	 */
 	private $receipt_service;
 
 	/**
 	 * WC_Payment_Gateway_WCPay
 	 *
-	 * @var WC_Payment_Gateway_WCPay
+	 * @var Gateway
 	 */
 	private $wcpay_gateway;
 
 	/**
 	 * Database_Cache instance.
 	 *
-	 * @var Database_Cache
+	 * @var DatabaseCache
 	 */
 	private $database_cache;
 
 	/**
 	 * WC_Payments_Onboarding_Service instance.
 	 *
-	 * @var WC_Payments_Onboarding_Service
+	 * @var OnboardingService
 	 */
 	private $onboarding_service;
 
 	/**
 	 * WC_Payments_Token_Service instance.
 	 *
-	 * @var WC_Payments_Token_Service
+	 * @var TokenService
 	 */
 	private $token_service;
 
 	/**
 	 * WC_Payments_Webhook_Processing_Service constructor.
 	 *
-	 * @param WC_Payments_API_Client                          $api_client          WooCommerce Payments API client.
-	 * @param WC_Payments_DB                                  $wcpay_db            WC_Payments_DB instance.
-	 * @param WC_Payments_Account                             $account             WC_Payments_Account instance.
-	 * @param WC_Payments_Remote_Note_Service                 $remote_note_service WC_Payments_Remote_Note_Service instance.
-	 * @param WC_Payments_Order_Service                       $order_service       WC_Payments_Order_Service instance.
-	 * @param WC_Payments_In_Person_Payments_Receipts_Service $receipt_service     WC_Payments_In_Person_Payments_Receipts_Service instance.
-	 * @param WC_Payment_Gateway_WCPay                        $wcpay_gateway       WC_Payment_Gateway_WCPay instance.
-	 * @param Database_Cache                                  $database_cache      Database_Cache instance.
-	 * @param WC_Payments_Onboarding_Service                  $onboarding_service  WC_Payments_Onboarding_Service instance.
-	 * @param WC_Payments_Token_Service                       $token_service       WC_Payments_Token_Service instance.
+	 * @param ApiClient                          $api_client          WooCommerce Payments API client.
+	 * @param Db                                  $wcpay_db            WC_Payments_DB instance.
+	 * @param Account                             $account             WC_Payments_Account instance.
+	 * @param RemoteNoteService                 $remote_note_service WC_Payments_Remote_Note_Service instance.
+	 * @param OrderService                       $order_service       WC_Payments_Order_Service instance.
+	 * @param InPersonPaymentsReceiptsService $receipt_service     WC_Payments_In_Person_Payments_Receipts_Service instance.
+	 * @param Gateway                        $wcpay_gateway       WC_Payment_Gateway_WCPay instance.
+	 * @param DatabaseCache                                  $database_cache      Database_Cache instance.
+	 * @param OnboardingService                  $onboarding_service  WC_Payments_Onboarding_Service instance.
+	 * @param TokenService                       $token_service       WC_Payments_Token_Service instance.
 	 */
 	public function __construct(
-		WC_Payments_API_Client $api_client,
-		WC_Payments_DB $wcpay_db,
-		WC_Payments_Account $account,
-		WC_Payments_Remote_Note_Service $remote_note_service,
-		WC_Payments_Order_Service $order_service,
-		WC_Payments_In_Person_Payments_Receipts_Service $receipt_service,
-		WC_Payment_Gateway_WCPay $wcpay_gateway,
-		Database_Cache $database_cache,
-		WC_Payments_Onboarding_Service $onboarding_service,
-		WC_Payments_Token_Service $token_service
+		ApiClient $api_client,
+		Db $wcpay_db,
+		Account $account,
+		RemoteNoteService $remote_note_service,
+		OrderService $order_service,
+		InPersonPaymentsReceiptsService $receipt_service,
+		Gateway $wcpay_gateway,
+		DatabaseCache $database_cache,
+		OnboardingService $onboarding_service,
+		TokenService $token_service
 	) {
 		$this->wcpay_db            = $wcpay_db;
 		$this->account             = $account;
@@ -140,7 +151,7 @@ class WC_Payments_Webhook_Processing_Service {
 	 *
 	 * @return void
 	 *
-	 * @throws Invalid_Webhook_Data_Exception
+	 * @throws InvalidWebhookDataException
 	 */
 	public function process( array $event_body ) {
 		// Extract information about the webhook event.
@@ -148,14 +159,14 @@ class WC_Payments_Webhook_Processing_Service {
 		$event_id   = '';
 		try {
 			$event_id = $this->read_webhook_property( $event_body, 'id' );
-		} catch ( Invalid_Webhook_Data_Exception $e ) {
+		} catch ( InvalidWebhookDataException $e ) {
 			Logger::error( 'Webhook event ID not found' );
 		}
 
 		Logger::debug(
 			'WEBHOOK RECEIVED: ' . $event_type . ' ' . $event_id,
 			[
-				'body' => WC_Payments_Utils::redact_array( $event_body, WC_Payments_API_Client::API_KEYS_TO_REDACT ),
+				'body' => Utils::redact_array( $event_body, ApiClient::API_KEYS_TO_REDACT ),
 			]
 		);
 
@@ -209,10 +220,10 @@ class WC_Payments_Webhook_Processing_Service {
 			case 'account.deleted':
 				$this->onboarding_service->cleanup_on_account_reset();
 				// Reset the WooCommerce NOX data, if it is not already.
-				delete_option( WC_Payments_Account::NOX_PROFILE_OPTION_KEY );
+				delete_option( Account::NOX_PROFILE_OPTION_KEY );
 				// NOX onboarding should be unlocked by the time we receive this event,
 				// but unlock it just in case, to maintain sanity.
-				delete_option( WC_Payments_Account::NOX_ONBOARDING_LOCKED_KEY );
+				delete_option( Account::NOX_ONBOARDING_LOCKED_KEY );
 
 				// Refetch the account data to allow the platform to drive the available next steps.
 				$this->account->refresh_account_data();
@@ -263,14 +274,14 @@ class WC_Payments_Webhook_Processing_Service {
 	 * @param array $event_body The event that triggered the webhook.
 	 *
 	 * @return bool Indicates whether the event's mode is different from the gateway's mode
-	 * @throws Invalid_Webhook_Data_Exception Event mode does not match the gateway mode.
+	 * @throws InvalidWebhookDataException Event mode does not match the gateway mode.
 	 */
 	private function is_webhook_mode_mismatch( array $event_body ): bool {
 		if ( ! $this->has_webhook_property( $event_body, 'livemode' ) ) {
 			return false;
 		}
 
-		$is_gateway_live_mode = WC_Payments::mode()->is_live();
+		$is_gateway_live_mode = WooPayments::mode()->is_live();
 		$is_event_live_mode   = $this->read_webhook_property( $event_body, 'livemode' );
 
 		if ( $is_gateway_live_mode !== $is_event_live_mode ) {
@@ -294,8 +305,8 @@ class WC_Payments_Webhook_Processing_Service {
 	 *
 	 * @param array $event_body The event that triggered the webhook.
 	 *
-	 * @throws Invalid_Webhook_Data_Exception           Required parameters not found.
-	 * @throws Invalid_Payment_Method_Exception When unable to resolve charge ID to order.
+	 * @throws InvalidWebhookDataException           Required parameters not found.
+	 * @throws InvalidPaymentMethodException When unable to resolve charge ID to order.
 	 */
 	private function process_webhook_refund_updated( $event_body ) {
 		$event_data   = $this->read_webhook_property( $event_body, 'data' );
@@ -314,7 +325,7 @@ class WC_Payments_Webhook_Processing_Service {
 		// Look up the order related to this charge.
 		$order = $this->wcpay_db->order_from_charge_id( $charge_id );
 		if ( ! $order ) {
-			throw new Invalid_Payment_Method_Exception(
+			throw new InvalidPaymentMethodException(
 				sprintf(
 				/* translators: %1: charge ID */
 					__( 'Could not find order via charge ID: %1$s', 'woocommerce-payments' ),
@@ -343,22 +354,22 @@ class WC_Payments_Webhook_Processing_Service {
 
 		// Refund update webhook events can be either failed, cancelled (basically it's also a failure but triggered by the merchant), succeeded only.
 		switch ( $status ) {
-			case Refund_Status::FAILED:
+			case RefundStatus::FAILED:
 				$failure_reason = $this->has_webhook_property( $event_object, 'failure_reason' )
 					? $this->read_webhook_property( $event_object, 'failure_reason' )
 					: null;
 				$this->order_service->handle_failed_refund( $order, $refund_id, $amount, $currency, $matched_wc_refund, false, $failure_reason );
 				break;
-			case Refund_Status::CANCELED:
+			case RefundStatus::CANCELED:
 				$this->order_service->handle_failed_refund( $order, $refund_id, $amount, $currency, $matched_wc_refund, true );
 				break;
-			case Refund_Status::SUCCEEDED:
+			case RefundStatus::SUCCEEDED:
 				if ( $matched_wc_refund ) {
 					$this->order_service->add_note_and_metadata_for_created_refund( $order, $matched_wc_refund, $refund_id, $balance_transaction ?? null );
 				}
 				break;
 			default:
-				throw new Invalid_Webhook_Data_Exception( 'Invalid refund update status: ' . $status );
+				throw new InvalidWebhookDataException( 'Invalid refund update status: ' . $status );
 		}
 	}
 
@@ -367,8 +378,8 @@ class WC_Payments_Webhook_Processing_Service {
 	 *
 	 * @param array $event_body The event that triggered the webhook.
 	 *
-	 * @throws Invalid_Webhook_Data_Exception           Required parameters not found.
-	 * @throws Invalid_Payment_Method_Exception When unable to resolve charge ID to order.
+	 * @throws InvalidWebhookDataException           Required parameters not found.
+	 * @throws InvalidPaymentMethodException When unable to resolve charge ID to order.
 	 */
 	private function process_webhook_expired_authorization( $event_body ) {
 		$event_data   = $this->read_webhook_property( $event_body, 'data' );
@@ -380,7 +391,7 @@ class WC_Payments_Webhook_Processing_Service {
 		// Look up the order related to this charge.
 		$order = $this->wcpay_db->order_from_charge_id( $charge_id );
 		if ( ! $order ) {
-			throw new Invalid_Payment_Method_Exception(
+			throw new InvalidPaymentMethodException(
 				sprintf(
 				/* translators: %1: charge ID */
 					__( 'Could not find order via charge ID: %1$s', 'woocommerce-payments' ),
@@ -393,7 +404,7 @@ class WC_Payments_Webhook_Processing_Service {
 		// Get the intent_id and then its status.
 		$intent_id = $event_object['payment_intent'] ?? $order->get_meta( '_intent_id' );
 
-		$request = Get_Intention::create( $intent_id );
+		$request = GetIntention::create( $intent_id );
 		$request->set_hook_args( $order );
 		$intent = $request->send();
 
@@ -403,8 +414,8 @@ class WC_Payments_Webhook_Processing_Service {
 		$this->order_service->mark_payment_capture_expired( $order, $intent_id, $intent_status, $charge_id );
 
 		// Clear the authorization summary cache to trigger a fetch of new data.
-		$this->database_cache->delete( DATABASE_CACHE::AUTHORIZATION_SUMMARY_KEY );
-		$this->database_cache->delete( DATABASE_CACHE::AUTHORIZATION_SUMMARY_KEY_TEST_MODE );
+		$this->database_cache->delete( DatabaseCache::AUTHORIZATION_SUMMARY_KEY );
+		$this->database_cache->delete( DatabaseCache::AUTHORIZATION_SUMMARY_KEY_TEST_MODE );
 	}
 
 	/**
@@ -416,8 +427,8 @@ class WC_Payments_Webhook_Processing_Service {
 	 */
 	private function process_webhook_payment_intent_canceled( $_unused_event_body ) {
 		// Clear the authorization summary cache to trigger a fetch of new data.
-		$this->database_cache->delete( DATABASE_CACHE::AUTHORIZATION_SUMMARY_KEY );
-		$this->database_cache->delete( DATABASE_CACHE::AUTHORIZATION_SUMMARY_KEY_TEST_MODE );
+		$this->database_cache->delete( DatabaseCache::AUTHORIZATION_SUMMARY_KEY );
+		$this->database_cache->delete( DatabaseCache::AUTHORIZATION_SUMMARY_KEY_TEST_MODE );
 	}
 
 	/**
@@ -429,8 +440,8 @@ class WC_Payments_Webhook_Processing_Service {
 	 */
 	private function process_webhook_payment_intent_amount_capturable_updated( $_unused_event_body ) {
 		// Clear the authorization summary cache to trigger a fetch of new data.
-		$this->database_cache->delete( DATABASE_CACHE::AUTHORIZATION_SUMMARY_KEY );
-		$this->database_cache->delete( DATABASE_CACHE::AUTHORIZATION_SUMMARY_KEY_TEST_MODE );
+		$this->database_cache->delete( DatabaseCache::AUTHORIZATION_SUMMARY_KEY );
+		$this->database_cache->delete( DatabaseCache::AUTHORIZATION_SUMMARY_KEY_TEST_MODE );
 	}
 
 	/**
@@ -438,8 +449,8 @@ class WC_Payments_Webhook_Processing_Service {
 	 *
 	 * @param array $event_body The event that triggered the webhook.
 	 *
-	 * @throws Invalid_Webhook_Data_Exception   Required parameters not found.
-	 * @throws Invalid_Payment_Method_Exception When unable to resolve charge ID to order.
+	 * @throws InvalidWebhookDataException   Required parameters not found.
+	 * @throws InvalidPaymentMethodException When unable to resolve charge ID to order.
 	 */
 	private function process_webhook_payment_intent_failed( $event_body ) {
 		// Check to make sure we should process this according to the payment method.
@@ -449,11 +460,11 @@ class WC_Payments_Webhook_Processing_Service {
 		$payment_method_type = $payment_method['type'] ?? null;
 
 		$actionable_methods = [
-			Payment_Method::CARD,
-			Payment_Method::CARD_PRESENT,
-			Payment_Method::US_BANK_ACCOUNT,
-			Payment_Method::BECS,
-			Payment_Method::WECHAT_PAY,
+			PaymentMethod::CARD,
+			PaymentMethod::CARD_PRESENT,
+			PaymentMethod::US_BANK_ACCOUNT,
+			PaymentMethod::BECS,
+			PaymentMethod::WECHAT_PAY,
 		];
 
 		if ( empty( $payment_method_type ) || ! in_array( $payment_method_type, $actionable_methods, true ) ) {
@@ -468,7 +479,7 @@ class WC_Payments_Webhook_Processing_Service {
 			return;
 		}
 
-		if ( Payment_Method::CARD_PRESENT !== $payment_method_type && $payment_method_id !== $order->get_meta( '_payment_method_id' ) ) {
+		if ( PaymentMethod::CARD_PRESENT !== $payment_method_type && $payment_method_id !== $order->get_meta( '_payment_method_id' ) ) {
 			return;
 		}
 
@@ -476,7 +487,7 @@ class WC_Payments_Webhook_Processing_Service {
 		$event_object  = $this->read_webhook_property( $event_data, 'object' );
 		$intent_id     = $this->read_webhook_property( $event_object, 'id' );
 		$intent_status = $this->read_webhook_property( $event_object, 'status' );
-		if ( Payment_Method::CARD_PRESENT === $payment_method_type ) {
+		if ( PaymentMethod::CARD_PRESENT === $payment_method_type ) {
 			$this->order_service->mark_terminal_payment_failed( $order, $intent_id, $intent_status, $charge_id, $this->get_failure_message_from_error( $last_payment_error ) );
 		} else {
 			$this->order_service->mark_payment_failed( $order, $intent_id, $intent_status, $charge_id, $this->get_failure_message_from_error( $last_payment_error ) );
@@ -488,8 +499,8 @@ class WC_Payments_Webhook_Processing_Service {
 	 *
 	 * @param array $event_body The event that triggered the webhook.
 	 *
-	 * @throws Invalid_Webhook_Data_Exception   Required parameters not found.
-	 * @throws Invalid_Payment_Method_Exception When unable to resolve intent ID to order.
+	 * @throws InvalidWebhookDataException   Required parameters not found.
+	 * @throws InvalidPaymentMethodException When unable to resolve intent ID to order.
 	 */
 	private function process_webhook_payment_intent_succeeded( $event_body ) {
 		$event_data    = $this->read_webhook_property( $event_body, 'data' );
@@ -512,7 +523,7 @@ class WC_Payments_Webhook_Processing_Service {
 			'_intent_id'         => $intent_id,
 			'_charge_id'         => $charge_id,
 			'_payment_method_id' => $payment_method_id,
-			WC_Payments_Utils::ORDER_INTENT_CURRENCY_META_KEY => $currency,
+			Utils::ORDER_INTENT_CURRENCY_META_KEY => $currency,
 		];
 
 		// Save mandate id, necessary for some subscription renewals.
@@ -528,12 +539,12 @@ class WC_Payments_Webhook_Processing_Service {
 		// without the prior truthy-check skipping $0 values.
 		$fee_breakdown_v1 = $charges_data[0]['fee_breakdown_v1'] ?? null;
 		if ( is_array( $fee_breakdown_v1 ) && isset( $fee_breakdown_v1['totals']['fee']['amount'], $fee_breakdown_v1['totals']['fee']['currency'] ) ) {
-			$meta_data_to_update['_wcpay_transaction_fee'] = WC_Payments_Utils::interpret_stripe_amount(
+			$meta_data_to_update['_wcpay_transaction_fee'] = Utils::interpret_stripe_amount(
 				(int) $fee_breakdown_v1['totals']['fee']['amount'],
 				$fee_breakdown_v1['totals']['fee']['currency']
 			);
 			if ( isset( $fee_breakdown_v1['totals']['net']['amount'], $fee_breakdown_v1['totals']['net']['currency'] ) ) {
-				$meta_data_to_update['_wcpay_net'] = WC_Payments_Utils::interpret_stripe_amount(
+				$meta_data_to_update['_wcpay_net'] = Utils::interpret_stripe_amount(
 					(int) $fee_breakdown_v1['totals']['net']['amount'],
 					$fee_breakdown_v1['totals']['net']['currency']
 				);
@@ -542,10 +553,10 @@ class WC_Payments_Webhook_Processing_Service {
 			$application_fee_amount = $charges_data[0]['application_fee_amount'] ?? null;
 
 			if ( $application_fee_amount ) {
-				$fee = WC_Payments_Utils::interpret_stripe_amount( $application_fee_amount, $currency );
+				$fee = Utils::interpret_stripe_amount( $application_fee_amount, $currency );
 				$meta_data_to_update['_wcpay_transaction_fee'] = $fee;
 
-				$charge_amount                     = WC_Payments_Utils::interpret_stripe_amount( $charge_amount, $currency );
+				$charge_amount                     = Utils::interpret_stripe_amount( $charge_amount, $currency );
 				$meta_data_to_update['_wcpay_net'] = $charge_amount - $fee;
 			}
 		}
@@ -583,7 +594,7 @@ class WC_Payments_Webhook_Processing_Service {
 
 		$payment_method = $charges_data[0]['payment_method_details']['type'] ?? null;
 		// Send the customer a card reader receipt if it's an in person payment type.
-		if ( Payment_Method::CARD_PRESENT === $payment_method || Payment_Method::INTERAC_PRESENT === $payment_method ) {
+		if ( PaymentMethod::CARD_PRESENT === $payment_method || PaymentMethod::INTERAC_PRESENT === $payment_method ) {
 			$merchant_settings = [
 				'business_name' => $this->wcpay_gateway->get_option( 'account_business_name' ),
 				'support_info'  => [
@@ -596,15 +607,15 @@ class WC_Payments_Webhook_Processing_Service {
 		}
 
 		// Clear the authorization summary cache to trigger a fetch of new data.
-		$this->database_cache->delete( DATABASE_CACHE::AUTHORIZATION_SUMMARY_KEY );
-		$this->database_cache->delete( DATABASE_CACHE::AUTHORIZATION_SUMMARY_KEY_TEST_MODE );
+		$this->database_cache->delete( DatabaseCache::AUTHORIZATION_SUMMARY_KEY );
+		$this->database_cache->delete( DatabaseCache::AUTHORIZATION_SUMMARY_KEY_TEST_MODE );
 	}
 
 	/**
 	 * Ensures recurring orders paid by webhook have a token for future renewals.
 	 *
 	 * @param WC_Order                          $order             The order.
-	 * @param WC_Payments_API_Payment_Intention $payment_intent    The payment intent.
+	 * @param ApiPaymentIntention $payment_intent    The payment intent.
 	 * @param string|null                       $payment_method_id The payment method ID.
 	 */
 	private function ensure_order_payment_token_for_successful_recurring_intent( $order, $payment_intent, $payment_method_id ) {
@@ -694,7 +705,7 @@ class WC_Payments_Webhook_Processing_Service {
 	 *
 	 * @param array $event_body The event that triggered the webhook.
 	 *
-	 * @throws Invalid_Webhook_Data_Exception Required parameters not found.
+	 * @throws InvalidWebhookDataException Required parameters not found.
 	 */
 	private function process_webhook_dispute_created( $event_body ) {
 		$event_data   = $this->read_webhook_property( $event_body, 'data' );
@@ -714,7 +725,7 @@ class WC_Payments_Webhook_Processing_Service {
 		// order_from_charge_id() returns false when no order matches, so guard
 		// before dereferencing $order below.
 		if ( ! $order ) {
-			throw new Invalid_Webhook_Data_Exception(
+			throw new InvalidWebhookDataException(
 				sprintf(
 				/* translators: %1: charge ID */
 					__( 'Could not find order via charge ID: %1$s', 'woocommerce-payments' ),
@@ -724,10 +735,10 @@ class WC_Payments_Webhook_Processing_Service {
 		}
 
 		$currency      = $order->get_currency();
-		$amount_string = wc_price( WC_Payments_Utils::interpret_stripe_amount( $amount_raw, $currency ), [ 'currency' => strtoupper( $currency ) ] );
+		$amount_string = wc_price( Utils::interpret_stripe_amount( $amount_raw, $currency ), [ 'currency' => strtoupper( $currency ) ] );
 
 		// Explicitly add currency info if needed (multi-currency stores).
-		$amount = WC_Payments_Explicit_Price_Formatter::get_explicit_price_with_currency( $amount_string, $currency );
+		$amount = ExplicitPriceFormatter::get_explicit_price_with_currency( $amount_string, $currency );
 
 		// Convert due_by to a date string in the store timezone.
 		$due_by = date_i18n( wc_date_format(), $due_by );
@@ -743,7 +754,7 @@ class WC_Payments_Webhook_Processing_Service {
 	 *
 	 * @param array $event_body The event that triggered the webhook.
 	 *
-	 * @throws Invalid_Webhook_Data_Exception Required parameters not found.
+	 * @throws InvalidWebhookDataException Required parameters not found.
 	 */
 	private function process_webhook_dispute_closed( $event_body ) {
 		$event_data   = $this->read_webhook_property( $event_body, 'data' );
@@ -754,7 +765,7 @@ class WC_Payments_Webhook_Processing_Service {
 		$order        = $this->wcpay_db->order_from_charge_id( $charge_id );
 
 		if ( ! $order ) {
-			throw new Invalid_Webhook_Data_Exception(
+			throw new InvalidWebhookDataException(
 				sprintf(
 				/* translators: %1: charge ID */
 					__( 'Could not find order via charge ID: %1$s', 'woocommerce-payments' ),
@@ -789,7 +800,7 @@ class WC_Payments_Webhook_Processing_Service {
 	 *
 	 * @param array $event_body The event that triggered the webhook.
 	 *
-	 * @throws Invalid_Webhook_Data_Exception Required parameters not found.
+	 * @throws InvalidWebhookDataException Required parameters not found.
 	 */
 	private function process_webhook_dispute_updated( $event_body ) {
 		$event_type   = $this->read_webhook_property( $event_body, 'type' );
@@ -802,7 +813,7 @@ class WC_Payments_Webhook_Processing_Service {
 		$order      = $this->wcpay_db->order_from_charge_id( $charge_id );
 
 		if ( ! $order ) {
-			throw new Invalid_Webhook_Data_Exception(
+			throw new InvalidWebhookDataException(
 				sprintf(
 				/* translators: %1: charge ID */
 					__( 'Could not find order via charge ID: %1$s', 'woocommerce-payments' ),
@@ -862,7 +873,7 @@ class WC_Payments_Webhook_Processing_Service {
 	 *
 	 * @param array $event_body The event that triggered the webhook.
 	 *
-	 * @throws Invalid_Webhook_Data_Exception Required parameters not found.
+	 * @throws InvalidWebhookDataException Required parameters not found.
 	 */
 	private function process_webhook_early_fraud_warning( $event_body ) {
 		$event_type   = $this->read_webhook_property( $event_body, 'type' );
@@ -881,7 +892,7 @@ class WC_Payments_Webhook_Processing_Service {
 		$order = $this->wcpay_db->order_from_charge_id( $charge_id );
 
 		if ( ! $order ) {
-			throw new Invalid_Webhook_Data_Exception(
+			throw new InvalidWebhookDataException(
 				sprintf(
 				/* translators: %1: charge ID */
 					__( 'Could not find order via charge ID: %1$s', 'woocommerce-payments' ),
@@ -907,7 +918,7 @@ class WC_Payments_Webhook_Processing_Service {
 	 *
 	 * @return void
 	 *
-	 * @throws Invalid_Webhook_Data_Exception When data is not valid.
+	 * @throws InvalidWebhookDataException When data is not valid.
 	 */
 	private function process_wcpay_notification( array $event_body ) {
 		$note = $this->read_webhook_property( $event_body, 'data' );
@@ -916,8 +927,8 @@ class WC_Payments_Webhook_Processing_Service {
 		// to be compatible with the expected exception in process().
 		try {
 			$this->remote_note_service->put_note( $note );
-		} catch ( Rest_Request_Exception $e ) {
-			throw new Invalid_Webhook_Data_Exception( $e->getMessage() );
+		} catch ( RestRequestException $e ) {
+			throw new InvalidWebhookDataException( $e->getMessage() );
 		}
 	}
 
@@ -928,11 +939,11 @@ class WC_Payments_Webhook_Processing_Service {
 	 * @param string $key   ID to fetch on.
 	 *
 	 * @return string|array|int|bool
-	 * @throws Invalid_Webhook_Data_Exception Thrown if ID not set.
+	 * @throws InvalidWebhookDataException Thrown if ID not set.
 	 */
 	private function read_webhook_property( $items, $key ) {
 		if ( ! isset( $items[ $key ] ) ) {
-			throw new Invalid_Webhook_Data_Exception(
+			throw new InvalidWebhookDataException(
 				sprintf(
 				/* translators: %1: ID being fetched */
 					__( '%1$s not found in array', 'woocommerce-payments' ),
@@ -960,8 +971,8 @@ class WC_Payments_Webhook_Processing_Service {
 	 *
 	 * @param array $event_body The event that triggered the webhook.
 	 *
-	 * @throws Invalid_Webhook_Data_Exception   Required parameters not found.
-	 * @throws Invalid_Payment_Method_Exception When unable to resolve intent ID to order.
+	 * @throws InvalidWebhookDataException   Required parameters not found.
+	 * @throws InvalidPaymentMethodException When unable to resolve intent ID to order.
 	 *
 	 * @return null|WC_Order
 	 */
@@ -1013,7 +1024,7 @@ class WC_Payments_Webhook_Processing_Service {
 		}
 
 		if ( ! $order instanceof \WC_Order ) {
-			throw new Invalid_Payment_Method_Exception(
+			throw new InvalidPaymentMethodException(
 				sprintf(
 				/* translators: %1: intent ID */
 					__( 'Could not find order via intent ID: %1$s', 'woocommerce-payments' ),
@@ -1072,9 +1083,9 @@ class WC_Payments_Webhook_Processing_Service {
 	 *
 	 * @param array $event_body The event that triggered the webhook.
 	 *
-	 * @throws Invalid_Webhook_Data_Exception           Required parameters not found.
-	 * @throws Invalid_Webhook_Data_Exception           When the refund amount is not valid.
-	 * @throws Order_Not_Found_Exception                When unable to resolve charge ID to order.
+	 * @throws InvalidWebhookDataException           Required parameters not found.
+	 * @throws InvalidWebhookDataException           When the refund amount is not valid.
+	 * @throws OrderNotFoundException                When unable to resolve charge ID to order.
 	 */
 	private function process_webhook_refund_triggered_externally( array $event_body ): void {
 		$event_data   = $this->read_webhook_property( $event_body, 'data' );
@@ -1102,13 +1113,13 @@ class WC_Payments_Webhook_Processing_Service {
 		$refund_balance_transaction_id = $refund['balance_transaction'] ?? '';
 		$charge_amount                 = $this->read_webhook_property( $event_object, 'amount' );
 		$currency                      = $this->read_webhook_property( $event_object, 'currency' );
-		$refunded_amount               = WC_Payments_Utils::interpret_stripe_amount( $refund['amount'], $currency );
+		$refunded_amount               = Utils::interpret_stripe_amount( $refund['amount'], $currency );
 		$is_partial_refund             = $refund['amount'] < $charge_amount;
 
 		// Look up the order related to this charge.
 		$order = $this->wcpay_db->order_from_charge_id( $charge_id );
 		if ( ! $order ) {
-			throw new Order_Not_Found_Exception(
+			throw new OrderNotFoundException(
 				sprintf(
 				/* translators: %1: charge ID */
 					__( 'Could not find order via charge ID: %1$s', 'woocommerce-payments' ),
@@ -1129,7 +1140,7 @@ class WC_Payments_Webhook_Processing_Service {
 			}
 		}
 		if ( $charge_amount < 0 || $refunded_amount > $order->get_total() ) {
-			throw new Invalid_Webhook_Data_Exception(
+			throw new InvalidWebhookDataException(
 				sprintf(
 				/* translators: %1: charge ID */
 					__( 'The refund amount is not valid for charge ID: %1$s', 'woocommerce-payments' ),
@@ -1140,7 +1151,7 @@ class WC_Payments_Webhook_Processing_Service {
 
 		$wc_refund = $this->order_service->create_refund_for_order( $order, $refunded_amount, $refund_reason, ( ! $is_partial_refund ? $order->get_items() : [] ) );
 		// Process the refund in the order service.
-		$this->order_service->add_note_and_metadata_for_created_refund( $order, $wc_refund, $refund_id, $refund_balance_transaction_id, Refund_Status::PENDING === $refund['status'] );
+		$this->order_service->add_note_and_metadata_for_created_refund( $order, $wc_refund, $refund_id, $refund_balance_transaction_id, RefundStatus::PENDING === $refund['status'] );
 	}
 
 	/**
@@ -1151,23 +1162,25 @@ class WC_Payments_Webhook_Processing_Service {
 	 *
 	 * @return void
 	 *
-	 * @throws Invalid_Webhook_Data_Exception When the linked subscription is not found.
+	 * @throws InvalidWebhookDataException When the linked subscription is not found.
 	 */
 	private function process_webhook_stripe_billing_invoice( $event_type, $event_body ) {
-		if ( ! class_exists( 'WC_Payments_Subscriptions' ) ) {
+		if ( ! class_exists( 'Automattic\WooCommerce\Internal\WooPayments\Subscriptions\Subscriptions' ) ) {
 			return;
 		}
 
 		switch ( $event_type ) {
 			case 'invoice.upcoming':
-				WC_Payments_Subscriptions::get_event_handler()->handle_invoice_upcoming( $event_body );
+				Subscriptions::get_event_handler()->handle_invoice_upcoming( $event_body );
 				break;
 			case 'invoice.paid':
-				WC_Payments_Subscriptions::get_event_handler()->handle_invoice_paid( $event_body );
+				Subscriptions::get_event_handler()->handle_invoice_paid( $event_body );
 				break;
 			case 'invoice.payment_failed':
-				WC_Payments_Subscriptions::get_event_handler()->handle_invoice_payment_failed( $event_body );
+				Subscriptions::get_event_handler()->handle_invoice_payment_failed( $event_body );
 				break;
 		}
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Webhook_Processing_Service', false ) || \class_alias( WebhookProcessingService::class, 'WC_Payments_Webhook_Processing_Service', false );

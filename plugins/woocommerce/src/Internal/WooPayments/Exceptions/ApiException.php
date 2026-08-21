@@ -5,14 +5,14 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Exceptions;
+namespace Automattic\WooCommerce\Internal\WooPayments\Exceptions;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * Class representing API_Exception
  */
-class API_Exception extends Base_Exception {
+class ApiException extends BaseException {
 	/**
 	 * HTTP error code, for example 404, 500 etc.
 	 *
@@ -124,3 +124,5 @@ class API_Exception extends Base_Exception {
 		return $this->intent_id;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Exceptions\\API_Exception', false ) || \class_alias( ApiException::class, 'WCPay\\Exceptions\\API_Exception', false );

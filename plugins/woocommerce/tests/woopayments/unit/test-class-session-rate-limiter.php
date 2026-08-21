@@ -6,8 +6,8 @@
  */
 
 use PHPUnit\Framework\MockObject\MockObject;
-use WCPay\Exceptions\API_Exception;
-use WCPay\Session_Rate_Limiter;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
+use Automattic\WooCommerce\Internal\WooPayments\SessionRateLimiter;
 
 /**
  * WC_Payments_Fraud_Service unit tests.
@@ -16,7 +16,7 @@ class Session_Rate_Limiter_Test extends WCPAY_UnitTestCase {
 	/**
 	 * System under test.
 	 *
-	 * @var Session_Rate_Limiter
+	 * @var SessionRateLimiter
 	 */
 	private $rate_limiter;
 
@@ -31,8 +31,8 @@ class Session_Rate_Limiter_Test extends WCPAY_UnitTestCase {
 	public function set_up() {
 		parent::set_up();
 
-		$this->key          = Session_Rate_Limiter::SESSION_KEY_DECLINED_CARD_REGISTRY;
-		$this->rate_limiter = new Session_Rate_Limiter( $this->key, 2, 600 );
+		$this->key          = SessionRateLimiter::SESSION_KEY_DECLINED_CARD_REGISTRY;
+		$this->rate_limiter = new SessionRateLimiter( $this->key, 2, 600 );
 	}
 
 	/**

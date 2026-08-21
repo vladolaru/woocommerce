@@ -5,12 +5,18 @@
  * @package WooCommerce\Payments\Admin
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments\RestApi;
+
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use WP_REST_Request;
+use WP_REST_Server;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
  * REST controller for terminal tokens.
  */
-class WC_REST_Payments_Connection_Tokens_Controller extends WC_Payments_REST_Controller {
+class ConnectionTokensRestController extends BaseRestController {
 
 	/**
 	 * Endpoint path.
@@ -46,7 +52,7 @@ class WC_REST_Payments_Connection_Tokens_Controller extends WC_Payments_REST_Con
 		if ( is_a( $response, 'WP_REST_Response' ) ) {
 			if ( property_exists( $response, 'data' ) ) {
 				if ( is_array( $response->data ) ) {
-					$response->data['test_mode'] = WC_Payments::mode()->is_test();
+					$response->data['test_mode'] = WooPayments::mode()->is_test();
 				}
 			}
 		}
@@ -54,3 +60,5 @@ class WC_REST_Payments_Connection_Tokens_Controller extends WC_Payments_REST_Con
 		return $response;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_REST_Payments_Connection_Tokens_Controller', false ) || \class_alias( ConnectionTokensRestController::class, 'WC_REST_Payments_Connection_Tokens_Controller', false );

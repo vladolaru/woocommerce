@@ -5,7 +5,7 @@
  * @package WooCommerce Payments
  */
 
-namespace WCPay\Core\Server\Request;
+namespace Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
 
 use Automattic\WooCommerce\Admin\API\Reports\Customers\DataStore;
 use WC_Order;
@@ -13,7 +13,7 @@ use WC_Order;
 /**
  * Tait for getting order data or order info.
  */
-trait Order_Info {
+trait OrderInfo {
 	/**
 	 * Creates the array representing order for frontend.
 	 *
@@ -65,3 +65,5 @@ trait Order_Info {
 		);
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \trait_exists( 'WCPay\\Core\\Server\\Request\\Order_Info', false ) || \class_alias( OrderInfo::class, 'WCPay\\Core\\Server\\Request\\Order_Info', false );

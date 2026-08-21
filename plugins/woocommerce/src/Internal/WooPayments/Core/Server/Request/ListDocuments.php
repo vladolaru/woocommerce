@@ -5,17 +5,17 @@
  * @package WooCommerce Payments
  */
 
-namespace WCPay\Core\Server\Request;
+namespace Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
 
-use WC_Payments_API_Client;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
 use WP_REST_Request;
 
 /**
  * Request class for listing documents.
  */
-class List_Documents extends Paginated {
+class ListDocuments extends Paginated {
 
-	use Date_Parameters;
+	use DateParameters;
 
 	/**
 	 * Specifies the WordPress hook name that will be triggered upon calling the send() method.
@@ -30,7 +30,7 @@ class List_Documents extends Paginated {
 	 * @return string
 	 */
 	public function get_api(): string {
-		return WC_Payments_API_Client::DOCUMENTS_API;
+		return ApiClient::DOCUMENTS_API;
 	}
 	/**
 	 * Used to prepare request from WP Rest data.
@@ -87,3 +87,5 @@ class List_Documents extends Paginated {
 		$this->set_param( 'type_is_not', $type_is_not );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Core\\Server\\Request\\List_Documents', false ) || \class_alias( ListDocuments::class, 'WCPay\\Core\\Server\\Request\\List_Documents', false );

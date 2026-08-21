@@ -6,7 +6,10 @@
  */
 
 use PHPUnit\Framework\MockObject\MockObject;
-use WCPay\Constants\Country_Code;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CountryCode;
+use Automattic\WooCommerce\Internal\WooPayments\CustomerService;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\RestApi\CustomerRestController;
 
 /**
  * WC_REST_Payments_Customer_Controller_Test unit tests.
@@ -15,17 +18,17 @@ class WC_REST_Payments_Customer_Controller_Test extends WCPAY_UnitTestCase {
 	/**
 	 * Controller under test.
 	 *
-	 * @var WC_REST_Payments_Customer_Controller
+	 * @var CustomerRestController
 	 */
 	private $controller;
 
 	/**
-	 * @var WC_Payments_API_Client|MockObject
+	 * @var ApiClient|MockObject
 	 */
 	private $mock_api_client;
 
 	/**
-	 * @var WC_Payments_Customer_Service|MockObject
+	 * @var CustomerService|MockObject
 	 */
 	private $mock_customer_service;
 
@@ -38,9 +41,9 @@ class WC_REST_Payments_Customer_Controller_Test extends WCPAY_UnitTestCase {
 
 	public function set_up() {
 		parent::set_up();
-		$this->mock_api_client       = $this->createMock( WC_Payments_API_Client::class );
-		$this->mock_customer_service = $this->createMock( WC_Payments_Customer_Service::class );
-		$this->controller            = new WC_REST_Payments_Customer_Controller( $this->mock_api_client, $this->mock_customer_service );
+		$this->mock_api_client       = $this->createMock( ApiClient::class );
+		$this->mock_customer_service = $this->createMock( CustomerService::class );
+		$this->controller            = new CustomerRestController( $this->mock_api_client, $this->mock_customer_service );
 	}
 
 	public function test_get_customer_payment_methods_endpoint_will_return_correct_response_for_card() {
@@ -56,7 +59,7 @@ class WC_REST_Payments_Customer_Controller_Test extends WCPAY_UnitTestCase {
 				'address_postal_code_check' => 'unchecked',
 				'cvc_check'                 => 'pass',
 			],
-			'country'              => Country_Code::UNITED_STATES,
+			'country'              => CountryCode::UNITED_STATES,
 			'exp_month'            => 11,
 			'exp_year'             => 2030,
 			'fingerprint'          => 'RSTUvWXZa1b2c3Y4',
@@ -106,7 +109,7 @@ class WC_REST_Payments_Customer_Controller_Test extends WCPAY_UnitTestCase {
 			'billing_details' => [
 				'address' => [
 					'city'        => 'Los Angeles',
-					'country'     => Country_Code::UNITED_STATES,
+					'country'     => CountryCode::UNITED_STATES,
 					'line1'       => '123 Sunset Blvd',
 					'line2'       => 'Apt 456',
 					'postal_code' => '90028',

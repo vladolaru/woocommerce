@@ -5,8 +5,8 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\MultiCurrency\AsyncPriceRenderer;
-use WCPay\MultiCurrency\MultiCurrency;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\AsyncPriceRenderer;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency;
 
 /**
  * AsyncPriceRenderer unit tests.

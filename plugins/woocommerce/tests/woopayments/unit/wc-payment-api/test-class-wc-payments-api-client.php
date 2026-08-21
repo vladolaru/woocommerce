@@ -5,17 +5,22 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\Constants\Country_Code;
-use WCPay\Constants\Currency_Code;
-use WCPay\Constants\Intent_Status;
-use WCPay\Core\Server\Request\Create_And_Confirm_Intention;
-use WCPay\Exceptions\API_Exception;
-use WCPay\Exceptions\API_Merchant_Exception;
-use WCPay\Internal\Logger;
-use WCPay\Exceptions\Connection_Exception;
-use WCPay\Fraud_Prevention\Fraud_Prevention_Service;
-use WCPay\Fraud_Prevention\Buyer_Fingerprinting_Service;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CountryCode;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CurrencyCode;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\IntentStatus;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\CreateAndConfirmIntention;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiMerchantException;
+use Automattic\WooCommerce\Internal\WooPayments\Logging\Logger;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ConnectionException;
+use Automattic\WooCommerce\Internal\WooPayments\FraudPrevention\FraudPreventionService;
+use Automattic\WooCommerce\Internal\WooPayments\FraudPrevention\BuyerFingerprintingService;
 use PHPUnit\Framework\MockObject\MockObject;
+use Automattic\WooCommerce\Internal\WooPayments\Db;
+use Automattic\WooCommerce\Internal\WooPayments\Features;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\Http;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 
 /**
  * WC_Payments_API_Client unit tests.
@@ -25,21 +30,21 @@ class WC_Payments_API_Client_Test extends WCPAY_UnitTestCase {
 	/**
 	 * System under test
 	 *
-	 * @var WC_Payments_API_Client
+	 * @var ApiClient
 	 */
 	private $payments_api_client;
 
 	/**
 	 * Mock HTTP client.
 	 *
-	 * @var WC_Payments_Http&MockObject
+	 * @var Http&MockObject
 	 */
 	private $mock_http_client;
 
 	/**
 	 * Mock DB wrapper.
 	 *
-	 * @var WC_Payments_DB&MockObject
+	 * @var Db&MockObject
 	 */
 	private $mock_db_wrapper;
 
@@ -50,17 +55,17 @@ class WC_Payments_API_Client_Test extends WCPAY_UnitTestCase {
 		parent::set_up();
 
 		$this->mock_http_client = $this
-			->getMockBuilder( 'WC_Payments_Http' )
+			->getMockBuilder( 'Automattic\WooCommerce\Internal\WooPayments\PaymentApi\Http' )
 			->disableOriginalConstructor()
 			->setMethods( [ 'get_blog_id', 'is_connected', 'remote_request' ] )
 			->getMock();
 
 		$this->mock_db_wrapper = $this
-			->getMockBuilder( 'WC_Payments_DB' )
+			->getMockBuilder( 'Automattic\WooCommerce\Internal\WooPayments\Db' )
 			->disableOriginalConstructor()
 			->getMock();
 
-		$this->payments_api_client = new WC_Payments_API_Client(
+		$this->payments_api_client = new ApiClient(
 			'Unit Test Agent/0.1.0',
 			$this->mock_http_client,
 			$this->mock_db_wrapper
@@ -132,7 +137,7 @@ class WC_Payments_API_Client_Test extends WCPAY_UnitTestCase {
 		try {
 			$this->payments_api_client->get_transaction( 'txn_mock' );
 			$this->fail( 'Expected Blocked_By_Fraud_Rules_Exception to be thrown.' );
-		} catch ( \WCPay\Exceptions\Blocked_By_Fraud_Rules_Exception $e ) {
+		} catch ( \Automattic\WooCommerce\Internal\WooPayments\Exceptions\BlockedByFraudRulesException $e ) {
 			$this->assertSame( 'wcpay_blocked_by_fraud_rule', $e->get_error_code() );
 			$this->assertSame( [ 'avs_verification' => 'block' ], $e->get_ruleset_results() );
 		}
@@ -141,7 +146,7 @@ class WC_Payments_API_Client_Test extends WCPAY_UnitTestCase {
 	/**
 	 * Test creating a customer.
 	 *
-	 * @throws API_Exception
+	 * @throws ApiException
 	 */
 	public function test_create_customer_success() {
 		$customer_data = [
@@ -166,7 +171,7 @@ class WC_Payments_API_Client_Test extends WCPAY_UnitTestCase {
 	/**
 	 * Test updating a customer.
 	 *
-	 * @throws API_Exception
+	 * @throws ApiException
 	 */
 	public function test_update_customer_success() {
 		$name        = 'Test Customer';
@@ -225,7 +230,7 @@ class WC_Payments_API_Client_Test extends WCPAY_UnitTestCase {
 	/**
 	 * Test updating a customer with null customer ID.
 	 *
-	 * @throws API_Exception
+	 * @throws ApiException
 	 */
 	public function test_update_customer_with_null_customer_id() {
 		// Ensure we don't make a call to the server.
@@ -233,7 +238,7 @@ class WC_Payments_API_Client_Test extends WCPAY_UnitTestCase {
 			->expects( $this->never() )
 			->method( 'remote_request' );
 
-		$this->expectException( API_Exception::class );
+		$this->expectException( ApiException::class );
 		$this->expectExceptionMessage( 'Customer ID is required' );
 
 		$this->payments_api_client->update_customer( null );
@@ -242,7 +247,7 @@ class WC_Payments_API_Client_Test extends WCPAY_UnitTestCase {
 	/**
 	 * Test updating a customer with an empty string customer ID.
 	 *
-	 * @throws API_Exception
+	 * @throws ApiException
 	 */
 	public function test_update_customer_with_empty_string_customer_id() {
 		// Ensure we don't make a call to the server.
@@ -250,7 +255,7 @@ class WC_Payments_API_Client_Test extends WCPAY_UnitTestCase {
 			->expects( $this->never() )
 			->method( 'remote_request' );
 
-		$this->expectException( API_Exception::class );
+		$this->expectException( ApiException::class );
 		$this->expectExceptionMessage( 'Customer ID is required' );
 
 		$this->payments_api_client->update_customer( '' );
@@ -259,7 +264,7 @@ class WC_Payments_API_Client_Test extends WCPAY_UnitTestCase {
 	/**
 	 * Test updating a customer with an empty string customer ID.
 	 *
-	 * @throws API_Exception
+	 * @throws ApiException
 	 */
 	public function test_update_customer_with_whitespace_customer_id() {
 		// Ensure we don't make a call to the server.
@@ -267,7 +272,7 @@ class WC_Payments_API_Client_Test extends WCPAY_UnitTestCase {
 			->expects( $this->never() )
 			->method( 'remote_request' );
 
-		$this->expectException( API_Exception::class );
+		$this->expectException( ApiException::class );
 		$this->expectExceptionMessage( 'Customer ID is required' );
 
 		$this->payments_api_client->update_customer( ' ' );
@@ -276,7 +281,7 @@ class WC_Payments_API_Client_Test extends WCPAY_UnitTestCase {
 	/**
 	 * Test getting initial onboarding data.
 	 *
-	 * @throws API_Exception
+	 * @throws ApiException
 	 */
 	public function test_get_onboarding_data() {
 		update_option( 'woocommerce_store_id', 'test-store-id-12345' );
@@ -367,7 +372,7 @@ class WC_Payments_API_Client_Test extends WCPAY_UnitTestCase {
 	/**
 	 * Test getting onboarding business types.
 	 *
-	 * @throws API_Exception
+	 * @throws ApiException
 	 */
 	public function test_get_onboarding_business_types() {
 		$this->mock_http_client
@@ -425,7 +430,7 @@ class WC_Payments_API_Client_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_get_currency_rates() {
-		$currency_from = Currency_Code::UNITED_STATES_DOLLAR;
+		$currency_from = CurrencyCode::UNITED_STATES_DOLLAR;
 
 		$this->mock_http_client
 			->expects( $this->once() )
@@ -464,18 +469,18 @@ class WC_Payments_API_Client_Test extends WCPAY_UnitTestCase {
 
 
 	public function test_create_terminal_location_validation_array() {
-		$this->expectException( API_Exception::class );
+		$this->expectException( ApiException::class );
 		$this->expectExceptionMessageMatches( '~address.*required~i' );
 		$this->payments_api_client->create_terminal_location( 'Example', '' );
 	}
 
 	public function test_create_terminal_location_validation_values() {
-		$this->expectException( API_Exception::class );
+		$this->expectException( ApiException::class );
 		$this->expectExceptionMessageMatches( '~address.*required~i' );
 		$this->payments_api_client->create_terminal_location(
 			'Example',
 			[
-				'country' => Country_Code::UNITED_STATES,
+				'country' => CountryCode::UNITED_STATES,
 			]
 		);
 	}
@@ -484,7 +489,7 @@ class WC_Payments_API_Client_Test extends WCPAY_UnitTestCase {
 		$location = [
 			'display_name' => 'Example',
 			'address'      => [
-				'country' => Country_Code::UNITED_STATES,
+				'country' => CountryCode::UNITED_STATES,
 				'line1'   => 'Some Str. 2',
 			],
 			'metadata'     => [],
@@ -670,10 +675,10 @@ class WC_Payments_API_Client_Test extends WCPAY_UnitTestCase {
 		$mock_logger          = $this->getMockBuilder( 'WC_Logger' )
 			->setMethods( [ 'log' ] )
 			->getMock();
-		$mock_internal_logger = new Logger( $mock_logger, WC_Payments::mode() );
+		$mock_internal_logger = new Logger( $mock_logger, WooPayments::mode() );
 		wcpay_get_test_container()->replace( Logger::class, $mock_internal_logger );
 
-		WC_Payments::mode()->dev();
+		WooPayments::mode()->dev();
 
 		$mock_logger
 			->expects( $this->exactly( $logger_num_calls ) )
@@ -713,7 +718,7 @@ class WC_Payments_API_Client_Test extends WCPAY_UnitTestCase {
 		$request_method->setAccessible( false );
 
 		// clean up.
-		WC_Payments::mode()->live();
+		WooPayments::mode()->live();
 		wcpay_get_test_container()->reset_all_replacements();
 	}
 
@@ -748,10 +753,10 @@ class WC_Payments_API_Client_Test extends WCPAY_UnitTestCase {
 		$mock_logger          = $this->getMockBuilder( 'WC_Logger' )
 			->setMethods( [ 'log' ] )
 			->getMock();
-		$mock_internal_logger = new Logger( $mock_logger, WC_Payments::mode() );
+		$mock_internal_logger = new Logger( $mock_logger, WooPayments::mode() );
 		wcpay_get_test_container()->replace( Logger::class, $mock_internal_logger );
 
-		WC_Payments::mode()->dev();
+		WooPayments::mode()->dev();
 
 		$captured_context = null;
 		$mock_logger
@@ -799,7 +804,7 @@ class WC_Payments_API_Client_Test extends WCPAY_UnitTestCase {
 		);
 
 		// clean up.
-		WC_Payments::mode()->live();
+		WooPayments::mode()->live();
 		wcpay_get_test_container()->reset_all_replacements();
 	}
 
@@ -904,7 +909,7 @@ class WC_Payments_API_Client_Test extends WCPAY_UnitTestCase {
 			]
 		);
 
-		$this->expectException( API_Exception::class );
+		$this->expectException( ApiException::class );
 		$this->expectExceptionMessage( 'Error: Document not found' );
 
 		$this->payments_api_client->get_document( 'someDocument' );
@@ -953,10 +958,10 @@ class WC_Payments_API_Client_Test extends WCPAY_UnitTestCase {
 			->expects( $this->exactly( 4 ) )
 			->method( 'remote_request' )
 			->willThrowException(
-				new Connection_Exception( 'HTTP request failed', 'wcpay_http_request_failed', 500 )
+				new ConnectionException( 'HTTP request failed', 'wcpay_http_request_failed', 500 )
 			);
 
-		$this->expectException( Connection_Exception::class );
+		$this->expectException( ConnectionException::class );
 
 		PHPUnit_Utils::call_method(
 			$this->payments_api_client,
@@ -980,10 +985,10 @@ class WC_Payments_API_Client_Test extends WCPAY_UnitTestCase {
 			->method( 'remote_request' )
 			->willReturnOnConsecutiveCalls(
 				$this->throwException(
-					new Connection_Exception( 'HTTP request failed', 'wcpay_http_request_failed', 500 )
+					new ConnectionException( 'HTTP request failed', 'wcpay_http_request_failed', 500 )
 				),
 				$this->throwException(
-					new Connection_Exception( 'HTTP request failed', 'wcpay_http_request_failed', 500 )
+					new ConnectionException( 'HTTP request failed', 'wcpay_http_request_failed', 500 )
 				),
 				[
 					'body'     => wp_json_encode( [ 'result' => 'success' ] ),
@@ -1138,7 +1143,7 @@ class WC_Payments_API_Client_Test extends WCPAY_UnitTestCase {
 									'status'    => 'active',
 									'fee'       => [
 										'amount'   => 100,
-										'currency' => Currency_Code::UNITED_STATES_DOLLAR,
+										'currency' => CurrencyCode::UNITED_STATES_DOLLAR,
 									],
 								],
 							],
@@ -1189,7 +1194,7 @@ class WC_Payments_API_Client_Test extends WCPAY_UnitTestCase {
 		try {
 			// This is a dummy call to trigger the response so that our test can validate the exception.
 			$this->payments_api_client->create_subscription();
-		} catch ( API_Merchant_Exception $e ) {
+		} catch ( ApiMerchantException $e ) {
 			$this->assertSame( 'card_declined', $e->get_error_code() );
 			$this->assertSame( 'Bank declined', $e->get_merchant_message() );
 		}
@@ -1208,7 +1213,7 @@ class WC_Payments_API_Client_Test extends WCPAY_UnitTestCase {
 		try {
 			$this->payments_api_client->create_subscription();
 			$this->fail( 'Expected API_Merchant_Exception was not thrown.' );
-		} catch ( API_Merchant_Exception $e ) {
+		} catch ( ApiMerchantException $e ) {
 			$this->assertSame( 'pi_mock_failed_123', $e->get_intent_id() );
 		}
 	}
@@ -1226,7 +1231,7 @@ class WC_Payments_API_Client_Test extends WCPAY_UnitTestCase {
 		try {
 			$this->payments_api_client->create_subscription();
 			$this->fail( 'Expected API_Exception was not thrown.' );
-		} catch ( API_Exception $e ) {
+		} catch ( ApiException $e ) {
 			$this->assertSame( 'pi_mock_failed_456', $e->get_intent_id() );
 		}
 	}
@@ -1243,7 +1248,7 @@ class WC_Payments_API_Client_Test extends WCPAY_UnitTestCase {
 		try {
 			$this->payments_api_client->create_subscription();
 			$this->fail( 'Expected API_Exception was not thrown.' );
-		} catch ( API_Exception $e ) {
+		} catch ( ApiException $e ) {
 			$this->assertNull( $e->get_intent_id() );
 		}
 	}
@@ -1448,7 +1453,7 @@ class WC_Payments_API_Client_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_determine_suggested_product_type( $order_items, $expected_product_type, $evidence_types_flag_enabled = true ) {
 		// Set the feature flag option.
-		update_option( WC_Payments_Features::DISPUTE_ADDITIONAL_EVIDENCE_TYPES, $evidence_types_flag_enabled ? '1' : '0' );
+		update_option( Features::DISPUTE_ADDITIONAL_EVIDENCE_TYPES, $evidence_types_flag_enabled ? '1' : '0' );
 
 		// Create a mock order.
 		$mock_order = $this->getMockBuilder( 'WC_Order' )
@@ -1472,7 +1477,7 @@ class WC_Payments_API_Client_Test extends WCPAY_UnitTestCase {
 	 * Test updating a dispute with or without Visa compliance flag based on dispute reason.
 	 *
 	 * @dataProvider data_update_dispute_visa_compliance
-	 * @throws API_Exception
+	 * @throws ApiException
 	 */
 	public function test_update_dispute_visa_compliance_flag( $dispute_reason, $should_have_flag ) {
 		$dispute_id = 'dp_test123';
@@ -1491,12 +1496,12 @@ class WC_Payments_API_Client_Test extends WCPAY_UnitTestCase {
 		$metadata   = [ 'order_id' => '123' ];
 
 		// Mock the dispute cache to avoid errors.
-		$mock_cache = $this->createMock( \WCPay\Database_Cache::class );
+		$mock_cache = $this->createMock( \Automattic\WooCommerce\Internal\WooPayments\DatabaseCache::class );
 		$mock_cache->method( 'delete_dispute_caches' )
 			->willReturn( null );
 
 		// Replace the database cache in the container.
-		wcpay_get_test_container()->replace( \WCPay\Database_Cache::class, $mock_cache );
+		wcpay_get_test_container()->replace( \Automattic\WooCommerce\Internal\WooPayments\DatabaseCache::class, $mock_cache );
 
 		// Mock the HTTP client to first return dispute details, then accept the update.
 		$this->mock_http_client
@@ -1793,7 +1798,7 @@ class WC_Payments_API_Client_Test extends WCPAY_UnitTestCase {
 		$dispute_id = 'invalid_id_with_special_chars!';
 
 		// Expect an API exception to be thrown.
-		$this->expectException( API_Exception::class );
+		$this->expectException( ApiException::class );
 		$this->expectExceptionMessage( 'Route param validation failed.' );
 
 		// Act: Call the method with invalid ID.
@@ -1817,7 +1822,7 @@ class WC_Payments_API_Client_Test extends WCPAY_UnitTestCase {
 		$this->set_http_mock_response( 404, $error_response );
 
 		// Expect an API exception to be thrown.
-		$this->expectException( API_Exception::class );
+		$this->expectException( ApiException::class );
 
 		// Act: Call the method.
 		$this->payments_api_client->get_dispute_summary( $dispute_id );
@@ -1980,9 +1985,9 @@ class WC_Payments_API_Client_Test extends WCPAY_UnitTestCase {
 		$intention_array = [
 			'id'            => 'pi_mock',
 			'amount'        => 1500,
-			'currency'      => Currency_Code::UNITED_STATES_DOLLAR,
+			'currency'      => CurrencyCode::UNITED_STATES_DOLLAR,
 			'created'       => ( new DateTime() )->getTimestamp(),
-			'status'        => Intent_Status::SUCCEEDED,
+			'status'        => IntentStatus::SUCCEEDED,
 			'client_secret' => 'pi_mock_secret',
 			'metadata'      => [],
 			'charges'       => [
@@ -2030,9 +2035,9 @@ class WC_Payments_API_Client_Test extends WCPAY_UnitTestCase {
 		$intention_array = [
 			'id'            => 'pi_mock',
 			'amount'        => 1500,
-			'currency'      => Currency_Code::UNITED_STATES_DOLLAR,
+			'currency'      => CurrencyCode::UNITED_STATES_DOLLAR,
 			'created'       => ( new DateTime() )->getTimestamp(),
-			'status'        => Intent_Status::SUCCEEDED,
+			'status'        => IntentStatus::SUCCEEDED,
 			'client_secret' => 'pi_mock_secret',
 			'metadata'      => [],
 			'charges'       => [

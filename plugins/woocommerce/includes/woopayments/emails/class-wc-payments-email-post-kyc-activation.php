@@ -5,18 +5,23 @@
  * @package WooCommerce\Emails
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments\Emails;
+
+use WC_Email;
+use WC_Tracks;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-if ( ! class_exists( 'WC_Payments_Email_Post_Kyc_Activation' ) ) :
+if ( ! class_exists( 'Automattic\WooCommerce\Internal\WooPayments\Emails\EmailPostKycActivation' ) ) :
 
 	/**
 	 * Post-KYC Activation Email.
 	 *
 	 * Sent to merchants on day 7, 14, and 30 after KYC completion when they have not yet made their first sale.
 	 */
-	class WC_Payments_Email_Post_Kyc_Activation extends WC_Email {
+	class EmailPostKycActivation extends WC_Email {
 
 		/**
 		 * Stage of the nudge sequence (7, 14, or 30).
@@ -33,7 +38,7 @@ if ( ! class_exists( 'WC_Payments_Email_Post_Kyc_Activation' ) ) :
 			$this->customer_email = false;
 			$this->title          = __( 'First sale reminder', 'woocommerce-payments' );
 			$this->description    = __( "We'll send a couple of reminders during your first month of accepting payments, to help you bring in your first sale. Stops automatically once you've taken one.", 'woocommerce-payments' );
-			$this->template_base  = WCPAY_ABSPATH . 'templates/';
+			$this->template_base  = WCPAY_ABSPATH . '../templates/';
 			$this->template_html  = 'emails/post-kyc-activation.php';
 			$this->template_plain = 'emails/plain/post-kyc-activation.php';
 			$this->plugin_id      = 'woocommerce_woocommerce_payments_';
@@ -162,7 +167,7 @@ if ( ! class_exists( 'WC_Payments_Email_Post_Kyc_Activation' ) ) :
 					'email'              => $this,
 				],
 				'',
-				WCPAY_ABSPATH . 'templates/'
+				WCPAY_ABSPATH . '../templates/'
 			);
 		}
 
@@ -185,7 +190,7 @@ if ( ! class_exists( 'WC_Payments_Email_Post_Kyc_Activation' ) ) :
 					'email'              => $this,
 				],
 				'',
-				WCPAY_ABSPATH . 'templates/'
+				WCPAY_ABSPATH . '../templates/'
 			);
 		}
 
@@ -201,4 +206,6 @@ if ( ! class_exists( 'WC_Payments_Email_Post_Kyc_Activation' ) ) :
 
 endif;
 
-return new WC_Payments_Email_Post_Kyc_Activation();
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Email_Post_Kyc_Activation', false ) || ! \class_exists( EmailPostKycActivation::class, false ) || \class_alias( EmailPostKycActivation::class, 'WC_Payments_Email_Post_Kyc_Activation', false );
+
+return new EmailPostKycActivation();

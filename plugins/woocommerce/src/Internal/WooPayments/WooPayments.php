@@ -5,191 +5,259 @@
  * @package WooCommerce\Payments
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
 
-use WCPay\Core\Mode;
-use WCPay\Core\Server\Request;
-use WCPay\Migrations\Allowed_Payment_Request_Button_Types_Update;
-use WCPay\Payment_Methods\UPE_Payment_Method;
-use WCPay\WooPay_Tracker;
-use WCPay\WooPay\WooPay_Utilities;
-use WCPay\WooPay\WooPay_Order_Status_Sync;
-use WCPay\Session_Rate_Limiter;
-use WCPay\Database_Cache;
-use WCPay\WC_Payments_Checkout;
-use WCPay\WooPay\Service\Checkout_Service;
-use WCPay\Core\WC_Payments_Customer_Service_API;
-use WCPay\Constants\Payment_Method;
-use WCPay\Duplicate_Payment_Prevention_Service;
-use WCPay\Internal\Abilities\AbilitiesRegistrar;
-use WCPay\Internal\Service\DisputeReadinessService;
-use WCPay\Internal\Service\Level3Service;
-use WCPay\Internal\Service\OrderService;
-use WCPay\WooPay\WooPay_Scheduler;
-use WCPay\WooPay\WooPay_Session;
-use WCPay\Compatibility_Service;
-use WCPay\Duplicates_Detection_Service;
-use WCPay\WC_Payments_Currency_Manager;
-use WCPay\Onboarding_Experiment;
-use WCPay\PaymentMethods\Configs\Registry\PaymentMethodDefinitionRegistry;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Mode;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
+use Automattic\WooCommerce\Internal\WooPayments\Migrations\AllowedPaymentRequestButtonTypesUpdate;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\UpePaymentMethod;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayTracker;
+use Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPayUtilities;
+use Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPayOrderStatusSync;
+use Automattic\WooCommerce\Internal\WooPayments\SessionRateLimiter;
+use Automattic\WooCommerce\Internal\WooPayments\DatabaseCache;
+use Automattic\WooCommerce\Internal\WooPayments\Checkout;
+use Automattic\WooCommerce\Internal\WooPayments\WooPay\Service\CheckoutService;
+use Automattic\WooCommerce\Internal\WooPayments\Core\CustomerServiceApi;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentMethod;
+use Automattic\WooCommerce\Internal\WooPayments\DuplicatePaymentPreventionService;
+use Automattic\WooCommerce\Internal\WooPayments\Abilities\AbilitiesRegistrar;
+use Automattic\WooCommerce\Internal\WooPayments\Service\DisputeReadinessService;
+use Automattic\WooCommerce\Internal\WooPayments\Service\Level3Service;
+use Automattic\WooCommerce\Internal\WooPayments\Service\OrderService;
+use Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPayScheduler;
+use Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPaySession;
+use Automattic\WooCommerce\Internal\WooPayments\CompatibilityService;
+use Automattic\WooCommerce\Internal\WooPayments\DuplicatesDetectionService;
+use Automattic\WooCommerce\Internal\WooPayments\CurrencyManager;
+use Automattic\WooCommerce\Internal\WooPayments\OnboardingExperiment;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Registry\PaymentMethodDefinitionRegistry;
+use Automattic\WooCommerce\Internal\WooPayments\Admin\Admin;
+use Automattic\WooCommerce\Internal\WooPayments\Admin\AdminSettings;
+use Automattic\WooCommerce\Internal\WooPayments\Admin\AttachRate\AdminNotices;
+use Automattic\WooCommerce\Internal\WooPayments\ExpressCheckout\ExpressCheckoutAjaxHandler;
+use Automattic\WooCommerce\Internal\WooPayments\ExpressCheckout\ExpressCheckoutButtonDisplayHandler;
+use Automattic\WooCommerce\Internal\WooPayments\ExpressCheckout\ExpressCheckoutButtonHandler;
+use Automattic\WooCommerce\Internal\WooPayments\ExpressCheckout\ExpressCheckoutButtonHelper;
+use Automattic\WooCommerce\Internal\WooPayments\ExpressCheckout\ExpressCheckoutCurrencyGuard;
+use Automattic\WooCommerce\Internal\WooPayments\ExpressCheckout\ExpressCheckoutStoreApiExtension;
+use Automattic\WooCommerce\Internal\WooPayments\InPersonPayments\InPersonPaymentsReceiptsService;
+use Automattic\WooCommerce\Internal\WooPayments\Migrations\RemediateCanceledAuthFees;
+use Automattic\WooCommerce\Internal\WooPayments\Notes\NoteCanceledAuthRemediation;
+use Automattic\WooCommerce\Internal\WooPayments\Notes\NoteInstantDepositsEligible;
+use Automattic\WooCommerce\Internal\WooPayments\Notes\NoteQualitativeFeedback;
+use Automattic\WooCommerce\Internal\WooPayments\Notes\NoteSetHttpsForCheckout;
+use Automattic\WooCommerce\Internal\WooPayments\Notes\NoteSetUpStripeLink;
+use Automattic\WooCommerce\Internal\WooPayments\Notes\NoteStripeBillingDeprecation;
+use Automattic\WooCommerce\Internal\WooPayments\Notes\RemoteNoteService;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\Http;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\HttpInterface;
+use Automattic\WooCommerce\Internal\WooPayments\RestApi\AccountsRestController;
+use Automattic\WooCommerce\Internal\WooPayments\RestApi\AuthorizationsRestController;
+use Automattic\WooCommerce\Internal\WooPayments\RestApi\CapitalRestController;
+use Automattic\WooCommerce\Internal\WooPayments\RestApi\ChargesRestController;
+use Automattic\WooCommerce\Internal\WooPayments\RestApi\ConnectionTokensRestController;
+use Automattic\WooCommerce\Internal\WooPayments\RestApi\CustomerRestController;
+use Automattic\WooCommerce\Internal\WooPayments\RestApi\DepositsRestController;
+use Automattic\WooCommerce\Internal\WooPayments\RestApi\DisputeReadinessRestController;
+use Automattic\WooCommerce\Internal\WooPayments\RestApi\DisputesRestController;
+use Automattic\WooCommerce\Internal\WooPayments\RestApi\DocumentsRestController;
+use Automattic\WooCommerce\Internal\WooPayments\RestApi\FilesRestController;
+use Automattic\WooCommerce\Internal\WooPayments\RestApi\FraudOutcomesRestController;
+use Automattic\WooCommerce\Internal\WooPayments\RestApi\OnboardingRestController;
+use Automattic\WooCommerce\Internal\WooPayments\RestApi\OrdersRestController;
+use Automattic\WooCommerce\Internal\WooPayments\RestApi\PaymentIntentsRestController;
+use Automattic\WooCommerce\Internal\WooPayments\RestApi\PaymentMethodPromotionsRestController;
+use Automattic\WooCommerce\Internal\WooPayments\RestApi\ReaderRestController;
+use Automattic\WooCommerce\Internal\WooPayments\RestApi\RefundsRestController;
+use Automattic\WooCommerce\Internal\WooPayments\RestApi\Reports\ReportsAuthorizationsRestController;
+use Automattic\WooCommerce\Internal\WooPayments\RestApi\Reports\ReportsBalanceRestController;
+use Automattic\WooCommerce\Internal\WooPayments\RestApi\Reports\ReportsFeesRestController;
+use Automattic\WooCommerce\Internal\WooPayments\RestApi\Reports\ReportsTransactionsRestController;
+use Automattic\WooCommerce\Internal\WooPayments\RestApi\SettingsOptionRestController;
+use Automattic\WooCommerce\Internal\WooPayments\RestApi\SettingsRestController;
+use Automattic\WooCommerce\Internal\WooPayments\RestApi\SurveyRestController;
+use Automattic\WooCommerce\Internal\WooPayments\RestApi\TerminalLocationsRestController;
+use Automattic\WooCommerce\Internal\WooPayments\RestApi\TimelineRestController;
+use Automattic\WooCommerce\Internal\WooPayments\RestApi\TosRestController;
+use Automattic\WooCommerce\Internal\WooPayments\RestApi\TransactionsRestController;
+use Automattic\WooCommerce\Internal\WooPayments\RestApi\VatRestController;
+use Automattic\WooCommerce\Internal\WooPayments\RestApi\WebhookRestController;
+use Automattic\WooCommerce\Internal\WooPayments\RestApi\WooPaySessionRestController;
+use Automattic\WooCommerce\Internal\WooPayments\Subscriptions\Subscriptions;
+use Automattic\WooCommerce\Internal\WooPayments\Subscriptions\SubscriptionsAdminNotices;
+use Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPayButtonHandler;
+use Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPayDirectCheckout;
+use Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPaySaveUser;
+use Exception;
+use Jetpack_Options;
+use WC_AJAX;
+use WC_Data_Store;
+use WC_Order;
+use WC_Subscriptions_Cart;
+use WC_Subscriptions_Product;
+use WP_REST_Request;
 
 /**
  * Main class for the WooPayments extension. Its responsibility is to initialize the extension.
  */
-class WC_Payments {
+class WooPayments {
 	/**
 	 * Main payment gateway controller instance, created in init function.
 	 *
-	 * @var WC_Payment_Gateway_WCPay
+	 * @var Gateway
 	 */
 	private static $card_gateway;
 
 	/**
 	 * Instance of WC_Payments_API_Client, created in init function.
 	 *
-	 * @var WC_Payments_API_Client
+	 * @var ApiClient
 	 */
 	private static $api_client;
 
 	/**
 	 * Instance of WC_Payments_DB.
 	 *
-	 * @var WC_Payments_DB
+	 * @var Db
 	 */
 	private static $db_helper;
 
 	/**
 	 * Instance of WC_Payments_Account, created in init function.
 	 *
-	 * @var WC_Payments_Account
+	 * @var Account
 	 */
 	private static $account;
 
 	/**
 	 * Instance of WCPay\Onboarding_Experiment, created in init function.
 	 *
-	 * @var Onboarding_Experiment
+	 * @var OnboardingExperiment
 	 */
 	private static $onboarding_experiment;
 
 	/**
 	 * Instance of WC_Payments_Session_Service, created in init function.
 	 *
-	 * @var WC_Payments_Session_Service
+	 * @var SessionService
 	 */
 	private static $session_service;
 
 	/**
 	 * Instance of WC_Payments_Redirect_Service, created in init function.
 	 *
-	 * @var WC_Payments_Redirect_Service
+	 * @var RedirectService
 	 */
 	private static $redirect_service;
 
 	/**
 	 * Instance of WC_Payments_Customer_Service, created in init function.
 	 *
-	 * @var WC_Payments_Customer_Service
+	 * @var CustomerService
 	 */
 	private static $customer_service;
 
 	/**
 	 * Instance of WC_Payments_Token_Service, created in init function.
 	 *
-	 * @var WC_Payments_Token_Service
+	 * @var TokenService
 	 */
 	private static $token_service;
 
 	/**
 	 * Instance of WC_Payments_Remote_Note_Service, created in init function.
 	 *
-	 * @var WC_Payments_Remote_Note_Service
+	 * @var RemoteNoteService
 	 */
 	private static $remote_note_service;
 
 	/**
 	 * Instance of WC_Payments_Action_Scheduler_Service, created in init function
 	 *
-	 * @var WC_Payments_Action_Scheduler_Service
+	 * @var ActionSchedulerService
 	 */
 	private static $action_scheduler_service;
 
 	/**
 	 * Instance of WC_Payments_Localization_Service, created in init function
 	 *
-	 * @var WC_Payments_Localization_Service
+	 * @var LocalizationService
 	 */
 	private static $localization_service;
 
 	/**
 	 * Instance of WC_Payments_Settings_Service, created in init function
 	 *
-	 * @var WC_Payments_Settings_Service
+	 * @var SettingsService
 	 */
 	private static $settings_service;
 
 	/**
 	 * Instance of WC_Payments_Dependency_Service, created in init function
 	 *
-	 * @var WC_Payments_Dependency_Service
+	 * @var DependencyService
 	 */
 	private static $dependency_service;
 
 	/**
 	 * Instance of WC_Payments_Fraud_Service, created in init function
 	 *
-	 * @var WC_Payments_Fraud_Service
+	 * @var FraudService
 	 */
 	private static $fraud_service;
 
 	/**
 	 * Instance of WC_Payments_In_Person_Payments_Receipts_Service, created in init function
 	 *
-	 * @var WC_Payments_In_Person_Payments_Receipts_Service
+	 * @var InPersonPaymentsReceiptsService
 	 */
 	private static $in_person_payments_receipts_service;
 
 	/**
 	 * Instance of WC_Payments_Order_Service, created in init function
 	 *
-	 * @var WC_Payments_Order_Service
+	 * @var \Automattic\WooCommerce\Internal\WooPayments\OrderService
 	 */
 	private static $order_service;
 
 	/**
 	 * Instance of WC_Payments_Order_Success_Page, created in init function
 	 *
-	 * @var WC_Payments_Order_Success_Page
+	 * @var OrderSuccessPage
 	 */
 	private static $order_success_page;
 
 	/**
 	 * Instance of WC_Payments_Onboarding_Service, created in init function
 	 *
-	 * @var WC_Payments_Onboarding_Service
+	 * @var OnboardingService
 	 */
 	private static $onboarding_service;
 
 	/**
 	 * Instance of WC_Payments_Apple_Pay_Registration, created in init function
 	 *
-	 * @var WC_Payments_Apple_Pay_Registration
+	 * @var ApplePayRegistration
 	 */
 	private static $apple_pay_registration;
 
 	/**
 	 * Instance of Session_Rate_Limiter to limit failed transactions
 	 *
-	 * @var Session_Rate_Limiter
+	 * @var SessionRateLimiter
 	 */
 	private static $failed_transaction_rate_limiter;
 
 	/**
 	 * Instance of Database_Cache utils
 	 *
-	 * @var Database_Cache
+	 * @var DatabaseCache
 	 */
 	private static $database_cache;
 
@@ -203,7 +271,7 @@ class WC_Payments {
 	/**
 	 * Instance of WC_Payments_Webhook_Processing_Service to process webhook data.
 	 *
-	 * @var WC_Payments_Webhook_Processing_Service
+	 * @var WebhookProcessingService
 	 */
 	private static $webhook_processing_service;
 
@@ -224,7 +292,7 @@ class WC_Payments {
 	/**
 	 * Instance of WC_Payments_Webhook_Reliability_Service, created in init function
 	 *
-	 * @var WC_Payments_Webhook_Reliability_Service
+	 * @var WebhookReliabilityService
 	 */
 	private static $webhook_reliability_service;
 
@@ -238,105 +306,105 @@ class WC_Payments {
 	/**
 	 * WooPay Utilities.
 	 *
-	 * @var WooPay_Utilities
+	 * @var WooPayUtilities
 	 */
 	private static $woopay_util;
 
 	/**
 	 * WooPay Tracker.
 	 *
-	 * @var WooPay_Tracker
+	 * @var WooPayTracker
 	 */
 	private static $woopay_tracker;
 
 	/**
 	 * WC Payments Checkout
 	 *
-	 * @var WC_Payments_Checkout
+	 * @var Checkout
 	 */
 	private static $wc_payments_checkout;
 
 	/**
 	 * WooPay Checkout service
 	 *
-	 * @var Checkout_Service
+	 * @var CheckoutService
 	 */
 	private static $woopay_checkout_service;
 
 	/**
 	 * WC Payments Customer Service API
 	 *
-	 * @var WC_Payments_Customer_Service_API
+	 * @var CustomerServiceApi
 	 */
 	private static $customer_service_api;
 
 	/**
 	 * Duplicate payment prevention service.
 	 *
-	 * @var Duplicate_Payment_Prevention_Service
+	 * @var DuplicatePaymentPreventionService
 	 */
 	private static $duplicate_payment_prevention_service;
 
 	/**
 	 * Instance of WC_Payments_Incentives_Service, created in init function.
 	 *
-	 * @var WC_Payments_Incentives_Service
+	 * @var IncentivesService
 	 */
 	private static $incentives_service;
 
 	/**
 	 * Instance of WC_Payments_PM_Promotions_Service, created in init function.
 	 *
-	 * @var WC_Payments_PM_Promotions_Service
+	 * @var PaymentMethodPromotionsService
 	 */
 	private static $pm_promotions_service;
 
 	/**
 	 * Instance of WC_Payments_Express_Checkout_Button_Helper, created in init function.
 	 *
-	 * @var WC_Payments_Express_Checkout_Button_Helper
+	 * @var ExpressCheckoutButtonHelper
 	 */
 	private static $express_checkout_helper;
 
 	/**
 	 * Instance of Compatibility_Service, created in init function
 	 *
-	 * @var Compatibility_Service
+	 * @var CompatibilityService
 	 */
 	private static $compatibility_service;
 
 	/**
 	 * Instance of Duplicates_Detection_Service, created in init function
 	 *
-	 * @var Duplicates_Detection_Service
+	 * @var DuplicatesDetectionService
 	 */
 	private static $duplicates_detection_service;
 
 	/**
 	 * Instance of WC_Payments_Currency_Manager, created in init function
 	 *
-	 * @var WC_Payments_Currency_Manager
+	 * @var CurrencyManager
 	 */
 	private static $currency_manager;
 
 	/**
 	 * Instance of WC_Payments_Payment_Method_Service, created in init function
 	 *
-	 * @var WC_Payments_Payment_Method_Service
+	 * @var PaymentMethodService
 	 */
 	private static $payment_method_service;
 
 	/**
 	 * Instance of WC_Payments_Remediate_Canceled_Auth_Fees, created in init function
 	 *
-	 * @var WC_Payments_Remediate_Canceled_Auth_Fees
+	 * @var RemediateCanceledAuthFees
 	 */
 	private static $fee_remediation;
 
 	/**
 	 * Instance of WC_Payments_Post_Kyc_Activation_Email_Service, created in init function
 	 *
-	 * @var WC_Payments_Post_Kyc_Activation_Email_Service
+	 * @var PostKycActivationEmailService
 	 */
 	private static $post_kyc_activation_email_service;
 
@@ -352,28 +420,21 @@ class WC_Payments {
 
 		define( 'WCPAY_VERSION_NUMBER', self::get_plugin_headers()['Version'] );
 
-		include_once __DIR__ . '/class-wc-payments-utils.php';
-		include_once __DIR__ . '/class-wc-payments-styles-cache.php';
-		include_once __DIR__ . '/core/class-mode.php';
-
 		self::$mode = new Mode();
 
-		include_once __DIR__ . '/class-database-cache.php';
-		self::$database_cache = new Database_Cache();
+		self::$database_cache = new DatabaseCache();
 		self::$database_cache->init_hooks();
 
-		include_once __DIR__ . '/class-wc-payments-dependency-service.php';
-
-		self::$dependency_service = new WC_Payments_Dependency_Service();
+		self::$dependency_service = new DependencyService();
 		self::$dependency_service->init_hooks();
 
 		if ( false === self::$dependency_service->has_valid_dependencies() ) {
 			return;
 		}
 
-		add_action( 'admin_init', [ __CLASS__, 'add_woo_admin_notes' ] );
-		add_action( 'admin_init', [ __CLASS__, 'remove_deprecated_notes' ] );
-		add_action( 'init', [ __CLASS__, 'install_actions' ] );
+		add_action( 'admin_init', [ 'WC_Payments', 'add_woo_admin_notes' ] );
+		add_action( 'admin_init', [ 'WC_Payments', 'remove_deprecated_notes' ] );
+		add_action( 'init', [ 'WC_Payments', 'install_actions' ] );
 
 		// Invalidate styles cache and recompute WooPay appearance when theme or styles change.
 		add_action( 'after_switch_theme', [ 'WC_Payments_Styles_Cache', 'handle_theme_change' ] );
@@ -382,219 +443,56 @@ class WC_Payments {
 		add_action( 'save_post_wp_template_part', [ 'WC_Payments_Styles_Cache', 'handle_theme_change' ] );
 		add_action( 'save_post_wp_template', [ 'WC_Payments_Styles_Cache', 'handle_theme_change' ] );
 
-		add_action( 'woocommerce_blocks_payment_method_type_registration', [ __CLASS__, 'register_checkout_gateway' ] );
-		add_action( 'enqueue_block_editor_assets', [ __CLASS__, 'disable_express_checkout_in_block_editor' ], 1 );
+		add_action( 'woocommerce_blocks_payment_method_type_registration', [ 'WC_Payments', 'register_checkout_gateway' ] );
+		add_action( 'enqueue_block_editor_assets', [ 'WC_Payments', 'disable_express_checkout_in_block_editor' ], 1 );
 
-		include_once __DIR__ . '/class-wc-payments-db.php';
-		self::$db_helper = new WC_Payments_DB();
-
-		include_once __DIR__ . '/exceptions/class-base-exception.php';
-		include_once __DIR__ . '/exceptions/class-api-exception.php';
-		include_once __DIR__ . '/exceptions/class-api-merchant-exception.php';
-		include_once __DIR__ . '/exceptions/class-connection-exception.php';
-		include_once __DIR__ . '/core/class-mode.php';
-
-		// Include core exceptions.
-		include_once __DIR__ . '/core/exceptions/server/request/class-server-request-exception.php';
-		include_once __DIR__ . '/core/exceptions/server/request/class-invalid-request-parameter-exception.php';
-		include_once __DIR__ . '/core/exceptions/server/request/class-immutable-parameter-exception.php';
-		include_once __DIR__ . '/core/exceptions/server/request/class-extend-request-exception.php';
-		include_once __DIR__ . '/core/exceptions/server/response/class-server-response-exception.php';
-
-		// Include core requests.
-		include_once __DIR__ . '/core/server/class-request.php';
-		include_once __DIR__ . '/core/server/class-response.php';
-		include_once __DIR__ . '/core/server/request/trait-intention.php';
-		include_once __DIR__ . '/core/server/request/trait-level3.php';
-		include_once __DIR__ . '/core/server/request/trait-order-info.php';
-		include_once __DIR__ . '/core/server/request/trait-date-parameters.php';
-		include_once __DIR__ . '/core/server/request/trait-use-test-mode-only-when-test-mode-onboarding.php';
-		include_once __DIR__ . '/core/server/request/class-generic.php';
-		include_once __DIR__ . '/core/server/request/class-get-intention.php';
-		include_once __DIR__ . '/core/server/request/class-create-intention.php';
-		include_once __DIR__ . '/core/server/request/class-update-intention.php';
-		include_once __DIR__ . '/core/server/request/class-prepare-terminal-payment.php';
-		include_once __DIR__ . '/core/server/request/class-capture-intention.php';
-		include_once __DIR__ . '/core/server/request/class-cancel-intention.php';
-		include_once __DIR__ . '/core/server/request/class-create-setup-intention.php';
-		include_once __DIR__ . '/core/server/request/class-create-and-confirm-setup-intention.php';
-		include_once __DIR__ . '/core/server/request/class-get-setup-intention.php';
-		include_once __DIR__ . '/core/server/request/class-get-account.php';
-		include_once __DIR__ . '/core/server/request/class-get-account-login-data.php';
-		include_once __DIR__ . '/core/server/request/class-get-account-capital-link.php';
-		include_once __DIR__ . '/core/server/request/class-add-account-tos-agreement.php';
-		include_once __DIR__ . '/core/server/request/class-update-account.php';
-		include_once __DIR__ . '/core/server/request/class-get-charge.php';
-		include_once __DIR__ . '/core/server/request/class-woopay-create-intent.php';
-		include_once __DIR__ . '/core/server/request/class-create-and-confirm-intention.php';
-		include_once __DIR__ . '/core/server/request/class-woopay-create-and-confirm-intention.php';
-		include_once __DIR__ . '/core/server/request/class-woopay-create-and-confirm-setup-intention.php';
-		include_once __DIR__ . '/core/server/request/class-paginated.php';
-		include_once __DIR__ . '/core/server/request/class-list-transactions.php';
-		include_once __DIR__ . '/core/server/request/class-get-transactions-summary.php';
-		include_once __DIR__ . '/core/server/request/class-get-reporting-balance-summary.php';
-		include_once __DIR__ . '/core/server/request/class-list-fraud-outcome-transactions.php';
-		include_once __DIR__ . '/core/server/request/class-list-disputes.php';
-		include_once __DIR__ . '/core/server/request/class-list-deposits.php';
-		include_once __DIR__ . '/core/server/request/class-list-documents.php';
-		include_once __DIR__ . '/core/server/request/class-list-authorizations.php';
-		include_once __DIR__ . '/core/server/request/class-woopay-create-and-confirm-setup-intention.php';
-		include_once __DIR__ . '/core/server/request/class-refund-charge.php';
-		include_once __DIR__ . '/core/server/request/class-list-charge-refunds.php';
-		include_once __DIR__ . '/core/server/request/class-get-request.php';
-		include_once __DIR__ . '/core/server/request/class-request-utils.php';
-		include_once __DIR__ . '/core/server/request/class-get-pm-promotions.php';
-		include_once __DIR__ . '/core/server/request/class-activate-pm-promotion.php';
-
-		include_once __DIR__ . '/woopay/services/class-checkout-service.php';
+		self::$db_helper = new Db();
 
 		self::$api_client = self::create_api_client();
 
-		include_once __DIR__ . '/compat/subscriptions/trait-wc-payments-subscriptions-utilities.php';
-		include_once __DIR__ . '/compat/subscriptions/trait-wc-payment-gateway-wcpay-subscriptions.php';
-		include_once __DIR__ . '/class-wc-payments-session-service.php';
-		include_once __DIR__ . '/class-wc-payments-redirect-service.php';
-		include_once __DIR__ . '/class-wc-payments-account.php';
-		include_once __DIR__ . '/class-wc-payments-post-kyc-activation-email-service.php';
-		include_once __DIR__ . '/class-wc-payments-customer-service.php';
-		include_once __DIR__ . '/class-logger.php';
-		include_once __DIR__ . '/class-logger-context.php';
-		include_once __DIR__ . '/class-session-rate-limiter.php';
-		include_once __DIR__ . '/class-wc-payment-gateway-wcpay.php';
-		include_once __DIR__ . '/class-wc-payments-checkout.php';
-		include_once __DIR__ . '/payment-methods/class-upe-payment-method.php';
-		include_once __DIR__ . '/inline-script-payloads/class-woo-payments-payment-methods-config.php';
-		include_once __DIR__ . '/express-checkout/class-wc-payments-express-checkout-button-helper.php';
-		include_once __DIR__ . '/class-wc-payment-token-wcpay-sepa.php';
-		include_once __DIR__ . '/class-wc-payments-status.php';
-		include_once __DIR__ . '/class-wc-payments-token-service.php';
-		include_once __DIR__ . '/express-checkout/class-wc-payments-express-checkout-ajax-handler.php';
-		include_once __DIR__ . '/express-checkout/class-wc-payments-express-checkout-button-display-handler.php';
-		include_once __DIR__ . '/express-checkout/class-wc-payments-express-checkout-button-handler.php';
-		include_once __DIR__ . '/express-checkout/class-wc-payments-express-checkout-store-api-extension.php';
-		include_once __DIR__ . '/express-checkout/class-wc-payments-express-checkout-currency-guard.php';
-		include_once __DIR__ . '/class-wc-payments-woopay-button-handler.php';
-		include_once __DIR__ . '/class-wc-payments-woopay-direct-checkout.php';
-		include_once __DIR__ . '/class-wc-payments-apple-pay-registration.php';
-		include_once __DIR__ . '/exceptions/class-add-payment-method-exception.php';
-		include_once __DIR__ . '/exceptions/class-amount-too-large-exception.php';
-		include_once __DIR__ . '/exceptions/class-amount-too-small-exception.php';
-		include_once __DIR__ . '/exceptions/class-blocked-by-fraud-rules-exception.php';
-		include_once __DIR__ . '/exceptions/class-cannot-combine-currencies-exception.php';
-		include_once __DIR__ . '/exceptions/class-intent-authentication-exception.php';
-		include_once __DIR__ . '/exceptions/class-invalid-payment-method-exception.php';
-		include_once __DIR__ . '/exceptions/class-process-payment-exception.php';
-		include_once __DIR__ . '/exceptions/class-invalid-phone-number-exception.php';
-		include_once __DIR__ . '/exceptions/class-invalid-webhook-data-exception.php';
-		include_once __DIR__ . '/exceptions/class-invalid-price-exception.php';
-		include_once __DIR__ . '/exceptions/class-fraud-ruleset-exception.php';
-		include_once __DIR__ . '/exceptions/class-fraud-prevention-enabled-exception.php';
-		include_once __DIR__ . '/exceptions/class-order-not-found-exception.php';
-		include_once __DIR__ . '/exceptions/class-order-id-mismatch-exception.php';
-		include_once __DIR__ . '/exceptions/class-rate-limiter-enabled-exception.php';
-		include_once __DIR__ . '/exceptions/class-invalid-address-exception.php';
-		include_once __DIR__ . '/exceptions/class-subscription-mode-mismatch-exception.php';
-		include_once __DIR__ . '/constants/class-base-constant.php';
-		include_once __DIR__ . '/constants/class-country-code.php';
-		include_once __DIR__ . '/constants/class-country-test-cards.php';
-		include_once __DIR__ . '/constants/class-currency-code.php';
-		include_once __DIR__ . '/constants/class-fraud-meta-box-type.php';
-		include_once __DIR__ . '/constants/class-order-mode.php';
-		include_once __DIR__ . '/constants/class-order-status.php';
-		include_once __DIR__ . '/constants/class-payment-type.php';
-		include_once __DIR__ . '/constants/class-payment-initiated-by.php';
-		include_once __DIR__ . '/constants/class-intent-status.php';
-		include_once __DIR__ . '/constants/class-refund-status.php';
-		include_once __DIR__ . '/constants/class-refund-failure-reason.php';
-		include_once __DIR__ . '/constants/class-payment-intent-status.php';
-		include_once __DIR__ . '/constants/class-payment-capture-type.php';
-		include_once __DIR__ . '/constants/class-payment-method.php';
-		include_once __DIR__ . '/constants/class-track-events.php';
-		include_once __DIR__ . '/class-payment-information.php';
-		require_once __DIR__ . '/notes/class-wc-payments-remote-note-service.php';
-		include_once __DIR__ . '/class-wc-payments-action-scheduler-service.php';
-		include_once __DIR__ . '/class-wc-payments-fraud-service.php';
-		include_once __DIR__ . '/class-wc-payments-onboarding-service.php';
-		include_once __DIR__ . '/class-experimental-abtest.php';
-		include_once __DIR__ . '/class-onboarding-experiment-abtest.php';
-		include_once __DIR__ . '/class-onboarding-experiment.php';
-		include_once __DIR__ . '/class-wc-payments-localization-service.php';
-		include_once __DIR__ . '/class-wc-payments-settings-service.php';
-		include_once __DIR__ . '/in-person-payments/class-wc-payments-in-person-payments-receipts-service.php';
-		include_once __DIR__ . '/class-wc-payments-order-service.php';
-		include_once __DIR__ . '/class-wc-payments-order-success-page.php';
-		include_once __DIR__ . '/class-wc-payments-file-service.php';
-		include_once __DIR__ . '/migrations/class-wc-payments-remediate-canceled-auth-fees.php';
-		include_once __DIR__ . '/class-wc-payments-webhook-processing-service.php';
-		include_once __DIR__ . '/class-wc-payments-webhook-reliability-service.php';
-		include_once __DIR__ . '/fraud-prevention/class-fraud-prevention-service.php';
-		include_once __DIR__ . '/fraud-prevention/class-buyer-fingerprinting-service.php';
-		include_once __DIR__ . '/fraud-prevention/class-fraud-risk-tools.php';
-		include_once __DIR__ . '/fraud-prevention/wc-payments-fraud-risk-tools.php';
-		include_once __DIR__ . '/woopay/class-woopay-store-api-token.php';
-		include_once __DIR__ . '/woopay/class-woopay-utilities.php';
-		include_once __DIR__ . '/woopay/class-woopay-order-status-sync.php';
-		include_once __DIR__ . '/woopay/class-woopay-store-api-session-handler.php';
-		include_once __DIR__ . '/woopay/class-woopay-scheduler.php';
-		include_once __DIR__ . '/woopay/class-woopay-adapted-extensions.php';
-		include_once __DIR__ . '/class-wc-payment-token-wcpay-link.php';
-		include_once __DIR__ . '/class-wc-payment-token-wcpay-amazon-pay.php';
-		include_once __DIR__ . '/core/service/class-wc-payments-customer-service-api.php';
-		include_once __DIR__ . '/class-duplicate-payment-prevention-service.php';
-		include_once __DIR__ . '/class-wc-payments-incentives-service.php';
-		include_once __DIR__ . '/class-wc-payments-pm-promotions-service.php';
-		include_once __DIR__ . '/class-compatibility-service.php';
-		include_once __DIR__ . '/compat/multi-currency/wc-payments-multi-currency.php';
-		include_once __DIR__ . '/compat/multi-currency/class-wc-payments-currency-manager.php';
-		include_once __DIR__ . '/class-duplicates-detection-service.php';
-		include_once __DIR__ . '/class-wc-payments-payment-method-service.php';
+		include_once __DIR__ . '/../../../includes/woopayments/fraud-prevention/wc-payments-fraud-risk-tools.php';
+		include_once __DIR__ . '/../../../includes/woopayments/compat/multi-currency/wc-payments-multi-currency.php';
 
-		wcpay_get_container()->get( \WCPay\Internal\LoggerContext::class )->init_hooks();
+		wcpay_get_container()->get( \Automattic\WooCommerce\Internal\WooPayments\Logging\LoggerContext::class )->init_hooks();
 
-		self::$woopay_checkout_service = new Checkout_Service();
+		self::$woopay_checkout_service = new CheckoutService();
 		self::$woopay_checkout_service->init();
 
 		// // Load woopay save user section if feature is enabled.
-		add_action( 'woocommerce_cart_loaded_from_session', [ __CLASS__, 'init_woopay' ] );
+		add_action( 'woocommerce_cart_loaded_from_session', [ 'WC_Payments', 'init_woopay' ] );
 
 		// Init the email template for In Person payment receipt email. We need to do it before passing the mailer to the service.
-		add_filter( 'woocommerce_email_classes', [ __CLASS__, 'add_ipp_emails' ], 10 );
+		add_filter( 'woocommerce_email_classes', [ 'WC_Payments', 'add_ipp_emails' ], 10 );
 
 		// Register the post-KYC activation reminder email.
-		add_filter( 'woocommerce_email_classes', [ __CLASS__, 'add_post_kyc_activation_email' ], 10 );
+		add_filter( 'woocommerce_email_classes', [ 'WC_Payments', 'add_post_kyc_activation_email' ], 10 );
 
-		// Always load tracker to avoid class not found errors.
-		include_once WCPAY_ABSPATH . 'includes/admin/tracks/class-tracker.php';
+		self::$order_service                        = new \Automattic\WooCommerce\Internal\WooPayments\OrderService( self::$api_client );
+		self::$compatibility_service                = new CompatibilityService( self::$api_client );
+		self::$action_scheduler_service             = new ActionSchedulerService( self::$api_client, self::$order_service, self::$compatibility_service );
+		self::$session_service                      = new SessionService( self::$api_client );
+		self::$redirect_service                     = new RedirectService( self::$api_client );
+		self::$onboarding_service                   = new OnboardingService( self::$api_client, self::$database_cache, self::$session_service );
+		self::$account                              = new Account( self::$api_client, self::$database_cache, self::$action_scheduler_service, self::$onboarding_service, self::$redirect_service );
+		self::$onboarding_experiment                = new OnboardingExperiment();
+		self::$customer_service                     = new CustomerService( self::$api_client, self::$account, self::$session_service, self::$order_service );
+		self::$token_service                        = new TokenService( self::$api_client, self::$customer_service );
+		self::$remote_note_service                  = new RemoteNoteService( WC_Data_Store::load( 'admin-note' ) );
+		self::$fraud_service                        = new FraudService( self::$api_client, self::$customer_service, self::$account, self::$session_service, self::$database_cache );
+		self::$in_person_payments_receipts_service  = new InPersonPaymentsReceiptsService();
+		self::$localization_service                 = new LocalizationService();
+		self::$settings_service                     = new SettingsService();
+		self::$failed_transaction_rate_limiter      = new SessionRateLimiter( SessionRateLimiter::SESSION_KEY_DECLINED_CARD_REGISTRY, 5, 10 * MINUTE_IN_SECONDS );
+		self::$order_success_page                   = new OrderSuccessPage();
+		self::$woopay_util                          = new WooPayUtilities();
+		self::$woopay_tracker                       = new WooPayTracker( self::get_wc_payments_http() );
+		self::$incentives_service                   = new IncentivesService( self::$database_cache );
+		self::$pm_promotions_service                = new PaymentMethodPromotionsService( null, self::$account );
+		self::$duplicate_payment_prevention_service = new DuplicatePaymentPreventionService();
+		self::$duplicates_detection_service         = new DuplicatesDetectionService();
+		self::$fee_remediation                      = new RemediateCanceledAuthFees();
 
-		// Load woopay tracking.
-		include_once WCPAY_ABSPATH . 'includes/class-woopay-tracker.php';
-
-		self::$order_service                        = new WC_Payments_Order_Service( self::$api_client );
-		self::$compatibility_service                = new Compatibility_Service( self::$api_client );
-		self::$action_scheduler_service             = new WC_Payments_Action_Scheduler_Service( self::$api_client, self::$order_service, self::$compatibility_service );
-		self::$session_service                      = new WC_Payments_Session_Service( self::$api_client );
-		self::$redirect_service                     = new WC_Payments_Redirect_Service( self::$api_client );
-		self::$onboarding_service                   = new WC_Payments_Onboarding_Service( self::$api_client, self::$database_cache, self::$session_service );
-		self::$account                              = new WC_Payments_Account( self::$api_client, self::$database_cache, self::$action_scheduler_service, self::$onboarding_service, self::$redirect_service );
-		self::$onboarding_experiment                = new Onboarding_Experiment();
-		self::$customer_service                     = new WC_Payments_Customer_Service( self::$api_client, self::$account, self::$session_service, self::$order_service );
-		self::$token_service                        = new WC_Payments_Token_Service( self::$api_client, self::$customer_service );
-		self::$remote_note_service                  = new WC_Payments_Remote_Note_Service( WC_Data_Store::load( 'admin-note' ) );
-		self::$fraud_service                        = new WC_Payments_Fraud_Service( self::$api_client, self::$customer_service, self::$account, self::$session_service, self::$database_cache );
-		self::$in_person_payments_receipts_service  = new WC_Payments_In_Person_Payments_Receipts_Service();
-		self::$localization_service                 = new WC_Payments_Localization_Service();
-		self::$settings_service                     = new WC_Payments_Settings_Service();
-		self::$failed_transaction_rate_limiter      = new Session_Rate_Limiter( Session_Rate_Limiter::SESSION_KEY_DECLINED_CARD_REGISTRY, 5, 10 * MINUTE_IN_SECONDS );
-		self::$order_success_page                   = new WC_Payments_Order_Success_Page();
-		self::$woopay_util                          = new WooPay_Utilities();
-		self::$woopay_tracker                       = new WooPay_Tracker( self::get_wc_payments_http() );
-		self::$incentives_service                   = new WC_Payments_Incentives_Service( self::$database_cache );
-		self::$pm_promotions_service                = new WC_Payments_PM_Promotions_Service( null, self::$account );
-		self::$duplicate_payment_prevention_service = new Duplicate_Payment_Prevention_Service();
-		self::$duplicates_detection_service         = new Duplicates_Detection_Service();
-		self::$fee_remediation                      = new WC_Payments_Remediate_Canceled_Auth_Fees();
-
-		( new WooPay_Scheduler( self::$api_client ) )->init();
+		( new WooPayScheduler( self::$api_client ) )->init();
 
 		// Initialise hooks.
 		self::$woopay_tracker->init_hooks();
@@ -619,15 +517,15 @@ class WC_Payments {
 		$payment_method_definitions = $registry->get_all_payment_method_definitions();
 
 		foreach ( $payment_method_definitions as $definition_class ) {
-			$payment_method                               = new UPE_Payment_Method( self::$token_service, $definition_class );
+			$payment_method                               = new UpePaymentMethod( self::$token_service, $definition_class );
 			$payment_methods[ $payment_method->get_id() ] = $payment_method;
 		}
 
 		// Build the card gateway first so that WC_Payments::get_gateway() is available
 		// during construction of the other gateways (e.g. for settings checks).
-		$card_payment_method                                        = $payment_methods[ \WCPay\PaymentMethods\Configs\Definitions\CardDefinition::get_id() ];
+		$card_payment_method                                        = $payment_methods[ \Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\CardDefinition::get_id() ];
 		self::$payment_method_map[ $card_payment_method->get_id() ] = $card_payment_method;
-		self::$card_gateway = new WC_Payment_Gateway_WCPay( self::$api_client, self::$account, self::$customer_service, self::$token_service, self::$action_scheduler_service, $card_payment_method, $payment_methods, self::$order_service, self::$duplicate_payment_prevention_service, self::$localization_service, self::$fraud_service, self::$duplicates_detection_service, self::$failed_transaction_rate_limiter );
+		self::$card_gateway = new Gateway( self::$api_client, self::$account, self::$customer_service, self::$token_service, self::$action_scheduler_service, $card_payment_method, $payment_methods, self::$order_service, self::$duplicate_payment_prevention_service, self::$localization_service, self::$fraud_service, self::$duplicates_detection_service, self::$failed_transaction_rate_limiter );
 		self::$payment_gateway_map[ $card_payment_method->get_id() ] = self::$card_gateway;
 
 		foreach ( $payment_methods as $payment_method ) {
@@ -637,41 +535,41 @@ class WC_Payments {
 
 			self::$payment_method_map[ $payment_method->get_id() ] = $payment_method;
 
-			$split_gateway = new WC_Payment_Gateway_WCPay( self::$api_client, self::$account, self::$customer_service, self::$token_service, self::$action_scheduler_service, $payment_method, $payment_methods, self::$order_service, self::$duplicate_payment_prevention_service, self::$localization_service, self::$fraud_service, self::$duplicates_detection_service, self::$failed_transaction_rate_limiter );
+			$split_gateway = new Gateway( self::$api_client, self::$account, self::$customer_service, self::$token_service, self::$action_scheduler_service, $payment_method, $payment_methods, self::$order_service, self::$duplicate_payment_prevention_service, self::$localization_service, self::$fraud_service, self::$duplicates_detection_service, self::$failed_transaction_rate_limiter );
 
 			$split_gateway->init_hooks();
 
 			self::$payment_gateway_map[ $payment_method->get_id() ] = $split_gateway;
 		}
 
-		self::$wc_payments_checkout = new WC_Payments_Checkout( self::get_gateway(), self::$woopay_util, self::$account, self::$customer_service, self::$fraud_service );
+		self::$wc_payments_checkout = new Checkout( self::get_gateway(), self::$woopay_util, self::$account, self::$customer_service, self::$fraud_service );
 
 		self::$card_gateway->init_hooks();
 		self::$wc_payments_checkout->init_hooks();
 
-		self::$post_kyc_activation_email_service = new WC_Payments_Post_Kyc_Activation_Email_Service( self::$account, self::$card_gateway, self::$order_service );
+		self::$post_kyc_activation_email_service = new PostKycActivationEmailService( self::$account, self::$card_gateway, self::$order_service );
 		self::$post_kyc_activation_email_service->init_hooks();
 
-		self::$webhook_processing_service  = new WC_Payments_Webhook_Processing_Service( self::$api_client, self::$db_helper, self::$account, self::$remote_note_service, self::$order_service, self::$in_person_payments_receipts_service, self::get_gateway(), self::$database_cache, self::$onboarding_service, self::$token_service );
-		self::$webhook_reliability_service = new WC_Payments_Webhook_Reliability_Service( self::$api_client, self::$action_scheduler_service, self::$webhook_processing_service );
+		self::$webhook_processing_service  = new WebhookProcessingService( self::$api_client, self::$db_helper, self::$account, self::$remote_note_service, self::$order_service, self::$in_person_payments_receipts_service, self::get_gateway(), self::$database_cache, self::$onboarding_service, self::$token_service );
+		self::$webhook_reliability_service = new WebhookReliabilityService( self::$api_client, self::$action_scheduler_service, self::$webhook_processing_service );
 		self::$webhook_reliability_service->init_hooks();
 
-		self::$customer_service_api = new WC_Payments_Customer_Service_API( self::$customer_service, self::$token_service );
+		self::$customer_service_api = new CustomerServiceApi( self::$customer_service, self::$token_service );
 
-		self::$currency_manager = new WC_Payments_Currency_Manager( self::get_gateway() );
+		self::$currency_manager = new CurrencyManager( self::get_gateway() );
 		self::$currency_manager->init_hooks();
 
 		// Only register hooks of the new `src` service with the same feature of Duplicate_Payment_Prevention_Service.
 		// To avoid register the same hooks twice.
-		wcpay_get_container()->get( \WCPay\Internal\Service\DuplicatePaymentPreventionService::class )->init_hooks();
+		wcpay_get_container()->get( \Automattic\WooCommerce\Internal\WooPayments\Service\DuplicatePaymentPreventionService::class )->init_hooks();
 
-		self::$apple_pay_registration = new WC_Payments_Apple_Pay_Registration( self::$api_client, self::$account, self::get_gateway() );
+		self::$apple_pay_registration = new ApplePayRegistration( self::$api_client, self::$account, self::get_gateway() );
 		self::$apple_pay_registration->init_hooks();
 
-		$express_checkout_helper = new WC_Payments_Express_Checkout_Button_Helper( self::get_gateway(), self::$account );
+		$express_checkout_helper = new ExpressCheckoutButtonHelper( self::get_gateway(), self::$account );
 		self::set_express_checkout_helper( $express_checkout_helper );
 
-		self::$payment_method_service = new WC_Payments_Payment_Method_Service( self::$api_client, self::$order_service );
+		self::$payment_method_service = new PaymentMethodService( self::$api_client, self::$order_service );
 		self::$payment_method_service->init_hooks();
 
 		// Delay registering hooks that could end up in a fatal error due to expired account cache.
@@ -680,18 +578,18 @@ class WC_Payments {
 		add_action(
 			'setup_theme',
 			function () {
-				add_action( 'woocommerce_payments_account_refreshed', [ WooPay_Order_Status_Sync::class, 'remove_webhook' ] );
+				add_action( 'woocommerce_payments_account_refreshed', [ 'WCPay\\WooPay\\WooPay_Order_Status_Sync', 'remove_webhook' ] );
 
 				self::maybe_register_woopay_hooks();
 				self::maybe_init_woopay_direct_checkout();
-				self::maybe_enqueue_woopay_common_config_script( WC_Payments_Features::is_woopay_direct_checkout_enabled() );
+				self::maybe_enqueue_woopay_common_config_script( Features::is_woopay_direct_checkout_enabled() );
 			}
 		);
 
 		// Initialize express checkout buttons at 'init' priority 15 (after Multi-Currency determines the
 		// customer's selected currency at priorities 11-12). This ensures can_use_amazon_pay() checks
 		// availability against the correct presentment currency, not the store's default currency.
-		add_action( 'init', [ __CLASS__, 'maybe_display_express_checkout_buttons' ], 15 );
+		add_action( 'init', [ 'WC_Payments', 'maybe_display_express_checkout_buttons' ], 15 );
 
 		// Surfaces the currency-filtered ECE method list on the cart response
 		// so the JS can re-evaluate paymentMethodTypes after currency resolves.
@@ -703,66 +601,50 @@ class WC_Payments {
 		} else {
 			add_action(
 				'woocommerce_blocks_loaded',
-				[ __CLASS__, 'register_express_checkout_store_api_extension' ]
+				[ 'WC_Payments', 'register_express_checkout_store_api_extension' ]
 			);
 		}
 
 		// Rejects order placement if the cart's currency drifted away from
 		// the one the Element booted with — e.g. a multi-currency plugin
 		// flipped the cart on shipping address change inside the wallet sheet.
-		WC_Payments_Express_Checkout_Currency_Guard::register();
+		ExpressCheckoutCurrencyGuard::register();
 
 		if ( self::get_gateway()->is_enabled() ) {
 			// Insert the Stripe Payment Messaging Element only if there is at least one BNPL method enabled.
 			$enabled_bnpl_payment_methods = array_intersect(
-				Payment_Method::BNPL_PAYMENT_METHODS,
+				PaymentMethod::BNPL_PAYMENT_METHODS,
 				self::get_gateway()->get_upe_enabled_payment_method_ids()
 			);
 			if ( [] !== $enabled_bnpl_payment_methods ) {
-				add_action( 'woocommerce_single_product_summary', [ __CLASS__, 'load_stripe_bnpl_site_messaging' ], 10 );
-				add_action( 'woocommerce_proceed_to_checkout', [ __CLASS__, 'load_stripe_bnpl_site_messaging' ], 5 );
-				add_action( 'woocommerce_blocks_enqueue_cart_block_scripts_after', [ __CLASS__, 'load_stripe_bnpl_site_messaging' ] );
-				add_action( 'wc_ajax_wcpay_get_cart_total', [ __CLASS__, 'ajax_get_cart_total' ] );
-				add_action( 'wc_ajax_wcpay_check_bnpl_availability', [ __CLASS__, 'ajax_check_bnpl_availability' ] );
+				add_action( 'woocommerce_single_product_summary', [ 'WC_Payments', 'load_stripe_bnpl_site_messaging' ], 10 );
+				add_action( 'woocommerce_proceed_to_checkout', [ 'WC_Payments', 'load_stripe_bnpl_site_messaging' ], 5 );
+				add_action( 'woocommerce_blocks_enqueue_cart_block_scripts_after', [ 'WC_Payments', 'load_stripe_bnpl_site_messaging' ] );
+				add_action( 'wc_ajax_wcpay_get_cart_total', [ 'WC_Payments', 'ajax_get_cart_total' ] );
+				add_action( 'wc_ajax_wcpay_check_bnpl_availability', [ 'WC_Payments', 'ajax_check_bnpl_availability' ] );
 			}
 		}
 
-		add_filter( 'woocommerce_payment_gateways', [ __CLASS__, 'register_gateway' ] );
-		add_filter( 'option_woocommerce_gateway_order', [ __CLASS__, 'order_woopayments_gateways' ], 2 );
-		add_filter( 'default_option_woocommerce_gateway_order', [ __CLASS__, 'order_woopayments_gateways' ], 3 );
-		add_filter( 'woocommerce_admin_get_user_data_fields', [ __CLASS__, 'add_user_data_fields' ] );
-		add_filter( 'woocommerce_printable_order_receipt_css', [ __CLASS__, 'fit_card_brand_icon_for_printable_order_receipt' ], 10, 2 );
+		add_filter( 'woocommerce_payment_gateways', [ 'WC_Payments', 'register_gateway' ] );
+		add_filter( 'option_woocommerce_gateway_order', [ 'WC_Payments', 'order_woopayments_gateways' ], 2 );
+		add_filter( 'default_option_woocommerce_gateway_order', [ 'WC_Payments', 'order_woopayments_gateways' ], 3 );
+		add_filter( 'woocommerce_admin_get_user_data_fields', [ 'WC_Payments', 'add_user_data_fields' ] );
+		add_filter( 'woocommerce_printable_order_receipt_css', [ 'WC_Payments', 'fit_card_brand_icon_for_printable_order_receipt' ], 10, 2 );
 
-		add_filter( 'woocommerce_address_providers', [ __CLASS__, 'add_address_provider' ] );
+		add_filter( 'woocommerce_address_providers', [ 'WC_Payments', 'add_address_provider' ] );
 		// Add note query support for source.
-		add_filter( 'woocommerce_rest_notes_object_query', [ __CLASS__, 'possibly_add_source_to_notes_query' ], 10, 2 );
-		add_filter( 'woocommerce_note_where_clauses', [ __CLASS__, 'possibly_add_note_source_where_clause' ], 10, 2 );
+		add_filter( 'woocommerce_rest_notes_object_query', [ 'WC_Payments', 'possibly_add_source_to_notes_query' ], 10, 2 );
+		add_filter( 'woocommerce_note_where_clauses', [ 'WC_Payments', 'possibly_add_note_source_where_clause' ], 10, 2 );
 
 		// Priority 5 so we can manipulate the registered gateways before they are shown.
-		add_action( 'woocommerce_admin_field_payment_gateways', [ __CLASS__, 'hide_gateways_on_settings_page' ], 5 );
+		add_action( 'woocommerce_admin_field_payment_gateways', [ 'WC_Payments', 'hide_gateways_on_settings_page' ], 5 );
 
-		require_once __DIR__ . '/migrations/class-allowed-payment-request-button-types-update.php';
-		require_once __DIR__ . '/migrations/class-allowed-payment-request-button-sizes-update.php';
-		require_once __DIR__ . '/migrations/class-update-service-data-from-server.php';
-		require_once __DIR__ . '/migrations/class-additional-payment-methods-admin-notes-removal.php';
-		require_once __DIR__ . '/migrations/class-link-woopay-mutual-exclusion-handler.php';
-		require_once __DIR__ . '/migrations/class-gateway-settings-sync.php';
-		require_once __DIR__ . '/migrations/class-delete-active-woopay-webhook.php';
-		require_once __DIR__ . '/migrations/class-payment-method-deprecation-settings-update.php';
-		require_once __DIR__ . '/migrations/class-erase-bnpl-announcement-meta.php';
-		require_once __DIR__ . '/migrations/class-erase-deprecated-flags-and-options.php';
-		require_once __DIR__ . '/migrations/class-manual-capture-payment-method-settings-update.php';
-		require_once __DIR__ . '/migrations/class-migrate-payment-request-to-express-checkout-enabled.php';
-		require_once __DIR__ . '/migrations/class-migrate-express-checkout-locations.php';
-		require_once __DIR__ . '/migrations/class-add-amazon-pay-to-express-checkout-locations.php';
-		require_once __DIR__ . '/migrations/class-delete-appearance-transients.php';
-		require_once __DIR__ . '/migrations/class-multi-currency-cache-autodetect-existing-install.php';
-		add_action( 'woocommerce_woocommerce_payments_updated', [ new Allowed_Payment_Request_Button_Types_Update( self::get_gateway() ), 'maybe_migrate' ] );
-		add_action( 'woocommerce_woocommerce_payments_updated', [ new \WCPay\Migrations\Allowed_Payment_Request_Button_Sizes_Update( self::get_gateway() ), 'maybe_migrate' ] );
-		add_action( 'woocommerce_woocommerce_payments_updated', [ new \WCPay\Migrations\Update_Service_Data_From_Server( self::get_account_service() ), 'maybe_migrate' ] );
-		add_action( 'woocommerce_woocommerce_payments_updated', [ new \WCPay\Migrations\Additional_Payment_Methods_Admin_Notes_Removal(), 'maybe_migrate' ] );
-		add_action( 'woocommerce_woocommerce_payments_updated', [ new \WCPay\Migrations\Link_WooPay_Mutual_Exclusion_Handler( self::get_gateway() ), 'maybe_migrate' ] );
-		add_action( 'woocommerce_woocommerce_payments_updated', [ new \WCPay\Migrations\Gateway_Settings_Sync( self::get_gateway(), self::get_payment_gateway_map() ), 'maybe_sync' ] );
+		add_action( 'woocommerce_woocommerce_payments_updated', [ new AllowedPaymentRequestButtonTypesUpdate( self::get_gateway() ), 'maybe_migrate' ] );
+		add_action( 'woocommerce_woocommerce_payments_updated', [ new \Automattic\WooCommerce\Internal\WooPayments\Migrations\AllowedPaymentRequestButtonSizesUpdate( self::get_gateway() ), 'maybe_migrate' ] );
+		add_action( 'woocommerce_woocommerce_payments_updated', [ new \Automattic\WooCommerce\Internal\WooPayments\Migrations\UpdateServiceDataFromServer( self::get_account_service() ), 'maybe_migrate' ] );
+		add_action( 'woocommerce_woocommerce_payments_updated', [ new \Automattic\WooCommerce\Internal\WooPayments\Migrations\AdditionalPaymentMethodsAdminNotesRemoval(), 'maybe_migrate' ] );
+		add_action( 'woocommerce_woocommerce_payments_updated', [ new \Automattic\WooCommerce\Internal\WooPayments\Migrations\LinkWooPayMutualExclusionHandler( self::get_gateway() ), 'maybe_migrate' ] );
+		add_action( 'woocommerce_woocommerce_payments_updated', [ new \Automattic\WooCommerce\Internal\WooPayments\Migrations\GatewaySettingsSync( self::get_gateway(), self::get_payment_gateway_map() ), 'maybe_sync' ] );
 		add_action( 'woocommerce_woocommerce_payments_updated', [ '\WCPay\Migrations\Delete_Active_WooPay_Webhook', 'maybe_delete' ] );
 		/**
 		 * The version is the release that should run the cleanup, not the one that deprecated the method. A
@@ -770,47 +652,31 @@ class WC_Payments {
 		 *
 		 * @see WOOPMNT-6277.
 		 */
-		add_action( 'woocommerce_woocommerce_payments_updated', [ new \WCPay\Migrations\Payment_Method_Deprecation_Settings_Update( self::get_gateway(), self::get_payment_gateway_map(), 'giropay', '11.0.0' ), 'maybe_migrate' ] );
-		add_action( 'woocommerce_woocommerce_payments_updated', [ new \WCPay\Migrations\Payment_Method_Deprecation_Settings_Update( self::get_gateway(), self::get_payment_gateway_map(), 'sofort', '11.1.0' ), 'maybe_migrate' ] );
-		add_action( 'woocommerce_woocommerce_payments_updated', [ new \WCPay\Migrations\Erase_Bnpl_Announcement_Meta(), 'maybe_migrate' ] );
-		add_action( 'woocommerce_woocommerce_payments_updated', [ new \WCPay\Migrations\Erase_Deprecated_Flags_And_Options(), 'maybe_migrate' ] );
-		add_action( 'woocommerce_woocommerce_payments_updated', [ new \WCPay\Migrations\Manual_Capture_Payment_Method_Settings_Update( self::get_gateway(), self::get_payment_gateway_map() ), 'maybe_migrate' ] );
-		add_action( 'woocommerce_woocommerce_payments_updated', [ new \WCPay\Migrations\Migrate_Payment_Request_To_Express_Checkout_Enabled(), 'maybe_migrate' ] );
-		add_action( 'woocommerce_woocommerce_payments_updated', [ new \WCPay\Migrations\Migrate_Express_Checkout_Locations(), 'maybe_migrate' ] );
-		add_action( 'woocommerce_woocommerce_payments_updated', [ new \WCPay\Migrations\Add_Amazon_Pay_To_Express_Checkout_Locations(), 'maybe_migrate' ] );
-		add_action( 'woocommerce_woocommerce_payments_updated', [ new \WCPay\Migrations\Delete_Appearance_Transients(), 'maybe_migrate' ] );
-		add_action( 'woocommerce_woocommerce_payments_updated', [ new \WCPay\Migrations\Multi_Currency_Cache_Autodetect_Existing_Install(), 'maybe_migrate' ] );
+		add_action( 'woocommerce_woocommerce_payments_updated', [ new \Automattic\WooCommerce\Internal\WooPayments\Migrations\PaymentMethodDeprecationSettingsUpdate( self::get_gateway(), self::get_payment_gateway_map(), 'giropay', '11.0.0' ), 'maybe_migrate' ] );
+		add_action( 'woocommerce_woocommerce_payments_updated', [ new \Automattic\WooCommerce\Internal\WooPayments\Migrations\PaymentMethodDeprecationSettingsUpdate( self::get_gateway(), self::get_payment_gateway_map(), 'sofort', '11.1.0' ), 'maybe_migrate' ] );
+		add_action( 'woocommerce_woocommerce_payments_updated', [ new \Automattic\WooCommerce\Internal\WooPayments\Migrations\EraseBnplAnnouncementMeta(), 'maybe_migrate' ] );
+		add_action( 'woocommerce_woocommerce_payments_updated', [ new \Automattic\WooCommerce\Internal\WooPayments\Migrations\EraseDeprecatedFlagsAndOptions(), 'maybe_migrate' ] );
+		add_action( 'woocommerce_woocommerce_payments_updated', [ new \Automattic\WooCommerce\Internal\WooPayments\Migrations\ManualCapturePaymentMethodSettingsUpdate( self::get_gateway(), self::get_payment_gateway_map() ), 'maybe_migrate' ] );
+		add_action( 'woocommerce_woocommerce_payments_updated', [ new \Automattic\WooCommerce\Internal\WooPayments\Migrations\MigratePaymentRequestToExpressCheckoutEnabled(), 'maybe_migrate' ] );
+		add_action( 'woocommerce_woocommerce_payments_updated', [ new \Automattic\WooCommerce\Internal\WooPayments\Migrations\MigrateExpressCheckoutLocations(), 'maybe_migrate' ] );
+		add_action( 'woocommerce_woocommerce_payments_updated', [ new \Automattic\WooCommerce\Internal\WooPayments\Migrations\AddAmazonPayToExpressCheckoutLocations(), 'maybe_migrate' ] );
+		add_action( 'woocommerce_woocommerce_payments_updated', [ new \Automattic\WooCommerce\Internal\WooPayments\Migrations\DeleteAppearanceTransients(), 'maybe_migrate' ] );
+		add_action( 'woocommerce_woocommerce_payments_updated', [ new \Automattic\WooCommerce\Internal\WooPayments\Migrations\MultiCurrencyCacheAutodetectExistingInstall(), 'maybe_migrate' ] );
 		add_action( 'woocommerce_woocommerce_payments_updated', [ 'WC_Payments_Styles_Cache', 'handle_theme_change' ] );
 
-		include_once WCPAY_ABSPATH . '/includes/class-wc-payments-explicit-price-formatter.php';
-		WC_Payments_Explicit_Price_Formatter::init();
+		ExplicitPriceFormatter::init();
 
 		AbilitiesRegistrar::init();
-
-		include_once WCPAY_ABSPATH . 'includes/class-wc-payments-captured-event-note.php';
-		include_once WCPAY_ABSPATH . 'includes/admin/class-wc-payments-admin-settings.php';
-		include_once WCPAY_ABSPATH . 'includes/fraud-prevention/class-order-fraud-and-risk-meta-box.php';
-
-		// Add admin screens.
-		if ( is_admin() ) {
-			include_once WCPAY_ABSPATH . 'includes/inline-script-payloads/class-woo-payments-payment-method-definitions.php';
-			include_once WCPAY_ABSPATH . 'includes/admin/class-wc-payments-admin.php';
-		}
 
 		// Notice classes are loaded on every request because their order-completion
 		// invalidation hooks must fire on storefront checkout and REST webhooks
 		// (both non-admin contexts). Admin-only hooks are registered separately
 		// further below, gated on is_admin() && manage_woocommerce.
-		include_once WCPAY_ABSPATH . 'includes/admin/attach-rate/class-wc-payments-abstract-admin-notice.php';
-		include_once WCPAY_ABSPATH . 'includes/admin/attach-rate/class-wc-payments-one-and-done-notice.php';
-		include_once WCPAY_ABSPATH . 'includes/admin/attach-rate/class-wc-payments-test-to-live-notice.php';
-		include_once WCPAY_ABSPATH . 'includes/admin/attach-rate/class-wc-payments-post-kyc-activation-notice.php';
-		include_once WCPAY_ABSPATH . 'includes/admin/attach-rate/class-wc-payments-admin-notices.php';
-		$admin_notices = new WC_Payments_Admin_Notices( self::get_gateway(), self::$account );
+		$admin_notices = new AdminNotices( self::get_gateway(), self::$account );
 		$admin_notices->init_global_hooks();
 
 		if ( is_admin() && current_user_can( 'manage_woocommerce' ) ) {
-			$admin = new WC_Payments_Admin(
+			$admin = new Admin(
 				self::$api_client,
 				self::get_gateway(),
 				self::$account,
@@ -823,52 +689,50 @@ class WC_Payments {
 			);
 			$admin->init_hooks();
 
-			$admin_settings = new WC_Payments_Admin_Settings( self::get_gateway(), self::get_account_service() );
+			$admin_settings = new AdminSettings( self::get_gateway(), self::get_account_service() );
 			$admin_settings->init_hooks();
 
 			$admin_notices->init_hooks();
 
 			// Use tracks loader only in admin screens because it relies on WC_Tracks loaded by WC_Admin.
-			include_once WCPAY_ABSPATH . 'includes/admin/tracks/tracks-loader.php';
+			include_once WCPAY_ABSPATH . '../includes/woopayments/admin/tracks/tracks-loader.php';
 
-			$wcpay_status = new WC_Payments_Status( self::get_gateway(), self::get_wc_payments_http(), self::get_account_service() );
+			$wcpay_status = new Status( self::get_gateway(), self::get_wc_payments_http(), self::get_account_service() );
 			$wcpay_status->init_hooks();
 
-			$wcpay_order_frt_meta_box = new WCPay\Fraud_Prevention\Order_Fraud_And_Risk_Meta_Box( self::$order_service );
+			$wcpay_order_frt_meta_box = new \Automattic\WooCommerce\Internal\WooPayments\FraudPrevention\OrderFraudAndRiskMetaBox( self::$order_service );
 			$wcpay_order_frt_meta_box->init_hooks();
 
 			// Initialize Stripe Billing deprecation notices.
-			include_once WCPAY_ABSPATH . '/includes/subscriptions/class-wc-payments-subscriptions-admin-notices.php';
-			$wcpay_subscriptions_admin_notices = new WC_Payments_Subscriptions_Admin_Notices();
+			$wcpay_subscriptions_admin_notices = new SubscriptionsAdminNotices();
 			$wcpay_subscriptions_admin_notices->init_hooks();
 		}
 
 		// Load Stripe Billing subscription integration.
-		include_once WCPAY_ABSPATH . '/includes/subscriptions/class-wc-payments-subscriptions.php';
-		WC_Payments_Subscriptions::init( self::$api_client, self::$customer_service, self::$order_service, self::$account, self::$token_service );
+		Subscriptions::init( self::$api_client, self::$customer_service, self::$order_service, self::$account, self::$token_service );
 
 		// Add hook to remove Stripe Billing deprecation note when WooCommerce Subscriptions is installed.
-		add_action( 'activated_plugin', [ __CLASS__, 'maybe_remove_stripe_billing_deprecation_note' ], 10, 1 );
+		add_action( 'activated_plugin', [ 'WC_Payments', 'maybe_remove_stripe_billing_deprecation_note' ], 10, 1 );
 
 		if ( defined( 'WC_VERSION' ) && version_compare( WC_VERSION, '7.9.0', '<' ) ) {
 			add_action( 'woocommerce_onboarding_profile_data_updated', 'WC_Payments_Features::maybe_enable_wcpay_subscriptions_after_onboarding', 10, 2 );
 		}
 
-		add_action( 'woocommerce_woocommerce_payments_updated', [ __CLASS__, 'maybe_disable_wcpay_subscriptions_on_update' ] );
-		add_action( 'woocommerce_woocommerce_payments_updated', [ __CLASS__, 'maybe_update_stripe_billing_deprecation_note' ] );
+		add_action( 'woocommerce_woocommerce_payments_updated', [ 'WC_Payments', 'maybe_disable_wcpay_subscriptions_on_update' ] );
+		add_action( 'woocommerce_woocommerce_payments_updated', [ 'WC_Payments', 'maybe_update_stripe_billing_deprecation_note' ] );
 
-		add_action( 'rest_api_init', [ __CLASS__, 'init_rest_api' ] );
-		add_action( 'woocommerce_woocommerce_payments_updated', [ __CLASS__, 'set_plugin_activation_timestamp' ] );
+		add_action( 'rest_api_init', [ 'WC_Payments', 'init_rest_api' ] );
+		add_action( 'woocommerce_woocommerce_payments_updated', [ 'WC_Payments', 'set_plugin_activation_timestamp' ] );
 
-		add_action( 'admin_enqueue_scripts', [ __CLASS__, 'enqueue_dev_runtime_scripts' ] );
+		add_action( 'admin_enqueue_scripts', [ 'WC_Payments', 'enqueue_dev_runtime_scripts' ] );
 
-		add_action( 'admin_enqueue_scripts', [ __CLASS__, 'enqueue_assets_script' ] );
-		add_action( 'wp_enqueue_scripts', [ __CLASS__, 'enqueue_assets_script' ] );
-		add_action( 'wp_enqueue_scripts', [ __CLASS__, 'enqueue_cart_scripts' ] );
+		add_action( 'admin_enqueue_scripts', [ 'WC_Payments', 'enqueue_assets_script' ] );
+		add_action( 'wp_enqueue_scripts', [ 'WC_Payments', 'enqueue_assets_script' ] );
+		add_action( 'wp_enqueue_scripts', [ 'WC_Payments', 'enqueue_cart_scripts' ] );
 
 		self::$duplicate_payment_prevention_service->init( self::$card_gateway, self::$order_service );
 
-		wcpay_get_container()->get( \WCPay\Internal\PluginManagement\TranslationsLoader::class )->init_hooks();
+		wcpay_get_container()->get( \Automattic\WooCommerce\Internal\WooPayments\PluginManagement\TranslationsLoader::class )->init_hooks();
 	}
 
 	/**
@@ -887,7 +751,7 @@ class WC_Payments {
 	 * @return array
 	 */
 	public static function add_ipp_emails( array $email_classes ): array {
-		$email_classes['WC_Payments_Email_IPP_Receipt'] = include __DIR__ . '/emails/class-wc-payments-email-ipp-receipt.php';
+		$email_classes['WC_Payments_Email_IPP_Receipt'] = include __DIR__ . '/../../../includes/woopayments/emails/class-wc-payments-email-ipp-receipt.php';
 		return $email_classes;
 	}
 
@@ -898,7 +762,7 @@ class WC_Payments {
 	 * @return array
 	 */
 	public static function add_post_kyc_activation_email( array $email_classes ): array {
-		$email_classes['WC_Payments_Email_Post_Kyc_Activation'] = include __DIR__ . '/emails/class-wc-payments-email-post-kyc-activation.php';
+		$email_classes['WC_Payments_Email_Post_Kyc_Activation'] = include __DIR__ . '/../../../includes/woopayments/emails/class-wc-payments-email-post-kyc-activation.php';
 		return $email_classes;
 	}
 
@@ -981,7 +845,7 @@ class WC_Payments {
 	 * @return string
 	 */
 	public static function fit_card_brand_icon_for_printable_order_receipt( string $css, $order ): string {
-		if ( ! $order instanceof WC_Order || WC_Payment_Gateway_WCPay::GATEWAY_ID !== $order->get_payment_method() ) {
+		if ( ! $order instanceof WC_Order || Gateway::GATEWAY_ID !== $order->get_payment_method() ) {
 			return $css;
 		}
 
@@ -1009,9 +873,7 @@ class WC_Payments {
 			return $providers;
 		}
 
-		include_once __DIR__ . '/class-wc-payments-address-provider.php';
-
-		$providers[] = new WC_Payments_Address_Provider( self::$api_client, self::$account, self::$database_cache );
+		$providers[] = new AddressProvider( self::$api_client, self::$account, self::$database_cache );
 
 		return $providers;
 	}
@@ -1024,7 +886,7 @@ class WC_Payments {
 	public static function hide_gateways_on_settings_page() {
 		$default_gateway = self::get_gateway();
 		foreach ( WC()->payment_gateways->payment_gateways as $index => $payment_gateway ) {
-			if ( $payment_gateway instanceof WC_Payment_Gateway_WCPay && $payment_gateway !== $default_gateway ) {
+			if ( $payment_gateway instanceof Gateway && $payment_gateway !== $default_gateway ) {
 				unset( WC()->payment_gateways->payment_gateways[ $index ] );
 			}
 		}
@@ -1071,7 +933,7 @@ class WC_Payments {
 
 			return $new_ordering;
 		} catch ( Exception $e ) {
-			WC_Payments_Utils::log_to_wc( 'Failed to order gateways: ' . $e->getMessage(), 'warning' );
+			Utils::log_to_wc( 'Failed to order gateways: ' . $e->getMessage(), 'warning' );
 			return $ordering;
 		}
 	}
@@ -1165,15 +1027,9 @@ class WC_Payments {
 	/**
 	 * Create the API client.
 	 *
-	 * @return WC_Payments_API_Client
+	 * @return ApiClient
 	 */
 	public static function create_api_client() {
-		require_once __DIR__ . '/wc-payment-api/models/class-wc-payments-api-charge.php';
-		require_once __DIR__ . '/wc-payment-api/models/class-wc-payments-api-abstract-intention.php';
-		require_once __DIR__ . '/wc-payment-api/models/class-wc-payments-api-payment-intention.php';
-		require_once __DIR__ . '/wc-payment-api/models/class-wc-payments-api-setup-intention.php';
-		require_once __DIR__ . '/wc-payment-api/class-wc-payments-api-client.php';
-
 		$http_class = self::get_wc_payments_http();
 
 		/**
@@ -1183,9 +1039,9 @@ class WC_Payments {
 		 *
 		 * @param string $api_client_class The fully-qualified API client class name. Must extend WC_Payments_API_Client.
 		 */
-		$api_client_class = apply_filters( 'wc_payments_api_client', WC_Payments_API_Client::class );
-		if ( ! class_exists( $api_client_class ) || ! is_subclass_of( $api_client_class, 'WC_Payments_API_Client' ) ) {
-			$api_client_class = WC_Payments_API_Client::class;
+		$api_client_class = apply_filters( 'wc_payments_api_client', ApiClient::class );
+		if ( ! class_exists( $api_client_class ) || ! is_subclass_of( $api_client_class, 'Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient' ) ) {
+			$api_client_class = ApiClient::class;
 		}
 
 		return new $api_client_class(
@@ -1206,7 +1062,7 @@ class WC_Payments {
 		try {
 			self::register_rest_controllers();
 		} catch ( \Throwable $e ) {
-			\WCPay\Logger::exception( 'Failed to register REST controllers.', $e );
+			\Automattic\WooCommerce\Internal\WooPayments\Logger::exception( 'Failed to register REST controllers.', $e );
 		}
 	}
 
@@ -1226,9 +1082,9 @@ class WC_Payments {
 	/**
 	 * Returns the WooPay_Tracker instance
 	 *
-	 * @return WooPay_Tracker instance
+	 * @return WooPayTracker instance
 	 */
-	public static function woopay_tracker(): WooPay_Tracker {
+	public static function woopay_tracker(): WooPayTracker {
 		return self::$woopay_tracker;
 	}
 
@@ -1260,7 +1116,7 @@ class WC_Payments {
 	 * Returns payment method instance by Stripe ID.
 	 *
 	 * @param string $payment_method_id Stripe payment method type ID.
-	 * @return false|UPE_Payment_Method Matching Payment Method instance.
+	 * @return false|UpePaymentMethod Matching Payment Method instance.
 	 */
 	public static function get_payment_method_by_id( $payment_method_id ) {
 		if ( ! isset( self::$payment_method_map[ $payment_method_id ] ) ) {
@@ -1273,7 +1129,7 @@ class WC_Payments {
 	 * Returns payment gateway instance by Stripe ID.
 	 *
 	 * @param string $payment_method_id Stripe payment method type ID.
-	 * @return false|WC_Payment_Gateway_WCPay Matching Payment Gateway instance.
+	 * @return false|Gateway Matching Payment Gateway instance.
 	 */
 	public static function get_payment_gateway_by_id( $payment_method_id ) {
 		if ( ! isset( self::$payment_gateway_map[ $payment_method_id ] ) ) {
@@ -1316,7 +1172,7 @@ class WC_Payments {
 	/**
 	 * Returns the WC_Payment_Gateway_WCPay instance
 	 *
-	 * @return WC_Payment_Gateway_WCPay gateway instance
+	 * @return Gateway gateway instance
 	 */
 	public static function get_gateway() {
 		return self::$card_gateway;
@@ -1325,7 +1181,7 @@ class WC_Payments {
 	/**
 	 * Returns the WC_Payments_Checkout instance
 	 *
-	 * @return WC_Payments_Checkout gateway instance
+	 * @return Checkout gateway instance
 	 */
 	public static function get_wc_payments_checkout() {
 		return self::$wc_payments_checkout;
@@ -1334,7 +1190,7 @@ class WC_Payments {
 	/**
 	 * Returns the WC_Payments_Express_Checkout_Button_Helper instance.
 	 *
-	 * @return WC_Payments_Express_Checkout_Button_Helper instance.
+	 * @return ExpressCheckoutButtonHelper instance.
 	 */
 	public static function get_express_checkout_helper() {
 		return self::$express_checkout_helper;
@@ -1343,25 +1199,25 @@ class WC_Payments {
 	/**
 	 * Returns the Database_Cache instance.
 	 *
-	 * @return Database_Cache Database_Cache instance.
+	 * @return DatabaseCache Database_Cache instance.
 	 */
-	public static function get_database_cache(): Database_Cache {
+	public static function get_database_cache(): DatabaseCache {
 		return self::$database_cache;
 	}
 
 	/**
 	 * Sets the Database_Cache instance.
 	 *
-	 * @param Database_Cache $database_cache The cache instance.
+	 * @param DatabaseCache $database_cache The cache instance.
 	 */
-	public static function set_database_cache( Database_Cache $database_cache ) {
+	public static function set_database_cache( DatabaseCache $database_cache ) {
 		self::$database_cache = $database_cache;
 	}
 
 	/**
 	 * Sets the card gateway instance.
 	 *
-	 * @param WC_Payment_Gateway_WCPay $gateway The card gateway instance.
+	 * @param Gateway $gateway The card gateway instance.
 	 */
 	public static function set_gateway( $gateway ) {
 		self::$card_gateway = $gateway;
@@ -1370,7 +1226,7 @@ class WC_Payments {
 	/**
 	 * Sets the express checkout helper instance.
 	 *
-	 * @param WC_Payments_Express_Checkout_Button_Helper $express_checkout_helper The express checkout helper instance.
+	 * @param ExpressCheckoutButtonHelper $express_checkout_helper The express checkout helper instance.
 	 */
 	public static function set_express_checkout_helper( $express_checkout_helper ) {
 		self::$express_checkout_helper = $express_checkout_helper;
@@ -1379,7 +1235,7 @@ class WC_Payments {
 	/**
 	 * Returns the WC_Payments_Account instance
 	 *
-	 * @return WC_Payments_Account account service instance
+	 * @return Account account service instance
 	 */
 	public static function get_account_service() {
 		return self::$account;
@@ -1388,34 +1244,34 @@ class WC_Payments {
 	/**
 	 * Sets the account service instance.
 	 *
-	 * @param WC_Payments_Account $account The account instance.
+	 * @param Account $account The account instance.
 	 */
-	public static function set_account_service( WC_Payments_Account $account ) {
+	public static function set_account_service( Account $account ) {
 		self::$account = $account;
 	}
 
 	/**
 	 * Returns the Onboarding_Experiment instance.
 	 *
-	 * @return Onboarding_Experiment
+	 * @return OnboardingExperiment
 	 */
-	public static function get_onboarding_experiment(): Onboarding_Experiment {
+	public static function get_onboarding_experiment(): OnboardingExperiment {
 		return self::$onboarding_experiment;
 	}
 
 	/**
 	 * Sets the Onboarding_Experiment instance.
 	 *
-	 * @param Onboarding_Experiment $onboarding_experiment The experiment instance.
+	 * @param OnboardingExperiment $onboarding_experiment The experiment instance.
 	 */
-	public static function set_onboarding_experiment( Onboarding_Experiment $onboarding_experiment ) {
+	public static function set_onboarding_experiment( OnboardingExperiment $onboarding_experiment ) {
 		self::$onboarding_experiment = $onboarding_experiment;
 	}
 
 	/**
 	 * Returns the WC_Payments_API_Client
 	 *
-	 * @return WC_Payments_API_Client API Client instance
+	 * @return ApiClient API Client instance
 	 */
 	public static function get_payments_api_client() {
 		return self::$api_client;
@@ -1424,7 +1280,7 @@ class WC_Payments {
 	/**
 	 * Returns the WC_Payments_Localization_Service
 	 *
-	 * @return WC_Payments_Localization_Service Localization Service instance
+	 * @return LocalizationService Localization Service instance
 	 */
 	public static function get_localization_service() {
 		return self::$localization_service;
@@ -1433,7 +1289,7 @@ class WC_Payments {
 	/**
 	 * Returns the WC_Payments_Settings_Service
 	 *
-	 * @return WC_Payments_Settings_Service Localization Service instance
+	 * @return SettingsService Localization Service instance
 	 */
 	public static function get_settings_service() {
 		return self::$settings_service;
@@ -1442,7 +1298,7 @@ class WC_Payments {
 	/**
 	 * Returns the WC_Payments_Action_Scheduler_Service
 	 *
-	 * @return WC_Payments_Action_Scheduler_Service Action Scheduler Service instance
+	 * @return ActionSchedulerService Action Scheduler Service instance
 	 */
 	public static function get_action_scheduler_service() {
 		return self::$action_scheduler_service;
@@ -1451,7 +1307,7 @@ class WC_Payments {
 	/**
 	 * Returns the WC_Payments_Fraud_Service instance
 	 *
-	 * @return WC_Payments_Fraud_Service Fraud Service instance
+	 * @return FraudService Fraud Service instance
 	 */
 	public static function get_fraud_service() {
 		return self::$fraud_service;
@@ -1460,65 +1316,65 @@ class WC_Payments {
 	/**
 	 * Returns the WC_Payments_Customer_Service instance
 	 *
-	 * @return WC_Payments_Customer_Service  The Customer Service instance.
+	 * @return CustomerService  The Customer Service instance.
 	 */
-	public static function get_customer_service(): WC_Payments_Customer_Service {
+	public static function get_customer_service(): CustomerService {
 		return self::$customer_service;
 	}
 
 	/**
 	 * Returns the WC_Payments_Customer_Service_API instance
 	 *
-	 * @return WC_Payments_Customer_Service_API  The Customer Service instance.
+	 * @return CustomerServiceApi  The Customer Service instance.
 	 */
-	public static function get_customer_service_api(): WC_Payments_Customer_Service_API {
+	public static function get_customer_service_api(): CustomerServiceApi {
 		return self::$customer_service_api;
 	}
 
 	/**
 	 * Returns the order service instance.
 	 *
-	 * @return WC_Payments_Order_Service
+	 * @return \Automattic\WooCommerce\Internal\WooPayments\OrderService
 	 */
-	public static function get_order_service(): WC_Payments_Order_Service {
+	public static function get_order_service(): \Automattic\WooCommerce\Internal\WooPayments\OrderService {
 		return self::$order_service;
 	}
 
 	/**
 	 * Returns the token service instance.
 	 *
-	 * @return WC_Payments_Token_Service
+	 * @return TokenService
 	 */
-	public static function get_token_service(): WC_Payments_Token_Service {
+	public static function get_token_service(): TokenService {
 		return self::$token_service;
 	}
 
 	/**
 	 * Sets the token service instance. This is needed only for tests.
 	 *
-	 * @param WC_Payments_Token_Service $token_service Instance of WC_Payments_Token_Service.
+	 * @param TokenService $token_service Instance of WC_Payments_Token_Service.
 	 *
 	 * @return void
 	 */
-	public static function set_token_service( WC_Payments_Token_Service $token_service ) {
+	public static function set_token_service( TokenService $token_service ) {
 		self::$token_service = $token_service;
 	}
 
 	/**
 	 * Sets the customer service instance. This is needed only for tests.
 	 *
-	 * @param WC_Payments_Customer_Service $customer_service_class Instance of WC_Payments_Customer_Service.
+	 * @param CustomerService $customer_service_class Instance of WC_Payments_Customer_Service.
 	 *
 	 * @return void
 	 */
-	public static function set_customer_service( WC_Payments_Customer_Service $customer_service_class ) {
+	public static function set_customer_service( CustomerService $customer_service_class ) {
 		self::$customer_service = $customer_service_class;
 	}
 
 	/**
 	 * Returns the WC_Payments_Session_Service instance
 	 *
-	 * @return WC_Payments_Session_Service Session Service instance
+	 * @return SessionService Session Service instance
 	 */
 	public static function get_session_service() {
 		return self::$session_service;
@@ -1527,11 +1383,10 @@ class WC_Payments {
 	/**
 	 * Registers the payment method with the blocks registry.
 	 *
-	 * @param Automattic\WooCommerce\Blocks\Payments\PaymentMethodRegistry $payment_method_registry The registry.
+	 * @param \Automattic\WooCommerce\Blocks\Payments\PaymentMethodRegistry $payment_method_registry The registry.
 	 */
 	public static function register_checkout_gateway( $payment_method_registry ) {
-		require_once __DIR__ . '/class-wc-payments-blocks-payment-method.php';
-		$payment_method_registry->register( new WC_Payments_Blocks_Payment_Method() );
+		$payment_method_registry->register( new BlocksPaymentMethod() );
 	}
 
 	/**
@@ -1548,7 +1403,7 @@ class WC_Payments {
 	 */
 	public static function disable_express_checkout_in_block_editor() {
 		foreach ( WC()->payment_gateways()->payment_gateways() as $gateway ) {
-			if ( ! $gateway instanceof WC_Payment_Gateway_WCPay ) {
+			if ( ! $gateway instanceof Gateway ) {
 				continue;
 			}
 			if ( ! $gateway->get_payment_method()->is_express_checkout() ) {
@@ -1599,25 +1454,21 @@ class WC_Payments {
 		}
 
 		if ( defined( 'WC_VERSION' ) && version_compare( WC_VERSION, '4.4.0', '>=' ) ) {
-			require_once WCPAY_ABSPATH . 'includes/notes/class-wc-payments-notes-set-https-for-checkout.php';
-			WC_Payments_Notes_Set_Https_For_Checkout::possibly_add_note();
+			NoteSetHttpsForCheckout::possibly_add_note();
 
-			require_once WCPAY_ABSPATH . 'includes/notes/class-wc-payments-notes-set-up-stripelink.php';
-			WC_Payments_Notes_Set_Up_StripeLink::set_gateway( self::get_gateway() );
-			WC_Payments_Notes_Set_Up_StripeLink::possibly_add_note();
+			NoteSetUpStripeLink::set_gateway( self::get_gateway() );
+			NoteSetUpStripeLink::possibly_add_note();
 
-			require_once WCPAY_ABSPATH . 'includes/notes/class-wc-payments-notes-stripe-billing-deprecation.php';
-			WC_Payments_Notes_Stripe_Billing_Deprecation::possibly_add_note();
+			NoteStripeBillingDeprecation::possibly_add_note();
 
-			require_once WCPAY_ABSPATH . 'includes/notes/class-wc-payments-notes-canceled-auth-remediation.php';
-			WC_Payments_Notes_Canceled_Auth_Remediation::possibly_add_note();
+			NoteCanceledAuthRemediation::possibly_add_note();
 		}
 
 		if ( defined( 'WC_VERSION' ) && version_compare( WC_VERSION, '7.5', '<' ) && get_woocommerce_currency() === 'NOK' ) {
-			add_filter( 'admin_notices', [ __CLASS__, 'wcpay_show_old_woocommerce_for_norway_notice' ] );
+			add_filter( 'admin_notices', [ 'WC_Payments', 'wcpay_show_old_woocommerce_for_norway_notice' ] );
 		}
 
-		add_filter( 'admin_notices', [ __CLASS__, 'wcpay_show_old_woocommerce_for_hungary_sweden_and_czech_republic' ] );
+		add_filter( 'admin_notices', [ 'WC_Payments', 'wcpay_show_old_woocommerce_for_hungary_sweden_and_czech_republic' ] );
 	}
 
 	/**
@@ -1627,8 +1478,7 @@ class WC_Payments {
 	 */
 	public static function remove_deprecated_notes() {
 		if ( defined( 'WC_VERSION' ) && version_compare( WC_VERSION, '4.4.0', '>=' ) ) {
-			require_once WCPAY_ABSPATH . 'includes/notes/class-wc-payments-notes-qualitative-feedback.php';
-			WC_Payments_Notes_Qualitative_Feedback::possibly_delete_note();
+			NoteQualitativeFeedback::possibly_delete_note();
 		}
 	}
 
@@ -1640,7 +1490,7 @@ class WC_Payments {
 		<div class="notice wcpay-notice notice-error">
 			<p>
 			<?php
-			echo WC_Payments_Utils::esc_interpolated_html( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			echo Utils::esc_interpolated_html( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 				sprintf(
 					/* translators: %1$s: WooCommerce, %2$s: WooPayments, a1: documentation URL */
 					__( 'The %1$s version you have installed is not compatible with %2$s for a Norwegian business. Please update %1$s to version 7.5 or above. You can do that via the <a1>the plugins page.</a1>', 'woocommerce-payments' ),
@@ -1663,23 +1513,17 @@ class WC_Payments {
 	public static function remove_woo_admin_notes() {
 		if ( defined( 'WC_VERSION' ) && version_compare( WC_VERSION, '4.4.0', '>=' ) ) {
 			self::$remote_note_service->delete_notes();
-			require_once WCPAY_ABSPATH . 'includes/notes/class-wc-payments-notes-qualitative-feedback.php';
-			WC_Payments_Notes_Qualitative_Feedback::possibly_delete_note();
+			NoteQualitativeFeedback::possibly_delete_note();
 
-			require_once WCPAY_ABSPATH . 'includes/notes/class-wc-payments-notes-set-https-for-checkout.php';
-			WC_Payments_Notes_Set_Https_For_Checkout::possibly_delete_note();
+			NoteSetHttpsForCheckout::possibly_delete_note();
 
-			require_once WCPAY_ABSPATH . 'includes/notes/class-wc-payments-notes-instant-deposits-eligible.php';
-			WC_Payments_Notes_Instant_Deposits_Eligible::possibly_delete_note();
+			NoteInstantDepositsEligible::possibly_delete_note();
 
-			require_once WCPAY_ABSPATH . 'includes/notes/class-wc-payments-notes-set-up-stripelink.php';
-			WC_Payments_Notes_Set_Up_StripeLink::possibly_delete_note();
+			NoteSetUpStripeLink::possibly_delete_note();
 
-			require_once WCPAY_ABSPATH . 'includes/notes/class-wc-payments-notes-stripe-billing-deprecation.php';
-			WC_Payments_Notes_Stripe_Billing_Deprecation::possibly_delete_note();
+			NoteStripeBillingDeprecation::possibly_delete_note();
 
-			require_once WCPAY_ABSPATH . 'includes/notes/class-wc-payments-notes-canceled-auth-remediation.php';
-			WC_Payments_Notes_Canceled_Auth_Remediation::possibly_delete_note();
+			NoteCanceledAuthRemediation::possibly_delete_note();
 		}
 	}
 
@@ -1709,19 +1553,19 @@ class WC_Payments {
 	 * @return void
 	 */
 	public static function maybe_register_woopay_hooks() {
-		$is_woopay_eligible = WC_Payments_Features::is_woopay_eligible(); // Feature flag.
+		$is_woopay_eligible = Features::is_woopay_eligible(); // Feature flag.
 		$is_woopay_enabled  = 'yes' === self::get_gateway()->get_option( 'platform_checkout', 'no' );
 
 		if ( $is_woopay_eligible && $is_woopay_enabled ) {
-			add_action( 'wc_ajax_wcpay_init_woopay', [ WooPay_Session::class, 'ajax_init_woopay' ] );
-			add_action( 'wc_ajax_wcpay_get_woopay_session', [ WooPay_Session::class, 'ajax_get_woopay_session' ] );
-			add_action( 'wc_ajax_wcpay_set_woopay_phone_number', [ WooPay_Session::class, 'ajax_set_woopay_phone_number' ] );
-			add_action( 'wc_ajax_wcpay_get_woopay_signature', [ __CLASS__, 'ajax_get_woopay_signature' ] );
-			add_action( 'wc_ajax_wcpay_get_woopay_minimum_session_data', [ WooPay_Session::class, 'ajax_get_woopay_minimum_session_data' ] );
+			add_action( 'wc_ajax_wcpay_init_woopay', [ 'WCPay\\WooPay\\WooPay_Session', 'ajax_init_woopay' ] );
+			add_action( 'wc_ajax_wcpay_get_woopay_session', [ 'WCPay\\WooPay\\WooPay_Session', 'ajax_get_woopay_session' ] );
+			add_action( 'wc_ajax_wcpay_set_woopay_phone_number', [ 'WCPay\\WooPay\\WooPay_Session', 'ajax_set_woopay_phone_number' ] );
+			add_action( 'wc_ajax_wcpay_get_woopay_signature', [ 'WC_Payments', 'ajax_get_woopay_signature' ] );
+			add_action( 'wc_ajax_wcpay_get_woopay_minimum_session_data', [ 'WCPay\\WooPay\\WooPay_Session', 'ajax_get_woopay_minimum_session_data' ] );
 			// Admin-only endpoint: always accepts appearance write (requires manage_woocommerce).
-			add_action( 'wp_ajax_wcpay_admin_set_woopay_appearance', [ WooPay_Session::class, 'ajax_admin_set_woopay_appearance' ] );
+			add_action( 'wp_ajax_wcpay_admin_set_woopay_appearance', [ 'WCPay\\WooPay\\WooPay_Session', 'ajax_admin_set_woopay_appearance' ] );
 			// Shopper endpoint: conditional write (only if slot is empty for current version).
-			add_action( 'wc_ajax_wcpay_shopper_set_woopay_appearance', [ WooPay_Session::class, 'ajax_shopper_set_woopay_appearance' ] );
+			add_action( 'wc_ajax_wcpay_shopper_set_woopay_appearance', [ 'WCPay\\WooPay\\WooPay_Session', 'ajax_shopper_set_woopay_appearance' ] );
 
 			// This injects the payments API and draft orders into core, so the WooCommerce Blocks plugin is not necessary.
 			// We should remove this once both features are available by default in the WC minimum supported version.
@@ -1733,19 +1577,19 @@ class WC_Payments {
 				class_exists( 'Automattic\WooCommerce\Blocks\Payments\Api' )
 			) {
 				// Register payments API.
-				$blocks_package_container = Automattic\WooCommerce\Blocks\Package::container();
+				$blocks_package_container = \Automattic\WooCommerce\Blocks\Package::container();
 				$blocks_package_container->register(
-					Automattic\WooCommerce\Blocks\Payments\Api::class,
+					\Automattic\WooCommerce\Blocks\Payments\Api::class,
 					function ( $container ) {
-						$payment_method_registry = $container->get( Automattic\WooCommerce\Blocks\Payments\PaymentMethodRegistry::class );
-						$asset_data_registry     = $container->get( Automattic\WooCommerce\Blocks\Assets\AssetDataRegistry::class );
-						return new Automattic\WooCommerce\Blocks\Payments\Api( $payment_method_registry, $asset_data_registry );
+						$payment_method_registry = $container->get( \Automattic\WooCommerce\Blocks\Payments\PaymentMethodRegistry::class );
+						$asset_data_registry     = $container->get( \Automattic\WooCommerce\Blocks\Assets\AssetDataRegistry::class );
+						return new \Automattic\WooCommerce\Blocks\Payments\Api( $payment_method_registry, $asset_data_registry );
 					}
 				);
-				$blocks_package_container->get( Automattic\WooCommerce\Blocks\Payments\Api::class );
+				$blocks_package_container->get( \Automattic\WooCommerce\Blocks\Payments\Api::class );
 
 				// Register draft orders.
-				$draft_orders = $blocks_package_container->get( Automattic\WooCommerce\Blocks\Domain\Services\DraftOrders::class );
+				$draft_orders = $blocks_package_container->get( \Automattic\WooCommerce\Blocks\Domain\Services\DraftOrders::class );
 
 				add_filter( 'wc_order_statuses', [ $draft_orders, 'register_draft_order_status' ] );
 				add_filter( 'woocommerce_register_shop_order_post_statuses', [ $draft_orders, 'register_draft_order_post_status' ] );
@@ -1758,7 +1602,7 @@ class WC_Payments {
 				add_action( 'admin_init', [ $draft_orders, 'install' ] );
 			}
 
-			( new WooPay_Order_Status_Sync( self::$api_client, self::$account ) )->init_hooks();
+			( new WooPayOrderStatusSync( self::$api_client, self::$account ) )->init_hooks();
 		}
 	}
 
@@ -1768,11 +1612,11 @@ class WC_Payments {
 	 * @return void
 	 */
 	public static function maybe_init_woopay_direct_checkout() {
-		if ( ! WC_Payments_Features::is_woopay_direct_checkout_enabled() ) {
+		if ( ! Features::is_woopay_direct_checkout_enabled() ) {
 			return;
 		}
 
-		$woopay_direct_checkout = new WC_Payments_WooPay_Direct_Checkout( self::$woopay_util );
+		$woopay_direct_checkout = new WooPayDirectCheckout( self::$woopay_util );
 		$woopay_direct_checkout->init();
 	}
 
@@ -1814,15 +1658,15 @@ class WC_Payments {
 		}
 
 		$common_config = [
-			'woopayHost'                    => WooPay_Utilities::get_woopay_url(),
+			'woopayHost'                    => WooPayUtilities::get_woopay_url(),
 			'testMode'                      => $is_test_mode,
 			'wcAjaxUrl'                     => WC_AJAX::get_endpoint( '%%endpoint%%' ),
 			'woopaySessionNonce'            => wp_create_nonce( 'woopay_session_nonce' ),
 			'woopayMerchantId'              => Jetpack_Options::get_option( 'id' ),
-			'isWooPayDirectCheckoutEnabled' => WC_Payments_Features::is_woopay_direct_checkout_enabled(),
+			'isWooPayDirectCheckoutEnabled' => Features::is_woopay_direct_checkout_enabled(),
 			'platformTrackerNonce'          => wp_create_nonce( 'platform_tracks_nonce' ),
 			'ajaxUrl'                       => admin_url( 'admin-ajax.php' ),
-			'woopayMinimumSessionData'      => WooPay_Session::get_woopay_minimum_session_data(),
+			'woopayMinimumSessionData'      => WooPaySession::get_woopay_minimum_session_data(),
 		];
 
 		wp_register_script( 'WCPAY_WOOPAY_COMMON_CONFIG', '', [], WCPAY_VERSION_NUMBER, false );
@@ -1847,7 +1691,7 @@ class WC_Payments {
 			return;
 		}
 
-		add_action( 'wp_enqueue_scripts', [ __CLASS__, 'validate_and_enqueue_woopay_common_config_script' ] );
+		add_action( 'wp_enqueue_scripts', [ 'WC_Payments', 'validate_and_enqueue_woopay_common_config_script' ] );
 	}
 
 	/**
@@ -1861,12 +1705,12 @@ class WC_Payments {
 			return;
 		}
 
-		if ( WC_Payments_Features::are_payments_enabled() ) {
-			$woopay_button_handler = new WC_Payments_WooPay_Button_Handler( self::$account, self::get_gateway(), self::$woopay_util, self::get_express_checkout_helper() );
+		if ( Features::are_payments_enabled() ) {
+			$woopay_button_handler = new WooPayButtonHandler( self::$account, self::get_gateway(), self::$woopay_util, self::get_express_checkout_helper() );
 
-			$express_checkout_ajax_handler           = new WC_Payments_Express_Checkout_Ajax_Handler( self::get_express_checkout_helper() );
-			$express_checkout_element_button_handler = new WC_Payments_Express_Checkout_Button_Handler( self::$account, self::get_gateway(), self::get_express_checkout_helper(), $express_checkout_ajax_handler );
-			$express_checkout_button_display_handler = new WC_Payments_Express_Checkout_Button_Display_Handler( self::get_gateway(), $woopay_button_handler, $express_checkout_element_button_handler, $express_checkout_ajax_handler, self::get_express_checkout_helper() );
+			$express_checkout_ajax_handler           = new ExpressCheckoutAjaxHandler( self::get_express_checkout_helper() );
+			$express_checkout_element_button_handler = new ExpressCheckoutButtonHandler( self::$account, self::get_gateway(), self::get_express_checkout_helper(), $express_checkout_ajax_handler );
+			$express_checkout_button_display_handler = new ExpressCheckoutButtonDisplayHandler( self::get_gateway(), $woopay_button_handler, $express_checkout_element_button_handler, $express_checkout_ajax_handler, self::get_express_checkout_helper() );
 			$express_checkout_button_display_handler->init();
 		}
 	}
@@ -1877,7 +1721,7 @@ class WC_Payments {
 	 * @return void
 	 */
 	public static function register_express_checkout_store_api_extension() {
-		$extension = new WC_Payments_Express_Checkout_Store_API_Extension(
+		$extension = new ExpressCheckoutStoreApiExtension(
 			self::get_express_checkout_helper(),
 			self::get_gateway()
 		);
@@ -1899,7 +1743,7 @@ class WC_Payments {
 			);
 		}
 
-		$woopay_util = new WooPay_Utilities();
+		$woopay_util = new WooPayUtilities();
 
 		$signature = $woopay_util->get_woopay_request_signature();
 
@@ -1930,7 +1774,7 @@ class WC_Payments {
 		$cart_total    = WC()->cart->total;
 		$currency_code = get_woocommerce_currency();
 
-		wp_send_json( [ 'total' => WC_Payments_Utils::prepare_amount( $cart_total, $currency_code ) ] );
+		wp_send_json( [ 'total' => Utils::prepare_amount( $cart_total, $currency_code ) ] );
 	}
 
 	/**
@@ -1944,11 +1788,11 @@ class WC_Payments {
 		$country  = sanitize_text_field( wp_unslash( $_POST['country'] ) );
 
 		$enabled_bnpl_payment_methods = array_intersect(
-			Payment_Method::BNPL_PAYMENT_METHODS,
+			PaymentMethod::BNPL_PAYMENT_METHODS,
 			self::get_gateway()->get_upe_enabled_payment_method_ids()
 		);
 
-		$is_available = WC_Payments_Utils::is_any_bnpl_method_available( $enabled_bnpl_payment_methods, $country, $currency, $price );
+		$is_available = Utils::is_any_bnpl_method_available( $enabled_bnpl_payment_methods, $country, $currency, $price );
 
 		wp_send_json_success( [ 'is_available' => $is_available ] );
 	}
@@ -2008,14 +1852,14 @@ class WC_Payments {
 	 * @return void
 	 */
 	public static function enqueue_cart_scripts() {
-		if ( ! WC_Payments_Utils::is_cart_page() || ! self::get_gateway()->is_enabled() ) {
+		if ( ! Utils::is_cart_page() || ! self::get_gateway()->is_enabled() ) {
 			return;
 		}
 
 		self::register_script_with_dependencies( 'WCPAY_CART', 'dist/cart' );
 		wp_enqueue_script( 'WCPAY_CART' );
 
-		if ( WC_Payments_Utils::is_cart_block() ) {
+		if ( Utils::is_cart_block() ) {
 			// WC Core introduced a change ( https://github.com/woocommerce/woocommerce/pull/48010 ) that delays the registration of `wc-cart-block-frontend`.
 			// we need to conditionally add it to avoid polluting the logs with notices.
 			// by the time WordPress outputs scripts in the footer, WC Core's lazy registration has already run (the cart block renders before `wp_footer`).
@@ -2024,7 +1868,7 @@ class WC_Payments {
 			wp_enqueue_script( 'WCPAY_CART_BLOCK' );
 
 			// Enqueue cart block styles.
-			WC_Payments_Utils::enqueue_style(
+			Utils::enqueue_style(
 				'WCPAY_CART_BLOCK',
 				plugins_url( 'dist/cart-block.css', WCPAY_PLUGIN_FILE ),
 				[],
@@ -2043,13 +1887,11 @@ class WC_Payments {
 		// Load woopay save user section if feature is enabled.
 		if ( self::$woopay_util->should_enable_woopay( self::get_gateway() ) ) {
 			// Update email field location.
-			add_action( 'woocommerce_checkout_billing', [ __CLASS__, 'woopay_fields_before_billing_details' ], -50 );
-			add_filter( 'woocommerce_form_field_email', [ __CLASS__, 'filter_woocommerce_form_field_woopay_email' ], 20, 4 );
-			add_action( 'woocommerce_checkout_process', [ __CLASS__, 'maybe_show_woopay_phone_number_error' ] );
+			add_action( 'woocommerce_checkout_billing', [ 'WC_Payments', 'woopay_fields_before_billing_details' ], -50 );
+			add_filter( 'woocommerce_form_field_email', [ 'WC_Payments', 'filter_woocommerce_form_field_woopay_email' ], 20, 4 );
+			add_action( 'woocommerce_checkout_process', [ 'WC_Payments', 'maybe_show_woopay_phone_number_error' ] );
 
-			include_once __DIR__ . '/woopay-user/class-woopay-save-user.php';
-
-			( new WooPay_Save_User() )->init_hooks();
+			( new WooPaySaveUser() )->init_hooks();
 		}
 	}
 
@@ -2071,8 +1913,7 @@ class WC_Payments {
 		}
 
 		if ( ! $is_subscription && ! $cart_contains_subscription ) {
-			require_once __DIR__ . '/class-wc-payments-payment-method-messaging-element.php';
-			$stripe_site_messaging = new WC_Payments_Payment_Method_Messaging_Element( self::$account, self::$card_gateway );
+			$stripe_site_messaging = new PaymentMethodMessagingElement( self::$account, self::$card_gateway );
 			echo wp_kses( $stripe_site_messaging->init() ?? '', 'post' );
 		}
 	}
@@ -2176,7 +2017,7 @@ class WC_Payments {
 		<div class="notice wcpay-notice notice-error">
 			<p>
 			<?php
-			echo WC_Payments_Utils::esc_interpolated_html( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			echo Utils::esc_interpolated_html( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 				sprintf(
 					$notice,
 					'WooCommerce',
@@ -2196,11 +2037,11 @@ class WC_Payments {
 	/**
 	 * Disable the WCPay Subscriptions feature on WooPayments plugin update if it's enabled and the store is no longer eligible.
 	 *
-	 * @see WC_Payments_Features::is_wcpay_subscriptions_eligible() for eligibility criteria.
+	 * @see Features::is_wcpay_subscriptions_eligible() for eligibility criteria.
 	 */
 	public static function maybe_disable_wcpay_subscriptions_on_update() {
-		if ( WC_Payments_Features::is_wcpay_subscriptions_enabled() && ( class_exists( 'WC_Subscriptions' ) || ! WC_Payments_Features::is_wcpay_subscriptions_eligible() ) ) {
-			update_option( WC_Payments_Features::WCPAY_SUBSCRIPTIONS_FLAG_NAME, '0' );
+		if ( Features::is_wcpay_subscriptions_enabled() && ( class_exists( 'WC_Subscriptions' ) || ! Features::is_wcpay_subscriptions_eligible() ) ) {
+			update_option( Features::WCPAY_SUBSCRIPTIONS_FLAG_NAME, '0' );
 		}
 	}
 
@@ -2224,8 +2065,7 @@ class WC_Payments {
 	 */
 	public static function maybe_remove_stripe_billing_deprecation_note( $plugin ) {
 		if ( 'woocommerce-subscriptions/woocommerce-subscriptions.php' === $plugin || 'woocommerce-com-woocommerce-subscriptions/woocommerce-subscriptions.php' === $plugin ) {
-			require_once WCPAY_ABSPATH . 'includes/notes/class-wc-payments-notes-stripe-billing-deprecation.php';
-			WC_Payments_Notes_Stripe_Billing_Deprecation::possibly_delete_note();
+			NoteStripeBillingDeprecation::possibly_delete_note();
 		}
 	}
 
@@ -2234,36 +2074,32 @@ class WC_Payments {
 	 */
 	public static function maybe_update_stripe_billing_deprecation_note() {
 		// If bundled subscriptions are not enabled or WooCommerce Subscriptions is active, do not update the note.
-		$has_bundled_subs = WC_Payments_Features::is_wcpay_subscriptions_enabled() || WC_Payments_Features::is_stripe_billing_enabled();
+		$has_bundled_subs = Features::is_wcpay_subscriptions_enabled() || Features::is_stripe_billing_enabled();
 
 		if ( ! $has_bundled_subs || class_exists( 'WC_Subscriptions' ) ) {
 			return;
 		}
 
-		require_once WCPAY_ABSPATH . 'includes/notes/class-wc-payments-notes-stripe-billing-deprecation.php';
-		WC_Payments_Notes_Stripe_Billing_Deprecation::possibly_update_note();
+		NoteStripeBillingDeprecation::possibly_update_note();
 	}
 
 	/**
 	 * Create the HTTP instantiation.
 	 *
-	 * @return WC_Payments_Http_Interface
+	 * @return HttpInterface
 	 */
 	private static function get_wc_payments_http() {
-		require_once __DIR__ . '/wc-payment-api/class-wc-payments-http-interface.php';
-		require_once __DIR__ . '/wc-payment-api/class-wc-payments-http.php';
-
 		/**
 		 * Allows replacing the HTTP client used for WooPayments API requests.
 		 *
 		 * @since 1.5.0
 		 *
-		 * @param WC_Payments_Http_Interface|null $http_class The HTTP client instance, or null to use the default.
+		 * @param HttpInterface|null $http_class The HTTP client instance, or null to use the default.
 		 */
 		$http_class = apply_filters( 'wc_payments_http', null );
 
-		if ( ! $http_class instanceof WC_Payments_Http_Interface ) {
-			$http_class = new WC_Payments_Http( new Automattic\Jetpack\Connection\Manager( 'woocommerce-payments' ) );
+		if ( ! $http_class instanceof HttpInterface ) {
+			$http_class = new Http( new \Automattic\Jetpack\Connection\Manager( 'woocommerce-payments' ) );
 			$http_class->init_hooks();
 		}
 
@@ -2277,12 +2113,12 @@ class WC_Payments {
 	 *  - the WCPay Subscriptions feature is enabled & the Woo Subscriptions plugin isn't active, or
 	 *  - Woo Subscriptions plugin is active and Stripe Billing is enabled or there are Stripe Billing Subscriptions.
 	 *
-	 * @see WC_Payments_Features::should_use_stripe_billing()
+	 * @see Features::should_use_stripe_billing()
 	 *
 	 * @return bool
 	 */
 	private static function should_load_stripe_billing_integration() {
-		if ( WC_Payments_Features::should_use_stripe_billing() ) {
+		if ( Features::should_use_stripe_billing() ) {
 			return true;
 		}
 
@@ -2313,109 +2149,81 @@ class WC_Payments {
 	 * Registers the REST API controllers.
 	 */
 	private static function register_rest_controllers() {
-		include_once WCPAY_ABSPATH . 'includes/exceptions/class-rest-request-exception.php';
-		include_once WCPAY_ABSPATH . 'includes/admin/class-wc-payments-rest-controller.php';
-
-		include_once WCPAY_ABSPATH . 'includes/admin/class-wc-rest-payments-accounts-controller.php';
-		$accounts_controller = new WC_REST_Payments_Accounts_Controller( self::$api_client );
+		$accounts_controller = new AccountsRestController( self::$api_client );
 		$accounts_controller->register_routes();
 
-		include_once WCPAY_ABSPATH . 'includes/admin/class-wc-rest-payments-deposits-controller.php';
-		$deposits_controller = new WC_REST_Payments_Deposits_Controller( self::$api_client );
+		$deposits_controller = new DepositsRestController( self::$api_client );
 		$deposits_controller->register_routes();
 
-		include_once WCPAY_ABSPATH . 'includes/admin/class-wc-rest-payments-transactions-controller.php';
-		$transactions_controller = new WC_REST_Payments_Transactions_Controller( self::$api_client );
+		$transactions_controller = new TransactionsRestController( self::$api_client );
 		$transactions_controller->register_routes();
 
-		include_once WCPAY_ABSPATH . 'includes/admin/class-wc-rest-payments-disputes-controller.php';
-		$disputes_controller = new WC_REST_Payments_Disputes_Controller( self::$api_client );
+		$disputes_controller = new DisputesRestController( self::$api_client );
 		$disputes_controller->register_routes();
 
-		include_once WCPAY_ABSPATH . 'includes/admin/class-wc-rest-payments-dispute-readiness-controller.php';
-		$dispute_readiness_controller = new WC_REST_Payments_Dispute_Readiness_Controller( self::$api_client, wcpay_get_container()->get( DisputeReadinessService::class ) );
+		$dispute_readiness_controller = new DisputeReadinessRestController( self::$api_client, wcpay_get_container()->get( DisputeReadinessService::class ) );
 		$dispute_readiness_controller->register_routes();
 
-		include_once WCPAY_ABSPATH . 'includes/admin/class-wc-rest-payments-charges-controller.php';
-		$charges_controller = new WC_REST_Payments_Charges_Controller( self::$api_client );
+		$charges_controller = new ChargesRestController( self::$api_client );
 		$charges_controller->register_routes();
 
-		include_once WCPAY_ABSPATH . 'includes/admin/class-wc-rest-payments-connection-tokens-controller.php';
-		$conn_tokens_controller = new WC_REST_Payments_Connection_Tokens_Controller( self::$api_client );
+		$conn_tokens_controller = new ConnectionTokensRestController( self::$api_client );
 		$conn_tokens_controller->register_routes();
 
-		include_once WCPAY_ABSPATH . 'includes/admin/class-wc-rest-payments-orders-controller.php';
-		$orders_controller = new WC_REST_Payments_Orders_Controller( self::$api_client, self::get_gateway(), self::$customer_service, self::$order_service );
+		$orders_controller = new OrdersRestController( self::$api_client, self::get_gateway(), self::$customer_service, self::$order_service );
 		$orders_controller->register_routes();
 
-		include_once WCPAY_ABSPATH . 'includes/admin/class-wc-rest-payments-fraud-outcomes-controller.php';
-		$fraud_outcomes_controller = new WC_REST_Payments_Fraud_Outcomes_Controller( self::$api_client );
+		$fraud_outcomes_controller = new FraudOutcomesRestController( self::$api_client );
 		$fraud_outcomes_controller->register_routes();
 
-		include_once WCPAY_ABSPATH . 'includes/admin/class-wc-rest-payments-timeline-controller.php';
-		$timeline_controller = new WC_REST_Payments_Timeline_Controller( self::$api_client );
+		$timeline_controller = new TimelineRestController( self::$api_client );
 		$timeline_controller->register_routes();
 
-		include_once WCPAY_ABSPATH . 'includes/admin/class-wc-rest-payments-webhook-controller.php';
-		$webhook_controller = new WC_REST_Payments_Webhook_Controller( self::$api_client, self::$webhook_processing_service );
+		$webhook_controller = new WebhookRestController( self::$api_client, self::$webhook_processing_service );
 		$webhook_controller->register_routes();
 
-		include_once WCPAY_ABSPATH . 'includes/admin/class-wc-rest-payments-tos-controller.php';
-		$tos_controller = new WC_REST_Payments_Tos_Controller( self::$api_client, self::get_gateway(), self::$account );
+		$tos_controller = new TosRestController( self::$api_client, self::get_gateway(), self::$account );
 		$tos_controller->register_routes();
 
-		include_once WCPAY_ABSPATH . 'includes/admin/class-wc-rest-payments-terminal-locations-controller.php';
-		$accounts_controller = new WC_REST_Payments_Terminal_Locations_Controller( self::$api_client );
+		$accounts_controller = new TerminalLocationsRestController( self::$api_client );
 		$accounts_controller->register_routes();
 
-		include_once WCPAY_ABSPATH . 'includes/admin/class-wc-rest-payments-settings-controller.php';
-		$settings_controller = new WC_REST_Payments_Settings_Controller( self::$api_client, self::get_gateway(), self::$account, self::$pm_promotions_service );
+		$settings_controller = new SettingsRestController( self::$api_client, self::get_gateway(), self::$account, self::$pm_promotions_service );
 		$settings_controller->register_routes();
 
-		include_once WCPAY_ABSPATH . 'includes/admin/class-wc-rest-payments-settings-option-controller.php';
-		$settings_option_controller = new WC_REST_Payments_Settings_Option_Controller( self::$api_client );
+		$settings_option_controller = new SettingsOptionRestController( self::$api_client );
 		$settings_option_controller->register_routes();
 
-		include_once WCPAY_ABSPATH . 'includes/admin/class-wc-rest-payments-reader-controller.php';
-		$charges_controller = new WC_REST_Payments_Reader_Controller( self::$api_client, self::get_gateway(), self::$in_person_payments_receipts_service );
+		$charges_controller = new ReaderRestController( self::$api_client, self::get_gateway(), self::$in_person_payments_receipts_service );
 		$charges_controller->register_routes();
 
-		include_once WCPAY_ABSPATH . 'includes/admin/class-wc-rest-payments-files-controller.php';
-		$files_controller = new WC_REST_Payments_Files_Controller( self::$api_client );
+		$files_controller = new FilesRestController( self::$api_client );
 		$files_controller->register_routes();
 
-		include_once WCPAY_ABSPATH . 'includes/admin/class-wc-rest-payments-capital-controller.php';
-		$capital_controller = new WC_REST_Payments_Capital_Controller( self::$api_client );
+		$capital_controller = new CapitalRestController( self::$api_client );
 		$capital_controller->register_routes();
 
-		include_once WCPAY_ABSPATH . 'includes/admin/class-wc-rest-payments-pm-promotions-controller.php';
-		$promotions_controller = new WC_REST_Payments_PM_Promotions_Controller( self::$api_client, self::$pm_promotions_service );
+		$promotions_controller = new PaymentMethodPromotionsRestController( self::$api_client, self::$pm_promotions_service );
 		$promotions_controller->register_routes();
 
-		include_once WCPAY_ABSPATH . 'includes/admin/class-wc-rest-payments-onboarding-controller.php';
-		$onboarding_controller = new WC_REST_Payments_Onboarding_Controller( self::$api_client, self::$onboarding_service );
+		$onboarding_controller = new OnboardingRestController( self::$api_client, self::$onboarding_service );
 		$onboarding_controller->register_routes();
 
-		include_once WCPAY_ABSPATH . 'includes/admin/class-wc-rest-payments-customer-controller.php';
-		$customer_controller = new WC_REST_Payments_Customer_Controller( self::$api_client, self::$customer_service );
+		$customer_controller = new CustomerRestController( self::$api_client, self::$customer_service );
 		$customer_controller->register_routes();
 
-		include_once WCPAY_ABSPATH . 'includes/admin/class-wc-rest-payments-refunds-controller.php';
-		$refunds_controller = new WC_REST_Payments_Refunds_Controller( self::$api_client );
+		$refunds_controller = new RefundsRestController( self::$api_client );
 		$refunds_controller->register_routes();
 
-		if ( WC_Payments_Features::is_documents_section_enabled() ) {
-			include_once WCPAY_ABSPATH . 'includes/admin/class-wc-rest-payments-documents-controller.php';
-			$documents_controller = new WC_REST_Payments_Documents_Controller( self::$api_client );
+		if ( Features::is_documents_section_enabled() ) {
+			$documents_controller = new DocumentsRestController( self::$api_client );
 			$documents_controller->register_routes();
 
-			include_once WCPAY_ABSPATH . 'includes/admin/class-wc-rest-payments-vat-controller.php';
-			$vat_controller = new WC_REST_Payments_VAT_Controller( self::$api_client );
+			$vat_controller = new VatRestController( self::$api_client );
 			$vat_controller->register_routes();
 		}
 
-		include_once WCPAY_ABSPATH . 'includes/admin/class-wc-rest-payments-payment-intents-controller.php';
-		$payment_intents_controller = new WC_REST_Payments_Payment_Intents_Controller(
+		$payment_intents_controller = new PaymentIntentsRestController(
 			self::$api_client,
 			self::get_gateway(),
 			wcpay_get_container()->get( OrderService::class ),
@@ -2423,32 +2231,27 @@ class WC_Payments {
 		);
 		$payment_intents_controller->register_routes();
 
-		include_once WCPAY_ABSPATH . 'includes/admin/class-wc-rest-payments-authorizations-controller.php';
-		$authorizations_controller = new WC_REST_Payments_Authorizations_Controller( self::$api_client );
+		$authorizations_controller = new AuthorizationsRestController( self::$api_client );
 		$authorizations_controller->register_routes();
 
-		include_once WCPAY_ABSPATH . 'includes/reports/class-wc-rest-payments-reports-transactions-controller.php';
-		$reports_transactions_controller = new WC_REST_Payments_Reports_Transactions_Controller( self::$api_client );
+		$reports_transactions_controller = new ReportsTransactionsRestController( self::$api_client );
 		$reports_transactions_controller->register_routes();
 
-		include_once WCPAY_ABSPATH . 'includes/reports/class-wc-rest-payments-reports-fees-controller.php';
-		$reports_fees_controller = new WC_REST_Payments_Reports_Fees_Controller( self::$api_client );
+		$reports_fees_controller = new ReportsFeesRestController( self::$api_client );
 		$reports_fees_controller->register_routes();
 
-		include_once WCPAY_ABSPATH . 'includes/reports/class-wc-rest-payments-reports-balance-controller.php';
-		$reports_balance_controller = new WC_REST_Payments_Reports_Balance_Controller( self::$api_client );
+		$reports_balance_controller = new ReportsBalanceRestController( self::$api_client );
 		$reports_balance_controller->register_routes();
 
-		include_once WCPAY_ABSPATH . 'includes/reports/class-wc-rest-payments-reports-authorizations-controller.php';
-		$reports_authorizations_controller = new WC_REST_Payments_Reports_Authorizations_Controller( self::$api_client );
+		$reports_authorizations_controller = new ReportsAuthorizationsRestController( self::$api_client );
 		$reports_authorizations_controller->register_routes();
 
-		include_once WCPAY_ABSPATH . 'includes/admin/class-wc-rest-payments-survey-controller.php';
-		$survey_controller = new WC_REST_Payments_Survey_Controller( self::get_wc_payments_http() );
+		$survey_controller = new SurveyRestController( self::get_wc_payments_http() );
 		$survey_controller->register_routes();
 
-		include_once WCPAY_ABSPATH . 'includes/admin/class-wc-rest-woopay-session-controller.php';
-		$woopay_session_controller = new WC_REST_WooPay_Session_Controller();
+		$woopay_session_controller = new WooPaySessionRestController();
 		$woopay_session_controller->register_routes();
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments', false ) || \class_alias( WooPayments::class, 'WC_Payments', false );

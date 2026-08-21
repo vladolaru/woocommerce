@@ -5,14 +5,20 @@
  * @package WooCommerce\Payments
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments;
+
 defined( 'ABSPATH' ) || exit;
 
 use Automattic\WooCommerce\StoreApi\Utilities\JsonWebToken;
+use Exception;
+use PasswordHash;
+use WC_Cache_Helper;
+use WC_Session_Handler;
 
 /**
  * WC_Payments_Payment_Request_Session_Handler class
  */
-final class WC_Payments_Payment_Request_Session_Handler extends WC_Session_Handler {
+final class PaymentRequestSessionHandler extends WC_Session_Handler {
 	/**
 	 * Token from HTTP headers.
 	 *
@@ -51,7 +57,7 @@ final class WC_Payments_Payment_Request_Session_Handler extends WC_Session_Handl
 		$this->init_session_cookie();
 
 		if ( $this->_customer_id !== $this->_data['token_customer_id'] ) {
-			\WCPay\Logger::error(
+			\Automattic\WooCommerce\Internal\WooPayments\Logger::error(
 				sprintf(
 					'Tokenized ECE cookie and session customer mismatch - customer: %s (%s) , session: %s (%s)',
 					var_export( $this->_customer_id, true ), // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_var_export -- should only be triggered when logging is enabled.
@@ -211,3 +217,5 @@ final class WC_Payments_Payment_Request_Session_Handler extends WC_Session_Handl
 		return parent::get( $key, $default_value );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Payment_Request_Session_Handler', false ) || \class_alias( PaymentRequestSessionHandler::class, 'WC_Payments_Payment_Request_Session_Handler', false );

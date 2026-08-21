@@ -5,12 +5,12 @@
  * @package WCPay\PaymentMethods\Configs\Definitions
  */
 
-namespace WCPay\PaymentMethods\Configs\Definitions;
+namespace Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions;
 
-use WCPay\PaymentMethods\Configs\Interfaces\PaymentMethodDefinitionInterface;
-use WCPay\PaymentMethods\Configs\Constants\PaymentMethodCapability;
-use WCPay\PaymentMethods\Configs\Utils\PaymentMethodUtils;
-use WCPay\Constants\Country_Test_Cards;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Interfaces\PaymentMethodDefinitionInterface;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Constants\PaymentMethodCapability;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Utils\PaymentMethodUtils;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CountryTestCards;
 
 /**
  * Class implementing the Card payment method definition.
@@ -201,7 +201,7 @@ class CardDefinition implements PaymentMethodDefinitionInterface {
 	 * @return string HTML string containing testing instructions
 	 */
 	public static function get_testing_instructions( string $account_country ): string {
-		$test_card_number = Country_Test_Cards::get_test_card_for_country( $account_country );
+		$test_card_number = CountryTestCards::get_test_card_for_country( $account_country );
 
 		return sprintf(
 			// Translators: %s is a test card number.
@@ -255,3 +255,5 @@ class CardDefinition implements PaymentMethodDefinitionInterface {
 		return null;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\PaymentMethods\\Configs\\Definitions\\CardDefinition', false ) || \class_alias( CardDefinition::class, 'WCPay\\PaymentMethods\\Configs\\Definitions\\CardDefinition', false );

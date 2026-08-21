@@ -5,7 +5,7 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Constants;
+namespace Automattic\WooCommerce\Internal\WooPayments\Constants;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @phpstan-immutable
  */
-class Country_Code extends Base_Constant {
+class CountryCode extends BaseConstant {
 	const AFGHANISTAN                      = 'AF';
 	const ALAND_ISLANDS                    = 'AX';
 	const ALBANIA                          = 'AL';
@@ -230,3 +230,5 @@ class Country_Code extends Base_Constant {
 	const ZAMBIA                           = 'ZM';
 	const ZIMBABWE                         = 'ZW';
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Constants\\Country_Code', false ) || \class_alias( CountryCode::class, 'WCPay\\Constants\\Country_Code', false );

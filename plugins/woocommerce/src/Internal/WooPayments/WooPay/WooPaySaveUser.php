@@ -5,20 +5,24 @@
  * @package WooCommerce\Payments\WooPay
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments\WooPay;
+
 defined( 'ABSPATH' ) || exit;
 
-use WCPay\WooPay\WooPay_Session;
-use WCPay\WooPay\WooPay_Utilities;
+use Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPaySession;
+use Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPayUtilities;
+use Automattic\WooCommerce\Internal\WooPayments\Utils;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 
 /**
  * Class that adds a section to save new user for woopay on the frontend.
  */
-class WooPay_Save_User {
+class WooPaySaveUser {
 
 	/**
 	 * WooPay utilities.
 	 *
-	 * @var WooPay_Utilities
+	 * @var WooPayUtilities
 	 */
 	protected $woopay_util;
 
@@ -26,7 +30,7 @@ class WooPay_Save_User {
 	 * Constructor.
 	 */
 	public function __construct() {
-		$this->woopay_util = new WooPay_Utilities();
+		$this->woopay_util = new WooPayUtilities();
 	}
 
 	/**
@@ -58,16 +62,16 @@ class WooPay_Save_User {
 
 		$style_url = plugins_url( 'dist/woopay.css', WCPAY_PLUGIN_FILE );
 
-		WC_Payments_Utils::enqueue_style(
+		Utils::enqueue_style(
 			'WCPAY_WOOPAY',
 			$style_url,
 			[],
-			\WC_Payments::get_file_version( 'dist/woopay.css' ),
+			\Automattic\WooCommerce\Internal\WooPayments\WooPayments::get_file_version( 'dist/woopay.css' ),
 			'all'
 		);
-		WC_Payments::register_script_with_dependencies( 'WCPAY_WOOPAY', 'dist/woopay' );
+		WooPayments::register_script_with_dependencies( 'WCPAY_WOOPAY', 'dist/woopay' );
 
-		$account_data = WC_Payments::get_account_service()->get_cached_account_data();
+		$account_data = WooPayments::get_account_service()->get_cached_account_data();
 
 		wp_localize_script(
 			'WCPAY_WOOPAY',
@@ -121,10 +125,12 @@ class WooPay_Save_User {
 	 * @return void
 	 */
 	public function maybe_clear_session_key() {
-		$session_data = WC()->session->get( WooPay_Session::WOOPAY_SESSION_KEY );
+		$session_data = WC()->session->get( WooPaySession::WOOPAY_SESSION_KEY );
 
 		if ( ! empty( $session_data ) ) {
-			WC()->session->__unset( WooPay_Session::WOOPAY_SESSION_KEY );
+			WC()->session->__unset( WooPaySession::WOOPAY_SESSION_KEY );
 		}
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WooPay_Save_User', false ) || \class_alias( WooPaySaveUser::class, 'WooPay_Save_User', false );

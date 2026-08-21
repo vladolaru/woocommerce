@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace WCPay\Vendor\League\Container;
+namespace Automattic\WooCommerce\Internal\WooPayments\Vendor\League\Container;
 
-use WCPay\Vendor\League\Container\Argument\{ArgumentResolverInterface, ArgumentResolverTrait};
-use WCPay\Vendor\League\Container\Exception\ContainerException;
-use WCPay\Vendor\League\Container\Exception\NotFoundException;
-use WCPay\Vendor\Psr\Container\ContainerInterface;
+use Automattic\WooCommerce\Internal\WooPayments\Vendor\League\Container\Argument\{ArgumentResolverInterface, ArgumentResolverTrait};
+use Automattic\WooCommerce\Internal\WooPayments\Vendor\League\Container\Exception\ContainerException;
+use Automattic\WooCommerce\Internal\WooPayments\Vendor\League\Container\Exception\NotFoundException;
+use Automattic\WooCommerce\Internal\WooPayments\Vendor\Psr\Container\ContainerInterface;
 use ReflectionClass;
 use ReflectionFunction;
 use ReflectionMethod;
@@ -105,3 +105,5 @@ class ReflectionContainer implements ArgumentResolverInterface, ContainerInterfa
         return $reflection->invokeArgs($this->reflectArguments($reflection, $args));
     }
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Vendor\\League\\Container\\ReflectionContainer', false ) || \class_alias( ReflectionContainer::class, 'WCPay\\Vendor\\League\\Container\\ReflectionContainer', false );

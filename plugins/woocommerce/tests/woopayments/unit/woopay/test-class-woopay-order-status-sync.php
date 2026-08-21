@@ -5,8 +5,11 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\WooPay\WooPay_Order_Status_Sync;
+use Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPayOrderStatusSync;
 use PHPUnit\Framework\MockObject\MockObject;
+use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 
 /**
  * WooPay_Utilities unit tests.
@@ -19,51 +22,51 @@ class WooPay_Order_Status_Sync_Test extends WP_UnitTestCase {
 	protected static $admin_user;
 
 	/**
-	 * @var WC_Payments_Account|MockObject
+	 * @var Account|MockObject
 	 */
 	private $account_mock;
 
 	/**
-	 * @var WC_Payments_API_Client|MockObject
+	 * @var ApiClient|MockObject
 	 */
 	private $api_client_mock;
 
 	/**
-	 * @var WooPay_Order_Status_Sync|MockObject
+	 * @var WooPayOrderStatusSync|MockObject
 	 */
 	private $webhook_sync_mock;
 
 	/**
-	 * @var WCPay\Database_Cache
+	 * @var \Automattic\WooCommerce\Internal\WooPayments\DatabaseCache
 	 */
 	private $cache;
 
 	/**
-	 * @var WCPay\Database_Cache|MockObject
+	 * @var \Automattic\WooCommerce\Internal\WooPayments\DatabaseCache|MockObject
 	 */
 	private $mock_cache;
 
 	public function set_up() {
 		parent::set_up();
 
-		$this->account_mock      = $this->createMock( WC_Payments_Account::class );
-		$this->api_client_mock   = $this->createMock( WC_Payments_API_Client::class );
-		$this->webhook_sync_mock = new WCPay\WooPay\WooPay_Order_Status_Sync( $this->api_client_mock, $this->account_mock );
+		$this->account_mock      = $this->createMock( Account::class );
+		$this->api_client_mock   = $this->createMock( ApiClient::class );
+		$this->webhook_sync_mock = new \Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPayOrderStatusSync( $this->api_client_mock, $this->account_mock );
 		$this->webhook_sync_mock->init_hooks();
 
 		// Mock the main class's cache service.
-		$this->cache      = WC_Payments::get_database_cache();
-		$this->mock_cache = $this->createMock( WCPay\Database_Cache::class );
-		WC_Payments::set_database_cache( $this->mock_cache );
+		$this->cache      = WooPayments::get_database_cache();
+		$this->mock_cache = $this->createMock( \Automattic\WooCommerce\Internal\WooPayments\DatabaseCache::class );
+		WooPayments::set_database_cache( $this->mock_cache );
 
 		// Enable woopay.
 		$this->set_is_woopay_eligible( true );
-		WC_Payments::get_gateway()->update_option( 'platform_checkout', 'yes' );
+		WooPayments::get_gateway()->update_option( 'platform_checkout', 'yes' );
 	}
 
 	public function tear_down() {
 		// Restore the cache service in the main class.
-		WC_Payments::set_database_cache( $this->cache );
+		WooPayments::set_database_cache( $this->cache );
 		parent::tear_down();
 	}
 
@@ -104,14 +107,14 @@ class WooPay_Order_Status_Sync_Test extends WP_UnitTestCase {
 		$this->webhook_sync_mock->maybe_create_woopay_order_webhook();
 
 		// Look up the webhook ID rather than hardcoding it. Auto-increment counters survive the per-test rollback.
-		$webhook_id = current( WooPay_Order_Status_Sync::get_webhook() );
+		$webhook_id = current( WooPayOrderStatusSync::get_webhook() );
 
 		$post_processing_payload = $this->webhook_sync_mock->create_payload( $pre_processing_payload, 'product', 1, $webhook_id );
 		$this->assertNotEquals( $pre_processing_payload, $post_processing_payload );
 		$this->assertEquals( $post_processing_payload, $woopay_specific_payload );
 
 		$this->webhook_sync_mock->remove_webhook();
-		$this->assertEmpty( WooPay_Order_Status_Sync::get_webhook() );
+		$this->assertEmpty( WooPayOrderStatusSync::get_webhook() );
 	}
 
 	/**
@@ -138,7 +141,7 @@ class WooPay_Order_Status_Sync_Test extends WP_UnitTestCase {
 		$this->assertEquals( $pre_processing_payload, $post_processing_payload );
 
 		$this->webhook_sync_mock->remove_webhook();
-		$this->assertEmpty( WooPay_Order_Status_Sync::get_webhook() );
+		$this->assertEmpty( WooPayOrderStatusSync::get_webhook() );
 	}
 
 	/**
@@ -151,11 +154,11 @@ class WooPay_Order_Status_Sync_Test extends WP_UnitTestCase {
 		$this->account_mock->method( 'is_account_under_review' )->willReturn( false );
 		$this->account_mock->method( 'is_account_rejected' )->willReturn( false );
 
-		$this->assertEmpty( WooPay_Order_Status_Sync::get_webhook() );
+		$this->assertEmpty( WooPayOrderStatusSync::get_webhook() );
 
 		$this->webhook_sync_mock->maybe_create_woopay_order_webhook();
 
-		$this->assertNotEmpty( WooPay_Order_Status_Sync::get_webhook() );
+		$this->assertNotEmpty( WooPayOrderStatusSync::get_webhook() );
 	}
 
 	/**
@@ -167,11 +170,11 @@ class WooPay_Order_Status_Sync_Test extends WP_UnitTestCase {
 		$this->account_mock->method( 'is_account_under_review' )->willReturn( true );
 		$this->account_mock->method( 'is_account_rejected' )->willReturn( false );
 
-		$this->assertEmpty( WooPay_Order_Status_Sync::get_webhook() );
+		$this->assertEmpty( WooPayOrderStatusSync::get_webhook() );
 
 		$this->webhook_sync_mock->maybe_create_woopay_order_webhook();
 
-		$this->assertEmpty( WooPay_Order_Status_Sync::get_webhook() );
+		$this->assertEmpty( WooPayOrderStatusSync::get_webhook() );
 	}
 
 	/**
@@ -183,11 +186,11 @@ class WooPay_Order_Status_Sync_Test extends WP_UnitTestCase {
 		$this->account_mock->method( 'is_account_under_review' )->willReturn( false );
 		$this->account_mock->method( 'is_account_rejected' )->willReturn( true );
 
-		$this->assertEmpty( WooPay_Order_Status_Sync::get_webhook() );
+		$this->assertEmpty( WooPayOrderStatusSync::get_webhook() );
 
 		$this->webhook_sync_mock->maybe_create_woopay_order_webhook();
 
-		$this->assertEmpty( WooPay_Order_Status_Sync::get_webhook() );
+		$this->assertEmpty( WooPayOrderStatusSync::get_webhook() );
 	}
 
 	/**
@@ -200,13 +203,13 @@ class WooPay_Order_Status_Sync_Test extends WP_UnitTestCase {
 		$this->account_mock->method( 'is_account_rejected' )->willReturn( false );
 
 		$this->webhook_sync_mock->maybe_create_woopay_order_webhook();
-		$this->assertNotEmpty( WooPay_Order_Status_Sync::get_webhook() );
+		$this->assertNotEmpty( WooPayOrderStatusSync::get_webhook() );
 
 		$this->set_is_woopay_eligible( false );
-		WC_Payments::get_gateway()->update_option( 'platform_checkout', 'no' );
+		WooPayments::get_gateway()->update_option( 'platform_checkout', 'no' );
 
 		$this->webhook_sync_mock->remove_webhook();
-		$this->assertEmpty( WooPay_Order_Status_Sync::get_webhook() );
+		$this->assertEmpty( WooPayOrderStatusSync::get_webhook() );
 	}
 
 	/**

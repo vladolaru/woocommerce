@@ -5,12 +5,17 @@
  * @package WooCommerce\Payments\Admin
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments\RestApi;
+
+use WP_REST_Request;
+use WP_REST_Server;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
  * REST controller for the timeline, which includes all events related to an intention.
  */
-class WC_REST_Payments_Timeline_Controller extends WC_Payments_REST_Controller {
+class TimelineRestController extends BaseRestController {
 	/**
 	 * Endpoint path.
 	 *
@@ -36,7 +41,7 @@ class WC_REST_Payments_Timeline_Controller extends WC_Payments_REST_Controller {
 	/**
 	 * Retrieve timeline to respond with via API.
 	 *
-	 * @see \WCPay\Internal\Abilities\Domain\GetTimeline
+	 * @see \Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\GetTimeline
 	 *
 	 * @param WP_REST_Request $request Full data about the request.
 	 */
@@ -45,3 +50,5 @@ class WC_REST_Payments_Timeline_Controller extends WC_Payments_REST_Controller {
 		return $this->forward_request( 'get_timeline', [ $intention_id ] );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_REST_Payments_Timeline_Controller', false ) || \class_alias( TimelineRestController::class, 'WC_REST_Payments_Timeline_Controller', false );

@@ -6,6 +6,8 @@
  */
 
 use PHPUnit\Framework\MockObject\MockObject;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\SessionService;
 
 /**
  * WC_Payments_Session_Service unit tests.
@@ -20,14 +22,14 @@ class WC_Payments_Session_Service_Test extends WCPAY_UnitTestCase {
 	/**
 	 * System under test.
 	 *
-	 * @var WC_Payments_Session_Service
+	 * @var SessionService
 	 */
 	private $session_service;
 
 	/**
 	 * Mock WC_Payments_API_Client.
 	 *
-	 * @var WC_Payments_API_Client|MockObject
+	 * @var ApiClient|MockObject
 	 */
 	private $mock_api_client;
 
@@ -44,13 +46,13 @@ class WC_Payments_Session_Service_Test extends WCPAY_UnitTestCase {
 	public function setUp(): void {
 		parent::setUp();
 
-		$this->mock_api_client = $this->createMock( WC_Payments_API_Client::class );
+		$this->mock_api_client = $this->createMock( ApiClient::class );
 
-		$this->session_service = new WC_Payments_Session_Service( $this->mock_api_client );
+		$this->session_service = new SessionService( $this->mock_api_client );
 
 		$this->mock_session_handler = $this->createMock( WC_Session_Handler::class );
 
-		add_filter( 'pre_option_' . WC_Payments_Session_Service::SESSION_STORE_ID_OPTION, [ $this, 'mock_session_store_id' ] );
+		add_filter( 'pre_option_' . SessionService::SESSION_STORE_ID_OPTION, [ $this, 'mock_session_store_id' ] );
 	}
 
 	/**
@@ -61,7 +63,7 @@ class WC_Payments_Session_Service_Test extends WCPAY_UnitTestCase {
 	public function tear_down() {
 		parent::tear_down();
 
-		remove_filter( 'pre_option_' . WC_Payments_Session_Service::SESSION_STORE_ID_OPTION, [ $this, 'mock_session_store_id' ] );
+		remove_filter( 'pre_option_' . SessionService::SESSION_STORE_ID_OPTION, [ $this, 'mock_session_store_id' ] );
 	}
 
 	public function mock_session_store_id() {
@@ -288,8 +290,8 @@ class WC_Payments_Session_Service_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_get_store_id_stores_to_option() {
-		remove_filter( 'pre_option_' . WC_Payments_Session_Service::SESSION_STORE_ID_OPTION, [ $this, 'mock_session_store_id' ] );
-		update_option( WC_Payments_Session_Service::SESSION_STORE_ID_OPTION, false );
+		remove_filter( 'pre_option_' . SessionService::SESSION_STORE_ID_OPTION, [ $this, 'mock_session_store_id' ] );
+		update_option( SessionService::SESSION_STORE_ID_OPTION, false );
 
 		if ( function_exists( 'did_filter' ) ) {
 			$update_option_run_count = did_filter( 'pre_update_option' );
@@ -302,7 +304,7 @@ class WC_Payments_Session_Service_Test extends WCPAY_UnitTestCase {
 		}
 
 		// Assert that the option stored value is the same as the returned one.
-		$this->assertEquals( $store_id, get_option( WC_Payments_Session_Service::SESSION_STORE_ID_OPTION ) );
+		$this->assertEquals( $store_id, get_option( SessionService::SESSION_STORE_ID_OPTION ) );
 
 		if ( function_exists( 'did_filter' ) ) {
 			// Assert that there is no additional call to update_option on further fetches.

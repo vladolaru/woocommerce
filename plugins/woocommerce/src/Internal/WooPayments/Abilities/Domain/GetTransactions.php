@@ -5,10 +5,10 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Internal\Abilities\Domain;
+namespace Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain;
 
 use Automattic\WooCommerce\Abilities\AbilityDefinition;
-use WCPay\Internal\Abilities\AbilitiesRegistrar;
+use Automattic\WooCommerce\Internal\WooPayments\Abilities\AbilitiesRegistrar;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -20,7 +20,7 @@ defined( 'ABSPATH' ) || exit;
  * echo what the ability sent to the controller (the caller's input, or this
  * class's defaults).
  *
- * @see \WC_REST_Payments_Transactions_Controller::get_transactions()
+ * @see \Automattic\WooCommerce\Internal\WooPayments\RestApi\TransactionsRestController::get_transactions()
  */
 class GetTransactions extends AbstractWCPayAbility implements AbilityDefinition {
 
@@ -121,7 +121,7 @@ class GetTransactions extends AbstractWCPayAbility implements AbilityDefinition 
 	/**
 	 * Execute the get-transactions ability.
 	 *
-	 * @see \WC_REST_Payments_Transactions_Controller::get_transactions()
+	 * @see \Automattic\WooCommerce\Internal\WooPayments\RestApi\TransactionsRestController::get_transactions()
 	 *
 	 * @param array<string, mixed> $input Pagination + filter parameters. See
 	 *                                    `get_registration_args()` for shape.
@@ -141,3 +141,5 @@ class GetTransactions extends AbstractWCPayAbility implements AbilityDefinition 
 		return self::wrap_paginated_response( $response, 'transactions', $input['page'], $input['per_page'] );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Internal\\Abilities\\Domain\\GetTransactions', false ) || \class_alias( GetTransactions::class, 'WCPay\\Internal\\Abilities\\Domain\\GetTransactions', false );

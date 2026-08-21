@@ -5,10 +5,10 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Internal\Abilities\Domain;
+namespace Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain;
 
 use Automattic\WooCommerce\Abilities\AbilityDefinition;
-use WCPay\Internal\Abilities\AbilitiesRegistrar;
+use Automattic\WooCommerce\Internal\WooPayments\Abilities\AbilitiesRegistrar;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -19,7 +19,7 @@ defined( 'ABSPATH' ) || exit;
  * status and currency. Answers "how many payouts have I received this
  * month?".
  *
- * @see \WC_REST_Payments_Deposits_Controller::get_deposits_summary()
+ * @see \Automattic\WooCommerce\Internal\WooPayments\RestApi\DepositsRestController::get_deposits_summary()
  */
 class GetDepositsSummary implements AbilityDefinition {
 
@@ -81,7 +81,7 @@ class GetDepositsSummary implements AbilityDefinition {
 	/**
 	 * Execute the get-deposits-summary ability.
 	 *
-	 * @see \WC_REST_Payments_Deposits_Controller::get_deposits_summary()
+	 * @see \Automattic\WooCommerce\Internal\WooPayments\RestApi\DepositsRestController::get_deposits_summary()
 	 *
 	 * @param array<string, mixed> $input Filter parameters. See
 	 *                                    `get_registration_args()` for shape.
@@ -91,3 +91,5 @@ class GetDepositsSummary implements AbilityDefinition {
 		return AbilitiesRegistrar::delegate_to_rest_controller( 'GET', '/wc/v3/payments/deposits/summary', is_array( $input ) ? $input : [] );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Internal\\Abilities\\Domain\\GetDepositsSummary', false ) || \class_alias( GetDepositsSummary::class, 'WCPay\\Internal\\Abilities\\Domain\\GetDepositsSummary', false );

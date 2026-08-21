@@ -5,10 +5,10 @@
  * @package WooCommerce\Payments\Tests
  */
 
-namespace WCPay\Tests\Internal\Service;
+namespace Automattic\WooCommerce\Internal\WooPayments\Tests\Internal\Service;
 
-use WC_Payments_Account;
-use WCPay\Internal\Service\DisputeReadinessService;
+use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\Service\DisputeReadinessService;
 use WCPAY_UnitTestCase;
 
 /**
@@ -239,7 +239,7 @@ class DisputeReadinessServiceTest extends WCPAY_UnitTestCase {
 	}
 
 	public function test_statement_descriptor_is_incomplete_when_account_data_is_not_an_array() {
-		$account = $this->createMock( WC_Payments_Account::class );
+		$account = $this->createMock( Account::class );
 		$account->method( 'get_cached_account_data' )->willReturn( null );
 		$this->service = new DisputeReadinessService( $account );
 
@@ -344,7 +344,7 @@ class DisputeReadinessServiceTest extends WCPAY_UnitTestCase {
 	 * @param array $account_data Account data.
 	 */
 	private function mock_account_data( array $account_data ) {
-		$account = $this->createMock( WC_Payments_Account::class );
+		$account = $this->createMock( Account::class );
 		$account->method( 'get_cached_account_data' )->willReturn( $account_data );
 
 		$this->service = new DisputeReadinessService( $account );

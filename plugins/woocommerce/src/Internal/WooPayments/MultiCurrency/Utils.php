@@ -5,7 +5,7 @@
  * @package WooCommerce\Payments\Utils
  */
 
-namespace WCPay\MultiCurrency;
+namespace Automattic\WooCommerce\Internal\WooPayments\MultiCurrency;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -114,3 +114,5 @@ class Utils {
 		return 1 === preg_match( '@^\/wc\/store(\/v[\d]+)?\/batch@', $rest_route );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\MultiCurrency\\Utils', false ) || \class_alias( Utils::class, 'WCPay\\MultiCurrency\\Utils', false );

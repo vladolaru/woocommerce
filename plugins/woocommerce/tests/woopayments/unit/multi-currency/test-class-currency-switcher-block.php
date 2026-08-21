@@ -6,11 +6,11 @@
  */
 
 use PHPUnit\Framework\MockObject\MockObject;
-use WCPay\MultiCurrency\Compatibility;
-use WCPay\MultiCurrency\Currency;
-use WCPay\MultiCurrency\CurrencySwitcherBlock;
-use WCPay\MultiCurrency\MultiCurrency;
-use WCPay\MultiCurrency\Interfaces\MultiCurrencyLocalizationInterface;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Compatibility;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Currency;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\CurrencySwitcherBlock;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Interfaces\MultiCurrencyLocalizationInterface;
 
 /**
  * CurrencySwitcherBlock unit tests.

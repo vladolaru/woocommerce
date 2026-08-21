@@ -5,7 +5,7 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\MultiCurrency;
+namespace Automattic\WooCommerce\Internal\WooPayments\MultiCurrency;
 
 use WC_Widget;
 
@@ -170,3 +170,5 @@ class CurrencySwitcherWidget extends WC_Widget {
 		// phpcs:enable WordPress.Security.NonceVerification
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\MultiCurrency\\CurrencySwitcherWidget', false ) || \class_alias( CurrencySwitcherWidget::class, 'WCPay\\MultiCurrency\\CurrencySwitcherWidget', false );

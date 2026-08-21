@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace WCPay\Vendor\League\Container\ServiceProvider;
+namespace Automattic\WooCommerce\Internal\WooPayments\Vendor\League\Container\ServiceProvider;
 
-use WCPay\Vendor\League\Container\ContainerAwareInterface;
+use Automattic\WooCommerce\Internal\WooPayments\Vendor\League\Container\ContainerAwareInterface;
 
 interface ServiceProviderInterface extends ContainerAwareInterface
 {
@@ -13,3 +13,5 @@ interface ServiceProviderInterface extends ContainerAwareInterface
     public function register(): void;
     public function setIdentifier(string $id): ServiceProviderInterface;
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \interface_exists( 'WCPay\\Vendor\\League\\Container\\ServiceProvider\\ServiceProviderInterface', false ) || \class_alias( ServiceProviderInterface::class, 'WCPay\\Vendor\\League\\Container\\ServiceProvider\\ServiceProviderInterface', false );

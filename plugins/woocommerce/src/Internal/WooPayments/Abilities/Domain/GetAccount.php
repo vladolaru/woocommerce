@@ -5,10 +5,10 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Internal\Abilities\Domain;
+namespace Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain;
 
 use Automattic\WooCommerce\Abilities\AbilityDefinition;
-use WCPay\Internal\Abilities\AbilitiesRegistrar;
+use Automattic\WooCommerce\Internal\WooPayments\Abilities\AbilitiesRegistrar;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -19,7 +19,7 @@ defined( 'ABSPATH' ) || exit;
  * `WP_Error( 'wcpay_not_initialized' )` when WooPayments has not finished
  * initializing (delegate returns the unwrapped `false` as `[]`).
  *
- * @see \WC_REST_Payments_Accounts_Controller::get_account_data()
+ * @see \Automattic\WooCommerce\Internal\WooPayments\RestApi\AccountsRestController::get_account_data()
  */
 class GetAccount implements AbilityDefinition {
 
@@ -70,7 +70,7 @@ class GetAccount implements AbilityDefinition {
 	/**
 	 * Execute the get-account ability.
 	 *
-	 * @see \WC_REST_Payments_Accounts_Controller::get_account_data()
+	 * @see \Automattic\WooCommerce\Internal\WooPayments\RestApi\AccountsRestController::get_account_data()
 	 *
 	 * @param mixed $_unused_input Unused (zero-arg ability).
 	 * @return array|\WP_Error Account data, or `wcpay_not_initialized` WP_Error
@@ -96,3 +96,5 @@ class GetAccount implements AbilityDefinition {
 		return $result;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Internal\\Abilities\\Domain\\GetAccount', false ) || \class_alias( GetAccount::class, 'WCPay\\Internal\\Abilities\\Domain\\GetAccount', false );

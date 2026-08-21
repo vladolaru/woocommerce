@@ -6,11 +6,14 @@
  */
 
 use PHPUnit\Framework\MockObject\MockObject;
-use WCPay\Core\Server\Request\Create_And_Confirm_Intention;
-use WCPay\Exceptions\API_Exception;
-use WCPay\Constants\Payment_Type;
-use WCPay\Internal\Service\Level3Service;
-use WCPay\Internal\Service\OrderService;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\CreateAndConfirmIntention;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentType;
+use Automattic\WooCommerce\Internal\WooPayments\Service\Level3Service;
+use Automattic\WooCommerce\Internal\WooPayments\Service\OrderService;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\RestApi\PaymentIntentsRestController;
 
 /**
  * WC_REST_Payments_Payment_Intents_Controller unit tests.
@@ -20,12 +23,12 @@ class WC_REST_Payments_Payment_Intents_Controller_Test extends WCPAY_UnitTestCas
 	/**
 	 * Controller under test.
 	 *
-	 * @var WC_REST_Payments_Payment_Intents_Controller
+	 * @var PaymentIntentsRestController
 	 */
 	private $controller;
 
 	/**
-	 * @var WC_Payments_API_Client|MockObject
+	 * @var ApiClient|MockObject
 	 */
 	private $mock_api_client;
 
@@ -40,19 +43,19 @@ class WC_REST_Payments_Payment_Intents_Controller_Test extends WCPAY_UnitTestCas
 	private $mock_level3_service;
 
 	/**
-	 * @var WC_Payment_Gateway_WCPay|MockObject
+	 * @var Gateway|MockObject
 	 */
 	private $mock_gateway;
 
 	public function set_up() {
 		parent::set_up();
 
-		$this->mock_api_client     = $this->createMock( WC_Payments_API_Client::class );
-		$this->mock_gateway        = $this->createMock( WC_Payment_Gateway_WCPay::class );
+		$this->mock_api_client     = $this->createMock( ApiClient::class );
+		$this->mock_gateway        = $this->createMock( Gateway::class );
 		$this->mock_order_service  = $this->createMock( OrderService::class );
 		$this->mock_level3_service = $this->createMock( Level3Service::class );
 
-		$this->controller = new WC_REST_Payments_Payment_Intents_Controller(
+		$this->controller = new PaymentIntentsRestController(
 			$this->mock_api_client,
 			$this->mock_gateway,
 			$this->mock_order_service,
@@ -66,7 +69,7 @@ class WC_REST_Payments_Payment_Intents_Controller_Test extends WCPAY_UnitTestCas
 		$this->mock_order_service
 			->expects( $this->once() )
 			->method( 'get_payment_metadata' )
-			->with( $current_order_id, Payment_Type::SINGLE() )
+			->with( $current_order_id, PaymentType::SINGLE() )
 			->willReturn(
 				[
 					'order_id' => $current_order->get_id(),
@@ -84,7 +87,7 @@ class WC_REST_Payments_Payment_Intents_Controller_Test extends WCPAY_UnitTestCas
 		);
 
 		$mock_intent = WC_Helper_Intention::create_intention();
-		$this->mock_wcpay_request( Create_And_Confirm_Intention::class )
+		$this->mock_wcpay_request( CreateAndConfirmIntention::class )
 			->expects( $this->once() )
 			->method( 'format_response' )
 			->with()
@@ -126,7 +129,7 @@ class WC_REST_Payments_Payment_Intents_Controller_Test extends WCPAY_UnitTestCas
 		$this->mock_order_service
 			->expects( $this->once() )
 			->method( 'get_payment_metadata' )
-			->with( $current_order_id, Payment_Type::SINGLE() )
+			->with( $current_order_id, PaymentType::SINGLE() )
 			->willReturn(
 				[
 					'order_id' => $current_order->get_id(),
@@ -153,7 +156,7 @@ class WC_REST_Payments_Payment_Intents_Controller_Test extends WCPAY_UnitTestCas
 		$this->mock_order_service
 			->expects( $this->once() )
 			->method( 'get_payment_metadata' )
-			->with( $current_order_id, Payment_Type::SINGLE() )
+			->with( $current_order_id, PaymentType::SINGLE() )
 			->willReturn(
 				[
 					'order_id' => $current_order->get_id(),
@@ -170,12 +173,12 @@ class WC_REST_Payments_Payment_Intents_Controller_Test extends WCPAY_UnitTestCas
 			]
 		);
 
-		$wcpay_request = $this->mock_wcpay_request( Create_And_Confirm_Intention::class );
+		$wcpay_request = $this->mock_wcpay_request( CreateAndConfirmIntention::class );
 		$wcpay_request->expects( $this->once() )
 			->method( 'format_response' )
 			->will(
 				$this->throwException(
-					new API_Exception(
+					new ApiException(
 						'Test error.',
 						'test_error',
 						400

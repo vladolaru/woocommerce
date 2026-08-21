@@ -7,9 +7,9 @@
 
 declare( strict_types=1 );
 
-namespace WCPay\Internal\Service;
+namespace Automattic\WooCommerce\Internal\WooPayments\Service;
 
-use WC_Payments_API_Client;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
 
 /**
  * Dispute write service shared by the dispute abilities. Thin typed wrapper
@@ -27,23 +27,23 @@ class DisputeService {
 	/**
 	 * WooPayments API client.
 	 *
-	 * @var WC_Payments_API_Client
+	 * @var ApiClient
 	 */
 	private $api_client;
 
 	/**
 	 * DisputeService constructor.
 	 *
-	 * @param WC_Payments_API_Client $api_client WooPayments API client.
+	 * @param ApiClient $api_client WooPayments API client.
 	 */
-	public function __construct( WC_Payments_API_Client $api_client ) {
+	public function __construct( ApiClient $api_client ) {
 		$this->api_client = $api_client;
 	}
 
 	/**
 	 * Submit (or stage as draft) dispute evidence.
 	 *
-	 * @see \WCPay\Internal\Abilities\Domain\SubmitDisputeEvidence
+	 * @see \Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\SubmitDisputeEvidence
 	 *
 	 * @param string $dispute_id Dispute ID (`dp_…`).
 	 * @param array  $evidence   Evidence field map.
@@ -74,7 +74,7 @@ class DisputeService {
 	/**
 	 * Accept (close) a dispute — concedes the dispute and forfeits the funds.
 	 *
-	 * @see \WCPay\Internal\Abilities\Domain\AcceptDispute
+	 * @see \Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\AcceptDispute
 	 *
 	 * @param string $dispute_id Dispute ID (`dp_…`).
 	 * @return array|\WP_Error
@@ -99,3 +99,5 @@ class DisputeService {
 		}
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Internal\\Service\\DisputeService', false ) || \class_alias( DisputeService::class, 'WCPay\\Internal\\Service\\DisputeService', false );

@@ -9,7 +9,14 @@
  * @package WooCommerce\Payments
  */
 
-use WCPay\Logger;
+namespace Automattic\WooCommerce\Internal\WooPayments\Compatibility\Subscriptions;
+
+use Automattic\WooCommerce\Internal\WooPayments\Logger;
+use WC_Email;
+use WC_Email_Failed_Order;
+use WC_Order;
+use WCS_Retry;
+use WCS_Retry_Manager;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -37,7 +44,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *     @param array $placeholders Array of email preview placeholders.
  *     @return array Modified array of placeholders.
  */
-class WC_Payments_Email_Failed_Authentication_Retry extends WC_Email_Failed_Order {
+class EmailFailedAuthenticationRetry extends WC_Email_Failed_Order {
 
 	/**
 	 * The details of the last retry (if any) recorded for a given order
@@ -59,7 +66,7 @@ class WC_Payments_Email_Failed_Authentication_Retry extends WC_Email_Failed_Orde
 
 		$this->template_html  = 'failed-renewal-authentication-requested.php';
 		$this->template_plain = 'plain/failed-renewal-authentication-requested.php';
-		$this->template_base  = __DIR__ . '/emails/';
+		$this->template_base  = __DIR__ . '/../../../../../includes/woopayments/compat/subscriptions/emails/';
 
 		$this->recipient = $this->get_option( 'recipient', get_option( 'admin_email' ) );
 
@@ -239,3 +246,5 @@ class WC_Payments_Email_Failed_Authentication_Retry extends WC_Email_Failed_Orde
 		);
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Email_Failed_Authentication_Retry', false ) || \class_alias( EmailFailedAuthenticationRetry::class, 'WC_Payments_Email_Failed_Authentication_Retry', false );

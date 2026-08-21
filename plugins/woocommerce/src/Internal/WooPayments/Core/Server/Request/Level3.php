@@ -5,7 +5,7 @@
  * @package WooCommerce Payments
  */
 
-namespace WCPay\Core\Server\Request;
+namespace Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
 
 /**
  * Tait for fixing intentions' level 3 data.
@@ -39,3 +39,5 @@ trait Level3 {
 		return $data;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \trait_exists( 'WCPay\\Core\\Server\\Request\\Level3', false ) || \class_alias( Level3::class, 'WCPay\\Core\\Server\\Request\\Level3', false );

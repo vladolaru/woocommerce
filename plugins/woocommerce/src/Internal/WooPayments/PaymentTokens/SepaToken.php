@@ -5,6 +5,10 @@
  * @package WooCommerce\Payments
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments\PaymentTokens;
+
+use WC_Payment_Token;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
@@ -16,7 +20,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @class    WC_Payment_Token_WCPay_SEPA
  */
-class WC_Payment_Token_WCPay_SEPA extends WC_Payment_Token {
+class SepaToken extends WC_Payment_Token {
 
 	/**
 	 * Class Constant so other code can be unambiguous.
@@ -103,3 +107,5 @@ class WC_Payment_Token_WCPay_SEPA extends WC_Payment_Token {
 		$this->set_prop( 'last4', $last4 );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payment_Token_WCPay_SEPA', false ) || \class_alias( SepaToken::class, 'WC_Payment_Token_WCPay_SEPA', false );

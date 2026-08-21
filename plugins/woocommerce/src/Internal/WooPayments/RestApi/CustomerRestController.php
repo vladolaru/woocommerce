@@ -5,20 +5,29 @@
  * @package WooCommerce\Payments\Admin
  */
 
-use WCPay\Core\Server\Request;
-use WCPay\Exceptions\API_Exception;
+namespace Automattic\WooCommerce\Internal\WooPayments\RestApi;
+
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
+use Automattic\WooCommerce\Internal\WooPayments\CustomerService;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use WP_Error;
+use WP_REST_Request;
+use WP_REST_Response;
+use WP_REST_Server;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * REST controller for customers.
  */
-class WC_REST_Payments_Customer_Controller extends WC_Payments_REST_Controller {
+class CustomerRestController extends BaseRestController {
 
 	/**
 	 * Onboarding Service.
 	 *
-	 * @var WC_Payments_Customer_Service
+	 * @var CustomerService
 	 */
 	protected $customer_service;
 
@@ -32,12 +41,12 @@ class WC_REST_Payments_Customer_Controller extends WC_Payments_REST_Controller {
 	/**
 	 * Constructor.
 	 *
-	 * @param WC_Payments_API_Client       $api_client    WooCommerce Payments API client.
-	 * @param WC_Payments_Customer_Service $customer_service Token service.
+	 * @param ApiClient       $api_client    WooCommerce Payments API client.
+	 * @param CustomerService $customer_service Token service.
 	 */
 	public function __construct(
-		WC_Payments_API_Client $api_client,
-		WC_Payments_Customer_Service $customer_service
+		ApiClient $api_client,
+		CustomerService $customer_service
 	) {
 		parent::__construct( $api_client );
 		$this->customer_service = $customer_service;
@@ -68,14 +77,14 @@ class WC_REST_Payments_Customer_Controller extends WC_Payments_REST_Controller {
 	 */
 	public function get_customer_payment_methods( $request ) {
 		$customer_id           = $request->get_param( 'customer_id' );
-		$payment_methods_types = WC_Payments::get_gateway()->get_upe_enabled_payment_method_ids() ?? [];
+		$payment_methods_types = WooPayments::get_gateway()->get_upe_enabled_payment_method_ids() ?? [];
 		$payment_methods       = [];
 
 		// Perhaps we can fetch it directly from server and avoid looping to get payment methods from cache.
 		foreach ( $payment_methods_types as $type ) {
 			try {
 				$payment_methods[] = $this->customer_service->get_payment_methods_for_customer( $customer_id, $type );
-			} catch ( API_Exception $e ) {
+			} catch ( ApiException $e ) {
 				wp_send_json_error(
 					wp_strip_all_tags( $e->getMessage() ),
 					403
@@ -278,3 +287,5 @@ class WC_REST_Payments_Customer_Controller extends WC_Payments_REST_Controller {
 		];
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_REST_Payments_Customer_Controller', false ) || \class_alias( CustomerRestController::class, 'WC_REST_Payments_Customer_Controller', false );

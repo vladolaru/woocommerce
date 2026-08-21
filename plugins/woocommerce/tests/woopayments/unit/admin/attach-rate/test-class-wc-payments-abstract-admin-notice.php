@@ -5,6 +5,10 @@
  * @package WooCommerce\Payments\Tests
  */
 
+use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\Admin\AttachRate\AbstractAdminNotice;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+
 /**
  * WC_Payments_Abstract_Admin_Notice unit tests.
  *
@@ -14,7 +18,7 @@
  */
 class WC_Payments_Abstract_Admin_Notice_Test extends WCPAY_UnitTestCase {
 
-	/** @var WC_Payments_Abstract_Admin_Notice */
+	/** @var AbstractAdminNotice */
 	private $notice;
 
 	/** @var int */
@@ -38,9 +42,9 @@ class WC_Payments_Abstract_Admin_Notice_Test extends WCPAY_UnitTestCase {
 	// ---- Slug-derived naming -------------------------------------------------
 
 	public function test_multi_word_slug_derives_kebab_and_camel_correctly(): void {
-		$gateway = $this->createMock( WC_Payment_Gateway_WCPay::class );
-		$account = $this->createMock( WC_Payments_Account::class );
-		$multi   = new class( $gateway, $account ) extends WC_Payments_Abstract_Admin_Notice {
+		$gateway = $this->createMock( Gateway::class );
+		$account = $this->createMock( Account::class );
+		$multi   = new class( $gateway, $account ) extends AbstractAdminNotice {
 			/** @return string */
 			protected function get_slug(): string {
 				return 'multi_word_thing';
@@ -247,12 +251,12 @@ class WC_Payments_Abstract_Admin_Notice_Test extends WCPAY_UnitTestCase {
 	 * and `allow_snooze` knobs the tests mutate. Slug is `'fixture'` so every
 	 * derived key follows the predictable `wcpay_fixture_*` shape.
 	 *
-	 * @return WC_Payments_Abstract_Admin_Notice
+	 * @return AbstractAdminNotice
 	 */
-	private function make_fixture(): WC_Payments_Abstract_Admin_Notice {
-		$gateway = $this->createMock( WC_Payment_Gateway_WCPay::class );
-		$account = $this->createMock( WC_Payments_Account::class );
-		return new class( $gateway, $account ) extends WC_Payments_Abstract_Admin_Notice {
+	private function make_fixture(): AbstractAdminNotice {
+		$gateway = $this->createMock( Gateway::class );
+		$account = $this->createMock( Account::class );
+		return new class( $gateway, $account ) extends AbstractAdminNotice {
 			/** @var bool */
 			public $eligibility = true;
 
@@ -284,7 +288,7 @@ class WC_Payments_Abstract_Admin_Notice_Test extends WCPAY_UnitTestCase {
 	}
 
 	/** @return void */
-	private function cleanup_admin_init_hooks( WC_Payments_Abstract_Admin_Notice $notice ): void {
+	private function cleanup_admin_init_hooks( AbstractAdminNotice $notice ): void {
 		remove_action( 'admin_init', [ $notice, 'hide_notice' ] );
 		remove_action( 'admin_init', [ $notice, 'snooze_notice' ] );
 		remove_action( 'admin_init', [ $notice, 'handle_cta' ] );

@@ -6,8 +6,10 @@
  */
 
 use PHPUnit\Framework\MockObject\MockObject;
-use WCPay\Core\Exceptions\Server\Request\Invalid_Request_Parameter_Exception;
-use WCPay\Core\Server\Request\Add_Account_Tos_Agreement;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Exceptions\Server\Request\InvalidRequestParameterException;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\AddAccountTosAgreement;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\HttpInterface;
 
 /**
  * WCPay\Core\Server\Get_Intention_Test unit tests.
@@ -17,13 +19,13 @@ class Add_Account_Tos_Agreement_Test extends WCPAY_UnitTestCase {
 	/**
 	 * Mock WC_Payments_API_Client.
 	 *
-	 * @var WC_Payments_API_Client|MockObject
+	 * @var ApiClient|MockObject
 	 */
 	private $mock_api_client;
 	/**
 	 * Mock WC_Payments_API_Client.
 	 *
-	 * @var WC_Payments_Http_Interface|MockObject
+	 * @var HttpInterface|MockObject
 	 */
 	private $mock_wc_payments_http_client;
 
@@ -36,16 +38,16 @@ class Add_Account_Tos_Agreement_Test extends WCPAY_UnitTestCase {
 	public function set_up() {
 		parent::set_up();
 
-		$this->mock_api_client              = $this->createMock( WC_Payments_API_Client::class );
-		$this->mock_wc_payments_http_client = $this->createMock( WC_Payments_Http_Interface::class );
+		$this->mock_api_client              = $this->createMock( ApiClient::class );
+		$this->mock_wc_payments_http_client = $this->createMock( HttpInterface::class );
 	}
 
 	public function test_add_account_tos_agreement_will_be_sent() {
-		$request = new Add_Account_Tos_Agreement( $this->mock_api_client, $this->mock_wc_payments_http_client );
+		$request = new AddAccountTosAgreement( $this->mock_api_client, $this->mock_wc_payments_http_client );
 		$request->set_source( 'test_source' );
 		$admin_username = get_user_by( 'id', 1 )->user_login;
 		$request->set_user_name( $admin_username );
-		$this->assertInstanceOf( Add_Account_Tos_Agreement::class, $request );
+		$this->assertInstanceOf( AddAccountTosAgreement::class, $request );
 		$params = $request->get_params();
 
 		$this->assertIsArray( $params );
@@ -57,8 +59,8 @@ class Add_Account_Tos_Agreement_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_add_account_tos_agreement_with_invalid_user_name_param_will_throw_exception() {
-		$request = new Add_Account_Tos_Agreement( $this->mock_api_client, $this->mock_wc_payments_http_client );
-		$this->expectException( Invalid_Request_Parameter_Exception::class );
+		$request = new AddAccountTosAgreement( $this->mock_api_client, $this->mock_wc_payments_http_client );
+		$this->expectException( InvalidRequestParameterException::class );
 		$request->set_user_name( 'invalid.test.username' );
 	}
 }

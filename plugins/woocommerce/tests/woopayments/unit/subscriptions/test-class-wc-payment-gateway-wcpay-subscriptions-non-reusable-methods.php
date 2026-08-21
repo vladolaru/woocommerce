@@ -5,6 +5,8 @@
  * @package WooCommerce\Payments\Tests
  */
 
+use Automattic\WooCommerce\Internal\WooPayments\Compatibility\Subscriptions\GatewaySubscriptionsTrait;
+
 /**
  * Unit tests for non-reusable payment method handling in WCPay subscriptions trait.
  */
@@ -13,7 +15,7 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Non_Reusable_Methods_Test extends W
 	/**
 	 * Mock gateway using the subscriptions trait.
 	 *
-	 * @var WC_Payment_Gateway_WCPay_Subscriptions_Trait&PHPUnit_Framework_MockObject_MockObject
+	 * @var GatewaySubscriptionsTrait&PHPUnit_Framework_MockObject_MockObject
 	 */
 	private $mock_gateway;
 
@@ -22,7 +24,7 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Non_Reusable_Methods_Test extends W
 
 		// Create a mock that uses the WC_Payment_Gateway_WCPay_Subscriptions_Trait.
 		$this->mock_gateway = $this->getMockForTrait(
-			WC_Payment_Gateway_WCPay_Subscriptions_Trait::class,
+			GatewaySubscriptionsTrait::class,
 			[],
 			'',
 			true,

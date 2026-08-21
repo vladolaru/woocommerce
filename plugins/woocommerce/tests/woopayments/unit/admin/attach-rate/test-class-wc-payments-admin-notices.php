@@ -5,6 +5,14 @@
  * @package WooCommerce\Payments\Tests
  */
 
+use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\Admin\AttachRate\AbstractAdminNotice;
+use Automattic\WooCommerce\Internal\WooPayments\Admin\AttachRate\AdminNotices;
+use Automattic\WooCommerce\Internal\WooPayments\Admin\AttachRate\OneAndDoneNotice;
+use Automattic\WooCommerce\Internal\WooPayments\Admin\AttachRate\PostKycActivationNotice;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\OrderService;
+
 /**
  * WC_Payments_Admin_Notices coordinator unit tests.
  *
@@ -22,7 +30,7 @@ class WC_Payments_Admin_Notices_Test extends WCPAY_UnitTestCase {
 	 * so untracked hooks (handle_cta, register_script, snooze_notice, etc.)
 	 * don't leak into the next test and cause order-dependent failures.
 	 *
-	 * @var WC_Payments_Admin_Notices[]
+	 * @var AdminNotices[]
 	 */
 	private $coordinators = [];
 
@@ -43,15 +51,15 @@ class WC_Payments_Admin_Notices_Test extends WCPAY_UnitTestCase {
 		$coordinator->init_global_hooks();
 
 		// One-and-done registers three order-completion invalidators.
-		$one_and_done = $this->find_notice( $notices, WC_Payments_One_And_Done_Notice::class );
+		$one_and_done = $this->find_notice( $notices, OneAndDoneNotice::class );
 		foreach ( [ 'woocommerce_payment_complete', 'woocommerce_order_status_completed', 'woocommerce_order_status_processing' ] as $tag ) {
 			$this->assert_action_registered( $tag, [ $one_and_done, 'invalidate_cache_on_order' ] );
 		}
 
 		// Post-KYC registers the first-live-sale invalidator.
-		$post_kyc = $this->find_notice( $notices, WC_Payments_Post_Kyc_Activation_Notice::class );
+		$post_kyc = $this->find_notice( $notices, PostKycActivationNotice::class );
 		$this->assert_action_registered(
-			'add_option_' . WC_Payments_Order_Service::HAS_LIVE_SALE_OPTION,
+			'add_option_' . OrderService::HAS_LIVE_SALE_OPTION,
 			[ $post_kyc, 'invalidate_cache' ]
 		);
 	}
@@ -68,7 +76,7 @@ class WC_Payments_Admin_Notices_Test extends WCPAY_UnitTestCase {
 		}
 
 		// Post-KYC additionally registers the account_refreshed invalidator.
-		$post_kyc = $this->find_notice( $notices, WC_Payments_Post_Kyc_Activation_Notice::class );
+		$post_kyc = $this->find_notice( $notices, PostKycActivationNotice::class );
 		$this->assert_action_registered( 'woocommerce_payments_account_refreshed', [ $post_kyc, 'invalidate_cache' ] );
 	}
 
@@ -98,10 +106,10 @@ class WC_Payments_Admin_Notices_Test extends WCPAY_UnitTestCase {
 	 * WC_Payments_Abstract_Admin_Notice::init_hooks() and the per-subclass
 	 * overrides.
 	 *
-	 * @param WC_Payments_Abstract_Admin_Notice $notice Notice instance.
+	 * @param AbstractAdminNotice $notice Notice instance.
 	 * @return void
 	 */
-	private function remove_notice_hooks( WC_Payments_Abstract_Admin_Notice $notice ): void {
+	private function remove_notice_hooks( AbstractAdminNotice $notice ): void {
 		// Base init_hooks() registrations.
 		remove_action( 'admin_init', [ $notice, 'hide_notice' ] );
 		remove_action( 'admin_init', [ $notice, 'snooze_notice' ] );
@@ -110,15 +118,15 @@ class WC_Payments_Admin_Notices_Test extends WCPAY_UnitTestCase {
 		remove_action( 'admin_enqueue_scripts', [ $notice, 'enqueue_script' ] );
 
 		// Subclass-specific registrations.
-		if ( $notice instanceof WC_Payments_One_And_Done_Notice ) {
+		if ( $notice instanceof OneAndDoneNotice ) {
 			remove_action( 'woocommerce_payment_complete', [ $notice, 'invalidate_cache_on_order' ] );
 			remove_action( 'woocommerce_order_status_completed', [ $notice, 'invalidate_cache_on_order' ] );
 			remove_action( 'woocommerce_order_status_processing', [ $notice, 'invalidate_cache_on_order' ] );
 		}
-		if ( $notice instanceof WC_Payments_Post_Kyc_Activation_Notice ) {
+		if ( $notice instanceof PostKycActivationNotice ) {
 			remove_action( 'woocommerce_payments_account_refreshed', [ $notice, 'invalidate_cache' ] );
 			remove_action(
-				'add_option_' . WC_Payments_Order_Service::HAS_LIVE_SALE_OPTION,
+				'add_option_' . OrderService::HAS_LIVE_SALE_OPTION,
 				[ $notice, 'invalidate_cache' ]
 			);
 		}
@@ -129,10 +137,10 @@ class WC_Payments_Admin_Notices_Test extends WCPAY_UnitTestCase {
 	 * bind their assertions to the actual instances the coordinator created
 	 * (and tear_down() can remove the same callbacks afterwards).
 	 *
-	 * @param WC_Payments_Admin_Notices $coordinator Coordinator instance.
-	 * @return WC_Payments_Abstract_Admin_Notice[]
+	 * @param AdminNotices $coordinator Coordinator instance.
+	 * @return AbstractAdminNotice[]
 	 */
-	private function get_coordinator_notices( WC_Payments_Admin_Notices $coordinator ): array {
+	private function get_coordinator_notices( AdminNotices $coordinator ): array {
 		$reflection = new ReflectionClass( $coordinator );
 		$property   = $reflection->getProperty( 'notices' );
 		$property->setAccessible( true );
@@ -144,11 +152,11 @@ class WC_Payments_Admin_Notices_Test extends WCPAY_UnitTestCase {
 	 * class. Fails the test if none is found — that itself indicates the
 	 * coordinator isn't registering the expected notice.
 	 *
-	 * @param WC_Payments_Abstract_Admin_Notice[] $notices    Notices from the coordinator.
+	 * @param AbstractAdminNotice[] $notices    Notices from the coordinator.
 	 * @param string                              $class_name Expected concrete class name.
-	 * @return WC_Payments_Abstract_Admin_Notice
+	 * @return AbstractAdminNotice
 	 */
-	private function find_notice( array $notices, string $class_name ): WC_Payments_Abstract_Admin_Notice {
+	private function find_notice( array $notices, string $class_name ): AbstractAdminNotice {
 		foreach ( $notices as $notice ) {
 			if ( $notice instanceof $class_name ) {
 				return $notice;
@@ -157,14 +165,14 @@ class WC_Payments_Admin_Notices_Test extends WCPAY_UnitTestCase {
 		$this->fail( "Coordinator does not contain a $class_name instance." );
 	}
 
-	private function make_coordinator(): WC_Payments_Admin_Notices {
-		$mock_gateway         = $this->getMockBuilder( WC_Payment_Gateway_WCPay::class )
+	private function make_coordinator(): AdminNotices {
+		$mock_gateway         = $this->getMockBuilder( Gateway::class )
 			->disableOriginalConstructor()
 			->getMock();
-		$mock_account         = $this->getMockBuilder( WC_Payments_Account::class )
+		$mock_account         = $this->getMockBuilder( Account::class )
 			->disableOriginalConstructor()
 			->getMock();
-		$coordinator          = new WC_Payments_Admin_Notices( $mock_gateway, $mock_account );
+		$coordinator          = new AdminNotices( $mock_gateway, $mock_account );
 		$this->coordinators[] = $coordinator;
 		return $coordinator;
 	}

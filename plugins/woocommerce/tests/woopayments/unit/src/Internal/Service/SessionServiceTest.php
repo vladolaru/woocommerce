@@ -5,12 +5,12 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Tests\Internal\Service;
+namespace Automattic\WooCommerce\Internal\WooPayments\Tests\Internal\Service;
 
 use PHPUnit\Framework\MockObject\MockObject;
 use WC_Session;
-use WCPay\Internal\Proxy\LegacyProxy;
-use WCPay\Internal\Service\SessionService;
+use Automattic\WooCommerce\Internal\WooPayments\Proxy\LegacyProxy;
+use Automattic\WooCommerce\Internal\WooPayments\Service\SessionService;
 use WCPAY_UnitTestCase;
 
 /**

@@ -5,10 +5,10 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Internal\Abilities\Domain;
+namespace Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain;
 
 use Automattic\WooCommerce\Abilities\AbilityDefinition;
-use WCPay\Internal\Abilities\AbilitiesRegistrar;
+use Automattic\WooCommerce\Internal\WooPayments\Abilities\AbilitiesRegistrar;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -20,7 +20,7 @@ defined( 'ABSPATH' ) || exit;
  * echo what the ability sent to the controller (the caller's input, or this
  * class's defaults).
  *
- * @see \WC_REST_Payments_Disputes_Controller::get_disputes()
+ * @see \Automattic\WooCommerce\Internal\WooPayments\RestApi\DisputesRestController::get_disputes()
  */
 class GetDisputes extends AbstractWCPayAbility implements AbilityDefinition {
 
@@ -103,7 +103,7 @@ class GetDisputes extends AbstractWCPayAbility implements AbilityDefinition {
 	/**
 	 * Execute the get-disputes ability.
 	 *
-	 * @see \WC_REST_Payments_Disputes_Controller::get_disputes()
+	 * @see \Automattic\WooCommerce\Internal\WooPayments\RestApi\DisputesRestController::get_disputes()
 	 *
 	 * @param array<string, mixed> $input Pagination + filter parameters. See
 	 *                                    `get_registration_args()` for shape.
@@ -123,3 +123,5 @@ class GetDisputes extends AbstractWCPayAbility implements AbilityDefinition {
 		return self::wrap_paginated_response( $response, 'disputes', $input['page'], $input['per_page'] );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Internal\\Abilities\\Domain\\GetDisputes', false ) || \class_alias( GetDisputes::class, 'WCPay\\Internal\\Abilities\\Domain\\GetDisputes', false );

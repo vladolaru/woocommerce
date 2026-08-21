@@ -5,6 +5,8 @@
  * @package WooPayments
  */
 
+use Automattic\WooCommerce\Internal\WooPayments\Subscriptions\SubscriptionsDisabler;
+
 /**
  * WC_Payments_Subscriptions_Disabler unit tests.
  */
@@ -13,7 +15,7 @@ class WC_Payments_Subscriptions_Disabler_Test extends WCPAY_UnitTestCase {
 	/**
 	 * Test double that allows intercepting redirects.
 	 *
-	 * @var WC_Payments_Subscriptions_Disabler
+	 * @var SubscriptionsDisabler
 	 */
 	private $disabler;
 
@@ -23,13 +25,13 @@ class WC_Payments_Subscriptions_Disabler_Test extends WCPAY_UnitTestCase {
 	public function set_up() {
 		parent::set_up();
 
-		require_once WCPAY_ABSPATH . 'includes/subscriptions/class-wc-payments-subscriptions-disabler.php';
+		require_once WCPAY_ABSPATH . '../src/Internal/WooPayments/Subscriptions/SubscriptionsDisabler.php';
 
 		if ( ! class_exists( 'WP_Screen' ) ) {
 			require_once ABSPATH . 'wp-admin/includes/class-wp-screen.php';
 		}
 
-		$this->disabler = new class() extends WC_Payments_Subscriptions_Disabler {
+		$this->disabler = new class() extends SubscriptionsDisabler {
 			/**
 			 * Captured redirect destination.
 			 *

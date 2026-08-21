@@ -5,7 +5,8 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\Fraud_Prevention\Fraud_Prevention_Service;
+use Automattic\WooCommerce\Internal\WooPayments\FraudPrevention\FraudPreventionService;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
 
 /**
  * Fraud_Prevention_Service_Test unit tests.
@@ -22,14 +23,14 @@ class Fraud_Prevention_Service_Test extends WCPAY_UnitTestCase {
 	/**
 	 * WC_Payment_Gateway_WCPay mock object.
 	 *
-	 * @var PHPUnit_Framework_MockObject_MockObject|WC_Payment_Gateway_WCPay
+	 * @var PHPUnit_Framework_MockObject_MockObject|Gateway
 	 */
 	private $wcpay_gateway_mock;
 
 	/**
 	 * The service under test.
 	 *
-	 * @var Fraud_Prevention_Service
+	 * @var FraudPreventionService
 	 */
 	private $fraud_prevention_service;
 
@@ -39,10 +40,10 @@ class Fraud_Prevention_Service_Test extends WCPAY_UnitTestCase {
 		$this->session_mock = $this->getMockBuilder( 'WC_Session' )
 			->getMock();
 
-		$this->wcpay_gateway_mock = $this->createMock( WC_Payment_Gateway_WCPay::class );
+		$this->wcpay_gateway_mock = $this->createMock( Gateway::class );
 
-		Fraud_Prevention_Service::set_instance( null );
-		$this->fraud_prevention_service = Fraud_Prevention_Service::get_instance( $this->session_mock, $this->wcpay_gateway_mock );
+		FraudPreventionService::set_instance( null );
+		$this->fraud_prevention_service = FraudPreventionService::get_instance( $this->session_mock, $this->wcpay_gateway_mock );
 	}
 
 	public function provide_enabled_options() {
@@ -71,7 +72,7 @@ class Fraud_Prevention_Service_Test extends WCPAY_UnitTestCase {
 		$this->session_mock
 			->expects( $this->once() )
 			->method( 'get' )
-			->with( Fraud_Prevention_Service::TOKEN_NAME )
+			->with( FraudPreventionService::TOKEN_NAME )
 			->willReturn( $token_stub );
 
 		$token_value = $this->fraud_prevention_service->get_token();
@@ -83,13 +84,13 @@ class Fraud_Prevention_Service_Test extends WCPAY_UnitTestCase {
 		$this->session_mock
 			->expects( $this->once() )
 			->method( 'get' )
-			->with( Fraud_Prevention_Service::TOKEN_NAME )
+			->with( FraudPreventionService::TOKEN_NAME )
 			->willReturn( null );
 
 		$this->session_mock
 			->expects( $this->once() )
 			->method( 'set' )
-			->with( Fraud_Prevention_Service::TOKEN_NAME, $this->isType( 'string' ) );
+			->with( FraudPreventionService::TOKEN_NAME, $this->isType( 'string' ) );
 
 		$token_value = $this->fraud_prevention_service->get_token();
 
@@ -100,7 +101,7 @@ class Fraud_Prevention_Service_Test extends WCPAY_UnitTestCase {
 		$this->session_mock
 			->expects( $this->once() )
 			->method( 'set' )
-			->with( Fraud_Prevention_Service::TOKEN_NAME, $this->isType( 'string' ) );
+			->with( FraudPreventionService::TOKEN_NAME, $this->isType( 'string' ) );
 
 		$token_value = $this->fraud_prevention_service->regenerate_token();
 
@@ -117,7 +118,7 @@ class Fraud_Prevention_Service_Test extends WCPAY_UnitTestCase {
 		$this->session_mock
 			->expects( $this->once() )
 			->method( 'get' )
-			->with( Fraud_Prevention_Service::TOKEN_NAME )
+			->with( FraudPreventionService::TOKEN_NAME )
 			->willReturn( 'actual-token-value' );
 
 		$is_valid = $this->fraud_prevention_service->verify_token( 'incorrect-token-value' );
@@ -129,7 +130,7 @@ class Fraud_Prevention_Service_Test extends WCPAY_UnitTestCase {
 		$this->session_mock
 			->expects( $this->once() )
 			->method( 'get' )
-			->with( Fraud_Prevention_Service::TOKEN_NAME )
+			->with( FraudPreventionService::TOKEN_NAME )
 			->willReturn( 'actual-token-value' );
 
 		$is_valid = $this->fraud_prevention_service->verify_token( 'actual-token-value' );

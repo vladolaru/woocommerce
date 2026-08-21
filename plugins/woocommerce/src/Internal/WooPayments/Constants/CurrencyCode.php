@@ -5,7 +5,7 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Constants;
+namespace Automattic\WooCommerce\Internal\WooPayments\Constants;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @psalm-immutale
  */
-class Currency_Code extends Base_Constant {
+class CurrencyCode extends BaseConstant {
 	const UNITED_STATES_DOLLAR                    = 'USD'; // United States Dollar.
 	const UNITED_ARAB_EMIRATES_DIRHAM             = 'AED'; // United Arab Emirates dirham.
 	const AFGHAN_AFGHANI                          = 'AFN'; // Afghan afghani.
@@ -155,3 +155,5 @@ class Currency_Code extends Base_Constant {
 	// crypto currencies.
 	const BITCOIN = 'BTC'; // Bitcoin.
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Constants\\Currency_Code', false ) || \class_alias( CurrencyCode::class, 'WCPay\\Constants\\Currency_Code', false );

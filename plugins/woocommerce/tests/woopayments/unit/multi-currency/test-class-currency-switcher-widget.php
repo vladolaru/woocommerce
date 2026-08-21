@@ -5,7 +5,8 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\MultiCurrency\Currency;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Currency;
+use Automattic\WooCommerce\Internal\WooPayments\LocalizationService;
 
 /**
  * WCPay\MultiCurrency\CurrencySwitcherWidget unit tests.
@@ -14,28 +15,28 @@ class WCPay_Multi_Currency_Currency_Switcher_Widget_Tests extends WCPAY_UnitTest
 	/**
 	 * Mock WCPay\MultiCurrency\Compatibility.
 	 *
-	 * @var WCPay\MultiCurrency\Compatibility|PHPUnit_Framework_MockObject_MockObject
+	 * @var \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Compatibility|PHPUnit_Framework_MockObject_MockObject
 	 */
 	private $mock_compatibility;
 
 	/**
 	 * Mock WCPay\MultiCurrency\MultiCurrency.
 	 *
-	 * @var WCPay\MultiCurrency\MultiCurrency|PHPUnit_Framework_MockObject_MockObject
+	 * @var \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency|PHPUnit_Framework_MockObject_MockObject
 	 */
 	private $mock_multi_currency;
 
 	/**
 	 * WCPay\MultiCurrency\CurrencySwitcherWidget instance.
 	 *
-	 * @var WCPay\MultiCurrency\CurrencySwitcherWidget
+	 * @var \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\CurrencySwitcherWidget
 	 */
 	private $currency_switcher_widget;
 
 	/**
 	 * WC_Payments_Localization_Service.
 	 *
-	 * @var WC_Payments_Localization_Service
+	 * @var LocalizationService
 	 */
 	private $localization_service;
 
@@ -45,9 +46,9 @@ class WCPay_Multi_Currency_Currency_Switcher_Widget_Tests extends WCPAY_UnitTest
 	public function set_up() {
 		parent::set_up();
 
-		$this->mock_compatibility   = $this->createMock( WCPay\MultiCurrency\Compatibility::class );
-		$this->mock_multi_currency  = $this->createMock( WCPay\MultiCurrency\MultiCurrency::class );
-		$this->localization_service = new WC_Payments_Localization_Service();
+		$this->mock_compatibility   = $this->createMock( \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Compatibility::class );
+		$this->mock_multi_currency  = $this->createMock( \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency::class );
+		$this->localization_service = new LocalizationService();
 		$this->mock_multi_currency
 			->method( 'get_enabled_currencies' )
 			->willReturn(
@@ -59,7 +60,7 @@ class WCPay_Multi_Currency_Currency_Switcher_Widget_Tests extends WCPAY_UnitTest
 				]
 			);
 
-		$this->currency_switcher_widget = new WCPay\MultiCurrency\CurrencySwitcherWidget( $this->mock_multi_currency, $this->mock_compatibility );
+		$this->currency_switcher_widget = new \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\CurrencySwitcherWidget( $this->mock_multi_currency, $this->mock_compatibility );
 	}
 
 	public function test_widget_renders_title_with_args() {
@@ -132,8 +133,8 @@ class WCPay_Multi_Currency_Currency_Switcher_Widget_Tests extends WCPAY_UnitTest
 	}
 
 	public function test_widget_does_not_render_on_single_currency() {
-		$mock_compatibility  = $this->createMock( WCPay\MultiCurrency\Compatibility::class );
-		$mock_multi_currency = $this->createMock( WCPay\MultiCurrency\MultiCurrency::class );
+		$mock_compatibility  = $this->createMock( \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Compatibility::class );
+		$mock_multi_currency = $this->createMock( \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency::class );
 
 		$mock_compatibility->method( 'should_disable_currency_switching' )->willReturn( false );
 		$mock_multi_currency
@@ -144,7 +145,7 @@ class WCPay_Multi_Currency_Currency_Switcher_Widget_Tests extends WCPAY_UnitTest
 				]
 			);
 
-		$this->currency_switcher_widget = new WCPay\MultiCurrency\CurrencySwitcherWidget( $mock_multi_currency, $mock_compatibility );
+		$this->currency_switcher_widget = new \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\CurrencySwitcherWidget( $mock_multi_currency, $mock_compatibility );
 
 		$this->expectOutputString( '' );
 		$this->render_widget();

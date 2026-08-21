@@ -5,58 +5,61 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\WooPay_Tracker;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayTracker;
+use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\Http;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 
 /**
  * WooPay_Tracker unit tests.
  */
 class WooPay_Tracker_Test extends WCPAY_UnitTestCase {
 	/**
-	 * @var WooPay_Tracker
+	 * @var WooPayTracker
 	 */
 	private $tracker;
 
 	/**
-	 * @var WC_Payments_Http
+	 * @var Http
 	 */
 	private $http_client_stub;
 
 	/**
-	 * @var WC_Payments_Account
+	 * @var Account
 	 */
 	private $mock_account;
 
 	/**
-	 * @var WCPay\Database_Cache
+	 * @var \Automattic\WooCommerce\Internal\WooPayments\DatabaseCache
 	 */
 	private $mock_cache;
 
 	/**
-	 * @var WCPay\Database_Cache
+	 * @var \Automattic\WooCommerce\Internal\WooPayments\DatabaseCache
 	 */
 	private $cache;
 
 	public function setUp(): void {
 		parent::setUp();
 
-		$this->http_client_stub = $this->createMock( WC_Payments_Http::class );
+		$this->http_client_stub = $this->createMock( Http::class );
 		$this->http_client_stub->method( 'is_user_connected' )->willReturn( true );
 		$this->http_client_stub->method( 'get_connected_user_data' )->willReturn( [ 'ID' => 1234 ] );
 
-		$this->tracker = new WooPay_Tracker( $this->http_client_stub );
+		$this->tracker = new WooPayTracker( $this->http_client_stub );
 		$this->tracker->init_hooks();
 
-		$this->cache      = WC_Payments::get_database_cache();
-		$this->mock_cache = $this->createMock( WCPay\Database_Cache::class );
-		WC_Payments::set_database_cache( $this->mock_cache );
-		WC_Payments::get_gateway()->enable();
+		$this->cache      = WooPayments::get_database_cache();
+		$this->mock_cache = $this->createMock( \Automattic\WooCommerce\Internal\WooPayments\DatabaseCache::class );
+		WooPayments::set_database_cache( $this->mock_cache );
+		WooPayments::get_gateway()->enable();
 
-		$this->mock_account = $this->createMock( WC_Payments_Account::class );
+		$this->mock_account = $this->createMock( Account::class );
 		update_option( 'woocommerce_allow_tracking', 'yes' );
 	}
 
 	public function tearDown(): void {
-		WC_Payments::set_database_cache( $this->cache );
+		WooPayments::set_database_cache( $this->cache );
 		parent::tearDown();
 	}
 
@@ -125,7 +128,7 @@ class WooPay_Tracker_Test extends WCPAY_UnitTestCase {
 		$this->set_is_woopay_eligible( $is_woopay_eligible );
 		$this->set_account_connected( $is_stripe_connected );
 		$this->set_is_admin( $is_admin );
-		WC_Payments::set_account_service( $this->mock_account );
+		WooPayments::set_account_service( $this->mock_account );
 	}
 
 	/**

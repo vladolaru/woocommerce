@@ -5,13 +5,15 @@
  * @package WooCommerce\Payments\Tests
  */
 
+use Automattic\WooCommerce\Internal\WooPayments\InPersonPayments\InPersonPaymentsReceiptsService;
+
 /**
  * WC_Payments_In_Person_Payments_Receipts_Service_Test unit tests.
  */
 class WC_Payments_In_Person_Payments_Receipts_Service_Test extends WCPAY_UnitTestCase {
 	/**
 	 * System under test.
-	 * @var WC_Payments_In_Person_Payments_Receipts_Service
+	 * @var InPersonPaymentsReceiptsService
 	 */
 	private $receipts_service;
 
@@ -40,7 +42,7 @@ class WC_Payments_In_Person_Payments_Receipts_Service_Test extends WCPAY_UnitTes
 	public function set_up() {
 		parent::set_up();
 
-		$this->receipts_service = new WC_Payments_In_Person_Payments_Receipts_Service();
+		$this->receipts_service = new InPersonPaymentsReceiptsService();
 	}
 
 	public function test_get_receipt_markup_is_EMV_compliant() {

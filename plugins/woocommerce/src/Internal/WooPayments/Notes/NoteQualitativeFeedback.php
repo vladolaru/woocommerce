@@ -5,15 +5,18 @@
  * @package WooCommerce\Payments\Admin
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments\Notes;
+
 use Automattic\WooCommerce\Admin\Notes\Note;
 use Automattic\WooCommerce\Admin\Notes\NoteTraits;
+use Automattic\WooCommerce\Internal\WooPayments\Utils;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * Class WC_Payments_Notes_Qualitative_Feedback
  */
-class WC_Payments_Notes_Qualitative_Feedback {
+class NoteQualitativeFeedback {
 	use NoteTraits;
 
 	/**
@@ -38,7 +41,7 @@ class WC_Payments_Notes_Qualitative_Feedback {
 		}
 
 		// We should have at least one transaction.
-		if ( WC_Payments_Utils::is_hpos_tables_usage_enabled() ) {
+		if ( Utils::is_hpos_tables_usage_enabled() ) {
 			$result = $wpdb->get_var(
 				"SELECT EXISTS(
 					SELECT 1
@@ -87,3 +90,5 @@ class WC_Payments_Notes_Qualitative_Feedback {
 		return $note;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Notes_Qualitative_Feedback', false ) || \class_alias( NoteQualitativeFeedback::class, 'WC_Payments_Notes_Qualitative_Feedback', false );

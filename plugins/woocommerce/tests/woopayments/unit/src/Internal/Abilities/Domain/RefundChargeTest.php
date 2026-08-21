@@ -5,14 +5,14 @@
  * @package WooCommerce\Payments\Tests
  */
 
-namespace WCPay\Tests\Internal\Abilities\Domain;
+namespace Automattic\WooCommerce\Internal\WooPayments\Tests\Internal\Abilities\Domain;
 
 use WCPAY_UnitTestCase;
-use WCPay\Internal\Abilities\AbilitiesRegistrar;
-use WCPay\Internal\Abilities\Domain\RefundCharge;
+use Automattic\WooCommerce\Internal\WooPayments\Abilities\AbilitiesRegistrar;
+use Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\RefundCharge;
 
 /**
- * @coversDefaultClass \WCPay\Internal\Abilities\Domain\RefundCharge
+ * @coversDefaultClass \Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\RefundCharge
  */
 class RefundChargeTest extends WCPAY_UnitTestCase {
 
@@ -53,11 +53,11 @@ class RefundChargeTest extends WCPAY_UnitTestCase {
 	}
 
 	public function test_execute_delegates_to_refund_service(): void {
-		$mock_service = $this->createMock( \WCPay\Internal\Service\RefundService::class );
+		$mock_service = $this->createMock( \Automattic\WooCommerce\Internal\WooPayments\Service\RefundService::class );
 		$mock_service->expects( $this->once() )->method( 'refund_charge' )
 			->with( 'ch_1', 500, 'requested_by_customer', 'ik_1' )
 			->willReturn( [ 'id' => 're_1' ] );
-		wcpay_get_test_container()->replace( \WCPay\Internal\Service\RefundService::class, $mock_service );
+		wcpay_get_test_container()->replace( \Automattic\WooCommerce\Internal\WooPayments\Service\RefundService::class, $mock_service );
 		try {
 			$result = RefundCharge::execute(
 				[

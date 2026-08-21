@@ -5,16 +5,23 @@
  * @package WooCommerce\Payments\Reports
  */
 
-use WCPay\Core\Server\Request\Get_Transactions_Summary;
-use WCPay\Core\Server\Request\List_Transactions;
-use WCPay\Core\Server\Request\Request_Utils;
+namespace Automattic\WooCommerce\Internal\WooPayments\RestApi\Reports;
+
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\GetTransactionsSummary;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\ListTransactions;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\RequestUtils;
+use Automattic\WooCommerce\Internal\WooPayments\Features;
+use WP_Error;
+use WP_REST_Request;
+use WP_REST_Response;
+use WP_REST_Server;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * REST controller for the Fees report.
  */
-class WC_REST_Payments_Reports_Fees_Controller extends WC_REST_Payments_Reports_Transactions_Controller {
+class ReportsFeesRestController extends ReportsTransactionsRestController {
 	/**
 	 * Default transaction types shown in the Fees ledger.
 	 *
@@ -44,7 +51,7 @@ class WC_REST_Payments_Reports_Fees_Controller extends WC_REST_Payments_Reports_
 	 * Configure REST API routes.
 	 */
 	public function register_routes() {
-		if ( ! WC_Payments_Features::is_reports_area_enabled() ) {
+		if ( ! Features::is_reports_area_enabled() ) {
 			return;
 		}
 
@@ -106,7 +113,7 @@ class WC_REST_Payments_Reports_Fees_Controller extends WC_REST_Payments_Reports_
 	 * @param WP_REST_Request $request Full data about the request.
 	 */
 	public function get_transactions( $request ) {
-		$wcpay_request = List_Transactions::create();
+		$wcpay_request = ListTransactions::create();
 		$wcpay_request->set_page( (int) ( $request->get_param( 'page' ) ?? 1 ) );
 		$wcpay_request->set_page_size( (int) ( $request->get_param( 'per_page' ) ?? 25 ) );
 
@@ -139,7 +146,7 @@ class WC_REST_Payments_Reports_Fees_Controller extends WC_REST_Payments_Reports_
 	/**
 	 * Retrieves the Fees report summary.
 	 *
-	 * @see \WCPay\Internal\Abilities\Domain\GetFeesSummary
+	 * @see \Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\GetFeesSummary
 	 *
 	 * @param WP_REST_Request $request Full data about the request.
 	 */
@@ -148,7 +155,7 @@ class WC_REST_Payments_Reports_Fees_Controller extends WC_REST_Payments_Reports_
 		$deposit_id = $filters['deposit_id'] ?? null;
 		unset( $filters['deposit_id'] );
 
-		$wcpay_request = Get_Transactions_Summary::create();
+		$wcpay_request = GetTransactionsSummary::create();
 		$wcpay_request->set_filters( $filters );
 		if ( null !== $deposit_id ) {
 			$wcpay_request->set_deposit_id( (string) $deposit_id );
@@ -283,7 +290,7 @@ class WC_REST_Payments_Reports_Fees_Controller extends WC_REST_Payments_Reports_
 		if ( is_array( $date_between_filter ) ) {
 			$date_between_filter = array_map(
 				function ( $transaction_date ) use ( $user_timezone ) {
-					return Request_Utils::format_transaction_date_by_timezone( $transaction_date, $user_timezone );
+					return RequestUtils::format_transaction_date_by_timezone( $transaction_date, $user_timezone );
 				},
 				$date_between_filter
 			);
@@ -309,8 +316,8 @@ class WC_REST_Payments_Reports_Fees_Controller extends WC_REST_Payments_Reports_
 			[
 				'order_id_is'   => $request->get_param( 'order_id' ),
 				'deposit_id'    => $request->get_param( 'deposit_id' ),
-				'date_before'   => Request_Utils::format_transaction_date_by_timezone( $request->get_param( 'date_before' ), $user_timezone ),
-				'date_after'    => Request_Utils::format_transaction_date_by_timezone( $request->get_param( 'date_after' ), $user_timezone ),
+				'date_before'   => RequestUtils::format_transaction_date_by_timezone( $request->get_param( 'date_before' ), $user_timezone ),
+				'date_after'    => RequestUtils::format_transaction_date_by_timezone( $request->get_param( 'date_after' ), $user_timezone ),
 				'date_between'  => $date_between_filter,
 				'match'         => $request->get_param( 'match' ),
 				'search'        => [] === $identifier_filters ? $search : null,
@@ -384,3 +391,5 @@ class WC_REST_Payments_Reports_Fees_Controller extends WC_REST_Payments_Reports_
 		return $sanitized;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_REST_Payments_Reports_Fees_Controller', false ) || \class_alias( ReportsFeesRestController::class, 'WC_REST_Payments_Reports_Fees_Controller', false );

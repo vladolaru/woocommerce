@@ -5,7 +5,8 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\Constants\Intent_Status;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\IntentStatus;
+use Automattic\WooCommerce\Internal\WooPayments\Migrations\RemediateCanceledAuthFees;
 
 /**
  * WC_Payments_Remediate_Canceled_Auth_Fees unit tests.
@@ -15,7 +16,7 @@ class WC_Payments_Remediate_Canceled_Auth_Fees_Test extends WCPAY_UnitTestCase {
 	/**
 	 * System under test.
 	 *
-	 * @var WC_Payments_Remediate_Canceled_Auth_Fees
+	 * @var RemediateCanceledAuthFees
 	 */
 	private $remediation;
 
@@ -24,14 +25,14 @@ class WC_Payments_Remediate_Canceled_Auth_Fees_Test extends WCPAY_UnitTestCase {
 	 */
 	public function set_up() {
 		parent::set_up();
-		$this->remediation = new WC_Payments_Remediate_Canceled_Auth_Fees();
+		$this->remediation = new RemediateCanceledAuthFees();
 
 		// Clean up options before each test.
-		delete_option( WC_Payments_Remediate_Canceled_Auth_Fees::STATUS_OPTION_KEY );
-		delete_option( WC_Payments_Remediate_Canceled_Auth_Fees::LAST_ORDER_ID_OPTION_KEY );
-		delete_option( WC_Payments_Remediate_Canceled_Auth_Fees::BATCH_SIZE_OPTION_KEY );
-		delete_option( WC_Payments_Remediate_Canceled_Auth_Fees::STATS_OPTION_KEY );
-		delete_option( WC_Payments_Remediate_Canceled_Auth_Fees::DRY_RUN_OPTION_KEY );
+		delete_option( RemediateCanceledAuthFees::STATUS_OPTION_KEY );
+		delete_option( RemediateCanceledAuthFees::LAST_ORDER_ID_OPTION_KEY );
+		delete_option( RemediateCanceledAuthFees::BATCH_SIZE_OPTION_KEY );
+		delete_option( RemediateCanceledAuthFees::STATS_OPTION_KEY );
+		delete_option( RemediateCanceledAuthFees::DRY_RUN_OPTION_KEY );
 	}
 
 	/**
@@ -39,23 +40,23 @@ class WC_Payments_Remediate_Canceled_Auth_Fees_Test extends WCPAY_UnitTestCase {
 	 */
 	public function tear_down() {
 		// Clean up options after each test.
-		delete_option( WC_Payments_Remediate_Canceled_Auth_Fees::STATUS_OPTION_KEY );
-		delete_option( WC_Payments_Remediate_Canceled_Auth_Fees::LAST_ORDER_ID_OPTION_KEY );
-		delete_option( WC_Payments_Remediate_Canceled_Auth_Fees::BATCH_SIZE_OPTION_KEY );
-		delete_option( WC_Payments_Remediate_Canceled_Auth_Fees::STATS_OPTION_KEY );
-		delete_option( WC_Payments_Remediate_Canceled_Auth_Fees::DRY_RUN_OPTION_KEY );
+		delete_option( RemediateCanceledAuthFees::STATUS_OPTION_KEY );
+		delete_option( RemediateCanceledAuthFees::LAST_ORDER_ID_OPTION_KEY );
+		delete_option( RemediateCanceledAuthFees::BATCH_SIZE_OPTION_KEY );
+		delete_option( RemediateCanceledAuthFees::STATS_OPTION_KEY );
+		delete_option( RemediateCanceledAuthFees::DRY_RUN_OPTION_KEY );
 
 		// Clean up any scheduled actions.
 		if ( function_exists( 'as_unschedule_all_actions' ) ) {
-			as_unschedule_all_actions( WC_Payments_Remediate_Canceled_Auth_Fees::ACTION_HOOK );
-			as_unschedule_all_actions( WC_Payments_Remediate_Canceled_Auth_Fees::DRY_RUN_ACTION_HOOK );
+			as_unschedule_all_actions( RemediateCanceledAuthFees::ACTION_HOOK );
+			as_unschedule_all_actions( RemediateCanceledAuthFees::DRY_RUN_ACTION_HOOK );
 		}
 
 		parent::tear_down();
 	}
 
 	public function test_class_exists() {
-		$this->assertInstanceOf( WC_Payments_Remediate_Canceled_Auth_Fees::class, $this->remediation );
+		$this->assertInstanceOf( RemediateCanceledAuthFees::class, $this->remediation );
 	}
 
 	public function test_is_complete_returns_false_when_not_started() {
@@ -63,7 +64,7 @@ class WC_Payments_Remediate_Canceled_Auth_Fees_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_is_complete_returns_true_when_marked_complete() {
-		update_option( WC_Payments_Remediate_Canceled_Auth_Fees::STATUS_OPTION_KEY, 'completed' );
+		update_option( RemediateCanceledAuthFees::STATUS_OPTION_KEY, 'completed' );
 		$this->assertTrue( $this->remediation->is_complete() );
 	}
 
@@ -106,7 +107,7 @@ class WC_Payments_Remediate_Canceled_Auth_Fees_Test extends WCPAY_UnitTestCase {
 		$order = WC_Helper_Order::create_order();
 		$order->set_date_created( '2023-05-01' );
 		$order->set_status( 'cancelled' );
-		$order->update_meta_data( '_intention_status', Intent_Status::CANCELED );
+		$order->update_meta_data( '_intention_status', IntentStatus::CANCELED );
 		$order->update_meta_data( '_wcpay_transaction_fee', '1.50' );
 		$order->save();
 
@@ -120,7 +121,7 @@ class WC_Payments_Remediate_Canceled_Auth_Fees_Test extends WCPAY_UnitTestCase {
 		// Create order before bug introduction.
 		$order = WC_Helper_Order::create_order();
 		$order->set_date_created( '2023-03-01' );
-		$order->update_meta_data( '_intention_status', Intent_Status::CANCELED );
+		$order->update_meta_data( '_intention_status', IntentStatus::CANCELED );
 		$order->update_meta_data( '_wcpay_transaction_fee', '1.50' );
 		$order->save();
 
@@ -133,7 +134,7 @@ class WC_Payments_Remediate_Canceled_Auth_Fees_Test extends WCPAY_UnitTestCase {
 		// Create order with succeeded intent.
 		$order = WC_Helper_Order::create_order();
 		$order->set_date_created( '2023-05-01' );
-		$order->update_meta_data( '_intention_status', Intent_Status::SUCCEEDED );
+		$order->update_meta_data( '_intention_status', IntentStatus::SUCCEEDED );
 		$order->update_meta_data( '_wcpay_transaction_fee', '1.50' );
 		$order->save();
 
@@ -146,7 +147,7 @@ class WC_Payments_Remediate_Canceled_Auth_Fees_Test extends WCPAY_UnitTestCase {
 		// Create order with canceled intent but no fees and no refunds.
 		$order = WC_Helper_Order::create_order();
 		$order->set_date_created( '2023-05-01' );
-		$order->update_meta_data( '_intention_status', Intent_Status::CANCELED );
+		$order->update_meta_data( '_intention_status', IntentStatus::CANCELED );
 		$order->save();
 
 		$orders = $this->remediation->get_affected_orders( 10 );
@@ -160,7 +161,7 @@ class WC_Payments_Remediate_Canceled_Auth_Fees_Test extends WCPAY_UnitTestCase {
 		$order = WC_Helper_Order::create_order();
 		$order->set_date_created( '2023-05-01' );
 		$order->set_status( 'cancelled' );
-		$order->update_meta_data( '_intention_status', Intent_Status::CANCELED );
+		$order->update_meta_data( '_intention_status', IntentStatus::CANCELED );
 		$order->save();
 
 		// Create a refund for this order.
@@ -183,7 +184,7 @@ class WC_Payments_Remediate_Canceled_Auth_Fees_Test extends WCPAY_UnitTestCase {
 			$order = WC_Helper_Order::create_order();
 			$order->set_date_created( '2023-05-01' );
 			$order->set_status( 'cancelled' );
-			$order->update_meta_data( '_intention_status', Intent_Status::CANCELED );
+			$order->update_meta_data( '_intention_status', IntentStatus::CANCELED );
 			$order->update_meta_data( '_wcpay_transaction_fee', '1.50' );
 			$order->save();
 		}
@@ -198,21 +199,21 @@ class WC_Payments_Remediate_Canceled_Auth_Fees_Test extends WCPAY_UnitTestCase {
 		$order1 = WC_Helper_Order::create_order();
 		$order1->set_date_created( '2023-05-01' );
 		$order1->set_status( 'cancelled' );
-		$order1->update_meta_data( '_intention_status', Intent_Status::CANCELED );
+		$order1->update_meta_data( '_intention_status', IntentStatus::CANCELED );
 		$order1->update_meta_data( '_wcpay_transaction_fee', '1.50' );
 		$order1->save();
 
 		$order2 = WC_Helper_Order::create_order();
 		$order2->set_date_created( '2023-05-02' );
 		$order2->set_status( 'cancelled' );
-		$order2->update_meta_data( '_intention_status', Intent_Status::CANCELED );
+		$order2->update_meta_data( '_intention_status', IntentStatus::CANCELED );
 		$order2->update_meta_data( '_wcpay_transaction_fee', '1.50' );
 		$order2->save();
 
 		$order3 = WC_Helper_Order::create_order();
 		$order3->set_date_created( '2023-05-03' );
 		$order3->set_status( 'cancelled' );
-		$order3->update_meta_data( '_intention_status', Intent_Status::CANCELED );
+		$order3->update_meta_data( '_intention_status', IntentStatus::CANCELED );
 		$order3->update_meta_data( '_wcpay_transaction_fee', '1.50' );
 		$order3->save();
 
@@ -422,7 +423,7 @@ class WC_Payments_Remediate_Canceled_Auth_Fees_Test extends WCPAY_UnitTestCase {
 		$order = WC_Helper_Order::create_order();
 		$order->set_date_created( '2023-05-01' );
 		$order->set_status( 'refunded' );
-		$order->update_meta_data( '_intention_status', Intent_Status::CANCELED );
+		$order->update_meta_data( '_intention_status', IntentStatus::CANCELED );
 		$order->save();
 
 		$orders = $this->remediation->get_affected_orders( 10 );
@@ -472,7 +473,7 @@ class WC_Payments_Remediate_Canceled_Auth_Fees_Test extends WCPAY_UnitTestCase {
 			$order = WC_Helper_Order::create_order();
 			$order->set_date_created( '2023-05-01' );
 			$order->set_status( 'cancelled' );
-			$order->update_meta_data( '_intention_status', Intent_Status::CANCELED );
+			$order->update_meta_data( '_intention_status', IntentStatus::CANCELED );
 			$order->update_meta_data( '_wcpay_transaction_fee', '1.50' );
 			$order->save();
 		}
@@ -489,14 +490,14 @@ class WC_Payments_Remediate_Canceled_Auth_Fees_Test extends WCPAY_UnitTestCase {
 		$order1 = WC_Helper_Order::create_order();
 		$order1->set_date_created( '2023-05-01' );
 		$order1->set_status( 'cancelled' );
-		$order1->update_meta_data( '_intention_status', Intent_Status::CANCELED );
+		$order1->update_meta_data( '_intention_status', IntentStatus::CANCELED );
 		$order1->update_meta_data( '_wcpay_transaction_fee', '1.50' );
 		$order1->save();
 
 		$order2 = WC_Helper_Order::create_order();
 		$order2->set_date_created( '2023-05-02' );
 		$order2->set_status( 'cancelled' );
-		$order2->update_meta_data( '_intention_status', Intent_Status::CANCELED );
+		$order2->update_meta_data( '_intention_status', IntentStatus::CANCELED );
 		$order2->update_meta_data( '_wcpay_transaction_fee', '1.50' );
 		$order2->save();
 
@@ -518,12 +519,12 @@ class WC_Payments_Remediate_Canceled_Auth_Fees_Test extends WCPAY_UnitTestCase {
 		$order = WC_Helper_Order::create_order();
 		$order->set_date_created( '2023-05-01' );
 		$order->set_status( 'cancelled' );
-		$order->update_meta_data( '_intention_status', Intent_Status::CANCELED );
+		$order->update_meta_data( '_intention_status', IntentStatus::CANCELED );
 		$order->update_meta_data( '_wcpay_transaction_fee', '1.50' );
 		$order->save();
 
 		// Create a mock to force remediate_order to fail.
-		$mock_remediation = $this->getMockBuilder( WC_Payments_Remediate_Canceled_Auth_Fees::class )
+		$mock_remediation = $this->getMockBuilder( RemediateCanceledAuthFees::class )
 			->onlyMethods( [ 'remediate_order' ] )
 			->getMock();
 
@@ -540,10 +541,10 @@ class WC_Payments_Remediate_Canceled_Auth_Fees_Test extends WCPAY_UnitTestCase {
 		$this->remediation->schedule_remediation();
 
 		// Should have scheduled the action.
-		$this->assertTrue( as_has_scheduled_action( WC_Payments_Remediate_Canceled_Auth_Fees::ACTION_HOOK ) );
+		$this->assertTrue( as_has_scheduled_action( RemediateCanceledAuthFees::ACTION_HOOK ) );
 
 		// Should have marked as running.
-		$this->assertEquals( 'running', get_option( WC_Payments_Remediate_Canceled_Auth_Fees::STATUS_OPTION_KEY ) );
+		$this->assertEquals( 'running', get_option( RemediateCanceledAuthFees::STATUS_OPTION_KEY ) );
 	}
 
 	public function test_has_affected_orders_returns_true_when_orders_exist() {
@@ -551,7 +552,7 @@ class WC_Payments_Remediate_Canceled_Auth_Fees_Test extends WCPAY_UnitTestCase {
 		$order = WC_Helper_Order::create_order();
 		$order->set_date_created( '2023-05-01' );
 		$order->set_status( 'cancelled' );
-		$order->update_meta_data( '_intention_status', Intent_Status::CANCELED );
+		$order->update_meta_data( '_intention_status', IntentStatus::CANCELED );
 		$order->update_meta_data( '_wcpay_transaction_fee', '1.50' );
 		$order->save();
 
@@ -563,18 +564,18 @@ class WC_Payments_Remediate_Canceled_Auth_Fees_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_init_hooks_into_action_scheduler() {
-		$remediation = new WC_Payments_Remediate_Canceled_Auth_Fees();
+		$remediation = new RemediateCanceledAuthFees();
 		$remediation->init();
 
 		$this->assertEquals(
 			10,
-			has_action( WC_Payments_Remediate_Canceled_Auth_Fees::ACTION_HOOK, [ $remediation, 'process_batch' ] )
+			has_action( RemediateCanceledAuthFees::ACTION_HOOK, [ $remediation, 'process_batch' ] )
 		);
 	}
 
 	public function test_get_affected_orders_uses_hpos_when_enabled() {
 		// Create a mock that forces HPOS mode.
-		$mock_remediation = $this->getMockBuilder( WC_Payments_Remediate_Canceled_Auth_Fees::class )
+		$mock_remediation = $this->getMockBuilder( RemediateCanceledAuthFees::class )
 			->onlyMethods( [ 'is_hpos_enabled' ] )
 			->getMock();
 
@@ -589,7 +590,7 @@ class WC_Payments_Remediate_Canceled_Auth_Fees_Test extends WCPAY_UnitTestCase {
 
 	public function test_get_affected_orders_uses_cpt_when_hpos_disabled() {
 		// Create a mock that forces CPT mode.
-		$mock_remediation = $this->getMockBuilder( WC_Payments_Remediate_Canceled_Auth_Fees::class )
+		$mock_remediation = $this->getMockBuilder( RemediateCanceledAuthFees::class )
 			->onlyMethods( [ 'is_hpos_enabled' ] )
 			->getMock();
 
@@ -599,7 +600,7 @@ class WC_Payments_Remediate_Canceled_Auth_Fees_Test extends WCPAY_UnitTestCase {
 		$order = WC_Helper_Order::create_order();
 		$order->set_date_created( '2023-05-01' );
 		$order->set_status( 'cancelled' );
-		$order->update_meta_data( '_intention_status', Intent_Status::CANCELED );
+		$order->update_meta_data( '_intention_status', IntentStatus::CANCELED );
 		$order->update_meta_data( '_wcpay_transaction_fee', '1.50' );
 		$order->save();
 
@@ -611,7 +612,7 @@ class WC_Payments_Remediate_Canceled_Auth_Fees_Test extends WCPAY_UnitTestCase {
 
 	public function test_is_hpos_enabled_returns_boolean() {
 		// Use reflection to test protected method.
-		$reflection = new ReflectionMethod( WC_Payments_Remediate_Canceled_Auth_Fees::class, 'is_hpos_enabled' );
+		$reflection = new ReflectionMethod( RemediateCanceledAuthFees::class, 'is_hpos_enabled' );
 		$reflection->setAccessible( true );
 
 		$result = $reflection->invoke( $this->remediation );
@@ -621,7 +622,7 @@ class WC_Payments_Remediate_Canceled_Auth_Fees_Test extends WCPAY_UnitTestCase {
 
 	public function test_sync_order_stats_does_not_throw_when_class_unavailable() {
 		// Use reflection to test protected method.
-		$reflection = new ReflectionMethod( WC_Payments_Remediate_Canceled_Auth_Fees::class, 'sync_order_stats' );
+		$reflection = new ReflectionMethod( RemediateCanceledAuthFees::class, 'sync_order_stats' );
 		$reflection->setAccessible( true );
 
 		// This should not throw, even if OrdersStatsDataStore is unavailable.
@@ -666,7 +667,7 @@ class WC_Payments_Remediate_Canceled_Auth_Fees_Test extends WCPAY_UnitTestCase {
 		$deleted_order_ids = [];
 
 		// Create a mock that tracks delete_order_stats calls.
-		$mock_remediation = $this->getMockBuilder( WC_Payments_Remediate_Canceled_Auth_Fees::class )
+		$mock_remediation = $this->getMockBuilder( RemediateCanceledAuthFees::class )
 			->onlyMethods( [ 'delete_order_stats', 'sync_order_stats' ] )
 			->getMock();
 
@@ -688,7 +689,7 @@ class WC_Payments_Remediate_Canceled_Auth_Fees_Test extends WCPAY_UnitTestCase {
 
 	public function test_remediate_order_calls_sync_order_stats() {
 		// Create a mock that tracks if sync_order_stats is called.
-		$mock_remediation = $this->getMockBuilder( WC_Payments_Remediate_Canceled_Auth_Fees::class )
+		$mock_remediation = $this->getMockBuilder( RemediateCanceledAuthFees::class )
 			->onlyMethods( [ 'sync_order_stats' ] )
 			->getMock();
 
@@ -738,7 +739,7 @@ class WC_Payments_Remediate_Canceled_Auth_Fees_Test extends WCPAY_UnitTestCase {
 		);
 
 		// Create a mock that prevents sync_order_stats and delete_order_stats from running.
-		$mock_remediation = $this->getMockBuilder( WC_Payments_Remediate_Canceled_Auth_Fees::class )
+		$mock_remediation = $this->getMockBuilder( RemediateCanceledAuthFees::class )
 			->onlyMethods( [ 'sync_order_stats', 'delete_order_stats' ] )
 			->getMock();
 
@@ -756,7 +757,7 @@ class WC_Payments_Remediate_Canceled_Auth_Fees_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_is_dry_run_returns_true_when_enabled() {
-		update_option( WC_Payments_Remediate_Canceled_Auth_Fees::DRY_RUN_OPTION_KEY, true );
+		update_option( RemediateCanceledAuthFees::DRY_RUN_OPTION_KEY, true );
 		$this->assertTrue( $this->remediation->is_dry_run() );
 	}
 
@@ -854,13 +855,13 @@ class WC_Payments_Remediate_Canceled_Auth_Fees_Test extends WCPAY_UnitTestCase {
 	public function test_schedule_dry_run_marks_as_running() {
 		$this->remediation->schedule_dry_run();
 
-		$status = get_option( WC_Payments_Remediate_Canceled_Auth_Fees::STATUS_OPTION_KEY );
+		$status = get_option( RemediateCanceledAuthFees::STATUS_OPTION_KEY );
 		$this->assertEquals( 'running', $status, 'Status should be running after scheduling dry run' );
 	}
 
 	public function test_schedule_remediation_disables_dry_run_mode() {
 		// First enable dry run.
-		update_option( WC_Payments_Remediate_Canceled_Auth_Fees::DRY_RUN_OPTION_KEY, true );
+		update_option( RemediateCanceledAuthFees::DRY_RUN_OPTION_KEY, true );
 		$this->assertTrue( $this->remediation->is_dry_run() );
 
 		// Then schedule actual remediation.

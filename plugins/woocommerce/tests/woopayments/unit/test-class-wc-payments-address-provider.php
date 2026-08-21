@@ -6,7 +6,10 @@
  */
 
 use PHPUnit\Framework\MockObject\MockObject;
-use WCPay\Database_Cache;
+use Automattic\WooCommerce\Internal\WooPayments\DatabaseCache;
+use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\AddressProvider;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
 
 /**
  * WC_Payments_Address_Provider unit tests.
@@ -16,28 +19,28 @@ class WC_Payments_Address_Provider_Test extends WCPAY_UnitTestCase {
 	/**
 	 * Mock WC_Payments_API_Client.
 	 *
-	 * @var MockObject|WC_Payments_API_Client
+	 * @var MockObject|ApiClient
 	 */
 	private $mock_api_client;
 
 	/**
 	 * Mock WC_Payments_Account.
 	 *
-	 * @var MockObject|WC_Payments_Account
+	 * @var MockObject|Account
 	 */
 	private $mock_account;
 
 	/**
 	 * Mock Database_Cache.
 	 *
-	 * @var MockObject|Database_Cache
+	 * @var MockObject|DatabaseCache
 	 */
 	private $mock_database_cache;
 
 	/**
 	 * System under test.
 	 *
-	 * @var WC_Payments_Address_Provider
+	 * @var AddressProvider
 	 */
 	private $provider;
 
@@ -51,13 +54,13 @@ class WC_Payments_Address_Provider_Test extends WCPAY_UnitTestCase {
 			$this->markTestSkipped( 'AbstractAutomatticAddressProvider not available (requires WC 10.3+).' );
 		}
 
-		require_once WCPAY_ABSPATH . 'includes/class-wc-payments-address-provider.php';
+		require_once WCPAY_ABSPATH . '../src/Internal/WooPayments/AddressProvider.php';
 
-		$this->mock_api_client     = $this->createMock( WC_Payments_API_Client::class );
-		$this->mock_account        = $this->createMock( WC_Payments_Account::class );
-		$this->mock_database_cache = $this->createMock( Database_Cache::class );
+		$this->mock_api_client     = $this->createMock( ApiClient::class );
+		$this->mock_account        = $this->createMock( Account::class );
+		$this->mock_database_cache = $this->createMock( DatabaseCache::class );
 
-		$this->provider = new WC_Payments_Address_Provider(
+		$this->provider = new AddressProvider(
 			$this->mock_api_client,
 			$this->mock_account,
 			$this->mock_database_cache
@@ -102,7 +105,7 @@ class WC_Payments_Address_Provider_Test extends WCPAY_UnitTestCase {
 		$this->mock_database_cache
 			->expects( $this->once() )
 			->method( 'delete' )
-			->with( Database_Cache::ADDRESS_AUTOCOMPLETE_JWT_KEY );
+			->with( DatabaseCache::ADDRESS_AUTOCOMPLETE_JWT_KEY );
 
 		$result = $this->provider->get_address_service_jwt();
 
@@ -227,7 +230,7 @@ class WC_Payments_Address_Provider_Test extends WCPAY_UnitTestCase {
 
 		$this->mock_database_cache
 			->method( 'get_or_add' )
-			->willReturn( WC_Payments_Address_Provider::INVALID_TOKEN );
+			->willReturn( AddressProvider::INVALID_TOKEN );
 
 		$result = $this->provider->get_address_service_jwt();
 

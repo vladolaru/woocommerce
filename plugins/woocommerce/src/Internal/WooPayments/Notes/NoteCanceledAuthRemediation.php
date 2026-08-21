@@ -5,8 +5,11 @@
  * @package WooCommerce\Payments\Admin
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments\Notes;
+
 use Automattic\WooCommerce\Admin\Notes\Note;
 use Automattic\WooCommerce\Admin\Notes\NoteTraits;
+use Automattic\WooCommerce\Internal\WooPayments\Migrations\RemediateCanceledAuthFees;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -16,7 +19,7 @@ defined( 'ABSPATH' ) || exit;
  * Displays an inbox note to merchants who may be affected by the canceled
  * authorization analytics bug, prompting them to run the remediation tool.
  */
-class WC_Payments_Notes_Canceled_Auth_Remediation {
+class NoteCanceledAuthRemediation {
 	use NoteTraits {
 		can_be_added as protected trait_can_be_added;
 	}
@@ -37,8 +40,6 @@ class WC_Payments_Notes_Canceled_Auth_Remediation {
 	 * @return bool
 	 */
 	public static function can_be_added() {
-		include_once WCPAY_ABSPATH . 'includes/migrations/class-wc-payments-remediate-canceled-auth-fees.php';
-
 		// Don't show if remediation is already complete.
 		if ( 'completed' === get_option( 'wcpay_fee_remediation_status', '' ) ) {
 			return false;
@@ -98,7 +99,7 @@ class WC_Payments_Notes_Canceled_Auth_Remediation {
 	 * @return bool
 	 */
 	private static function has_affected_orders() {
-		$state = get_option( WC_Payments_Remediate_Canceled_Auth_Fees::CHECK_STATE_OPTION_KEY );
+		$state = get_option( RemediateCanceledAuthFees::CHECK_STATE_OPTION_KEY );
 
 		if ( false === $state ) {
 			self::schedule_check();
@@ -123,11 +124,11 @@ class WC_Payments_Notes_Canceled_Auth_Remediation {
 			return;
 		}
 
-		update_option( WC_Payments_Remediate_Canceled_Auth_Fees::CHECK_STATE_OPTION_KEY, 'scheduled', true );
+		update_option( RemediateCanceledAuthFees::CHECK_STATE_OPTION_KEY, 'scheduled', true );
 
 		as_schedule_single_action(
 			time() + 10,
-			WC_Payments_Remediate_Canceled_Auth_Fees::CHECK_AFFECTED_ORDERS_HOOK,
+			RemediateCanceledAuthFees::CHECK_AFFECTED_ORDERS_HOOK,
 			[],
 			'woocommerce-payments'
 		);
@@ -143,6 +144,8 @@ class WC_Payments_Notes_Canceled_Auth_Remediation {
 			return false;
 		}
 
-		return as_has_scheduled_action( WC_Payments_Remediate_Canceled_Auth_Fees::ACTION_HOOK );
+		return as_has_scheduled_action( RemediateCanceledAuthFees::ACTION_HOOK );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Notes_Canceled_Auth_Remediation', false ) || \class_alias( NoteCanceledAuthRemediation::class, 'WC_Payments_Notes_Canceled_Auth_Remediation', false );

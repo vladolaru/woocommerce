@@ -5,11 +5,11 @@
  * @package WooCommerce\Payments\MultiCurrency
  */
 
-namespace WCPay\MultiCurrency\Notes;
+namespace Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Notes;
 
 use Automattic\WooCommerce\Admin\Notes\Note;
 use Automattic\WooCommerce\Admin\Notes\NoteTraits;
-use WCPay\MultiCurrency\Interfaces\MultiCurrencyAccountInterface;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Interfaces\MultiCurrencyAccountInterface;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -86,3 +86,5 @@ class NoteMultiCurrencyAvailable {
 		self::$account = $account;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\MultiCurrency\\Notes\\NoteMultiCurrencyAvailable', false ) || \class_alias( NoteMultiCurrencyAvailable::class, 'WCPay\\MultiCurrency\\Notes\\NoteMultiCurrencyAvailable', false );

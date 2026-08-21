@@ -7,37 +7,40 @@
  * @package WooCommerce\Payments
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-use WCPay\Logger;
-use WCPay\Exceptions\API_Exception;
-use WCPay\Tracker;
+use Automattic\WooCommerce\Internal\WooPayments\Logger;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
+use Automattic\WooCommerce\Internal\WooPayments\Tracker;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
 
 /**
  * WC_Payments_Apple_Pay_Registration class.
  */
-class WC_Payments_Apple_Pay_Registration {
+class ApplePayRegistration {
 
 	/**
 	 * Client for making requests to the WooCommerce Payments API
 	 *
-	 * @var WC_Payments_API_Client
+	 * @var ApiClient
 	 */
 	private $payments_api_client;
 
 	/**
 	 * The WCPay account object.
 	 *
-	 * @var WC_Payments_Account
+	 * @var Account
 	 */
 	private $account;
 
 	/**
 	 * WC_Payment_Gateway_WCPay instance.
 	 *
-	 * @var WC_Payment_Gateway_WCPay
+	 * @var Gateway
 	 */
 	private $gateway;
 
@@ -58,11 +61,11 @@ class WC_Payments_Apple_Pay_Registration {
 	/**
 	 * Initialize class actions.
 	 *
-	 * @param WC_Payments_API_Client   $payments_api_client WooCommerce Payments API client.
-	 * @param WC_Payments_Account      $account WooCommerce Payments account.
-	 * @param WC_Payment_Gateway_WCPay $gateway WooCommerce Payments gateway.
+	 * @param ApiClient   $payments_api_client WooCommerce Payments API client.
+	 * @param Account      $account WooCommerce Payments account.
+	 * @param Gateway $gateway WooCommerce Payments gateway.
 	 */
-	public function __construct( WC_Payments_API_Client $payments_api_client, WC_Payments_Account $account, WC_Payment_Gateway_WCPay $gateway ) {
+	public function __construct( ApiClient $payments_api_client, Account $account, Gateway $gateway ) {
 		$this->domain_name         = wp_parse_url( get_site_url(), PHP_URL_HOST );
 		$this->payments_api_client = $payments_api_client;
 		$this->account             = $account;
@@ -110,7 +113,7 @@ class WC_Payments_Apple_Pay_Registration {
 		}
 
 		// Check if the Apple Pay gateway is enabled.
-		$apple_pay_gateway = WC_Payments::get_payment_gateway_by_id( 'apple_pay' );
+		$apple_pay_gateway = WooPayments::get_payment_gateway_by_id( 'apple_pay' );
 
 		if ( ! $apple_pay_gateway ) {
 			return false;
@@ -149,9 +152,9 @@ class WC_Payments_Apple_Pay_Registration {
 	 * @return string A string representation of the current mode.
 	 */
 	private function get_gateway_mode_string() {
-		if ( WC_Payments::mode()->is_dev() ) {
+		if ( WooPayments::mode()->is_dev() ) {
 			return 'dev';
-		} elseif ( WC_Payments::mode()->is_test() ) {
+		} elseif ( WooPayments::mode()->is_test() ) {
 			return 'test';
 		}
 		return 'live';
@@ -184,7 +187,7 @@ class WC_Payments_Apple_Pay_Registration {
 			} elseif ( isset( $registration_response['apple_pay']['status_details']['error_message'] ) ) {
 				$error = $registration_response['apple_pay']['status_details']['error_message'];
 			}
-		} catch ( API_Exception $e ) {
+		} catch ( ApiException $e ) {
 			$error = $e->getMessage();
 		}
 
@@ -292,7 +295,7 @@ class WC_Payments_Apple_Pay_Registration {
 		$verification_failed = $empty_notice
 			? __( 'Apple Pay domain verification failed.', 'woocommerce-payments' )
 			: __( 'Apple Pay domain verification failed with the following error:', 'woocommerce-payments' );
-		$check_log_text      = WC_Payments_Utils::esc_interpolated_html(
+		$check_log_text      = Utils::esc_interpolated_html(
 			/* translators: a: Link to the logs page */
 			__( 'Please check the <a>logs</a> for more details on this issue. Debug log must be enabled under <strong>Advanced settings</strong> to see recorded logs.', 'woocommerce-payments' ),
 			[
@@ -300,7 +303,7 @@ class WC_Payments_Apple_Pay_Registration {
 				'strong' => '<strong>',
 			]
 		);
-		$learn_more_text = WC_Payments_Utils::esc_interpolated_html(
+		$learn_more_text = Utils::esc_interpolated_html(
 			__( '<a>Learn more</a>.', 'woocommerce-payments' ),
 			[
 				'a' => '<a href="https://woocommerce.com/document/woopayments/payment-methods/apple-pay/#button-does-not-appear" target="_blank" rel="noreferrer noopener">',
@@ -322,3 +325,5 @@ class WC_Payments_Apple_Pay_Registration {
 		<?php
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Apple_Pay_Registration', false ) || \class_alias( ApplePayRegistration::class, 'WC_Payments_Apple_Pay_Registration', false );

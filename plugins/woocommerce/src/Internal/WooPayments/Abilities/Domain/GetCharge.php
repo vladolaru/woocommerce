@@ -5,10 +5,10 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Internal\Abilities\Domain;
+namespace Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain;
 
 use Automattic\WooCommerce\Abilities\AbilityDefinition;
-use WCPay\Internal\Abilities\AbilitiesRegistrar;
+use Automattic\WooCommerce\Internal\WooPayments\Abilities\AbilitiesRegistrar;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -24,7 +24,7 @@ defined( 'ABSPATH' ) || exit;
  * on the Stripe charge. No additional exposure over the existing admin
  * REST surface — the ability requires `manage_woocommerce`.
  *
- * @see \WC_REST_Payments_Charges_Controller::get_charge()
+ * @see \Automattic\WooCommerce\Internal\WooPayments\RestApi\ChargesRestController::get_charge()
  */
 class GetCharge implements AbilityDefinition {
 
@@ -78,7 +78,7 @@ class GetCharge implements AbilityDefinition {
 	/**
 	 * Execute the get-charge ability.
 	 *
-	 * @see \WC_REST_Payments_Charges_Controller::get_charge()
+	 * @see \Automattic\WooCommerce\Internal\WooPayments\RestApi\ChargesRestController::get_charge()
 	 *
 	 * @param array{charge_id: string} $input Ability input.
 	 * @return array|\WP_Error
@@ -94,3 +94,5 @@ class GetCharge implements AbilityDefinition {
 		return AbilitiesRegistrar::delegate_to_rest_controller( 'GET', '/wc/v3/payments/charges/' . rawurlencode( $charge_id ) );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Internal\\Abilities\\Domain\\GetCharge', false ) || \class_alias( GetCharge::class, 'WCPay\\Internal\\Abilities\\Domain\\GetCharge', false );

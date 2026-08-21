@@ -5,8 +5,8 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\MultiCurrency\Notes\NoteMultiCurrencyAvailable;
-use WCPay\MultiCurrency\Interfaces\MultiCurrencyAccountInterface;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Notes\NoteMultiCurrencyAvailable;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Interfaces\MultiCurrencyAccountInterface;
 
 /**
  * Class Note_Multi_Currency_Available_Test tests.

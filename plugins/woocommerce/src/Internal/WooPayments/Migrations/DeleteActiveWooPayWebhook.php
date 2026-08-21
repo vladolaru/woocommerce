@@ -5,7 +5,7 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Migrations;
+namespace Automattic\WooCommerce\Internal\WooPayments\Migrations;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -16,7 +16,7 @@ defined( 'ABSPATH' ) || exit;
  * Runs only once. We want to know whether existing install had it
  * enabled before the current version.
  */
-class Delete_Active_WooPay_Webhook {
+class DeleteActiveWooPayWebhook {
 	/**
 	 * Checks whether we should trigger the event.
 	 */
@@ -32,6 +32,8 @@ class Delete_Active_WooPay_Webhook {
 	 * Deletes the active webhook.
 	 */
 	private static function delete() {
-		\WCPay\WooPay\WooPay_Order_Status_Sync::remove_webhook();
+		\Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPayOrderStatusSync::remove_webhook();
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Migrations\\Delete_Active_WooPay_Webhook', false ) || \class_alias( DeleteActiveWooPayWebhook::class, 'WCPay\\Migrations\\Delete_Active_WooPay_Webhook', false );

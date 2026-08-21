@@ -5,8 +5,13 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\Database_Cache;
-use WCPay\MultiCurrency\MultiCurrency;
+use Automattic\WooCommerce\Internal\WooPayments\DatabaseCache;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency;
+use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\ExplicitPriceFormatter;
+use Automattic\WooCommerce\Internal\WooPayments\LocalizationService;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\SettingsService;
 
 /**
  * WC_Payments_Explicit_Price_Formatter unit tests.
@@ -60,35 +65,35 @@ class WC_Payments_Explicit_Price_Formatter_Test extends WCPAY_UnitTestCase {
 	/**
 	 * Mock of the API client.
 	 *
-	 * @var WC_Payments_API_Client
+	 * @var ApiClient
 	 */
 	private $mock_api_client;
 
 	/**
 	 * Mock of the WC_Payments_Account.
 	 *
-	 * @var WC_Payments_Account
+	 * @var Account
 	 */
 	private $mock_account;
 
 	/**
 	 * Mock of the WC_Payments_Localization_Service.
 	 *
-	 * @var WC_Payments_Localization_Service
+	 * @var LocalizationService
 	 */
 	private $mock_localization_service;
 
 	/**
 	 * Mock of the WC_Payments_Settings_Service.
 	 *
-	 * @var WC_Payments_Settings_Service
+	 * @var SettingsService
 	 */
 	private $mock_settings;
 
 	/**
 	 * Mock of Database_Cache.
 	 *
-	 * @var Database_Cache;
+	 * @var DatabaseCache;
 	 */
 	private $mock_database_cache;
 
@@ -132,7 +137,7 @@ class WC_Payments_Explicit_Price_Formatter_Test extends WCPAY_UnitTestCase {
 		delete_option( self::ENABLED_CURRENCIES_OPTION );
 		update_option( 'wcpay_multi_currency_enable_auto_currency', 'no' );
 
-		WC_Payments_Explicit_Price_Formatter::set_multi_currency_instance( WC_Payments_Multi_Currency() );
+		ExplicitPriceFormatter::set_multi_currency_instance( WC_Payments_Multi_Currency() );
 
 		parent::tear_down();
 	}
@@ -143,19 +148,19 @@ class WC_Payments_Explicit_Price_Formatter_Test extends WCPAY_UnitTestCase {
 		$order = $this->createMock( WC_Order::class );
 		$order->method( 'get_currency' )->willReturn( 'BRL' );
 
-		$this->assertSame( 'R$ 5,90', WC_Payments_Explicit_Price_Formatter::get_explicit_price( 'R$ 5,90', $order ) );
+		$this->assertSame( 'R$ 5,90', ExplicitPriceFormatter::get_explicit_price( 'R$ 5,90', $order ) );
 	}
 
 	public function test_get_explicit_price_with_store_currency_on_backend_with_one_enabled_currency() {
 		set_current_screen( 'edit-page' );
 		$this->prepare_one_enabled_currency();
-		$this->assertSame( '$10.30', WC_Payments_Explicit_Price_Formatter::get_explicit_price( '$10.30' ) );
+		$this->assertSame( '$10.30', ExplicitPriceFormatter::get_explicit_price( '$10.30' ) );
 	}
 
 	public function test_get_explicit_price_skips_already_explicit_prices_on_backend_with_one_enabled_currency() {
 		set_current_screen( 'edit-page' );
 		$this->prepare_one_enabled_currency();
-		$this->assertSame( '$10.30 USD', WC_Payments_Explicit_Price_Formatter::get_explicit_price( '$10.30 USD' ) );
+		$this->assertSame( '$10.30 USD', ExplicitPriceFormatter::get_explicit_price( '$10.30 USD' ) );
 	}
 
 	public function test_get_explicit_price_with_order_currency_on_backend_with_multiple_enabled_currencies() {
@@ -164,24 +169,24 @@ class WC_Payments_Explicit_Price_Formatter_Test extends WCPAY_UnitTestCase {
 		$order = $this->createMock( WC_Order::class );
 		$order->method( 'get_currency' )->willReturn( 'BRL' );
 
-		$this->assertSame( 'R$ 5,90 BRL', WC_Payments_Explicit_Price_Formatter::get_explicit_price( 'R$ 5,90', $order ) );
+		$this->assertSame( 'R$ 5,90 BRL', ExplicitPriceFormatter::get_explicit_price( 'R$ 5,90', $order ) );
 	}
 
 	public function test_get_explicit_price_with_store_currency_on_backend_with_multiple_enabled_currencies() {
 		set_current_screen( 'edit-page' );
-		$this->assertSame( '$10.30 USD', WC_Payments_Explicit_Price_Formatter::get_explicit_price( '$10.30' ) );
+		$this->assertSame( '$10.30 USD', ExplicitPriceFormatter::get_explicit_price( '$10.30' ) );
 	}
 
 	public function test_get_explicit_price_skips_already_explicit_prices_on_backend_with_multiple_enabled_currencies() {
 		set_current_screen( 'edit-page' );
-		$this->assertSame( '$10.30 USD', WC_Payments_Explicit_Price_Formatter::get_explicit_price( '$10.30 USD' ) );
+		$this->assertSame( '$10.30 USD', ExplicitPriceFormatter::get_explicit_price( '$10.30 USD' ) );
 	}
 
 	public function test_get_explicit_price_skips_prefixed_prices() {
 		$order = $this->createMock( WC_Order::class );
 		$order->method( 'get_currency' )->willReturn( 'CHF' );
 
-		$this->assertSame( 'CHF 10.30', WC_Payments_Explicit_Price_Formatter::get_explicit_price( 'CHF 10.30', $order ) );
+		$this->assertSame( 'CHF 10.30', ExplicitPriceFormatter::get_explicit_price( 'CHF 10.30', $order ) );
 	}
 
 	public function test_get_explicit_price_with_order_currency_on_frontend_with_one_enabled_currency() {
@@ -189,32 +194,32 @@ class WC_Payments_Explicit_Price_Formatter_Test extends WCPAY_UnitTestCase {
 		$order = $this->createMock( WC_Order::class );
 		$order->method( 'get_currency' )->willReturn( 'BRL' );
 
-		$this->assertSame( 'R$ 5,90', WC_Payments_Explicit_Price_Formatter::get_explicit_price( 'R$ 5,90', $order ) );
+		$this->assertSame( 'R$ 5,90', ExplicitPriceFormatter::get_explicit_price( 'R$ 5,90', $order ) );
 	}
 
 	public function test_get_explicit_price_with_store_currency_on_frontend_with_one_enabled_currency() {
 		$this->prepare_one_enabled_currency();
-		$this->assertSame( '$10.30', WC_Payments_Explicit_Price_Formatter::get_explicit_price( '$10.30' ) );
+		$this->assertSame( '$10.30', ExplicitPriceFormatter::get_explicit_price( '$10.30' ) );
 	}
 
 	public function test_get_explicit_price_skips_already_explicit_prices_on_frontend_with_one_enabled_currency() {
 		$this->prepare_one_enabled_currency();
-		$this->assertSame( '$10.30 USD', WC_Payments_Explicit_Price_Formatter::get_explicit_price( '$10.30 USD' ) );
+		$this->assertSame( '$10.30 USD', ExplicitPriceFormatter::get_explicit_price( '$10.30 USD' ) );
 	}
 
 	public function test_get_explicit_price_with_order_currency_on_frontend_with_multiple_enabled_currencies() {
 		$order = $this->createMock( WC_Order::class );
 		$order->method( 'get_currency' )->willReturn( 'BRL' );
 
-		$this->assertSame( 'R$ 5,90 BRL', WC_Payments_Explicit_Price_Formatter::get_explicit_price( 'R$ 5,90', $order ) );
+		$this->assertSame( 'R$ 5,90 BRL', ExplicitPriceFormatter::get_explicit_price( 'R$ 5,90', $order ) );
 	}
 
 	public function test_get_explicit_price_with_store_currency_on_frontend_with_multiple_enabled_currencies() {
-		$this->assertSame( '$10.30 USD', WC_Payments_Explicit_Price_Formatter::get_explicit_price( '$10.30' ) );
+		$this->assertSame( '$10.30 USD', ExplicitPriceFormatter::get_explicit_price( '$10.30' ) );
 	}
 
 	public function test_get_explicit_price_skips_already_explicit_prices_on_frontend_with_multiple_enabled_currencies() {
-		$this->assertSame( '$10.30 USD', WC_Payments_Explicit_Price_Formatter::get_explicit_price( '$10.30 USD' ) );
+		$this->assertSame( '$10.30 USD', ExplicitPriceFormatter::get_explicit_price( '$10.30 USD' ) );
 	}
 
 	public function test_filter_can_force_explicit_price_off_with_multiple_enabled_currencies() {
@@ -224,7 +229,7 @@ class WC_Payments_Explicit_Price_Formatter_Test extends WCPAY_UnitTestCase {
 		$order = $this->createMock( WC_Order::class );
 		$order->method( 'get_currency' )->willReturn( 'BRL' );
 
-		$this->assertSame( 'R$ 5,90', WC_Payments_Explicit_Price_Formatter::get_explicit_price( 'R$ 5,90', $order ) );
+		$this->assertSame( 'R$ 5,90', ExplicitPriceFormatter::get_explicit_price( 'R$ 5,90', $order ) );
 	}
 
 	public function test_filter_can_force_explicit_price_on_with_one_enabled_currency() {
@@ -235,7 +240,7 @@ class WC_Payments_Explicit_Price_Formatter_Test extends WCPAY_UnitTestCase {
 		$order = $this->createMock( WC_Order::class );
 		$order->method( 'get_currency' )->willReturn( 'BRL' );
 
-		$this->assertSame( 'R$ 5,90 BRL', WC_Payments_Explicit_Price_Formatter::get_explicit_price( 'R$ 5,90', $order ) );
+		$this->assertSame( 'R$ 5,90 BRL', ExplicitPriceFormatter::get_explicit_price( 'R$ 5,90', $order ) );
 	}
 
 	private function prepare_one_enabled_currency() {
@@ -256,12 +261,12 @@ class WC_Payments_Explicit_Price_Formatter_Test extends WCPAY_UnitTestCase {
 	}
 
 	private function init_multi_currency( $mock_api_client = null, $wcpay_account_connected = true ) {
-		$this->mock_api_client = $this->createMock( WC_Payments_API_Client::class );
+		$this->mock_api_client = $this->createMock( ApiClient::class );
 
-		$this->mock_account = $this->createMock( WC_Payments_Account::class );
+		$this->mock_account = $this->createMock( Account::class );
 		$this->mock_account->method( 'is_provider_connected' )->willReturn( $wcpay_account_connected );
 
-		$this->mock_localization_service = $this->createMock( WC_Payments_Localization_Service::class );
+		$this->mock_localization_service = $this->createMock( LocalizationService::class );
 
 		$this->mock_api_client->method( 'is_server_connected' )->willReturn( true );
 
@@ -274,13 +279,13 @@ class WC_Payments_Explicit_Price_Formatter_Test extends WCPAY_UnitTestCase {
 			]
 		);
 
-		$this->mock_database_cache = $this->createMock( Database_Cache::class );
+		$this->mock_database_cache = $this->createMock( DatabaseCache::class );
 		$this->mock_database_cache->method( 'get_or_add' )->willReturn( $this->mock_cached_currencies );
-		$this->mock_settings = $this->createMock( WC_Payments_Settings_Service::class );
+		$this->mock_settings = $this->createMock( SettingsService::class );
 
 		$this->multi_currency = new MultiCurrency( $this->mock_settings, $mock_api_client ?? $this->mock_api_client, $this->mock_account, $this->mock_localization_service, $this->mock_database_cache );
 		$this->multi_currency->init();
 
-		WC_Payments_Explicit_Price_Formatter::set_multi_currency_instance( $this->multi_currency );
+		ExplicitPriceFormatter::set_multi_currency_instance( $this->multi_currency );
 	}
 }

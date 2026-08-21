@@ -6,8 +6,13 @@
  */
 
 use PHPUnit\Framework\MockObject\MockObject;
-use WCPay\Exceptions\API_Exception;
-use WCPay\Logger;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
+use Automattic\WooCommerce\Internal\WooPayments\Logger;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\OrderService;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethodService;
+use Automattic\WooCommerce\Internal\WooPayments\Utils;
 
 /**
  * WC_Payments_Payment_Method_Service unit tests.
@@ -16,21 +21,21 @@ class WC_Payments_Payment_Method_Service_Test extends WCPAY_UnitTestCase {
 	/**
 	 * System under test.
 	 *
-	 * @var WC_Payments_Payment_Method_Service
+	 * @var PaymentMethodService
 	 */
 	private $payment_method_service;
 
 	/**
 	 * Mock WC_Payments_API_Client.
 	 *
-	 * @var WC_Payments_API_Client|MockObject
+	 * @var ApiClient|MockObject
 	 */
 	private $mock_api_client;
 
 	/**
 	 * Mock WC_Payments_Order_Service.
 	 *
-	 * @var WC_Payments_Order_Service|MockObject
+	 * @var OrderService|MockObject
 	 */
 	private $mock_order_service;
 
@@ -40,10 +45,10 @@ class WC_Payments_Payment_Method_Service_Test extends WCPAY_UnitTestCase {
 	public function set_up() {
 		parent::set_up();
 
-		$this->mock_api_client    = $this->createMock( WC_Payments_API_Client::class );
-		$this->mock_order_service = $this->createMock( WC_Payments_Order_Service::class );
+		$this->mock_api_client    = $this->createMock( ApiClient::class );
+		$this->mock_order_service = $this->createMock( OrderService::class );
 
-		$this->payment_method_service = new WC_Payments_Payment_Method_Service(
+		$this->payment_method_service = new PaymentMethodService(
 			$this->mock_api_client,
 			$this->mock_order_service
 		);
@@ -71,7 +76,7 @@ class WC_Payments_Payment_Method_Service_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_get_card_info_returns_original_when_no_payment_method_details() {
 		$order = $this->createMock( WC_Order::class );
-		$order->method( 'get_payment_method' )->willReturn( WC_Payment_Gateway_WCPay::GATEWAY_ID );
+		$order->method( 'get_payment_method' )->willReturn( Gateway::GATEWAY_ID );
 
 		$this->mock_order_service
 			->method( 'get_payment_method_details' )
@@ -96,7 +101,7 @@ class WC_Payments_Payment_Method_Service_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_get_card_info_handles_api_exception() {
 		$order = $this->createMock( WC_Order::class );
-		$order->method( 'get_payment_method' )->willReturn( WC_Payment_Gateway_WCPay::GATEWAY_ID );
+		$order->method( 'get_payment_method' )->willReturn( Gateway::GATEWAY_ID );
 		$order->method( 'get_id' )->willReturn( 123 );
 
 		$this->mock_order_service
@@ -109,7 +114,7 @@ class WC_Payments_Payment_Method_Service_Test extends WCPAY_UnitTestCase {
 
 		$this->mock_api_client
 			->method( 'get_payment_method' )
-			->willThrowException( new API_Exception( 'API Error', 'api_error', 500 ) );
+			->willThrowException( new ApiException( 'API Error', 'api_error', 500 ) );
 
 		$original_card_info = [
 			'brand' => 'visa',
@@ -126,7 +131,7 @@ class WC_Payments_Payment_Method_Service_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_get_card_info_processes_card_payment_method() {
 		$order = $this->createMock( WC_Order::class );
-		$order->method( 'get_payment_method' )->willReturn( WC_Payment_Gateway_WCPay::GATEWAY_ID );
+		$order->method( 'get_payment_method' )->willReturn( Gateway::GATEWAY_ID );
 
 		$payment_method_details = [
 			'type' => 'card',
@@ -159,7 +164,7 @@ class WC_Payments_Payment_Method_Service_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_get_card_info_processes_card_present_payment_method() {
 		$order = $this->createMock( WC_Order::class );
-		$order->method( 'get_payment_method' )->willReturn( WC_Payment_Gateway_WCPay::GATEWAY_ID );
+		$order->method( 'get_payment_method' )->willReturn( Gateway::GATEWAY_ID );
 
 		$payment_method_details = [
 			'type'         => 'card_present',
@@ -195,7 +200,7 @@ class WC_Payments_Payment_Method_Service_Test extends WCPAY_UnitTestCase {
 
 	public function test_get_card_info_prefers_terminal_network_for_card_present_payment_method() {
 		$order = $this->createMock( WC_Order::class );
-		$order->method( 'get_payment_method' )->willReturn( WC_Payment_Gateway_WCPay::GATEWAY_ID );
+		$order->method( 'get_payment_method' )->willReturn( Gateway::GATEWAY_ID );
 
 		$payment_method_details = [
 			'type'         => 'card_present',
@@ -214,12 +219,12 @@ class WC_Payments_Payment_Method_Service_Test extends WCPAY_UnitTestCase {
 
 		$this->assertSame( 'eftpos_au', $result['brand'] );
 		$this->assertSame( '0978', $result['last4'] );
-		$this->assertSame( WC_Payments_Utils::get_terminal_card_brand_icon_base64( 'eftpos_au' ), $result['icon'] );
+		$this->assertSame( Utils::get_terminal_card_brand_icon_base64( 'eftpos_au' ), $result['icon'] );
 	}
 
 	public function test_get_card_info_uses_brand_for_unsupported_card_present_network() {
 		$order = $this->createMock( WC_Order::class );
-		$order->method( 'get_payment_method' )->willReturn( WC_Payment_Gateway_WCPay::GATEWAY_ID );
+		$order->method( 'get_payment_method' )->willReturn( Gateway::GATEWAY_ID );
 
 		$payment_method_details = [
 			'type'         => 'card_present',
@@ -246,7 +251,7 @@ class WC_Payments_Payment_Method_Service_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_get_card_info_caches_payment_method_details() {
 		$order = $this->createMock( WC_Order::class );
-		$order->method( 'get_payment_method' )->willReturn( WC_Payment_Gateway_WCPay::GATEWAY_ID );
+		$order->method( 'get_payment_method' )->willReturn( Gateway::GATEWAY_ID );
 		$order->method( 'get_id' )->willReturn( 123 );
 
 		$this->mock_order_service
