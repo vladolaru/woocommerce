@@ -5,29 +5,29 @@
  * @package WooCommerce\Payments\Tests
  */
 
-namespace unit\migrations;
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Migrations;
 
-use WCPay\Migrations\Migrate_Payment_Request_To_Express_Checkout_Enabled;
-use WCPAY_UnitTestCase;
+use Automattic\WooCommerce\Internal\WooPayments\Migrations\MigratePaymentRequestToExpressCheckoutEnabled;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
 
 /**
  * WCPay\Migrations\Migrate_Payment_Request_To_Express_Checkout_Enabled unit tests.
  */
-class Migrate_Payment_Request_To_Express_Checkout_Enabled_Test extends WCPAY_UnitTestCase {
+class MigratePaymentRequestToExpressCheckoutEnabledTest extends WooPaymentsUnitTestCase {
 
 	const CARD_SETTINGS_OPTION_KEY = 'woocommerce_woocommerce_payments_settings';
 	const GOOGLE_PAY_OPTION_KEY    = 'woocommerce_woocommerce_payments_google_pay_settings';
 	const APPLE_PAY_OPTION_KEY     = 'woocommerce_woocommerce_payments_apple_pay_settings';
 
 	/**
-	 * @var Migrate_Payment_Request_To_Express_Checkout_Enabled
+	 * @var MigratePaymentRequestToExpressCheckoutEnabled
 	 */
 	private $migration;
 
 	public function set_up() {
 		parent::set_up();
 
-		$this->migration = new Migrate_Payment_Request_To_Express_Checkout_Enabled();
+		$this->migration = new MigratePaymentRequestToExpressCheckoutEnabled();
 
 		delete_option( self::GOOGLE_PAY_OPTION_KEY );
 		delete_option( self::APPLE_PAY_OPTION_KEY );

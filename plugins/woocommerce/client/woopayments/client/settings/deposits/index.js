@@ -29,14 +29,14 @@ import InlineNotice from 'components/inline-notice';
 import { DepositFailureNotice } from 'components/deposits-overview/deposit-notices';
 
 const daysOfWeek = [
-	{ label: __( 'Monday', 'woocommerce-payments' ), value: 'monday' },
-	{ label: __( 'Tuesday', 'woocommerce-payments' ), value: 'tuesday' },
+	{ label: __( 'Monday', 'woocommerce' ), value: 'monday' },
+	{ label: __( 'Tuesday', 'woocommerce' ), value: 'tuesday' },
 	{
-		label: __( 'Wednesday', 'woocommerce-payments' ),
+		label: __( 'Wednesday', 'woocommerce' ),
 		value: 'wednesday',
 	},
-	{ label: __( 'Thursday', 'woocommerce-payments' ), value: 'thursday' },
-	{ label: __( 'Friday', 'woocommerce-payments' ), value: 'friday' },
+	{ label: __( 'Thursday', 'woocommerce' ), value: 'thursday' },
+	{ label: __( 'Friday', 'woocommerce' ), value: 'friday' },
 ];
 
 // Monthly deposit schedule anchors: 1-28 labelled with ordinal suffix and 31 labelled as "Last day of the month".
@@ -79,15 +79,15 @@ const CustomizeDepositSchedule = () => {
 	let depositIntervalsOptions = [
 		{
 			value: 'daily',
-			label: __( 'Daily', 'woocommerce-payments' ),
+			label: __( 'Daily', 'woocommerce' ),
 		},
 		{
 			value: 'weekly',
-			label: __( 'Weekly', 'woocommerce-payments' ),
+			label: __( 'Weekly', 'woocommerce' ),
 		},
 		{
 			value: 'monthly',
-			label: __( 'Monthly', 'woocommerce-payments' ),
+			label: __( 'Monthly', 'woocommerce' ),
 		},
 	];
 
@@ -100,7 +100,7 @@ const CustomizeDepositSchedule = () => {
 		<>
 			<div className="schedule-controls">
 				<SelectControl
-					label={ __( 'Frequency', 'woocommerce-payments' ) }
+					label={ __( 'Frequency', 'woocommerce' ) }
 					value={ depositScheduleInterval }
 					onChange={ handleIntervalChange }
 					options={ depositIntervalsOptions }
@@ -109,7 +109,7 @@ const CustomizeDepositSchedule = () => {
 				/>
 				{ depositScheduleInterval === 'monthly' && (
 					<SelectControl
-						label={ __( 'Date', 'woocommerce-payments' ) }
+						label={ __( 'Date', 'woocommerce' ) }
 						value={ depositScheduleMonthlyAnchor }
 						onChange={ setDepositScheduleMonthlyAnchor }
 						options={ monthlyAnchors }
@@ -119,7 +119,7 @@ const CustomizeDepositSchedule = () => {
 				) }
 				{ depositScheduleInterval === 'weekly' && (
 					<SelectControl
-						label={ __( 'Day', 'woocommerce-payments' ) }
+						label={ __( 'Day', 'woocommerce' ) }
 						value={ depositScheduleWeeklyAnchor }
 						onChange={ setDepositScheduleWeeklyAnchor }
 						options={ daysOfWeek }
@@ -132,17 +132,17 @@ const CustomizeDepositSchedule = () => {
 				{ depositScheduleInterval === 'monthly' &&
 					__(
 						'Payouts scheduled on a weekend will be sent on the next business day.',
-						'woocommerce-payments'
+						'woocommerce'
 					) }
 				{ depositScheduleInterval === 'weekly' &&
 					__(
 						'Payouts that fall on a holiday will initiate on the next business day.',
-						'woocommerce-payments'
+						'woocommerce'
 					) }
 				{ depositScheduleInterval === 'daily' &&
 					__(
 						'Payouts will occur every business day.',
-						'woocommerce-payments'
+						'woocommerce'
 					) }
 			</p>
 		</>
@@ -162,7 +162,7 @@ const DepositsSchedule = () => {
 				{ interpolateComponents( {
 					mixedString: __(
 						'Payout scheduling is currently unavailable for your store. {{learnMoreLink}}Learn more{{/learnMoreLink}}',
-						'woocommerce-payments'
+						'woocommerce'
 					),
 					components: {
 						learnMoreLink: (
@@ -186,7 +186,7 @@ const DepositsSchedule = () => {
 						'Payout scheduling becomes available after the standard 7-day waiting period for new accounts is complete.' +
 							' ' +
 							'{{learnMoreLink}}Learn more{{/learnMoreLink}}',
-						'woocommerce-payments'
+						'woocommerce'
 					),
 					components: {
 						learnMoreLink: (
@@ -221,18 +221,18 @@ const Deposits = () => {
 	return (
 		<Card className="deposits">
 			<CardBody className="wcpay-card-body">
-				<h4>{ __( 'Payout schedule', 'woocommerce-payments' ) }</h4>
+				<h4>{ __( 'Payout schedule', 'woocommerce' ) }</h4>
 
 				<DepositsSchedule />
 
-				<h4>{ __( 'Payout bank account', 'woocommerce-payments' ) }</h4>
+				<h4>{ __( 'Payout bank account', 'woocommerce' ) }</h4>
 				{ hasErroredExternalAccount ? (
 					<DepositFailureNotice updateAccountLink={ accountLink } />
 				) : (
 					<p>
 						{ __(
 							'Manage and update your bank account information to receive payouts.',
-							'woocommerce-payments'
+							'woocommerce'
 						) }{ ' ' }
 						{ accountLink && (
 							<ExternalLink
@@ -249,7 +249,7 @@ const Deposits = () => {
 							>
 								{ __(
 									'Manage in Stripe',
-									'woocommerce-payments'
+									'woocommerce'
 								) }
 							</ExternalLink>
 						) }

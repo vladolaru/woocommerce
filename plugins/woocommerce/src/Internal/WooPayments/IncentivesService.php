@@ -5,18 +5,22 @@
  * @package WooCommerce\Payments
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
 
 use Automattic\WooCommerce\Admin\WCAdminHelper;
-use WCPay\Constants\Order_Mode;
-use WCPay\Database_Cache;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\OrderMode;
+use Automattic\WooCommerce\Internal\WooPayments\DatabaseCache;
+use Automattic\WooCommerce\Internal\WooPayments\Admin\Admin;
+use WC_Abstract_Order;
 
 /**
  * Class handling WooPayments incentives related business logic.
  */
-class WC_Payments_Incentives_Service {
+class IncentivesService {
 	const PREFIX = 'woocommerce_admin_pes_incentive_';
 
 	/**
@@ -91,16 +95,16 @@ class WC_Payments_Incentives_Service {
 	/**
 	 * Cache util for managing onboarding data.
 	 *
-	 * @var Database_Cache
+	 * @var DatabaseCache
 	 */
 	private $database_cache;
 
 	/**
 	 * Class constructor
 	 *
-	 * @param Database_Cache $database_cache      Database cache util.
+	 * @param DatabaseCache $database_cache      Database cache util.
 	 */
-	public function __construct( Database_Cache $database_cache ) {
+	public function __construct( DatabaseCache $database_cache ) {
 		$this->database_cache = $database_cache;
 
 		// We use the same transient keys as the WC core suggestion incentives.
@@ -138,7 +142,7 @@ class WC_Payments_Incentives_Service {
 			return;
 		}
 
-		$badge = WC_Payments_Admin::MENU_NOTIFICATION_BADGE;
+		$badge = Admin::MENU_NOTIFICATION_BADGE;
 		foreach ( $menu as $index => $menu_item ) {
 			if ( false === strpos( $menu_item[0], $badge ) && ( 'wc-admin&path=/payments/connect' === $menu_item[2] ) ) {
 				$menu[ $index ][0] .= $badge; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
@@ -230,7 +234,7 @@ class WC_Payments_Incentives_Service {
 	 */
 	public function get_connect_incentive(): ?array {
 		// Return early if there is an account connected.
-		if ( WC_Payments::get_account_service()->is_stripe_connected() ) {
+		if ( WooPayments::get_account_service()->is_stripe_connected() ) {
 			return null;
 		}
 
@@ -238,7 +242,7 @@ class WC_Payments_Incentives_Service {
 		$country_code = WC()->countries->get_base_country();
 
 		// Return early if the country is not supported.
-		if ( ! array_key_exists( $country_code, WC_Payments_Utils::supported_countries() ) ) {
+		if ( ! array_key_exists( $country_code, Utils::supported_countries() ) ) {
 			return null;
 		}
 
@@ -471,9 +475,9 @@ class WC_Payments_Incentives_Service {
 					'orderby'        => 'none',
 					// Use the order mode meta saved by WooPayments to only count live-mode orders.
 					// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
-					'meta_key'       => WC_Payments_Order_Service::WCPAY_MODE_META_KEY,
+					'meta_key'       => OrderService::WCPAY_MODE_META_KEY,
 					// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
-					'meta_value'     => Order_Mode::PRODUCTION,
+					'meta_value'     => OrderMode::PRODUCTION,
 				]
 			)
 		) ) {
@@ -494,12 +498,12 @@ class WC_Payments_Incentives_Service {
 	 * not actual use of it. This mirrors how we decide whether an account belongs to
 	 * a genuine live merchant.
 	 *
-	 * @see WC_Payments_Account::maybe_record_kyc_completion_date()
+	 * @see Account::maybe_record_kyc_completion_date()
 	 *
 	 * @return boolean
 	 */
 	private function has_wcpay_account_data(): bool {
-		$account_data = $this->database_cache->get( Database_Cache::ACCOUNT_KEY, true );
+		$account_data = $this->database_cache->get( DatabaseCache::ACCOUNT_KEY, true );
 		if ( empty( $account_data['account_id'] ) ) {
 			return false;
 		}
@@ -596,3 +600,5 @@ class WC_Payments_Incentives_Service {
 		);
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Incentives_Service', false ) || \class_alias( IncentivesService::class, 'WC_Payments_Incentives_Service', false );

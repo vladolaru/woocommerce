@@ -6,16 +6,21 @@
  * @package WooCommerce\Payments\Admin
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments\Notes;
+
 use Automattic\WooCommerce\Admin\Notes\Note;
 use Automattic\WooCommerce\Admin\Notes\Notes;
 use Automattic\WooCommerce\Admin\Notes\NoteTraits;
+use Automattic\WooCommerce\Internal\WooPayments\ExplicitPriceFormatter;
+use Automattic\WooCommerce\Internal\WooPayments\Utils;
+use WC_Data_Store;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * Class WC_Payments_Notes_Loan_Approved
  */
-class WC_Payments_Notes_Loan_Approved {
+class NoteLoanApproved {
 	use NoteTraits;
 
 	/**
@@ -43,17 +48,17 @@ class WC_Payments_Notes_Loan_Approved {
 		$dummy_order = wc_create_order();
 		$dummy_order->set_currency( self::$loan_info['details']['currency'] );
 
-		$note->set_title( __( 'Your capital loan has been approved!', 'woocommerce-payments' ) );
+		$note->set_title( __( 'Your capital loan has been approved!', 'woocommerce' ) );
 		$note->set_content(
 			sprintf(
 				/* Translators: %1: total amount lent to the merchant formatted in the account currency, %2: WooPayments */
 				__(
 					'Congratulations! Your capital loan has been approved and %1$s was deposited into the bank account linked to %2$s. You\'ll automatically repay the loan, plus a flat fee, through a fixed percentage of each %2$s transaction.',
-					'woocommerce-payments'
+					'woocommerce'
 				),
-				WC_Payments_Explicit_Price_Formatter::get_explicit_price(
+				ExplicitPriceFormatter::get_explicit_price(
 					wc_price(
-						WC_Payments_Utils::interpret_stripe_amount( self::$loan_info['details']['advance_amount'] ),
+						Utils::interpret_stripe_amount( self::$loan_info['details']['advance_amount'] ),
 						[ 'currency' => self::$loan_info['details']['currency'] ]
 					),
 					$dummy_order
@@ -73,7 +78,7 @@ class WC_Payments_Notes_Loan_Approved {
 		$note->set_source( 'woocommerce-payments' );
 		$note->add_action(
 			self::NOTE_NAME,
-			__( 'View loan details', 'woocommerce-payments' ),
+			__( 'View loan details', 'woocommerce' ),
 			admin_url( 'admin.php?page=wc-admin&path=/payments/loans' ),
 			Note::E_WC_ADMIN_NOTE_UNACTIONED,
 			true
@@ -168,3 +173,5 @@ class WC_Payments_Notes_Loan_Approved {
 		self::$loan_info = $loan_info;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Notes_Loan_Approved', false ) || \class_alias( NoteLoanApproved::class, 'WC_Payments_Notes_Loan_Approved', false );

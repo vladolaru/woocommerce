@@ -119,7 +119,7 @@ const SaveSettingsSection = ( { disabled = false } ) => {
 				disabled={ isSaving || isLoading || disabled || ! isDirty }
 				onClick={ saveOnClick }
 			>
-				{ __( 'Save changes', 'woocommerce-payments' ) }
+				{ __( 'Save changes', 'woocommerce' ) }
 			</Button>
 			{ isWooPayDisableFeedbackOpen ? (
 				<WooPayDisableFeedback

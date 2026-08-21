@@ -5,12 +5,17 @@
  * @package WooCommerce\Payments
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments;
+
+use WC_Order;
+use WC_Order_Refund;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
  * Wrapper class for accessing the database.
  */
-class WC_Payments_DB {
+class Db {
 	const META_KEY_INTENT_ID = '_intent_id';
 	const META_KEY_CHARGE_ID = '_charge_id';
 
@@ -114,3 +119,5 @@ class WC_Payments_DB {
 		return wc_get_order( ( $order_id ) );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_DB', false ) || \class_alias( Db::class, 'WC_Payments_DB', false );

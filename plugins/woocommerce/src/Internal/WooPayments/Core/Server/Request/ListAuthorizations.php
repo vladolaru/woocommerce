@@ -5,14 +5,14 @@
  * @package WooCommerce Payments
  */
 
-namespace WCPay\Core\Server\Request;
+namespace Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
 
-use WC_Payments_API_Client;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
 
 /**
  * Request class for listing authorizations.
  */
-class List_Authorizations extends Paginated {
+class ListAuthorizations extends Paginated {
 
 	/**
 	 * Specifies the WordPress hook name that will be triggered upon calling the send() method.
@@ -27,6 +27,8 @@ class List_Authorizations extends Paginated {
 	 * @return string
 	 */
 	public function get_api(): string {
-		return WC_Payments_API_Client::AUTHORIZATIONS_API;
+		return ApiClient::AUTHORIZATIONS_API;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Core\\Server\\Request\\List_Authorizations', false ) || \class_alias( ListAuthorizations::class, 'WCPay\\Core\\Server\\Request\\List_Authorizations', false );

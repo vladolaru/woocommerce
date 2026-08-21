@@ -5,13 +5,13 @@
  * @package WCPay\PaymentMethods\Configs\Definitions
  */
 
-namespace WCPay\PaymentMethods\Configs\Definitions;
+namespace Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions;
 
-use WCPay\PaymentMethods\Configs\Interfaces\PaymentMethodDefinitionInterface;
-use WCPay\PaymentMethods\Configs\Constants\PaymentMethodCapability;
-use WCPay\Constants\Country_Code;
-use WCPay\Constants\Currency_Code;
-use WCPay\PaymentMethods\Configs\Utils\PaymentMethodUtils;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Interfaces\PaymentMethodDefinitionInterface;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Constants\PaymentMethodCapability;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CountryCode;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CurrencyCode;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Utils\PaymentMethodUtils;
 
 /**
  * Class implementing the BECS Direct Debit payment method definition.
@@ -62,7 +62,7 @@ class BecsDefinition implements PaymentMethodDefinitionInterface {
 	 * @return string
 	 */
 	public static function get_title( ?string $_unused_account_country = null ): string {
-		return __( 'BECS Direct Debit', 'woocommerce-payments' );
+		return __( 'BECS Direct Debit', 'woocommerce' );
 	}
 
 	/**
@@ -97,7 +97,7 @@ class BecsDefinition implements PaymentMethodDefinitionInterface {
 	public static function get_description( ?string $_unused_account_country = null ): string {
 		return __(
 			'Bulk Electronic Clearing System — Accept secure bank transfer from Australia.',
-			'woocommerce-payments'
+			'woocommerce'
 		);
 	}
 
@@ -107,7 +107,7 @@ class BecsDefinition implements PaymentMethodDefinitionInterface {
 	 * @return string[] Array of currency codes
 	 */
 	public static function get_supported_currencies(): array {
-		return [ Currency_Code::AUSTRALIAN_DOLLAR ];
+		return [ CurrencyCode::AUSTRALIAN_DOLLAR ];
 	}
 
 	/**
@@ -118,7 +118,7 @@ class BecsDefinition implements PaymentMethodDefinitionInterface {
 	 * @return string[] Array of country codes
 	 */
 	public static function get_supported_countries( ?string $_unused_account_country = null ): array {
-		return [ Country_Code::AUSTRALIA ];
+		return [ CountryCode::AUSTRALIA ];
 	}
 
 	/**
@@ -172,7 +172,7 @@ class BecsDefinition implements PaymentMethodDefinitionInterface {
 	 * @return string HTML string containing testing instructions
 	 */
 	public static function get_testing_instructions( string $_unused_account_country ): string {
-		return __( '<strong>Test mode:</strong> use the test account number <number>000123456</number>. Other payment methods may redirect to a Stripe test page to authorize payment. More test card numbers are listed <a>here</a>.', 'woocommerce-payments' );
+		return __( '<strong>Test mode:</strong> use the test account number <number>000123456</number>. Other payment methods may redirect to a Stripe test page to authorize payment. More test card numbers are listed <a>here</a>.', 'woocommerce' );
 	}
 
 	/**
@@ -220,3 +220,5 @@ class BecsDefinition implements PaymentMethodDefinitionInterface {
 		return null;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\PaymentMethods\\Configs\\Definitions\\BecsDefinition', false ) || \class_alias( BecsDefinition::class, 'WCPay\\PaymentMethods\\Configs\\Definitions\\BecsDefinition', false );

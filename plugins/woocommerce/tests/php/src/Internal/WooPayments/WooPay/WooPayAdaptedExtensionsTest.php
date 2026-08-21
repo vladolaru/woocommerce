@@ -5,13 +5,19 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\WooPay\WooPay_Adapted_Extensions;
-use WCPay\WooPay\WooPay_Scheduler;
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\WooPay;
+
+use Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPayAdaptedExtensions;
+use Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPayScheduler;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+use WC_GC_Checkout_Blocks_Integration;
+use WC_Points_Rewards_Integration;
+use WP_User;
 
 /**
  * WooPay_Adapted_Extensions unit tests.
  */
-class WooPay_Adapted_Extensions_Test extends WCPAY_UnitTestCase {
+class WooPayAdaptedExtensionsTest extends WooPaymentsUnitTestCase {
 	const BASE_POINTS_AND_REWARDS_SCRIPT_DATA = [
 		'woocommerce-points-and-rewards-blocks' => 'active',
 		'points_available'                      => 0,
@@ -27,7 +33,7 @@ class WooPay_Adapted_Extensions_Test extends WCPAY_UnitTestCase {
 	private $test_user = null;
 
 	/**
-	 * @var WooPay_Adapted_Extensions
+	 * @var WooPayAdaptedExtensions
 	 */
 	private $woopay_adapted_extensions = null;
 
@@ -51,12 +57,12 @@ class WooPay_Adapted_Extensions_Test extends WCPAY_UnitTestCase {
 		update_option( 'wc_points_rewards_redeem_points_ratio', '100:1' );
 
 		$this->test_user                 = self::factory()->user->create_and_get();
-		$this->woopay_adapted_extensions = new WooPay_Adapted_Extensions();
+		$this->woopay_adapted_extensions = new WooPayAdaptedExtensions();
 		$this->woopay_adapted_extensions->init();
 	}
 
 	public function test_get_adapted_extensions_data_without_enable_adapted_extensions() {
-		update_option( WooPay_Scheduler::ENABLED_ADAPTED_EXTENSIONS_OPTION_NAME, [] );
+		update_option( WooPayScheduler::ENABLED_ADAPTED_EXTENSIONS_OPTION_NAME, [] );
 
 		$this->assertEquals( $this->woopay_adapted_extensions->get_adapted_extensions_data( 'test@example.com' ), [] );
 	}

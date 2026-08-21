@@ -5,15 +5,15 @@
  * @package WooCommerce Payments
  */
 
-namespace WCPay\Core\Server\Request;
+namespace Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
 
-use WC_Payments_API_Client;
-use WCPay\Core\Server\Request;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
 
 /**
  * GET WCPay payment method (PM) promotions from the Transact Platform.
  */
-class Get_PM_Promotions extends Request {
+class GetPaymentMethodPromotions extends Request {
 
 	/**
 	 * Specifies the WordPress hook name that will be triggered upon making the request.
@@ -28,7 +28,7 @@ class Get_PM_Promotions extends Request {
 	 * @return string
 	 */
 	public function get_api(): string {
-		return WC_Payments_API_Client::PROMOTIONS_API;
+		return ApiClient::PROMOTIONS_API;
 	}
 
 	/**
@@ -80,3 +80,5 @@ class Get_PM_Promotions extends Request {
 		}
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Core\\Server\\Request\\Get_PM_Promotions', false ) || \class_alias( GetPaymentMethodPromotions::class, 'WCPay\\Core\\Server\\Request\\Get_PM_Promotions', false );

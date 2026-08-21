@@ -5,14 +5,25 @@
  * @package WooCommerce\Payments\Tests
  */
 
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Subscriptions;
+
 use PHPUnit\Framework\MockObject\MockObject;
-use WCPay\Core\Server\Request\Get_Intention;
-use WCPay\Exceptions\API_Exception;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\GetIntention;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
+use Automattic\WooCommerce\Internal\WooPayments\OrderService;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\Subscriptions\InvoiceService;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\IntentionHelper;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\OrderHelper;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\PhpunitUtils;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+use WC_Subscription;
+use WC_Subscriptions;
 
 /**
  * WC_Payments_Invoice_Service_Test unit tests.
  */
-class WC_Payments_Invoice_Service_Test extends WCPAY_UnitTestCase {
+class InvoiceServiceTest extends WooPaymentsUnitTestCase {
 
 	const PENDING_INVOICE_ID_KEY             = '_wcpay_pending_invoice_id';
 	const ORDER_INVOICE_ID_KEY               = '_wcpay_billing_invoice_id';
@@ -23,20 +34,20 @@ class WC_Payments_Invoice_Service_Test extends WCPAY_UnitTestCase {
 	/**
 	 * Mock WC_Payments_API_Client.
 	 *
-	 * @var WC_Payments_API_Client&MockObject
+	 * @var ApiClient&MockObject
 	 */
 	private $mock_api_client;
 
 	/**
 	 * Mock WC_Payments_Order_Service.
 	 *
-	 * @var WC_Payments_Order_Service&MockObject
+	 * @var OrderService&MockObject
 	 */
 	private $mock_order_service;
 
 	/**
 	 * Invoice Service under test.
-	 * @var WC_Payments_Invoice_Service
+	 * @var InvoiceService
 	 */
 	private $invoice_service;
 
@@ -46,9 +57,9 @@ class WC_Payments_Invoice_Service_Test extends WCPAY_UnitTestCase {
 	public function set_up() {
 		parent::set_up();
 
-		$this->mock_api_client    = $this->createMock( WC_Payments_API_Client::class );
-		$this->mock_order_service = $this->createMock( WC_Payments_Order_Service::class );
-		$this->invoice_service    = new WC_Payments_Invoice_Service( $this->mock_api_client, $this->mock_order_service );
+		$this->mock_api_client    = $this->createMock( ApiClient::class );
+		$this->mock_order_service = $this->createMock( OrderService::class );
+		$this->invoice_service    = new InvoiceService( $this->mock_api_client, $this->mock_order_service );
 	}
 
 	/**
@@ -90,7 +101,7 @@ class WC_Payments_Invoice_Service_Test extends WCPAY_UnitTestCase {
 	public function test_set_pending_invoice_id() {
 		$mock_subscription = new WC_Subscription();
 
-		PHPUnit_Utils::call_method(
+		PhpunitUtils::call_method(
 			$this->invoice_service,
 			'set_pending_invoice_id',
 			[ $mock_subscription, 'in_test_abc' ]
@@ -102,7 +113,7 @@ class WC_Payments_Invoice_Service_Test extends WCPAY_UnitTestCase {
 	 * Tests for WC_Payments_Invoice_Service::get_order_invoice_id()
 	 */
 	public function test_get_order_invoice_id() {
-		$mock_order = WC_Helper_Order::create_order();
+		$mock_order = OrderHelper::create_order();
 
 		$this->assertEquals( '', $this->invoice_service->get_order_invoice_id( $mock_order ) );
 
@@ -114,7 +125,7 @@ class WC_Payments_Invoice_Service_Test extends WCPAY_UnitTestCase {
 	 * Tests for WC_Payments_Invoice_Service::set_order_invoice_id()
 	 */
 	public function test_set_order_invoice_id() {
-		$mock_order = WC_Helper_Order::create_order();
+		$mock_order = OrderHelper::create_order();
 
 		$this->invoice_service->set_order_invoice_id( $mock_order, 'in_bar' );
 		$this->assertEquals( 'in_bar', $mock_order->get_meta( self::ORDER_INVOICE_ID_KEY, true ) );
@@ -124,7 +135,7 @@ class WC_Payments_Invoice_Service_Test extends WCPAY_UnitTestCase {
 	 * Tests for WC_Payments_Invoice_Service::get_order_id_by_invoice_id()
 	 */
 	public function test_get_order_id_by_invoice_id() {
-		$mock_order = WC_Helper_Order::create_order();
+		$mock_order = OrderHelper::create_order();
 
 		$mock_order->update_meta_data( self::ORDER_INVOICE_ID_KEY, 'in_invoice123' );
 		$mock_order->save();
@@ -138,7 +149,7 @@ class WC_Payments_Invoice_Service_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_maybe_record_invoice_payment() {
 		$invoice_id        = 'in_foo123';
-		$mock_order        = WC_Helper_Order::create_order();
+		$mock_order        = OrderHelper::create_order();
 		$mock_subscription = new WC_Subscription();
 
 		$mock_subscription->payment_tokens = [ uniqid( 'pm_' ) ];
@@ -179,7 +190,7 @@ class WC_Payments_Invoice_Service_Test extends WCPAY_UnitTestCase {
 	 * Tests for WC_Payments_Invoice_Service::validate_invoice() with valid data.
 	 */
 	public function test_validate_invoice_with_valid_data() {
-		$mock_order        = WC_Helper_Order::create_order();
+		$mock_order        = OrderHelper::create_order();
 		$mock_subscription = new WC_Subscription();
 		$mock_subscription->set_parent( $mock_order );
 		$mock_subscription->update_meta_data( self::SUBSCRIPTION_ID_META_KEY, [ 'sub_test123' ] );
@@ -230,7 +241,7 @@ class WC_Payments_Invoice_Service_Test extends WCPAY_UnitTestCase {
 			->expects( $this->never() )
 			->method( 'update_subscription' );
 
-		$invoice_service = $this->getMockBuilder( WC_Payments_Invoice_Service::class )
+		$invoice_service = $this->getMockBuilder( InvoiceService::class )
 			->setConstructorArgs( [ $this->mock_api_client, $this->mock_order_service ] )
 			->onlyMethods( [ 'get_recurring_items', 'get_wcpay_item_id' ] )
 			->getMock();
@@ -283,7 +294,7 @@ class WC_Payments_Invoice_Service_Test extends WCPAY_UnitTestCase {
 	 * Tests for WC_Payments_Invoice_Service::validate_invoice() with invalid data.
 	 */
 	public function test_validate_invoice_with_invalid_data() {
-		$mock_order        = WC_Helper_Order::create_order();
+		$mock_order        = OrderHelper::create_order();
 		$mock_subscription = new WC_Subscription();
 		$mock_subscription->set_parent( $mock_order );
 		$mock_subscription->update_meta_data( self::SUBSCRIPTION_ID_META_KEY, 'sub_test123' );
@@ -350,7 +361,7 @@ class WC_Payments_Invoice_Service_Test extends WCPAY_UnitTestCase {
 			);
 
 		// Create a partial mock of the invoice service.
-		$invoice_service = $this->getMockBuilder( WC_Payments_Invoice_Service::class )
+		$invoice_service = $this->getMockBuilder( InvoiceService::class )
 			->setConstructorArgs( [ $this->mock_api_client, $this->mock_order_service ] )
 			->onlyMethods( [ 'get_recurring_items', 'get_wcpay_item_id' ] )
 			->getMock();
@@ -408,12 +419,12 @@ class WC_Payments_Invoice_Service_Test extends WCPAY_UnitTestCase {
 	 * Tests WC_Payments_Invoice_Service::get_and_attach_intent_info_to_order() with a valid Intention object.
 	 */
 	public function test_get_and_attach_intent_info_to_order() {
-		$mock_order = WC_Helper_Order::create_order();
+		$mock_order = OrderHelper::create_order();
 		$intent_id  = 'pi_paymentIntentID';
 
-		$intent = WC_Helper_Intention::create_intention();
+		$intent = IntentionHelper::create_intention();
 
-		$request = $this->mock_wcpay_request( Get_Intention::class, 1, $intent_id );
+		$request = $this->mock_wcpay_request( GetIntention::class, 1, $intent_id );
 
 		$request->expects( $this->once() )
 			->method( 'format_response' )
@@ -431,14 +442,14 @@ class WC_Payments_Invoice_Service_Test extends WCPAY_UnitTestCase {
 	 * Tests WC_Payments_Invoice_Service::get_and_attach_intent_info_to_order() with a thrown exception when retrieving the PaymentIntent.
 	 */
 	public function test_get_and_attach_intent_info_to_order_with_exception() {
-		$mock_order = WC_Helper_Order::create_order();
+		$mock_order = OrderHelper::create_order();
 		$intent_id  = 'pi_paymentIntentID';
 
-		$request = $this->mock_wcpay_request( Get_Intention::class, 1, $intent_id );
+		$request = $this->mock_wcpay_request( GetIntention::class, 1, $intent_id );
 
 		$request->expects( $this->once() )
 			->method( 'format_response' )
-			->will( $this->throwException( new API_Exception( 'whoops', 'mock_error', 403 ) ) );
+			->will( $this->throwException( new ApiException( 'whoops', 'mock_error', 403 ) ) );
 
 		$this->mock_order_service
 			->expects( $this->never() )

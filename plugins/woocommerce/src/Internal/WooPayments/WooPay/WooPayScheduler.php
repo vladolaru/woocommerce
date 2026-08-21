@@ -5,17 +5,17 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\WooPay;
+namespace Automattic\WooCommerce\Internal\WooPayments\WooPay;
 
-use WC_Payments_API_Client;
-use WCPay\Logger;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\Logger;
 
 /**
  * This class adds a cron job that runs daily to check if is there any extensions incompatible with WooPay active,
  * if one is found WooPay is disabled, also updates the list of extensions adapted to work with WooPay and the
  * available countries.
  */
-class WooPay_Scheduler {
+class WooPayScheduler {
 
 	const INVALID_EXTENSIONS_FOUND_OPTION_NAME     = 'woopay_invalid_extension_found';
 	const INCOMPATIBLE_EXTENSIONS_LIST_OPTION_NAME = 'woopay_incompatible_extensions';
@@ -25,17 +25,17 @@ class WooPay_Scheduler {
 	/**
 	 * WC_Payments_API_Client instance.
 	 *
-	 * @var WC_Payments_API_Client
+	 * @var ApiClient
 	 */
 	private $payments_api_client;
 
 	/**
 	 * Constructor.
 	 *
-	 * @param WC_Payments_API_Client $payments_api_client The Payments API Client.
+	 * @param ApiClient $payments_api_client The Payments API Client.
 	 * @return void
 	 */
-	public function __construct( WC_Payments_API_Client $payments_api_client ) {
+	public function __construct( ApiClient $payments_api_client ) {
 		$this->payments_api_client = $payments_api_client;
 	}
 
@@ -127,7 +127,7 @@ class WooPay_Scheduler {
 	public function update_available_countries( $available_countries ) {
 		try {
 			if ( is_array( $available_countries ) ) {
-				update_option( WooPay_Utilities::AVAILABLE_COUNTRIES_OPTION_NAME, wp_json_encode( $available_countries ) );
+				update_option( WooPayUtilities::AVAILABLE_COUNTRIES_OPTION_NAME, wp_json_encode( $available_countries ) );
 			}
 		} catch ( \Exception $e ) {
 			Logger::error( 'Failed to decode WooPay available countries. ' . $e );
@@ -207,3 +207,5 @@ class WooPay_Scheduler {
 		return str_replace( '.php', '', $plugin );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\WooPay\\WooPay_Scheduler', false ) || \class_alias( WooPayScheduler::class, 'WCPay\\WooPay\\WooPay_Scheduler', false );

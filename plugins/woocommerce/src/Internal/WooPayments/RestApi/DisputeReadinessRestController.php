@@ -5,14 +5,21 @@
  * @package WooCommerce\Payments\Admin
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments\RestApi;
+
 defined( 'ABSPATH' ) || exit;
 
-use WCPay\Internal\Service\DisputeReadinessService;
+use Automattic\WooCommerce\Internal\WooPayments\Service\DisputeReadinessService;
+use Automattic\WooCommerce\Internal\WooPayments\Features;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use WP_Error;
+use WP_REST_Response;
+use WP_REST_Server;
 
 /**
  * REST controller for dispute readiness functionality.
  */
-class WC_REST_Payments_Dispute_Readiness_Controller extends WC_Payments_REST_Controller {
+class DisputeReadinessRestController extends BaseRestController {
 
 	/**
 	 * Endpoint path.
@@ -31,10 +38,10 @@ class WC_REST_Payments_Dispute_Readiness_Controller extends WC_Payments_REST_Con
 	/**
 	 * WC_REST_Payments_Dispute_Readiness_Controller constructor.
 	 *
-	 * @param WC_Payments_API_Client  $api_client WooPayments API client.
+	 * @param ApiClient  $api_client WooPayments API client.
 	 * @param DisputeReadinessService $service    Dispute readiness service.
 	 */
-	public function __construct( WC_Payments_API_Client $api_client, DisputeReadinessService $service ) {
+	public function __construct( ApiClient $api_client, DisputeReadinessService $service ) {
 		parent::__construct( $api_client );
 		$this->dispute_readiness_service = $service;
 	}
@@ -80,7 +87,7 @@ class WC_REST_Payments_Dispute_Readiness_Controller extends WC_Payments_REST_Con
 	 * @return WP_REST_Response
 	 */
 	public function get_readiness() {
-		if ( ! WC_Payments_Features::is_dispute_readiness_overview_enabled() ) {
+		if ( ! Features::is_dispute_readiness_overview_enabled() ) {
 			return rest_ensure_response( $this->dispute_readiness_service->get_disabled_overview_payload() );
 		}
 
@@ -93,10 +100,10 @@ class WC_REST_Payments_Dispute_Readiness_Controller extends WC_Payments_REST_Con
 	 * @return WP_REST_Response|WP_Error
 	 */
 	public function dismiss_card() {
-		if ( ! WC_Payments_Features::is_dispute_readiness_overview_enabled() ) {
+		if ( ! Features::is_dispute_readiness_overview_enabled() ) {
 			return new WP_Error(
 				'wcpay_dispute_readiness_disabled',
-				__( 'Dispute readiness is disabled.', 'woocommerce-payments' ),
+				__( 'Dispute readiness is disabled.', 'woocommerce' ),
 				[ 'status' => 403 ]
 			);
 		}
@@ -110,10 +117,10 @@ class WC_REST_Payments_Dispute_Readiness_Controller extends WC_Payments_REST_Con
 	 * @return WP_REST_Response|WP_Error
 	 */
 	public function confirm_statement_descriptor() {
-		if ( ! WC_Payments_Features::is_dispute_readiness_overview_enabled() ) {
+		if ( ! Features::is_dispute_readiness_overview_enabled() ) {
 			return new WP_Error(
 				'wcpay_dispute_readiness_disabled',
-				__( 'Dispute readiness is disabled.', 'woocommerce-payments' ),
+				__( 'Dispute readiness is disabled.', 'woocommerce' ),
 				[ 'status' => 403 ]
 			);
 		}
@@ -121,3 +128,5 @@ class WC_REST_Payments_Dispute_Readiness_Controller extends WC_Payments_REST_Con
 		return rest_ensure_response( $this->dispute_readiness_service->confirm_statement_descriptor() );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_REST_Payments_Dispute_Readiness_Controller', false ) || \class_alias( DisputeReadinessRestController::class, 'WC_REST_Payments_Dispute_Readiness_Controller', false );

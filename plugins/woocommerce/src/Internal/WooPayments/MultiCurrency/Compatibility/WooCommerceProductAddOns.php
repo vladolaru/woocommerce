@@ -5,11 +5,11 @@
  * @package WCPay\MultiCurrency\Compatibility
  */
 
-namespace WCPay\MultiCurrency\Compatibility;
+namespace Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Compatibility;
 
 use WC_Product;
-use WCPay\MultiCurrency\MultiCurrency;
-use WCPay\MultiCurrency\Utils;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Utils;
 
 /**
  * Class that controls Multi Currency Compatibility with WooCommerce Product Add Ons Plugin.
@@ -130,7 +130,7 @@ class WooCommerceProductAddOns extends BaseCompatibility {
 			if ( class_exists( 'WC_Product_Addons_Helper' ) ) {
 				$addon_price = wc_price( \WC_Product_Addons_Helper::get_product_addon_price_for_display( $addon['price'], $cart_item['data'] ) );
 				/* translators: %1$s custom addon price in cart */
-				$value           .= sprintf( _x( ' (%1$s)', 'custom price addon price in cart', 'woocommerce-payments' ), $addon_price );
+				$value           .= sprintf( _x( ' (%1$s)', 'custom price addon price in cart', 'woocommerce' ), $addon_price );
 				$addon['display'] = $value;
 			}
 		} elseif ( 'flat_fee' === $addon['price_type'] && $addon['price'] ) {
@@ -142,7 +142,7 @@ class WooCommerceProductAddOns extends BaseCompatibility {
 				}
 				$addon_price = wc_price( \WC_Product_Addons_Helper::get_product_addon_price_for_display( $addon_price, $cart_item['data'] ) );
 				/* translators: %1$s flat fee addon price in order */
-				$value .= sprintf( _x( ' (+ %1$s)', 'flat fee addon price in cart', 'woocommerce-payments' ), $addon_price );
+				$value .= sprintf( _x( ' (+ %1$s)', 'flat fee addon price in cart', 'woocommerce' ), $addon_price );
 			}
 		} elseif ( 'quantity_based' === $addon['price_type'] && $addon['price'] && $add_price_to_value ) {
 			if ( class_exists( 'WC_Product_Addons_Helper' ) ) {
@@ -153,7 +153,7 @@ class WooCommerceProductAddOns extends BaseCompatibility {
 				}
 				$addon_price = wc_price( \WC_Product_Addons_Helper::get_product_addon_price_for_display( $addon_price, $cart_item['data'] ) );
 				/* translators: %1$s addon price in order */
-				$value .= sprintf( _x( ' (%1$s)', 'quantity based addon price in cart', 'woocommerce-payments' ), $addon_price );
+				$value .= sprintf( _x( ' (%1$s)', 'quantity based addon price in cart', 'woocommerce' ), $addon_price );
 			}
 		} elseif ( 'percentage_based' === $addon['price_type'] && $addon['price'] && $add_price_to_value ) {
 			// Get the percentage cost in the currency in use, and set the meta data on the product that the value was converted.
@@ -162,7 +162,7 @@ class WooCommerceProductAddOns extends BaseCompatibility {
 			$_product->set_price( $price * ( $addon['price'] / 100 ) );
 			$_product->update_meta_data( self::ADDONS_CONVERTED_META_KEY, 1 );
 			/* translators: %1$s addon price in order */
-			$value .= sprintf( _x( ' (%1$s)', 'percentage based addon price in cart', 'woocommerce-payments' ), WC()->cart->get_product_price( $_product ) );
+			$value .= sprintf( _x( ' (%1$s)', 'percentage based addon price in cart', 'woocommerce' ), WC()->cart->get_product_price( $_product ) );
 		}
 
 		return [
@@ -301,13 +301,13 @@ class WooCommerceProductAddOns extends BaseCompatibility {
 
 			if ( 'flat_fee' === $addon['price_type'] && $addon['price'] && $add_price_to_value ) {
 				/* translators: %1$s flat fee addon price in order */
-				$value .= sprintf( _x( ' (+ %1$s)', 'flat fee addon price in order', 'woocommerce-payments' ), $price );
+				$value .= sprintf( _x( ' (+ %1$s)', 'flat fee addon price in order', 'woocommerce' ), $price );
 			} elseif ( ( 'quantity_based' === $addon['price_type'] || 'percentage_based' === $addon['price_type'] ) && $addon['price'] && $add_price_to_value ) {
 				/* translators: %1$s addon price in order */
-				$value .= sprintf( _x( ' (%1$s)', 'addon price in order', 'woocommerce-payments' ), $price );
+				$value .= sprintf( _x( ' (%1$s)', 'addon price in order', 'woocommerce' ), $price );
 			} elseif ( 'custom_price' === $addon['field_type'] ) {
 				/* translators: %1$s custom addon price in order */
-				$value = sprintf( _x( ' (%1$s)', 'custom addon price in order', 'woocommerce-payments' ), $price );
+				$value = sprintf( _x( ' (%1$s)', 'custom addon price in order', 'woocommerce' ), $price );
 			}
 
 			$meta_data['raw_price'] = $this->multi_currency->get_price( $addon['price'], 'product' );
@@ -330,3 +330,5 @@ class WooCommerceProductAddOns extends BaseCompatibility {
 		return $this->multi_currency->get_price( $price / $quantity, 'product' ) * $quantity;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\MultiCurrency\\Compatibility\\WooCommerceProductAddOns', false ) || \class_alias( WooCommerceProductAddOns::class, 'WCPay\\MultiCurrency\\Compatibility\\WooCommerceProductAddOns', false );

@@ -5,6 +5,12 @@
  * @package WooCommerce\Payments
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments\Compatibility\Subscriptions;
+
+use WC_Email;
+use WC_Email_Failed_Order;
+use WC_Order;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
@@ -14,7 +20,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @extends WC_Email
  */
-class WC_Payments_Email_Failed_Renewal_Authentication extends WC_Email {
+class EmailFailedRenewalAuthentication extends WC_Email {
 	/**
 	 * An instance of the email, which would normally be sent after a failed payment.
 	 *
@@ -29,13 +35,13 @@ class WC_Payments_Email_Failed_Renewal_Authentication extends WC_Email {
 	 */
 	public function __construct( $email_classes = [] ) {
 		$this->id             = 'failed_renewal_authentication';
-		$this->title          = __( 'Failed subscription renewal SCA authentication', 'woocommerce-payments' );
-		$this->description    = __( 'Sent to a customer when a renewal fails because the transaction requires an SCA verification. The email contains renewal order information and payment links.', 'woocommerce-payments' );
+		$this->title          = __( 'Failed subscription renewal SCA authentication', 'woocommerce' );
+		$this->description    = __( 'Sent to a customer when a renewal fails because the transaction requires an SCA verification. The email contains renewal order information and payment links.', 'woocommerce' );
 		$this->customer_email = true;
 
 		$this->template_html  = 'failed-renewal-authentication.php';
 		$this->template_plain = 'plain/failed-renewal-authentication.php';
-		$this->template_base  = __DIR__ . '/emails/';
+		$this->template_base  = __DIR__ . '/../../../../../includes/woopayments/compat/subscriptions/emails/';
 
 		if ( isset( $email_classes['WCS_Email_Customer_Renewal_Invoice'] ) ) {
 			$this->original_email = $email_classes['WCS_Email_Customer_Renewal_Invoice'];
@@ -118,9 +124,9 @@ class WC_Payments_Email_Failed_Renewal_Authentication extends WC_Email {
 
 		$this->form_fields = [
 			'enabled'    => [
-				'title'   => _x( 'Enable/disable', 'an email notification', 'woocommerce-payments' ),
+				'title'   => _x( 'Enable/disable', 'an email notification', 'woocommerce' ),
 				'type'    => 'checkbox',
-				'label'   => __( 'Enable this email notification', 'woocommerce-payments' ),
+				'label'   => __( 'Enable this email notification', 'woocommerce' ),
 				'default' => 'yes',
 			],
 
@@ -136,7 +142,7 @@ class WC_Payments_Email_Failed_Renewal_Authentication extends WC_Email {
 	 * @return string
 	 */
 	public function get_default_subject() {
-		return __( 'Payment authorization needed for renewal of {site_title} order {order_number}', 'woocommerce-payments' );
+		return __( 'Payment authorization needed for renewal of {site_title} order {order_number}', 'woocommerce' );
 	}
 
 	/**
@@ -145,7 +151,7 @@ class WC_Payments_Email_Failed_Renewal_Authentication extends WC_Email {
 	 * @return string
 	 */
 	public function get_default_heading() {
-		return __( 'Payment authorization needed for renewal of order {order_number}', 'woocommerce-payments' );
+		return __( 'Payment authorization needed for renewal of order {order_number}', 'woocommerce' );
 	}
 
 	/**
@@ -234,3 +240,5 @@ class WC_Payments_Email_Failed_Renewal_Authentication extends WC_Email {
 		return $rule_array;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Email_Failed_Renewal_Authentication', false ) || \class_alias( EmailFailedRenewalAuthentication::class, 'WC_Payments_Email_Failed_Renewal_Authentication', false );

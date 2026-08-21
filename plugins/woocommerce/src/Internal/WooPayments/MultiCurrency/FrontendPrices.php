@@ -5,7 +5,7 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\MultiCurrency;
+namespace Automattic\WooCommerce\Internal\WooPayments\MultiCurrency;
 
 use WC_Order;
 use WC_Shipping_Method;
@@ -375,3 +375,5 @@ class FrontendPrices {
 		$order->save_meta_data();
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\MultiCurrency\\FrontendPrices', false ) || \class_alias( FrontendPrices::class, 'WCPay\\MultiCurrency\\FrontendPrices', false );

@@ -5,17 +5,17 @@
  * @package WooCommerce Payments
  */
 
-namespace WCPay\Core\Server\Request;
+namespace Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
 
-use WC_Payments;
-use WCPay\Core\Exceptions\Server\Request\Invalid_Request_Parameter_Exception;
-use WCPay\Core\Server\Request;
-use WC_Payments_API_Client;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Exceptions\Server\Request\InvalidRequestParameterException;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
 
 /**
  * Request class for creating setup intents.
  */
-class Create_Setup_Intention extends Request {
+class CreateSetupIntention extends Request {
 	use Intention;
 	use Level3;
 
@@ -39,7 +39,7 @@ class Create_Setup_Intention extends Request {
 	 * @return string
 	 */
 	public function get_api(): string {
-		return WC_Payments_API_Client::SETUP_INTENTS_API;
+		return ApiClient::SETUP_INTENTS_API;
 	}
 
 	/**
@@ -66,7 +66,7 @@ class Create_Setup_Intention extends Request {
 	 * @param string $customer_id ID of the customer making the payment.
 	 * @return void
 	 *
-	 * @throws Invalid_Request_Parameter_Exception
+	 * @throws InvalidRequestParameterException
 	 */
 	public function set_customer( string $customer_id ) {
 		$this->validate_stripe_id( $customer_id, 'cus' );
@@ -98,3 +98,5 @@ class Create_Setup_Intention extends Request {
 		return $this->api_client->deserialize_setup_intention_object_from_array( $response );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Core\\Server\\Request\\Create_Setup_Intention', false ) || \class_alias( CreateSetupIntention::class, 'WCPay\\Core\\Server\\Request\\Create_Setup_Intention', false );

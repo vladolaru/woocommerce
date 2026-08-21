@@ -101,7 +101,7 @@ const EmbeddedKyc: React.FC< Props > = ( {
 								'{{strong}}Your store is in development mode.{{/strong}} %1$s can only create test accounts in development or staging environments. ' +
 									'To set up a live account, switch to a production {{wpEnvLink}}WordPress environment{{/wpEnvLink}} or remove the WCPAY_DEV_MODE constant. ' +
 									'{{learnMoreLink}}Learn more{{/learnMoreLink}}',
-								'woocommerce-payments'
+								'woocommerce'
 							),
 							'WooPayments'
 						),
@@ -147,14 +147,14 @@ const EmbeddedKyc: React.FC< Props > = ( {
 							{
 								label: __(
 									'Learn more',
-									'woocommerce-payments'
+									'woocommerce'
 								),
 								variant: 'primary',
 								url: 'https://woocommerce.com/document/woopayments/startup-guide/#requirements',
 								urlTarget: '_blank',
 							},
 							{
-								label: __( 'Cancel', 'woocommerce-payments' ),
+								label: __( 'Cancel', 'woocommerce' ),
 								variant: 'link',
 								url: getConnectUrl(
 									{
@@ -168,7 +168,7 @@ const EmbeddedKyc: React.FC< Props > = ( {
 					>
 						{ __(
 							'Payment activation through our financial partner requires HTTPS and cannot be completed.',
-							'woocommerce-payments'
+							'woocommerce'
 						) }
 					</BannerNotice>
 				) : (

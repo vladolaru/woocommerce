@@ -5,19 +5,19 @@
  * @package WooCommerce\Payments\MultiCurrency
  */
 
-namespace WCPay\MultiCurrency;
+namespace Automattic\WooCommerce\Internal\WooPayments\MultiCurrency;
 
-use WCPay\MultiCurrency\Exceptions\InvalidCurrencyException;
-use WCPay\MultiCurrency\Exceptions\InvalidCurrencyRateException;
-use WCPay\MultiCurrency\Interfaces\MultiCurrencyAccountInterface;
-use WCPay\MultiCurrency\Interfaces\MultiCurrencyApiClientInterface;
-use WCPay\MultiCurrency\Interfaces\MultiCurrencyCacheInterface;
-use WCPay\MultiCurrency\Interfaces\MultiCurrencyLocalizationInterface;
-use WCPay\MultiCurrency\Interfaces\MultiCurrencySettingsInterface;
-use WCPay\MultiCurrency\Logger;
-use WCPay\MultiCurrency\Notes\NoteMultiCurrencyAvailable;
-use WCPay\MultiCurrency\Utils;
-use WC_Payments_Features;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Exceptions\InvalidCurrencyException;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Exceptions\InvalidCurrencyRateException;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Interfaces\MultiCurrencyAccountInterface;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Interfaces\MultiCurrencyApiClientInterface;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Interfaces\MultiCurrencyCacheInterface;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Interfaces\MultiCurrencyLocalizationInterface;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Interfaces\MultiCurrencySettingsInterface;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Logger;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Notes\NoteMultiCurrencyAvailable;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Utils;
+use Automattic\WooCommerce\Internal\WooPayments\Features;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -1082,7 +1082,7 @@ class MultiCurrency {
 
 		$message = sprintf(
 		/* translators: %1 User's country, %2 Selected currency name, %3 Default store currency name, %4 Link to switch currency */
-			__( 'We noticed you\'re visiting from %1$s. We\'ve updated our prices to %2$s for your shopping convenience. <a href="%4$s">Use %3$s instead.</a>', 'woocommerce-payments' ),
+			__( 'We noticed you\'re visiting from %1$s. We\'ve updated our prices to %2$s for your shopping convenience. <a href="%4$s">Use %3$s instead.</a>', 'woocommerce' ),
 			/**
 			 * Filters the country name shown in the currency switch notice.
 			 *
@@ -1109,7 +1109,7 @@ class MultiCurrency {
 		// No need to escape here as the contents of $message is already escaped.
 		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		echo $message;
-		echo ' <a href="#" class="woocommerce-store-notice__dismiss-link">' . esc_html__( 'Dismiss', 'woocommerce-payments' ) . '</a></p>';
+		echo ' <a href="#" class="woocommerce-store-notice__dismiss-link">' . esc_html__( 'Dismiss', 'woocommerce' ) . '</a></p>';
 	}
 
 	/**
@@ -1188,7 +1188,7 @@ class MultiCurrency {
 	 * @return bool
 	 */
 	public function is_cache_optimized_mode(): bool {
-		return \WC_Payments_Features::is_mc_cache_optimized_enabled()
+		return \Automattic\WooCommerce\Internal\WooPayments\Features::is_mc_cache_optimized_enabled()
 			&& self::RENDERING_MODE_CACHE === $this->get_rendering_mode();
 	}
 
@@ -1209,7 +1209,7 @@ class MultiCurrency {
 		}
 
 		// Don't mark detection as done while the feature is disabled, so it can run if enabled later.
-		if ( ! \WC_Payments_Features::is_mc_cache_optimized_enabled() ) {
+		if ( ! \Automattic\WooCommerce\Internal\WooPayments\Features::is_mc_cache_optimized_enabled() ) {
 			return;
 		}
 
@@ -1266,7 +1266,7 @@ class MultiCurrency {
 	 * @return bool
 	 */
 	private function should_recommend_cache_mode(): bool {
-		return \WC_Payments_Features::is_mc_cache_optimized_enabled()
+		return \Automattic\WooCommerce\Internal\WooPayments\Features::is_mc_cache_optimized_enabled()
 			&& self::RENDERING_MODE_SPEED === $this->get_rendering_mode()
 			&& 'yes' !== get_option( self::CACHE_RECOMMENDATION_DISMISSED_OPTION, 'no' )
 			&& $this->caching_environment->is_page_caching_active();
@@ -1354,7 +1354,7 @@ class MultiCurrency {
 			$this->id . '_enable_auto_currency'       => $this->is_using_auto_currency_switching(),
 			$this->id . '_enable_storefront_switcher' => $this->is_using_storefront_switcher(),
 			'wcpay_multi_currency_rendering_mode'     => $this->get_rendering_mode(),
-			'is_cache_optimized_feature_enabled'      => \WC_Payments_Features::is_mc_cache_optimized_enabled(),
+			'is_cache_optimized_feature_enabled'      => \Automattic\WooCommerce\Internal\WooPayments\Features::is_mc_cache_optimized_enabled(),
 			'should_recommend_cache_mode'             => $this->should_recommend_cache_mode(),
 			'cache_recommendation_dismissed'          => 'yes' === get_option( self::CACHE_RECOMMENDATION_DISMISSED_OPTION, 'no' ),
 			'site_theme'                              => wp_get_theme()->get( 'Name' ),
@@ -2077,3 +2077,5 @@ class MultiCurrency {
 		return ! empty( $currencies ) && is_array( $currencies );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\MultiCurrency\\MultiCurrency', false ) || \class_alias( MultiCurrency::class, 'WCPay\\MultiCurrency\\MultiCurrency', false );

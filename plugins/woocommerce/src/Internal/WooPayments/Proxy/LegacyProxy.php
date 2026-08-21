@@ -5,7 +5,7 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Internal\Proxy;
+namespace Automattic\WooCommerce\Internal\WooPayments\Proxy;
 
 /**
  * Legacy Proxy
@@ -69,3 +69,5 @@ class LegacyProxy {
 		return $GLOBALS[ $name ];
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Internal\\Proxy\\LegacyProxy', false ) || \class_alias( LegacyProxy::class, 'WCPay\\Internal\\Proxy\\LegacyProxy', false );

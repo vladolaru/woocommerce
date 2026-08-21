@@ -5,11 +5,11 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Internal;
+namespace Automattic\WooCommerce\Internal\WooPayments\Logging;
 
-use WC_Payments;
-use WCPay\Constants\Order_Mode;
-use WCPay\Internal\Logger;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\OrderMode;
+use Automattic\WooCommerce\Internal\WooPayments\Logging\Logger;
 
 /**
  * Logger Context class.
@@ -152,7 +152,7 @@ class LoggerContext {
 		 */
 		// @codeCoverageIgnoreStart
 		try {
-			$woopayments_mode = WC_Payments::mode()->is_test() ? Order_Mode::TEST : Order_Mode::PRODUCTION;
+			$woopayments_mode = WooPayments::mode()->is_test() ? OrderMode::TEST : OrderMode::PRODUCTION;
 		} catch ( \Exception $e ) {
 			$woopayments_mode = 'N/A';
 		}
@@ -163,3 +163,5 @@ class LoggerContext {
 		$this->context_initialized = true;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Internal\\LoggerContext', false ) || \class_alias( LoggerContext::class, 'WCPay\\Internal\\LoggerContext', false );

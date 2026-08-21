@@ -5,21 +5,21 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Internal\DependencyManagement\ServiceProvider;
+namespace Automattic\WooCommerce\Internal\WooPayments\DependencyManagement\ServiceProvider;
 
-use WC_Payments_Account;
-use WCPay\Core\Mode;
-use WCPay\Internal\DependencyManagement\AbstractServiceProvider;
-use WCPay\Internal\Experiment\ReviewPromptExperiment;
-use WCPay\Internal\Logger;
-use WCPay\Internal\LoggerContext;
-use WCPay\Internal\Proxy\HooksProxy;
-use WCPay\Internal\Proxy\LegacyProxy;
-use WCPay\Internal\Service\DisputeReadinessService;
-use WCPay\Internal\Service\Level3Service;
-use WCPay\Internal\Service\OrderService;
-use WCPay\Internal\Service\SessionService;
-use WCPay\Internal\PluginManagement\TranslationsLoader;
+use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Mode;
+use Automattic\WooCommerce\Internal\WooPayments\DependencyManagement\AbstractServiceProvider;
+use Automattic\WooCommerce\Internal\WooPayments\Experiment\ReviewPromptExperiment;
+use Automattic\WooCommerce\Internal\WooPayments\Logging\Logger;
+use Automattic\WooCommerce\Internal\WooPayments\Logging\LoggerContext;
+use Automattic\WooCommerce\Internal\WooPayments\Proxy\HooksProxy;
+use Automattic\WooCommerce\Internal\WooPayments\Proxy\LegacyProxy;
+use Automattic\WooCommerce\Internal\WooPayments\Service\DisputeReadinessService;
+use Automattic\WooCommerce\Internal\WooPayments\Service\Level3Service;
+use Automattic\WooCommerce\Internal\WooPayments\Service\OrderService;
+use Automattic\WooCommerce\Internal\WooPayments\Service\SessionService;
+use Automattic\WooCommerce\Internal\WooPayments\PluginManagement\TranslationsLoader;
 
 /**
  * WCPay payments generic service provider.
@@ -60,11 +60,11 @@ class GenericServiceProvider extends AbstractServiceProvider {
 
 		$container->addShared( Level3Service::class )
 			->addArgument( OrderService::class )
-			->addArgument( WC_Payments_Account::class )
+			->addArgument( Account::class )
 			->addArgument( LegacyProxy::class );
 
 		$container->addShared( DisputeReadinessService::class )
-			->addArgument( WC_Payments_Account::class );
+			->addArgument( Account::class );
 
 		$container->addShared( SessionService::class )
 			->addArgument( LegacyProxy::class );
@@ -77,3 +77,5 @@ class GenericServiceProvider extends AbstractServiceProvider {
 			->addArgument( LegacyProxy::class );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Internal\\DependencyManagement\\ServiceProvider\\GenericServiceProvider', false ) || \class_alias( GenericServiceProvider::class, 'WCPay\\Internal\\DependencyManagement\\ServiceProvider\\GenericServiceProvider', false );

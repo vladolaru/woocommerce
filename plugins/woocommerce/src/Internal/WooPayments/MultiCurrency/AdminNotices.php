@@ -5,7 +5,7 @@
  * @package WooCommerce\Payments\MultiCurrency
  */
 
-namespace WCPay\MultiCurrency;
+namespace Automattic\WooCommerce\Internal\WooPayments\MultiCurrency;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -69,11 +69,11 @@ class AdminNotices {
 	public function hide_notices() {
 		if ( isset( $_GET['wcpay-multi-currency-hide-notice'] ) && isset( $_GET['_wcpay_multi_currency_notice_nonce'] ) ) {
 			if ( ! wp_verify_nonce( wc_clean( wp_unslash( $_GET['_wcpay_multi_currency_notice_nonce'] ) ), 'wcpay_multi_currency_hide_notices_nonce' ) ) {
-				wp_die( esc_html__( 'Action failed. Please refresh the page and retry.', 'woocommerce-payments' ) );
+				wp_die( esc_html__( 'Action failed. Please refresh the page and retry.', 'woocommerce' ) );
 			}
 
 			if ( ! current_user_can( 'manage_woocommerce' ) ) {
-				wp_die( esc_html__( 'Cheatin&#8217; huh?', 'woocommerce-payments' ) );
+				wp_die( esc_html__( 'Cheatin&#8217; huh?', 'woocommerce' ) );
 			}
 
 			$notice = wc_clean( wp_unslash( $_GET['wcpay-multi-currency-hide-notice'] ) );
@@ -109,7 +109,9 @@ class AdminNotices {
 		if ( is_array( $manual_currencies ) ) {
 			$currencies = implode( ', ', $manual_currencies );
 			// translators: %s List of currencies that are already translated in WooCommerce core.
-			$this->add_admin_notice( 'currency_changed', 'notice notice-warning', sprintf( __( 'The store currency was recently changed. The following currencies are set to manual rates and may need updates: %s', 'woocommerce-payments' ), $currencies ), true );
+			$this->add_admin_notice( 'currency_changed', 'notice notice-warning', sprintf( __( 'The store currency was recently changed. The following currencies are set to manual rates and may need updates: %s', 'woocommerce' ), $currencies ), true );
 		}
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\MultiCurrency\\AdminNotices', false ) || \class_alias( AdminNotices::class, 'WCPay\\MultiCurrency\\AdminNotices', false );

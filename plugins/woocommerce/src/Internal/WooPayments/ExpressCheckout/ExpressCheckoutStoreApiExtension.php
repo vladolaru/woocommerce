@@ -8,21 +8,24 @@
  * @package WooCommerce\Payments
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments\ExpressCheckout;
+
 defined( 'ABSPATH' ) || exit;
 
 use Automattic\WooCommerce\StoreApi\Schemas\V1\CartSchema;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
 
 /**
  * Registers the Store API cart extension.
  */
-class WC_Payments_Express_Checkout_Store_API_Extension {
+class ExpressCheckoutStoreApiExtension {
 
 	const NAMESPACE_KEY = 'wcpay';
 
 	/**
 	 * Express checkout helper used to gate amazon_pay availability.
 	 *
-	 * @var WC_Payments_Express_Checkout_Button_Helper
+	 * @var ExpressCheckoutButtonHelper
 	 */
 	private $express_checkout_helper;
 
@@ -30,17 +33,17 @@ class WC_Payments_Express_Checkout_Store_API_Extension {
 	 * WCPay gateway used to gate the payment_request (Apple Pay / Google Pay)
 	 * availability.
 	 *
-	 * @var WC_Payment_Gateway_WCPay
+	 * @var Gateway
 	 */
 	private $gateway;
 
 	/**
 	 * Constructor.
 	 *
-	 * @param WC_Payments_Express_Checkout_Button_Helper $express_checkout_helper Express checkout helper.
-	 * @param WC_Payment_Gateway_WCPay                   $gateway                 WCPay gateway.
+	 * @param ExpressCheckoutButtonHelper $express_checkout_helper Express checkout helper.
+	 * @param Gateway                   $gateway                 WCPay gateway.
 	 */
-	public function __construct( WC_Payments_Express_Checkout_Button_Helper $express_checkout_helper, WC_Payment_Gateway_WCPay $gateway ) {
+	public function __construct( ExpressCheckoutButtonHelper $express_checkout_helper, Gateway $gateway ) {
 		$this->express_checkout_helper = $express_checkout_helper;
 		$this->gateway                 = $gateway;
 	}
@@ -100,7 +103,7 @@ class WC_Payments_Express_Checkout_Store_API_Extension {
 	public function extend_cart_schema() {
 		return [
 			'express_checkout_methods' => [
-				'description' => __( 'Express Checkout methods available for the cart\'s current currency.', 'woocommerce-payments' ),
+				'description' => __( 'Express Checkout methods available for the cart\'s current currency.', 'woocommerce' ),
 				'type'        => 'array',
 				'context'     => [ 'view', 'edit' ],
 				'readonly'    => true,
@@ -111,3 +114,5 @@ class WC_Payments_Express_Checkout_Store_API_Extension {
 		];
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Express_Checkout_Store_API_Extension', false ) || \class_alias( ExpressCheckoutStoreApiExtension::class, 'WC_Payments_Express_Checkout_Store_API_Extension', false );

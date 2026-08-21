@@ -10,16 +10,16 @@ export default {
 	errors: {
 		invalid_address_city_state_postal_code: __(
 			'The combination of the city, state, and postal code in the provided address could not be validated.',
-			'woocommerce-payments'
+			'woocommerce'
 		),
 		invalid_street_address: __(
 			'The street name and/or number for the provided address could not be validated.',
-			'woocommerce-payments'
+			'woocommerce'
 		),
 		invalid_tos_acceptance: createInterpolateElement(
 			__(
 				'The existing terms of service signature has been invalidated because the account’s tax ID has changed. The account needs to accept the terms of service again. For more information, see <a>this documentation</a>.',
-				'woocommerce-payments'
+				'woocommerce'
 			),
 			{
 				a: (
@@ -34,48 +34,48 @@ export default {
 		),
 		invalid_representative_country: __(
 			'The representative must have an address in the same country as the company.',
-			'woocommerce-payments'
+			'woocommerce'
 		),
 		verification_document_address_mismatch: __(
 			'The address on the document did not match the address on the account. Upload a document with a matching address or update the address on the account.',
-			'woocommerce-payments'
+			'woocommerce'
 		),
 		verification_document_address_missing: __(
 			'The company address was missing on the document. Upload a document that includes the address.',
-			'woocommerce-payments'
+			'woocommerce'
 		),
 		verification_document_corrupt: __(
 			'The uploaded file for the document was invalid or corrupt. Upload a new file of the document.',
-			'woocommerce-payments'
+			'woocommerce'
 		),
 		verification_document_country_not_supported: __(
 			'The provided document was from an unsupported country.',
-			'woocommerce-payments'
+			'woocommerce'
 		),
 		verification_document_dob_mismatch: __(
 			'The date of birth (DOB) on the document did not match the DOB on the account. Upload a document with a matching DOB or update the DOB on the account.',
-			'woocommerce-payments'
+			'woocommerce'
 		),
 		verification_document_duplicate_type: __(
 			'The same type of document was used twice. Two unique types of documents are required for verification. Upload two different documents.',
-			'woocommerce-payments'
+			'woocommerce'
 		),
 		verification_document_expired: __(
 			'The document could not be used for verification because it has expired. If it’s an identity document, its expiration date must be after the date the document was submitted. If it’s an address document, the issue date must be within the last six months.',
-			'woocommerce-payments'
+			'woocommerce'
 		),
 		verification_document_failed_copy: __(
 			'The document could not be verified because it was detected as a copy (e.g., photo or scan). Upload the original document.',
-			'woocommerce-payments'
+			'woocommerce'
 		),
 		verification_document_failed_greyscale: __(
 			'The document could not be used for verification because it was in greyscale. Upload a color copy of the document.',
-			'woocommerce-payments'
+			'woocommerce'
 		),
 		verification_document_failed_other: createInterpolateElement(
 			__(
 				'The document could not be verified for an unknown reason. Ensure that the document follows the <a>guidelines for document uploads</a>',
-				'woocommerce-payments'
+				'woocommerce'
 			),
 			{
 				a: (
@@ -91,7 +91,7 @@ export default {
 		verification_document_failed_test_mode: createInterpolateElement(
 			__(
 				'A test data helper was supplied to simulate verification failure. Refer to the documentation for <a>test file tokens</a>.',
-				'woocommerce-payments'
+				'woocommerce'
 			),
 			{
 				a: (
@@ -106,24 +106,24 @@ export default {
 		),
 		verification_document_fraudulent: __(
 			'The document was identified as altered or falsified.',
-			'woocommerce-payments'
+			'woocommerce'
 		),
 		verification_document_id_number_mismatch: __(
 			'The company ID number on the account could not be verified. Correct any errors in the ID number field or upload a document that includes the ID number.',
-			'woocommerce-payments'
+			'woocommerce'
 		),
 		verification_document_id_number_missing: __(
 			'The company ID number was missing on the document. Upload a document that includes the ID number.',
-			'woocommerce-payments'
+			'woocommerce'
 		),
 		verification_document_incomplete: __(
 			'The document was cropped or missing important information. Upload a complete scan of the document.',
-			'woocommerce-payments'
+			'woocommerce'
 		),
 		verification_document_invalid: createInterpolateElement(
 			__(
 				'The uploaded file was not one of the valid document types. Ensure that the document follows the <a>guidelines for document uploads</a>.',
-				'woocommerce-payments'
+				'woocommerce'
 			),
 			{
 				a: (
@@ -138,36 +138,36 @@ export default {
 		),
 		verification_document_issue_or_expiry_date_missing: __(
 			'The issue or expiry date is missing on the document. Upload a document that includes the issue and expiry dates.',
-			'woocommerce-payments'
+			'woocommerce'
 		),
 		verification_document_manipulated: __(
 			'The document was identified as altered or falsified.',
-			'woocommerce-payments'
+			'woocommerce'
 		),
 		verification_document_missing_back: __(
 			'The uploaded file was missing the back of the document. Upload a complete scan of the document.',
-			'woocommerce-payments'
+			'woocommerce'
 		),
 		verification_document_missing_front: __(
 			'The uploaded file was missing the front of the document. Upload a complete scan of the document.',
-			'woocommerce-payments'
+			'woocommerce'
 		),
 		verification_document_name_mismatch: __(
 			'The name on the document did not match the name on the account. Upload a document with a matching name or update the name on the account.',
-			'woocommerce-payments'
+			'woocommerce'
 		),
 		verification_document_name_missing: __(
 			'The company name was missing on the document. Upload a document that includes the company name.',
-			'woocommerce-payments'
+			'woocommerce'
 		),
 		verification_document_nationality_mismatch: __(
 			'The nationality on the document did not match the person’s stated nationality. Update the person’s stated nationality, or upload a document that matches it.',
-			'woocommerce-payments'
+			'woocommerce'
 		),
 		verification_document_not_readable: createInterpolateElement(
 			__(
 				'The document could not be read. Ensure that the document follows the <a>guidelines for document uploads</a>.',
-				'woocommerce-payments'
+				'woocommerce'
 			),
 			{
 				a: (
@@ -182,24 +182,24 @@ export default {
 		),
 		verification_document_not_signed: __(
 			'A valid signature is missing on the document. Upload a document that includes a valid signature.',
-			'woocommerce-payments'
+			'woocommerce'
 		),
 		verification_document_not_uploaded: __(
 			'No document was uploaded. Upload the document again.',
-			'woocommerce-payments'
+			'woocommerce'
 		),
 		verification_document_photo_mismatch: __(
 			'The document was identified as altered or falsified.',
-			'woocommerce-payments'
+			'woocommerce'
 		),
 		verification_document_too_large: __(
 			'The uploaded file exceeded the 10 MB size limit. Resize the document and upload the new file.',
-			'woocommerce-payments'
+			'woocommerce'
 		),
 		verification_document_type_not_supported: createInterpolateElement(
 			__(
 				'The provided document type was not accepted. Ensure that the document follows the <a>guidelines for document uploads</a>.',
-				'woocommerce-payments'
+				'woocommerce'
 			),
 			{
 				a: (
@@ -214,44 +214,44 @@ export default {
 		),
 		verification_failed_address_match: __(
 			'The address on the account could not be verified. Correct any errors in the address field or upload a document that includes the address.',
-			'woocommerce-payments'
+			'woocommerce'
 		),
 		verification_failed_business_iec_number: __(
 			'The Importer Exporter Code (IEC) number could not be verified. Correct any errors in the company’s IEC number field. (India only)',
-			'woocommerce-payments'
+			'woocommerce'
 		),
 		verification_failed_document_match: __(
 			'The document could not be verified. Upload a document that includes the company name, ID number, and address fields.',
-			'woocommerce-payments'
+			'woocommerce'
 		),
 		verification_failed_id_number_match: __(
 			'The company ID number on the account could not be verified. Correct any errors in the ID number field or upload a document that includes the ID number.',
-			'woocommerce-payments'
+			'woocommerce'
 		),
 		verification_failed_keyed_identity: __(
 			'The person’s keyed-in identity information could not be verified. Correct any errors or upload a document that matches the identity fields (e.g., name and date of birth) entered.',
-			'woocommerce-payments'
+			'woocommerce'
 		),
 		verification_failed_keyed_match: __(
 			'The keyed-in information on the account could not be verified. Correct any errors in the company name, ID number, or address fields. You can also upload a document that includes those fields.',
-			'woocommerce-payments'
+			'woocommerce'
 		),
 		verification_failed_name_match: __(
 			'The company name on the account could not be verified. Correct any errors in the company name field or upload a document that includes the company name.',
-			'woocommerce-payments'
+			'woocommerce'
 		),
 		verification_failed_residential_address: __(
 			'We could not verify that the person resides at the provided address. The address must be a valid physical address where the individual resides and cannot be a P.O. Box.',
-			'woocommerce-payments'
+			'woocommerce'
 		),
 		verification_failed_tax_id_match: __(
 			'The tax ID on the account cannot be verified by the IRS. Either correct any possible errors in the company name or tax ID, or upload a document that contains those fields.',
-			'woocommerce-payments'
+			'woocommerce'
 		),
 		verification_failed_tax_id_not_issued: createInterpolateElement(
 			__(
 				'The tax ID on the account was not recognized by the IRS. Refer to the support article for <a>newly-issued tax ID numbers</a>.',
-				'woocommerce-payments'
+				'woocommerce'
 			),
 			{
 				a: (
@@ -266,29 +266,29 @@ export default {
 		),
 		verification_failed_other: __(
 			'Verification failed for an unknown reason. Correct any errors and resubmit the required fields.',
-			'woocommerce-payments'
+			'woocommerce'
 		),
 		verification_missing_owners: __(
 			'We have identified owners that haven’t been added on the account. Add any missing owners to the account.',
-			'woocommerce-payments'
+			'woocommerce'
 		),
 		verification_missing_executives: __(
 			'We have identified executives that haven’t been added on the account. Add any missing executives to the account.',
-			'woocommerce-payments'
+			'woocommerce'
 		),
 		verification_requires_additional_memorandum_of_associations: __(
 			'We have identified holding companies with significant percentage ownership. Upload a Memorandum of Association for each of the holding companies.',
-			'woocommerce-payments'
+			'woocommerce'
 		),
 		invalid_dob_age_under_18: __(
 			'Underage. Age must be at least 18.',
-			'woocommerce-payments'
+			'woocommerce'
 		),
 	},
 	tasks: {
 		go_live: {
-			title: __( 'Activate payments', 'woocommerce-payments' ),
-			time: __( '10 minutes', 'woocommerce-payments' ),
+			title: __( 'Activate payments', 'woocommerce' ),
+			time: __( '10 minutes', 'woocommerce' ),
 		},
 	},
 };

@@ -40,29 +40,29 @@ import './style.scss';
 
 const ExpressCheckoutDescription = () => (
 	<>
-		<h2>{ __( 'Express checkouts', 'woocommerce-payments' ) }</h2>
+		<h2>{ __( 'Express checkouts', 'woocommerce' ) }</h2>
 		<p>
 			{ __(
 				'Let your customers use their favorite express payment methods and digital wallets ' +
 					'for faster, more secure checkouts across different parts of your store.',
-				'woocommerce-payments'
+				'woocommerce'
 			) }
 		</p>
 		<ExternalLink href="https://woocommerce.com/document/woopayments/settings-guide/#express-checkouts">
-			{ __( 'Learn more', 'woocommerce-payments' ) }
+			{ __( 'Learn more', 'woocommerce' ) }
 		</ExternalLink>
 	</>
 );
 
 const GeneralSettingsDescription = () => (
 	<>
-		<h2>{ __( 'General', 'woocommerce-payments' ) }</h2>
+		<h2>{ __( 'General', 'woocommerce' ) }</h2>
 		<p>
 			{ sprintf(
 				/* translators: %s: WooPayments */
 				__(
 					'Enable or disable %s on your store.',
-					'woocommerce-payments'
+					'woocommerce'
 				),
 				'WooPayments'
 			) }
@@ -72,15 +72,15 @@ const GeneralSettingsDescription = () => (
 
 const TransactionsDescription = () => (
 	<>
-		<h2>{ __( 'Transactions', 'woocommerce-payments' ) }</h2>
+		<h2>{ __( 'Transactions', 'woocommerce' ) }</h2>
 		<p>
 			{ __(
 				"Update your store's configuration to ensure smooth transactions.",
-				'woocommerce-payments'
+				'woocommerce'
 			) }
 		</p>
 		<ExternalLink href="https://woocommerce.com/document/woopayments/">
-			{ __( 'View our documentation', 'woocommerce-payments' ) }
+			{ __( 'View our documentation', 'woocommerce' ) }
 		</ExternalLink>
 	</>
 );
@@ -90,12 +90,12 @@ const DepositsDescription = () => {
 
 	return (
 		<>
-			<h2>{ __( 'Payouts', 'woocommerce-payments' ) }</h2>
+			<h2>{ __( 'Payouts', 'woocommerce' ) }</h2>
 			<p>
 				{ sprintf(
 					__(
 						'Funds are available for payout %s business days after they’re received.',
-						'woocommerce-payments'
+						'woocommerce'
 					),
 					depositDelayDays
 				) }
@@ -103,7 +103,7 @@ const DepositsDescription = () => {
 			<ExternalLink href="https://woocommerce.com/document/woopayments/payouts/payout-schedule/">
 				{ __(
 					'Learn more about payout schedules',
-					'woocommerce-payments'
+					'woocommerce'
 				) }
 			</ExternalLink>
 		</>
@@ -113,17 +113,17 @@ const DepositsDescription = () => {
 const FraudProtectionDescription = () => {
 	return (
 		<>
-			<h2>{ __( 'Fraud protection', 'woocommerce-payments' ) }</h2>
+			<h2>{ __( 'Fraud protection', 'woocommerce' ) }</h2>
 			<p>
 				{ __(
 					'Help avoid unauthorized transactions and disputes by setting your fraud protection level.',
-					'woocommerce-payments'
+					'woocommerce'
 				) }
 			</p>
 			<ExternalLink href="https://woocommerce.com/document/woopayments/fraud-and-disputes/fraud-protection/">
 				{ __(
 					'Learn more about fraud protection',
-					'woocommerce-payments'
+					'woocommerce'
 				) }
 			</ExternalLink>
 		</>
@@ -133,15 +133,15 @@ const FraudProtectionDescription = () => {
 const AdvancedDescription = () => {
 	return (
 		<>
-			<h2>{ __( 'Advanced settings', 'woocommerce-payments' ) }</h2>
+			<h2>{ __( 'Advanced settings', 'woocommerce' ) }</h2>
 			<p>
 				{ __(
 					'More options for specific payment needs.',
-					'woocommerce-payments'
+					'woocommerce'
 				) }
 			</p>
 			<ExternalLink href="https://woocommerce.com/document/woopayments/settings-guide/#advanced-settings">
-				{ __( 'View our documentation', 'woocommerce-payments' ) }
+				{ __( 'View our documentation', 'woocommerce' ) }
 			</ExternalLink>
 		</>
 	);
@@ -212,14 +212,14 @@ const SettingsManager = () => {
 			dispatch( 'core/notices' ).createErrorNotice(
 				__(
 					'Tax details collection is not available for your account.',
-					'woocommerce-payments'
+					'woocommerce'
 				)
 			);
 		} else if ( wcpaySettings.accountStatus.hasSubmittedVatData ) {
 			dispatch( 'core/notices' ).createInfoNotice(
 				__(
 					'Tax details are already submitted.',
-					'woocommerce-payments'
+					'woocommerce'
 				)
 			);
 		}
@@ -233,7 +233,7 @@ const SettingsManager = () => {
 
 	const handleVatFormModalCompleted = () => {
 		dispatch( 'core/notices' ).createInfoNotice(
-			__( 'Tax details updated', 'woocommerce-payments' )
+			__( 'Tax details updated', 'woocommerce' )
 		);
 		handleVatFormModalClose();
 	};

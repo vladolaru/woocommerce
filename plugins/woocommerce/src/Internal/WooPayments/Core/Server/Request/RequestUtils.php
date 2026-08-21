@@ -5,7 +5,7 @@
  * @package WooCommerce Payments
  */
 
-namespace WCPay\Core\Server\Request;
+namespace Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
 
 use DateTime;
 use DateTimeZone;
@@ -13,7 +13,7 @@ use DateTimeZone;
 /**
  * WC Request Utils class
  */
-class Request_Utils {
+class RequestUtils {
 
 
 	/**
@@ -47,3 +47,5 @@ class Request_Utils {
 		return $formatted_date->format( 'Y-m-d H:i:s' );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Core\\Server\\Request\\Request_Utils', false ) || \class_alias( RequestUtils::class, 'WCPay\\Core\\Server\\Request\\Request_Utils', false );

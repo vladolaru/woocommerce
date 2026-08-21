@@ -5,25 +5,31 @@
  * @package WooCommerce\Payments\Tests
  */
 
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Core\Server\Request;
+
 use PHPUnit\Framework\MockObject\MockObject;
-use WCPay\Core\Exceptions\Server\Request\Invalid_Request_Parameter_Exception;
-use WCPay\Core\Server\Request\Get_Account_Login_Data;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Exceptions\Server\Request\InvalidRequestParameterException;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\GetAccountLoginData;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\HttpInterface;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
 
 /**
  * WCPay\Core\Server\Get_Account_Login_Data_Test unit tests.
  */
-class Get_Account_Login_Data_Test extends WCPAY_UnitTestCase {
+class GetAccountLoginDataTest extends WooPaymentsUnitTestCase {
 
 	/**
 	 * Mock WC_Payments_API_Client.
 	 *
-	 * @var WC_Payments_API_Client|MockObject
+	 * @var ApiClient|MockObject
 	 */
 	private $mock_api_client;
 	/**
 	 * Mock WC_Payments_API_Client.
 	 *
-	 * @var WC_Payments_Http_Interface|MockObject
+	 * @var HttpInterface|MockObject
 	 */
 	private $mock_wc_payments_http_client;
 
@@ -37,17 +43,17 @@ class Get_Account_Login_Data_Test extends WCPAY_UnitTestCase {
 		parent::set_up();
 
 		// Reset the mode.
-		WC_Payments::mode()->live();
+		WooPayments::mode()->live();
 
-		$this->mock_api_client              = $this->createMock( WC_Payments_API_Client::class );
-		$this->mock_wc_payments_http_client = $this->createMock( WC_Payments_Http_Interface::class );
+		$this->mock_api_client              = $this->createMock( ApiClient::class );
+		$this->mock_wc_payments_http_client = $this->createMock( HttpInterface::class );
 	}
 
 	public function test_get_account_login_data_will_be_sent() {
-		$request   = new Get_Account_Login_Data( $this->mock_api_client, $this->mock_wc_payments_http_client );
+		$request   = new GetAccountLoginData( $this->mock_api_client, $this->mock_wc_payments_http_client );
 		$valid_url = home_url() . '/a-valid-url';
 		$request->set_redirect_url( $valid_url );
-		$this->assertInstanceOf( Get_Account_Login_Data::class, $request );
+		$this->assertInstanceOf( GetAccountLoginData::class, $request );
 		$params = $request->get_params();
 
 		$this->assertIsArray( $params );
@@ -59,32 +65,32 @@ class Get_Account_Login_Data_Test extends WCPAY_UnitTestCase {
 	}
 	public function test_get_account_will_be_requested_as_test_mode_only_in_test_mode_onboarding() {
 		// enable test mode.
-		WC_Payments::mode()->test();
-		$request_test = new Get_Account_Login_Data( $this->mock_api_client, $this->mock_wc_payments_http_client );
+		WooPayments::mode()->test();
+		$request_test = new GetAccountLoginData( $this->mock_api_client, $this->mock_wc_payments_http_client );
 		$this->assertFalse( $request_test->get_default_params()['test_mode'] );
 
 		// enable live mode.
-		WC_Payments::mode()->live();
-		$request_live = new Get_Account_Login_Data( $this->mock_api_client, $this->mock_wc_payments_http_client );
+		WooPayments::mode()->live();
+		$request_live = new GetAccountLoginData( $this->mock_api_client, $this->mock_wc_payments_http_client );
 		$this->assertFalse( $request_live->get_default_params()['test_mode'] );
 
 		// enable test mode onboarding.
-		WC_Payments::mode()->test_mode_onboarding();
-		$request_dev = new Get_Account_Login_Data( $this->mock_api_client, $this->mock_wc_payments_http_client );
+		WooPayments::mode()->test_mode_onboarding();
+		$request_dev = new GetAccountLoginData( $this->mock_api_client, $this->mock_wc_payments_http_client );
 		$this->assertTrue( $request_dev->get_default_params()['test_mode'] );
 
 		// enable dev mode.
-		WC_Payments::mode()->dev();
-		$request_dev = new Get_Account_Login_Data( $this->mock_api_client, $this->mock_wc_payments_http_client );
+		WooPayments::mode()->dev();
+		$request_dev = new GetAccountLoginData( $this->mock_api_client, $this->mock_wc_payments_http_client );
 		$this->assertTrue( $request_dev->get_default_params()['test_mode'] );
 
 		// reset the test.
-		WC_Payments::mode()->live();
+		WooPayments::mode()->live();
 	}
 
 	public function test_get_account_login_data_with_invalid_redirect_url_param_will_throw_exception() {
-		$request = new Get_Account_Login_Data( $this->mock_api_client, $this->mock_wc_payments_http_client );
-		$this->expectException( Invalid_Request_Parameter_Exception::class );
+		$request = new GetAccountLoginData( $this->mock_api_client, $this->mock_wc_payments_http_client );
+		$this->expectException( InvalidRequestParameterException::class );
 		$request->set_redirect_url( 'http://invalid.url' );
 	}
 }

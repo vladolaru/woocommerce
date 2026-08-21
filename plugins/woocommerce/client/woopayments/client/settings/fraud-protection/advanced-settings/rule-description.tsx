@@ -17,7 +17,7 @@ const FraudProtectionRuleDescription: React.FC< {
 			<strong>
 				{ __(
 					'How does this filter protect me?',
-					'woocommerce-payments'
+					'woocommerce'
 				) }
 			</strong>
 			<p>{ children }</p>

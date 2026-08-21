@@ -5,9 +5,9 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Migrations;
+namespace Automattic\WooCommerce\Internal\WooPayments\Migrations;
 
-use WC_Payments_Notes_Additional_Payment_Methods;
+use Automattic\WooCommerce\Internal\WooPayments\Notes\NoteAdditionalPaymentMethods;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -18,7 +18,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * @since 7.0.0
  */
-class Additional_Payment_Methods_Admin_Notes_Removal {
+class AdditionalPaymentMethodsAdminNotesRemoval {
 
 	/**
 	 * Version in which this migration was introduced.
@@ -42,7 +42,8 @@ class Additional_Payment_Methods_Admin_Notes_Removal {
 	 */
 	private function migrate() {
 		// Delete UPE admin notes as UPE is the default now. This is part of the migration and should be removed in the future.
-		require_once WCPAY_ABSPATH . 'includes/notes/class-wc-payments-notes-additional-payment-methods.php';
-		WC_Payments_Notes_Additional_Payment_Methods::possibly_delete_note();
+		NoteAdditionalPaymentMethods::possibly_delete_note();
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Migrations\\Additional_Payment_Methods_Admin_Notes_Removal', false ) || \class_alias( AdditionalPaymentMethodsAdminNotesRemoval::class, 'WCPay\\Migrations\\Additional_Payment_Methods_Admin_Notes_Removal', false );

@@ -5,9 +5,9 @@
  * @package WooCommerce Payments
  */
 
-namespace WCPay\Core;
+namespace Automattic\WooCommerce\Internal\WooPayments\Core;
 
-use WC_Payment_Gateway_WCPay;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
 use Exception;
 
 /**
@@ -111,7 +111,7 @@ class Mode {
 		$this->dev_mode_triggers = $triggers;
 
 		// If dev mode is active, we enable test mode onboarding.
-		$test_mode_onboarding = $this->dev_mode || \WC_Payments_Onboarding_Service::is_test_mode_enabled();
+		$test_mode_onboarding = $this->dev_mode || \Automattic\WooCommerce\Internal\WooPayments\OnboardingService::is_test_mode_enabled();
 
 		/**
 		 * Allows WooPayments to use test mode onboarding.
@@ -128,7 +128,7 @@ class Mode {
 			$test_mode = true;
 		} else {
 			// Getting the gateway settings directly from the database so the gateway doesn't need to be initialized.
-			$settings_option_name = 'woocommerce_' . WC_Payment_Gateway_WCPay::GATEWAY_ID . '_settings';
+			$settings_option_name = 'woocommerce_' . Gateway::GATEWAY_ID . '_settings';
 			$wcpay_settings       = get_option( $settings_option_name );
 			$test_mode            = 'yes' === ( $wcpay_settings['test_mode'] ?? false );
 		}
@@ -301,3 +301,5 @@ class Mode {
 			: ''; // Support for older WordPress versions.
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Core\\Mode', false ) || \class_alias( Mode::class, 'WCPay\\Core\\Mode', false );

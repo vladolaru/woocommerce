@@ -5,14 +5,14 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Exceptions;
+namespace Automattic\WooCommerce\Internal\WooPayments\Exceptions;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * Class representing Amount_Too_Small_Exception
  */
-class Cannot_Combine_Currencies_Exception extends API_Exception {
+class CannotCombineCurrenciesException extends ApiException {
 	/**
 	 * Holds the attempted currency, extracted from the error message returned by the API.
 	 *
@@ -44,3 +44,5 @@ class Cannot_Combine_Currencies_Exception extends API_Exception {
 		return $this->currency;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Exceptions\\Cannot_Combine_Currencies_Exception', false ) || \class_alias( CannotCombineCurrenciesException::class, 'WCPay\\Exceptions\\Cannot_Combine_Currencies_Exception', false );

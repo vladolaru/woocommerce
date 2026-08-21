@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace WCPay\Vendor\League\Container\Definition;
+namespace Automattic\WooCommerce\Internal\WooPayments\Vendor\League\Container\Definition;
 
-use WCPay\Vendor\League\Container\ContainerAwareInterface;
+use Automattic\WooCommerce\Internal\WooPayments\Vendor\League\Container\ContainerAwareInterface;
 
 interface DefinitionInterface extends ContainerAwareInterface
 {
@@ -23,3 +23,5 @@ interface DefinitionInterface extends ContainerAwareInterface
     public function setConcrete($concrete): DefinitionInterface;
     public function setShared(bool $shared): DefinitionInterface;
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \interface_exists( 'WCPay\\Vendor\\League\\Container\\Definition\\DefinitionInterface', false ) || \class_alias( DefinitionInterface::class, 'WCPay\\Vendor\\League\\Container\\Definition\\DefinitionInterface', false );

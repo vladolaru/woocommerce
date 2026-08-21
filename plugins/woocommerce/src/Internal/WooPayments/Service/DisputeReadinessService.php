@@ -7,7 +7,7 @@
 
 declare( strict_types=1 );
 
-namespace WCPay\Internal\Service;
+namespace Automattic\WooCommerce\Internal\WooPayments\Service;
 
 /**
  * Builds the dispute readiness overview payload.
@@ -27,16 +27,16 @@ class DisputeReadinessService {
 	/**
 	 * WooPayments account service.
 	 *
-	 * @var \WC_Payments_Account
+	 * @var \Automattic\WooCommerce\Internal\WooPayments\Account
 	 */
 	private $account;
 
 	/**
 	 * DisputeReadinessService constructor.
 	 *
-	 * @param \WC_Payments_Account $account WooPayments account service.
+	 * @param \Automattic\WooCommerce\Internal\WooPayments\Account $account WooPayments account service.
 	 */
-	public function __construct( \WC_Payments_Account $account ) {
+	public function __construct( \Automattic\WooCommerce\Internal\WooPayments\Account $account ) {
 		$this->account = $account;
 	}
 
@@ -178,9 +178,9 @@ class DisputeReadinessService {
 		return [
 			'id'          => self::SIGNAL_REFUND_POLICY,
 			'status'      => $status,
-			'label'       => __( 'Refund policy page published', 'woocommerce-payments' ),
-			'description' => __( 'Publish a refund policy so customers can resolve issues with you before filing a dispute.', 'woocommerce-payments' ),
-			'actionLabel' => __( 'Fix it', 'woocommerce-payments' ),
+			'label'       => __( 'Refund policy page published', 'woocommerce' ),
+			'description' => __( 'Publish a refund policy so customers can resolve issues with you before filing a dispute.', 'woocommerce' ),
+			'actionLabel' => __( 'Fix it', 'woocommerce' ),
 			'actionUrl'   => $this->get_page_action_url( $page_id ),
 		];
 	}
@@ -197,9 +197,9 @@ class DisputeReadinessService {
 		return [
 			'id'          => self::SIGNAL_TERMS_AND_CONDITIONS,
 			'status'      => $status,
-			'label'       => __( 'Terms & conditions linked at checkout', 'woocommerce-payments' ),
-			'description' => __( 'Add a T&C link at checkout so customers acknowledge your policies before completing a purchase.', 'woocommerce-payments' ),
-			'actionLabel' => __( 'Fix it', 'woocommerce-payments' ),
+			'label'       => __( 'Terms & conditions linked at checkout', 'woocommerce' ),
+			'description' => __( 'Add a T&C link at checkout so customers acknowledge your policies before completing a purchase.', 'woocommerce' ),
+			'actionLabel' => __( 'Fix it', 'woocommerce' ),
 			'actionUrl'   => $this->get_woocommerce_advanced_settings_url(),
 		];
 	}
@@ -217,24 +217,24 @@ class DisputeReadinessService {
 		$needs_review  = ! $is_empty && ! $this->looks_like_recognizable_descriptor( $descriptor, $account_data );
 		$is_confirmed  = $needs_review && $this->is_statement_descriptor_confirmed( $descriptor );
 		$status        = ! $is_empty && ( ! $needs_review || $is_confirmed ) ? self::STATUS_COMPLETE : self::STATUS_INCOMPLETE;
-		$action_label  = __( 'Fix it', 'woocommerce-payments' );
+		$action_label  = __( 'Fix it', 'woocommerce' );
 		$settings_url  = admin_url( 'admin.php?page=wc-settings&tab=checkout&section=woocommerce_payments' );
 		$review_prompt = null;
 
 		if ( self::STATUS_INCOMPLETE === $status && $needs_review ) {
 			$review_prompt = [
-				'text'              => __( "Your statement descriptor will show up on your customers' bank statements. Does it clearly identify your store?", 'woocommerce-payments' ),
+				'text'              => __( "Your statement descriptor will show up on your customers' bank statements. Does it clearly identify your store?", 'woocommerce' ),
 				'currentDescriptor' => $trimmed,
-				'confirmLabel'      => __( 'Looks good', 'woocommerce-payments' ),
-				'updateLabel'       => __( 'Update', 'woocommerce-payments' ),
+				'confirmLabel'      => __( 'Looks good', 'woocommerce' ),
+				'updateLabel'       => __( 'Update', 'woocommerce' ),
 			];
 		}
 
 		$signal = [
 			'id'          => self::SIGNAL_STATEMENT_DESCRIPTOR,
 			'status'      => $status,
-			'label'       => __( 'Recognizable statement descriptor', 'woocommerce-payments' ),
-			'description' => __( 'Make sure your business name appears clearly on customer bank statements to prevent confusion.', 'woocommerce-payments' ),
+			'label'       => __( 'Recognizable statement descriptor', 'woocommerce' ),
+			'description' => __( 'Make sure your business name appears clearly on customer bank statements to prevent confusion.', 'woocommerce' ),
 			'actionLabel' => $action_label,
 			'actionUrl'   => $settings_url,
 			'reason'      => $this->get_statement_descriptor_reason( $descriptor, $needs_review, $is_confirmed ),
@@ -262,9 +262,9 @@ class DisputeReadinessService {
 		return [
 			'id'          => self::SIGNAL_SUPPORT_CONTACT,
 			'status'      => $status,
-			'label'       => __( 'Customer support contact linked in order emails', 'woocommerce-payments' ),
-			'description' => __( 'Give customers a direct way to reach you from their order emails to handle issues quickly.', 'woocommerce-payments' ),
-			'actionLabel' => __( 'Fix it', 'woocommerce-payments' ),
+			'label'       => __( 'Customer support contact linked in order emails', 'woocommerce' ),
+			'description' => __( 'Give customers a direct way to reach you from their order emails to handle issues quickly.', 'woocommerce' ),
+			'actionLabel' => __( 'Fix it', 'woocommerce' ),
 			'actionUrl'   => admin_url( 'admin.php?page=wc-settings&tab=checkout&section=woocommerce_payments' ),
 		];
 	}
@@ -552,3 +552,5 @@ class DisputeReadinessService {
 		return is_string( $value ) ? $value : '';
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Internal\\Service\\DisputeReadinessService', false ) || \class_alias( DisputeReadinessService::class, 'WCPay\\Internal\\Service\\DisputeReadinessService', false );

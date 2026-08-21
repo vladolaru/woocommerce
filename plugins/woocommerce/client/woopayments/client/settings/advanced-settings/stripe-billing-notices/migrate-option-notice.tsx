@@ -81,7 +81,7 @@ const MigrateOptionNotice: React.FC< Props > = ( {
 			className={ `woopayments-stripe-billing-notice ${ noticeClassName }` }
 			actions={ [
 				{
-					label: __( 'Begin migration', 'woocommerce-payments' ),
+					label: __( 'Begin migration', 'woocommerce' ),
 					onClick: startMigration,
 				},
 			] }
@@ -96,7 +96,7 @@ const MigrateOptionNotice: React.FC< Props > = ( {
 							' We suggest migrating them to on-site billing powered by the %s plugin.' +
 							' {{learnMoreLink}}Learn more{{/learnMoreLink}}',
 						stripeBillingSubscriptionCount,
-						'woocommerce-payments'
+						'woocommerce'
 					),
 					stripeBillingSubscriptionCount,
 					'Woo Subscriptions'

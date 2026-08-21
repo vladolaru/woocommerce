@@ -5,16 +5,16 @@
  * @package WooCommerce\Payments\Tests
  */
 
-namespace WCPay\Tests\Internal\Abilities\Domain;
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Abilities\Domain;
 
-use WCPAY_UnitTestCase;
-use WCPay\Internal\Abilities\AbilitiesRegistrar;
-use WCPay\Internal\Abilities\Domain\GetDispute;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+use Automattic\WooCommerce\Internal\WooPayments\Abilities\AbilitiesRegistrar;
+use Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\GetDispute;
 
 /**
- * @coversDefaultClass \WCPay\Internal\Abilities\Domain\GetDispute
+ * @coversDefaultClass \Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\GetDispute
  */
-class GetDisputeTest extends WCPAY_UnitTestCase {
+class GetDisputeTest extends WooPaymentsUnitTestCase {
 
 	public function test_name(): void {
 		$this->assertSame( 'woocommerce-payments/get-dispute', GetDispute::get_name() );

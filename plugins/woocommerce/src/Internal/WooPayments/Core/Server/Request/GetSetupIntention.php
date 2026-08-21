@@ -5,17 +5,17 @@
  * @package WooCommerce Payments
  */
 
-namespace WCPay\Core\Server\Request;
+namespace Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
 
-use WC_Payments_API_Setup_Intention;
-use WCPay\Core\Exceptions\Server\Request\Invalid_Request_Parameter_Exception;
-use WCPay\Core\Server\Request;
-use WC_Payments_API_Client;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\Models\ApiSetupIntention;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Exceptions\Server\Request\InvalidRequestParameterException;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
 
 /**
  * Request class for getting setup intents.
  */
-class Get_Setup_Intention extends Request {
+class GetSetupIntention extends Request {
 
 	/**
 	 * Specifies the WordPress hook name that will be triggered upon calling the send() method.
@@ -29,7 +29,7 @@ class Get_Setup_Intention extends Request {
 	 *
 	 * @param string $setup_intent_id Sets the setup intent ID, which will be used in the request URL.
 	 *
-	 * @throws Invalid_Request_Parameter_Exception
+	 * @throws InvalidRequestParameterException
 	 */
 	protected function set_id( string $setup_intent_id ) {
 		$this->validate_stripe_id( $setup_intent_id );
@@ -40,10 +40,10 @@ class Get_Setup_Intention extends Request {
 	 * Returns the request's API.
 	 *
 	 * @return string
-	 * @throws Invalid_Request_Parameter_Exception
+	 * @throws InvalidRequestParameterException
 	 */
 	public function get_api(): string {
-		return WC_Payments_API_Client::SETUP_INTENTS_API . '/' . $this->id;
+		return ApiClient::SETUP_INTENTS_API . '/' . $this->id;
 	}
 
 	/**
@@ -57,9 +57,11 @@ class Get_Setup_Intention extends Request {
 	 * Formats the response from the server.
 	 *
 	 * @param  mixed $response The response from `WC_Payments_API_Client::request`.
-	 * @return WC_Payments_API_Setup_Intention Either the same response, or the correct object.
+	 * @return ApiSetupIntention Either the same response, or the correct object.
 	 */
 	public function format_response( $response ) {
 		return $this->api_client->deserialize_setup_intention_object_from_array( $response );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Core\\Server\\Request\\Get_Setup_Intention', false ) || \class_alias( GetSetupIntention::class, 'WCPay\\Core\\Server\\Request\\Get_Setup_Intention', false );

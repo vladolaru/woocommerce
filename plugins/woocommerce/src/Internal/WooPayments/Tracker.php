@@ -5,7 +5,7 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay;
+namespace Automattic\WooCommerce\Internal\WooPayments;
 
 defined( 'ABSPATH' ) || exit; // block direct access.
 
@@ -54,3 +54,5 @@ class Tracker {
 		return self::$admin_events;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Tracker', false ) || \class_alias( Tracker::class, 'WCPay\\Tracker', false );

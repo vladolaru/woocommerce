@@ -11,13 +11,13 @@ const PaymentDetailsPaymentMethodCheck = ( props ) => {
 
 	switch ( checked ) {
 		case 'pass':
-			return __( 'Passed', 'woocommerce-payments' );
+			return __( 'Passed', 'woocommerce' );
 		case 'fail':
-			return __( 'Failed', 'woocommerce-payments' );
+			return __( 'Failed', 'woocommerce' );
 		case 'unavailable':
-			return __( 'Unavailable', 'woocommerce-payments' );
+			return __( 'Unavailable', 'woocommerce' );
 		default:
-			return __( 'Not checked', 'woocommerce-payments' );
+			return __( 'Not checked', 'woocommerce' );
 	}
 };
 

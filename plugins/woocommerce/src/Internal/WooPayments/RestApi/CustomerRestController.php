@@ -5,20 +5,29 @@
  * @package WooCommerce\Payments\Admin
  */
 
-use WCPay\Core\Server\Request;
-use WCPay\Exceptions\API_Exception;
+namespace Automattic\WooCommerce\Internal\WooPayments\RestApi;
+
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
+use Automattic\WooCommerce\Internal\WooPayments\CustomerService;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use WP_Error;
+use WP_REST_Request;
+use WP_REST_Response;
+use WP_REST_Server;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * REST controller for customers.
  */
-class WC_REST_Payments_Customer_Controller extends WC_Payments_REST_Controller {
+class CustomerRestController extends BaseRestController {
 
 	/**
 	 * Onboarding Service.
 	 *
-	 * @var WC_Payments_Customer_Service
+	 * @var CustomerService
 	 */
 	protected $customer_service;
 
@@ -32,12 +41,12 @@ class WC_REST_Payments_Customer_Controller extends WC_Payments_REST_Controller {
 	/**
 	 * Constructor.
 	 *
-	 * @param WC_Payments_API_Client       $api_client    WooCommerce Payments API client.
-	 * @param WC_Payments_Customer_Service $customer_service Token service.
+	 * @param ApiClient       $api_client    WooCommerce Payments API client.
+	 * @param CustomerService $customer_service Token service.
 	 */
 	public function __construct(
-		WC_Payments_API_Client $api_client,
-		WC_Payments_Customer_Service $customer_service
+		ApiClient $api_client,
+		CustomerService $customer_service
 	) {
 		parent::__construct( $api_client );
 		$this->customer_service = $customer_service;
@@ -68,14 +77,14 @@ class WC_REST_Payments_Customer_Controller extends WC_Payments_REST_Controller {
 	 */
 	public function get_customer_payment_methods( $request ) {
 		$customer_id           = $request->get_param( 'customer_id' );
-		$payment_methods_types = WC_Payments::get_gateway()->get_upe_enabled_payment_method_ids() ?? [];
+		$payment_methods_types = WooPayments::get_gateway()->get_upe_enabled_payment_method_ids() ?? [];
 		$payment_methods       = [];
 
 		// Perhaps we can fetch it directly from server and avoid looping to get payment methods from cache.
 		foreach ( $payment_methods_types as $type ) {
 			try {
 				$payment_methods[] = $this->customer_service->get_payment_methods_for_customer( $customer_id, $type );
-			} catch ( API_Exception $e ) {
+			} catch ( ApiException $e ) {
 				wp_send_json_error(
 					wp_strip_all_tags( $e->getMessage() ),
 					403
@@ -152,122 +161,122 @@ class WC_REST_Payments_Customer_Controller extends WC_Payments_REST_Controller {
 			'type'       => 'object',
 			'properties' => [
 				'id'              => [
-					'description' => __( 'ID for the payment method.', 'woocommerce-payments' ),
+					'description' => __( 'ID for the payment method.', 'woocommerce' ),
 					'type'        => 'string',
 					'context'     => [ 'view' ],
 				],
 				'type'            => [
-					'description' => __( 'Type of the payment method.', 'woocommerce-payments' ),
+					'description' => __( 'Type of the payment method.', 'woocommerce' ),
 					'type'        => 'string',
 					'enum'        => [ 'card', 'sepa_debit', 'link' ],
 					'context'     => [ 'view' ],
 				],
 				'billing_details' => [
-					'description' => __( 'Billing details for the payment method.', 'woocommerce-payments' ),
+					'description' => __( 'Billing details for the payment method.', 'woocommerce' ),
 					'type'        => 'object',
 					'context'     => [ 'view' ],
 					'properties'  => [
 						'address' => [
-							'description' => __( 'Address associated with the billing details.', 'woocommerce-payments' ),
+							'description' => __( 'Address associated with the billing details.', 'woocommerce' ),
 							'type'        => 'object',
 							'context'     => [ 'view' ],
 							'properties'  => [
 								'city'        => [
-									'description' => __( 'City of the billing address.', 'woocommerce-payments' ),
+									'description' => __( 'City of the billing address.', 'woocommerce' ),
 									'type'        => 'string',
 									'context'     => [ 'view' ],
 								],
 								'country'     => [
-									'description' => __( 'Country of the billing address.', 'woocommerce-payments' ),
+									'description' => __( 'Country of the billing address.', 'woocommerce' ),
 									'type'        => 'string',
 									'context'     => [ 'view' ],
 								],
 								'line1'       => [
-									'description' => __( 'Line 1 of the billing address.', 'woocommerce-payments' ),
+									'description' => __( 'Line 1 of the billing address.', 'woocommerce' ),
 									'type'        => 'string',
 									'context'     => [ 'view' ],
 								],
 								'line2'       => [
-									'description' => __( 'Line 2 of the billing address.', 'woocommerce-payments' ),
+									'description' => __( 'Line 2 of the billing address.', 'woocommerce' ),
 									'type'        => 'string',
 									'context'     => [ 'view' ],
 								],
 								'postal_code' => [
-									'description' => __( 'Postal code of the billing address.', 'woocommerce-payments' ),
+									'description' => __( 'Postal code of the billing address.', 'woocommerce' ),
 									'type'        => 'string',
 									'context'     => [ 'view' ],
 								],
 								'state'       => [
-									'description' => __( 'State of the billing address.', 'woocommerce-payments' ),
+									'description' => __( 'State of the billing address.', 'woocommerce' ),
 									'type'        => 'string',
 									'context'     => [ 'view' ],
 								],
 							],
 						],
 						'email'   => [
-							'description' => __( 'Email associated with the billing details.', 'woocommerce-payments' ),
+							'description' => __( 'Email associated with the billing details.', 'woocommerce' ),
 							'type'        => 'string',
 							'format'      => 'email',
 							'context'     => [ 'view' ],
 						],
 						'name'    => [
-							'description' => __( 'Name associated with the billing details.', 'woocommerce-payments' ),
+							'description' => __( 'Name associated with the billing details.', 'woocommerce' ),
 							'type'        => 'string',
 							'context'     => [ 'view' ],
 						],
 						'phone'   => [
-							'description' => __( 'Phone number associated with the billing details.', 'woocommerce-payments' ),
+							'description' => __( 'Phone number associated with the billing details.', 'woocommerce' ),
 							'type'        => 'string',
 							'context'     => [ 'view' ],
 						],
 					],
 				],
 				'card'            => [
-					'description' => __( 'Card details for the payment method.', 'woocommerce-payments' ),
+					'description' => __( 'Card details for the payment method.', 'woocommerce' ),
 					'type'        => 'object',
 					'context'     => [ 'view' ],
 					'properties'  => [
 						'brand'     => [
-							'description' => __( 'Brand of the card.', 'woocommerce-payments' ),
+							'description' => __( 'Brand of the card.', 'woocommerce' ),
 							'type'        => 'string',
 							'context'     => [ 'view' ],
 						],
 						'last4'     => [
-							'description' => __( 'Last 4 digits of the card.', 'woocommerce-payments' ),
+							'description' => __( 'Last 4 digits of the card.', 'woocommerce' ),
 							'type'        => 'string',
 							'context'     => [ 'view' ],
 						],
 						'exp_month' => [
-							'description' => __( 'Expiration month of the card.', 'woocommerce-payments' ),
+							'description' => __( 'Expiration month of the card.', 'woocommerce' ),
 							'type'        => 'integer',
 							'context'     => [ 'view' ],
 						],
 						'exp_year'  => [
-							'description' => __( 'Expiration year of the card.', 'woocommerce-payments' ),
+							'description' => __( 'Expiration year of the card.', 'woocommerce' ),
 							'type'        => 'string',
 							'context'     => [ 'view' ],
 						],
 					],
 				],
 				'sepa_debit'      => [
-					'description' => __( 'SEPA Debit details for the payment method.', 'woocommerce-payments' ),
+					'description' => __( 'SEPA Debit details for the payment method.', 'woocommerce' ),
 					'type'        => 'object',
 					'context'     => [ 'view' ],
 					'properties'  => [
 						'last4' => [
-							'description' => __( 'Last 4 digits of the SEPA Debit.', 'woocommerce-payments' ),
+							'description' => __( 'Last 4 digits of the SEPA Debit.', 'woocommerce' ),
 							'type'        => 'string',
 							'context'     => [ 'view' ],
 						],
 					],
 				],
 				'link'            => [
-					'description' => __( 'Link details for the payment method.', 'woocommerce-payments' ),
+					'description' => __( 'Link details for the payment method.', 'woocommerce' ),
 					'type'        => 'object',
 					'context'     => [ 'view' ],
 					'properties'  => [
 						'email' => [
-							'description' => __( 'Email associated with the link.', 'woocommerce-payments' ),
+							'description' => __( 'Email associated with the link.', 'woocommerce' ),
 							'type'        => 'string',
 							'format'      => 'email',
 							'context'     => [ 'view' ],
@@ -278,3 +287,5 @@ class WC_REST_Payments_Customer_Controller extends WC_Payments_REST_Controller {
 		];
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_REST_Payments_Customer_Controller', false ) || \class_alias( CustomerRestController::class, 'WC_REST_Payments_Customer_Controller', false );

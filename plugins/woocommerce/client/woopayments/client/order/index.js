@@ -27,22 +27,22 @@ function disableWooOrderRefundButton( disputeStatus ) {
 	if ( isAwaitingResponse( disputeStatus ) ) {
 		tooltipText = __(
 			'Refunds and order editing are disabled during disputes.',
-			'woocommerce-payments'
+			'woocommerce'
 		);
 	} else if ( isUnderReview( disputeStatus ) ) {
 		tooltipText = __(
 			'Refunds and order editing are disabled during an active dispute.',
-			'woocommerce-payments'
+			'woocommerce'
 		);
 	} else if ( disputeStatus === 'lost' ) {
 		tooltipText = __(
 			'Refunds and order editing have been disabled as a result of a lost dispute.',
-			'woocommerce-payments'
+			'woocommerce'
 		);
 	} else if ( disputeStatus === 'charge_refunded' ) {
 		tooltipText = __(
 			'Refunds and order editing have been disabled because the payment was refunded to resolve a dispute.',
-			'woocommerce-payments'
+			'woocommerce'
 		);
 	}
 

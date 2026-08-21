@@ -46,22 +46,22 @@ export enum PAYMENT_METHOD_BRANDS {
 // This constant is used for rendering tooltip titles for "payment methods" in transaction list and details pages.
 // eslint-disable-next-line @typescript-eslint/naming-convention
 export const TRANSACTION_PAYMENT_METHOD_TITLES = {
-	ach_credit_transfer: __( 'ACH Credit Transfer', 'woocommerce-payments' ),
-	ach_debit: __( 'ACH Debit', 'woocommerce-payments' ),
-	acss_debit: __( 'ACSS Debit', 'woocommerce-payments' ),
-	amazon_pay: __( 'Amazon Pay', 'woocommerce-payments' ),
-	amex: __( 'American Express', 'woocommerce-payments' ),
-	card: __( 'Card Payment', 'woocommerce-payments' ),
-	card_present: __( 'In-Person Card Payment', 'woocommerce-payments' ),
-	cartes_bancaires: __( 'Cartes Bancaires', 'woocommerce-payments' ),
-	diners: __( 'Diners Club', 'woocommerce-payments' ),
-	discover: __( 'Discover', 'woocommerce-payments' ),
-	eftpos_au: __( 'eftpos', 'woocommerce-payments' ),
-	jcb: __( 'JCB', 'woocommerce-payments' ),
-	mastercard: __( 'Mastercard', 'woocommerce-payments' ),
-	stripe_account: __( 'Stripe Account', 'woocommerce-payments' ),
-	unionpay: __( 'Union Pay', 'woocommerce-payments' ),
-	visa: __( 'Visa', 'woocommerce-payments' ),
+	ach_credit_transfer: __( 'ACH Credit Transfer', 'woocommerce' ),
+	ach_debit: __( 'ACH Debit', 'woocommerce' ),
+	acss_debit: __( 'ACSS Debit', 'woocommerce' ),
+	amazon_pay: __( 'Amazon Pay', 'woocommerce' ),
+	amex: __( 'American Express', 'woocommerce' ),
+	card: __( 'Card Payment', 'woocommerce' ),
+	card_present: __( 'In-Person Card Payment', 'woocommerce' ),
+	cartes_bancaires: __( 'Cartes Bancaires', 'woocommerce' ),
+	diners: __( 'Diners Club', 'woocommerce' ),
+	discover: __( 'Discover', 'woocommerce' ),
+	eftpos_au: __( 'eftpos', 'woocommerce' ),
+	jcb: __( 'JCB', 'woocommerce' ),
+	mastercard: __( 'Mastercard', 'woocommerce' ),
+	stripe_account: __( 'Stripe Account', 'woocommerce' ),
+	unionpay: __( 'Union Pay', 'woocommerce' ),
+	visa: __( 'Visa', 'woocommerce' ),
 };
 
 export default PAYMENT_METHOD_IDS;

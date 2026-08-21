@@ -5,12 +5,14 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Exceptions;
+namespace Automattic\WooCommerce\Internal\WooPayments\Exceptions;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * Exception for throwing an error when fraud prevension service is enabled.
  */
-class Fraud_Prevention_Enabled_Exception extends Process_Payment_Exception {
+class FraudPreventionEnabledException extends ProcessPaymentException {
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Exceptions\\Fraud_Prevention_Enabled_Exception', false ) || \class_alias( FraudPreventionEnabledException::class, 'WCPay\\Exceptions\\Fraud_Prevention_Enabled_Exception', false );

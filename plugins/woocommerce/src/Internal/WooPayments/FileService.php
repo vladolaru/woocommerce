@@ -5,12 +5,14 @@
  * @package WooCommerce\Payments
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
  * Class which handles files.
  */
-class WC_Payments_File_Service {
+class FileService {
 
 
 	const FILE_PURPOSE_PUBLIC = [
@@ -33,3 +35,5 @@ class WC_Payments_File_Service {
 		return in_array( $purpose, static::FILE_PURPOSE_PUBLIC, true );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_File_Service', false ) || \class_alias( FileService::class, 'WC_Payments_File_Service', false );

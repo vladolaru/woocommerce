@@ -25,7 +25,7 @@ export const ConnectedReaders = (): JSX.Element => {
 						name: 'connected-readers',
 						title: __(
 							'Connected readers',
-							'woocommerce-payments'
+							'woocommerce'
 						),
 						className: 'connected-readers-list',
 					},

@@ -5,7 +5,7 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Migrations;
+namespace Automattic\WooCommerce\Internal\WooPayments\Migrations;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -25,7 +25,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * @since 10.4.0
  */
-class Migrate_Express_Checkout_Locations {
+class MigrateExpressCheckoutLocations {
 
 	/**
 	 * Version in which this migration was introduced.
@@ -97,3 +97,5 @@ class Migrate_Express_Checkout_Locations {
 		update_option( 'woocommerce_woocommerce_payments_settings', $card_settings );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Migrations\\Migrate_Express_Checkout_Locations', false ) || \class_alias( MigrateExpressCheckoutLocations::class, 'WCPay\\Migrations\\Migrate_Express_Checkout_Locations', false );

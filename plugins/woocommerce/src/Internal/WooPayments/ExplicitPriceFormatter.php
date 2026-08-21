@@ -5,7 +5,10 @@
  * @package WooCommerce\Payments
  */
 
-use WCPay\MultiCurrency\MultiCurrency;
+namespace Automattic\WooCommerce\Internal\WooPayments;
+
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency;
+use WC_Abstract_Order;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -16,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * Also used for consistent rendering of price values with currency (get_explicit_price_with_currency()).
  */
-class WC_Payments_Explicit_Price_Formatter {
+class ExplicitPriceFormatter {
 
 	/**
 	 * The Multi-Currency instance for checking the number of enabled currencies
@@ -29,10 +32,10 @@ class WC_Payments_Explicit_Price_Formatter {
 	 * Inits the formatter, registering the necessary hooks.
 	 */
 	public static function init() {
-		add_filter( 'woocommerce_cart_total', [ __CLASS__, 'get_explicit_price' ], 100 );
-		add_filter( 'woocommerce_get_formatted_order_total', [ __CLASS__, 'get_explicit_price' ], 100, 2 );
-		add_action( 'woocommerce_admin_order_totals_after_tax', [ __CLASS__, 'register_formatted_woocommerce_price_filter' ] );
-		add_action( 'woocommerce_admin_order_totals_after_total', [ __CLASS__, 'unregister_formatted_woocommerce_price_filter' ] );
+		add_filter( 'woocommerce_cart_total', [ 'WC_Payments_Explicit_Price_Formatter', 'get_explicit_price' ], 100 );
+		add_filter( 'woocommerce_get_formatted_order_total', [ 'WC_Payments_Explicit_Price_Formatter', 'get_explicit_price' ], 100, 2 );
+		add_action( 'woocommerce_admin_order_totals_after_tax', [ 'WC_Payments_Explicit_Price_Formatter', 'register_formatted_woocommerce_price_filter' ] );
+		add_action( 'woocommerce_admin_order_totals_after_total', [ 'WC_Payments_Explicit_Price_Formatter', 'unregister_formatted_woocommerce_price_filter' ] );
 	}
 
 	/**
@@ -81,7 +84,7 @@ class WC_Payments_Explicit_Price_Formatter {
 	 * to register and unregister the filter, so that only the appropriate prices are affected.
 	 */
 	public static function register_formatted_woocommerce_price_filter() {
-		add_filter( 'wc_price_args', [ __CLASS__, 'get_explicit_price_args' ], 100 );
+		add_filter( 'wc_price_args', [ 'WC_Payments_Explicit_Price_Formatter', 'get_explicit_price_args' ], 100 );
 	}
 
 	/**
@@ -92,7 +95,7 @@ class WC_Payments_Explicit_Price_Formatter {
 	 * to register and unregister the filter, so that only the appropriate prices are affected.
 	 */
 	public static function unregister_formatted_woocommerce_price_filter() {
-		remove_filter( 'wc_price_args', [ __CLASS__, 'get_explicit_price_args' ], 100 );
+		remove_filter( 'wc_price_args', [ 'WC_Payments_Explicit_Price_Formatter', 'get_explicit_price_args' ], 100 );
 	}
 
 	/**
@@ -167,7 +170,7 @@ class WC_Payments_Explicit_Price_Formatter {
 	private static function is_explicit_price_required() {
 		// If customer Multi-Currency is disabled, don't use explicit currencies.
 		// Because it'll have only the store currency active, same as count == 1.
-		if ( ! WC_Payments_Features::is_customer_multi_currency_enabled() ) {
+		if ( ! Features::is_customer_multi_currency_enabled() ) {
 			return false;
 		}
 
@@ -189,3 +192,5 @@ class WC_Payments_Explicit_Price_Formatter {
 		return true;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Explicit_Price_Formatter', false ) || \class_alias( ExplicitPriceFormatter::class, 'WC_Payments_Explicit_Price_Formatter', false );

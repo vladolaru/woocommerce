@@ -5,7 +5,7 @@
  * @package WooCommerce\Payments\MultiCurrency\Interfaces
  */
 
-namespace WCPay\MultiCurrency\Interfaces;
+namespace Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Interfaces;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -28,3 +28,5 @@ interface MultiCurrencyApiClientInterface {
 	 */
 	public function get_currency_rates( string $currency_from, $currencies_to = null ): array;
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \interface_exists( 'WCPay\\MultiCurrency\\Interfaces\\MultiCurrencyApiClientInterface', false ) || \class_alias( MultiCurrencyApiClientInterface::class, 'WCPay\\MultiCurrency\\Interfaces\\MultiCurrencyApiClientInterface', false );

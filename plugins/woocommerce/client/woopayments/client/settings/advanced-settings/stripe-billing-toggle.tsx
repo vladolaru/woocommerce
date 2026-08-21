@@ -32,7 +32,7 @@ const StripeBillingToggle: React.FC< Props > = ( { onChange } ) => {
 			onChange={ onChange }
 			label={ __(
 				'Enable Stripe Billing for future subscriptions',
-				'woocommerce-payments'
+				'woocommerce'
 			) }
 			help={ interpolateComponents( {
 				mixedString: sprintf(
@@ -43,13 +43,13 @@ const StripeBillingToggle: React.FC< Props > = ( { onChange } ) => {
 									' Stripe Billing for payment processing. Note: This feature supports card payments only and' +
 									' may lack support for key subscription features.' +
 									' {{learnMoreLink}}Learn more{{/learnMoreLink}}',
-								'woocommerce-payments'
+								'woocommerce'
 						  )
 						: __(
 								'By enabling this setting, future %s subscription purchases will utilize Stripe Billing for payment' +
 									' processing. Note: This feature supports card payments only and may lack support for key' +
 									' subscription features. {{learnMoreLink}}Learn more{{/learnMoreLink}}',
-								'woocommerce-payments'
+								'woocommerce'
 						  ),
 					'WooPayments'
 				),

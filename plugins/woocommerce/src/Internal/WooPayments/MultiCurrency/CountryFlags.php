@@ -5,7 +5,7 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\MultiCurrency;
+namespace Automattic\WooCommerce\Internal\WooPayments\MultiCurrency;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -299,3 +299,5 @@ class CountryFlags {
 		return $flag;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\MultiCurrency\\CountryFlags', false ) || \class_alias( CountryFlags::class, 'WCPay\\MultiCurrency\\CountryFlags', false );

@@ -5,15 +5,27 @@
  * @package WooCommerce\Payments\Tests
  */
 
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments;
+
 use PHPUnit\Framework\MockObject\MockObject;
-use WCPay\Constants\Country_Code;
-use WCPay\Database_Cache;
-use WCPay\Exceptions\API_Exception;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CountryCode;
+use Automattic\WooCommerce\Internal\WooPayments\DatabaseCache;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
+use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\CustomerService;
+use Automattic\WooCommerce\Internal\WooPayments\OrderService;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\SessionService;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\OrderHelper;
+use WC_Customer;
+use WC_Order;
+use WP_User;
 
 /**
  * WC_Payments_Customer_Service unit tests.
  */
-class WC_Payments_Customer_Service_Test extends WCPAY_UnitTestCase {
+class CustomerServiceTest extends WooPaymentsUnitTestCase {
 
 	const CUSTOMER_LIVE_META_KEY = '_wcpay_customer_id_live';
 	const CUSTOMER_TEST_META_KEY = '_wcpay_customer_id_test';
@@ -21,35 +33,35 @@ class WC_Payments_Customer_Service_Test extends WCPAY_UnitTestCase {
 	/**
 	 * System under test.
 	 *
-	 * @var WC_Payments_Customer_Service
+	 * @var CustomerService
 	 */
 	private $customer_service;
 
 	/**
 	 * Mock WC_Payments_API_Client.
 	 *
-	 * @var WC_Payments_API_Client|MockObject
+	 * @var ApiClient|MockObject
 	 */
 	private $mock_api_client;
 
 	/**
 	 * Mock WC_Payments_Account.
 	 *
-	 * @var WC_Payments_Account|MockObject
+	 * @var Account|MockObject
 	 */
 	private $mock_account;
 
 	/**
 	 * Mock WC_Payments_Session_Service.
 	 *
-	 * @var WC_Payments_Session_Service|MockObject
+	 * @var SessionService|MockObject
 	 */
 	private $mock_session_service;
 
 	/**
 	 * Mock WC_Payments_Order_Service.
 	 *
-	 * @var WC_Payments_Order_Service|MockObject
+	 * @var OrderService|MockObject
 	 */
 	private $mock_order_service;
 
@@ -59,11 +71,11 @@ class WC_Payments_Customer_Service_Test extends WCPAY_UnitTestCase {
 	public function set_up() {
 		parent::set_up();
 
-		$this->mock_api_client      = $this->createMock( WC_Payments_API_Client::class );
-		$this->mock_account         = $this->createMock( WC_Payments_Account::class );
-		$this->mock_session_service = $this->createMock( WC_Payments_Session_Service::class );
+		$this->mock_api_client      = $this->createMock( ApiClient::class );
+		$this->mock_account         = $this->createMock( Account::class );
+		$this->mock_session_service = $this->createMock( SessionService::class );
 
-		$this->customer_service = new WC_Payments_Customer_Service( $this->mock_api_client, $this->mock_account, $this->mock_session_service, WC_Payments::get_order_service() );
+		$this->customer_service = new CustomerService( $this->mock_api_client, $this->mock_account, $this->mock_session_service, WooPayments::get_order_service() );
 	}
 
 	/**
@@ -73,8 +85,8 @@ class WC_Payments_Customer_Service_Test extends WCPAY_UnitTestCase {
 		delete_user_option( 1, self::CUSTOMER_LIVE_META_KEY );
 		delete_user_option( 1, self::CUSTOMER_TEST_META_KEY );
 		delete_user_option( 1, '_wcpay_customer_id' );
-		WC_Payments::mode()->live();
-		WC()->session->__unset( WC_Payments_Customer_Service::CUSTOMER_ID_SESSION_KEY );
+		WooPayments::mode()->live();
+		WC()->session->__unset( CustomerService::CUSTOMER_ID_SESSION_KEY );
 		parent::tear_down();
 	}
 
@@ -93,7 +105,7 @@ class WC_Payments_Customer_Service_Test extends WCPAY_UnitTestCase {
 	 * Test get customer ID by user ID for test mode.
 	 */
 	public function test_get_customer_id_by_user_id_test_mode() {
-		WC_Payments::mode()->test();
+		WooPayments::mode()->test();
 		update_user_option( 1, self::CUSTOMER_TEST_META_KEY, 'cus_test12345' );
 
 		$customer_id = $this->customer_service->get_customer_id_by_user_id( 1 );
@@ -103,7 +115,7 @@ class WC_Payments_Customer_Service_Test extends WCPAY_UnitTestCase {
 
 	public function test_get_customer_id_by_user_id_migrates_deprecated_meta_to_live_key_for_live_accounts() {
 		// We're using test mode here to assert the account is migrated to the live key regardless of it.
-		WC_Payments::mode()->test();
+		WooPayments::mode()->test();
 		update_user_option( 1, '_wcpay_customer_id', 'cus_12345' );
 		$this->mock_account->method( 'get_is_live' )->willReturn( true );
 
@@ -170,7 +182,7 @@ class WC_Payments_Customer_Service_Test extends WCPAY_UnitTestCase {
 	/**
 	 * Test create customer for user for live mode.
 	 *
-	 * @throws API_Exception
+	 * @throws ApiException
 	 */
 	public function test_create_customer_for_user() {
 		$user             = new WP_User( 1 );
@@ -203,7 +215,7 @@ class WC_Payments_Customer_Service_Test extends WCPAY_UnitTestCase {
 	 * Test create customer for user for test mode.
 	 */
 	public function test_create_customer_for_user_test_mode() {
-		WC_Payments::mode()->test();
+		WooPayments::mode()->test();
 		$user             = new WP_User( 1 );
 		$user->user_login = 'testUser';
 
@@ -233,7 +245,7 @@ class WC_Payments_Customer_Service_Test extends WCPAY_UnitTestCase {
 	/**
 	 * Test update customer for user.
 	 *
-	 * @throws API_Exception
+	 * @throws ApiException
 	 */
 	public function test_update_customer_for_user() {
 		$user = new WP_User( 0 );
@@ -280,12 +292,12 @@ class WC_Payments_Customer_Service_Test extends WCPAY_UnitTestCase {
 
 		$this->customer_service->create_customer_for_user( $user, $mock_customer_data );
 		$this->assertEquals(
-			WC()->session->get( WC_Payments_Customer_Service::CUSTOMER_ID_SESSION_KEY ),
+			WC()->session->get( CustomerService::CUSTOMER_ID_SESSION_KEY ),
 			$this->customer_service->get_customer_id_by_user_id( 0 )
 		);
 
 		$this->assertEquals(
-			WC()->session->get( WC_Payments_Customer_Service::CUSTOMER_ID_SESSION_KEY ),
+			WC()->session->get( CustomerService::CUSTOMER_ID_SESSION_KEY ),
 			$customer_id
 		);
 	}
@@ -293,7 +305,7 @@ class WC_Payments_Customer_Service_Test extends WCPAY_UnitTestCase {
 	/**
 	 * Test update customer for user when user not found for live mode.
 	 *
-	 * @throws API_Exception
+	 * @throws ApiException
 	 */
 	public function test_update_customer_for_user_when_user_not_found() {
 		$user             = new WP_User( 1 );
@@ -308,7 +320,7 @@ class WC_Payments_Customer_Service_Test extends WCPAY_UnitTestCase {
 				'cus_test12345',
 				$mock_customer_data
 			)
-			->willThrowException( new API_Exception( 'Error Message', 'resource_missing', 400 ) );
+			->willThrowException( new ApiException( 'Error Message', 'resource_missing', 400 ) );
 
 		// Check that the API call to create customer happens.
 		$this->mock_api_client->expects( $this->once() )
@@ -335,7 +347,7 @@ class WC_Payments_Customer_Service_Test extends WCPAY_UnitTestCase {
 	 * Test update customer for user when user not found for test mode.
 	 */
 	public function test_update_customer_for_user_when_user_not_found_test_mode() {
-		WC_Payments::mode()->test();
+		WooPayments::mode()->test();
 		$user             = new WP_User( 1 );
 		$user->user_login = 'testUser';
 
@@ -348,7 +360,7 @@ class WC_Payments_Customer_Service_Test extends WCPAY_UnitTestCase {
 				'cus_test12345',
 				$mock_customer_data
 			)
-			->willThrowException( new API_Exception( 'Error Message', 'resource_missing', 400 ) );
+			->willThrowException( new ApiException( 'Error Message', 'resource_missing', 400 ) );
 
 		// Check that the API call to create customer happens.
 		$this->mock_api_client->expects( $this->once() )
@@ -374,7 +386,7 @@ class WC_Payments_Customer_Service_Test extends WCPAY_UnitTestCase {
 	/**
 	 * Test update customer for user when a general exception is thrown.
 	 *
-	 * @throws API_Exception
+	 * @throws ApiException
 	 */
 	public function test_update_customer_for_user_when_general_exception_is_thrown() {
 		$user             = new WP_User( 1 );
@@ -389,9 +401,9 @@ class WC_Payments_Customer_Service_Test extends WCPAY_UnitTestCase {
 				'cus_test12345',
 				$mock_customer_data
 			)
-			->willThrowException( new API_Exception( 'Generic Error Message', 'generic_error', 500 ) );
+			->willThrowException( new ApiException( 'Generic Error Message', 'generic_error', 500 ) );
 
-		$this->expectException( API_Exception::class );
+		$this->expectException( ApiException::class );
 		$this->expectExceptionMessage( 'Generic Error Message' );
 
 		$this->customer_service->update_customer_for_user(
@@ -451,7 +463,7 @@ class WC_Payments_Customer_Service_Test extends WCPAY_UnitTestCase {
 					'billing_details' => [
 						'address' => [
 							'city'        => 'WooCity',
-							'country'     => Country_Code::UNITED_STATES,
+							'country'     => CountryCode::UNITED_STATES,
 							'line1'       => 'WooAddress',
 							'line2'       => '',
 							'postal_code' => '12345',
@@ -464,7 +476,7 @@ class WC_Payments_Customer_Service_Test extends WCPAY_UnitTestCase {
 				]
 			);
 
-		$order = WC_Helper_Order::create_order();
+		$order = OrderHelper::create_order();
 
 		$this->customer_service->update_payment_method_with_billing_details_from_order( 'pm_mock', $order );
 	}
@@ -499,7 +511,7 @@ class WC_Payments_Customer_Service_Test extends WCPAY_UnitTestCase {
 				]
 			);
 
-		$order = WC_Helper_Order::create_order();
+		$order = OrderHelper::create_order();
 
 		$this->customer_service->update_payment_method_with_billing_details_from_order( 'pm_mock', $order );
 
@@ -510,13 +522,13 @@ class WC_Payments_Customer_Service_Test extends WCPAY_UnitTestCase {
 		$this->mock_api_client->expects( $this->once() )
 			->method( 'get_payment_methods' )
 			->with( 'cus_test12345' )
-			->willThrowException( new API_Exception( 'Error Message', 'resource_missing', 400 ) );
+			->willThrowException( new ApiException( 'Error Message', 'resource_missing', 400 ) );
 
 		try {
 			$methods = $this->customer_service->get_payment_methods_for_customer( 'cus_test12345' );
 			// We return an empty array as the exception was handled in the function and not bubbled up.
 			$this->assertEquals( $methods, [] );
-		} catch ( API_Exception $e ) {
+		} catch ( ApiException $e ) {
 			$this->fail( 'customer_service->get_payment_methods_for_customer not handling the resource_missing code of API_Exception.' );
 		}
 	}
@@ -525,7 +537,7 @@ class WC_Payments_Customer_Service_Test extends WCPAY_UnitTestCase {
 		$mock_order    = $this->get_mock_wc_object_for_customer_data( WC_Order::class );
 		$expected_data = $this->get_mock_customer_data();
 
-		$customer_data = WC_Payments_Customer_Service::map_customer_data( $mock_order );
+		$customer_data = CustomerService::map_customer_data( $mock_order );
 
 		$this->assertEquals( $expected_data, $customer_data );
 	}
@@ -534,7 +546,7 @@ class WC_Payments_Customer_Service_Test extends WCPAY_UnitTestCase {
 		$mock_customer = $this->get_mock_wc_object_for_customer_data( WC_Customer::class );
 		$expected_data = $this->get_mock_customer_data();
 
-		$customer_data = WC_Payments_Customer_Service::map_customer_data( null, $mock_customer );
+		$customer_data = CustomerService::map_customer_data( null, $mock_customer );
 
 		$this->assertEquals( $expected_data, $customer_data );
 	}
@@ -546,7 +558,7 @@ class WC_Payments_Customer_Service_Test extends WCPAY_UnitTestCase {
 		// Logged-in user should have a description.
 		$expected_data = $this->get_mock_customer_data( [ 'description' => 'Name: Test Name, Username: testUser' ] );
 
-		$customer_data = WC_Payments_Customer_Service::map_customer_data( null, $mock_customer );
+		$customer_data = CustomerService::map_customer_data( null, $mock_customer );
 
 		$this->assertEquals( $expected_data, $customer_data );
 	}
@@ -567,13 +579,13 @@ class WC_Payments_Customer_Service_Test extends WCPAY_UnitTestCase {
 			]
 		);
 
-		$customer_data = WC_Payments_Customer_Service::map_customer_data( $mock_order, $mock_customer );
+		$customer_data = CustomerService::map_customer_data( $mock_order, $mock_customer );
 
 		$this->assertEquals( $expected_data, $customer_data );
 	}
 
 	public function test_map_customer_data_from_nulls() {
-		$customer_data = WC_Payments_Customer_Service::map_customer_data();
+		$customer_data = CustomerService::map_customer_data();
 		$this->assertEmpty( $customer_data );
 	}
 
@@ -593,7 +605,7 @@ class WC_Payments_Customer_Service_Test extends WCPAY_UnitTestCase {
 				'get_billing_postcode'    => '09876',
 				'get_billing_city'        => 'City',
 				'get_billing_state'       => 'State',
-				'get_billing_country'     => Country_Code::UNITED_STATES,
+				'get_billing_country'     => CountryCode::UNITED_STATES,
 				'get_shipping_first_name' => 'Shipping',
 				'get_shipping_last_name'  => 'Ship',
 				'get_shipping_address_1'  => '2 Street St',
@@ -601,7 +613,7 @@ class WC_Payments_Customer_Service_Test extends WCPAY_UnitTestCase {
 				'get_shipping_postcode'   => '76543',
 				'get_shipping_city'       => 'City2',
 				'get_shipping_state'      => 'State2',
-				'get_shipping_country'    => Country_Code::UNITED_STATES,
+				'get_shipping_country'    => CountryCode::UNITED_STATES,
 			],
 			$mock_return_overrides
 		);
@@ -626,7 +638,7 @@ class WC_Payments_Customer_Service_Test extends WCPAY_UnitTestCase {
 					'postal_code' => '09876',
 					'city'        => 'City',
 					'state'       => 'State',
-					'country'     => Country_Code::UNITED_STATES,
+					'country'     => CountryCode::UNITED_STATES,
 				],
 				'shipping'    => [
 					'name'    => 'Shipping Ship',
@@ -636,7 +648,7 @@ class WC_Payments_Customer_Service_Test extends WCPAY_UnitTestCase {
 						'postal_code' => '76543',
 						'city'        => 'City2',
 						'state'       => 'State2',
-						'country'     => Country_Code::UNITED_STATES,
+						'country'     => CountryCode::UNITED_STATES,
 					],
 				],
 			],
@@ -661,7 +673,7 @@ class WC_Payments_Customer_Service_Test extends WCPAY_UnitTestCase {
 	public function test_get_prepared_customer_data_returns_order_data_when_user_can_pay() {
 		global $wp;
 
-		$order = WC_Helper_Order::create_order();
+		$order = OrderHelper::create_order();
 		$order->save();
 
 		// Set the current user to the order owner so current_user_can( 'pay_for_order' ) passes.
@@ -688,7 +700,7 @@ class WC_Payments_Customer_Service_Test extends WCPAY_UnitTestCase {
 	public function test_get_prepared_customer_data_omits_order_data_when_user_cannot_pay() {
 		global $wp;
 
-		$order = WC_Helper_Order::create_order();
+		$order = OrderHelper::create_order();
 		$order->save();
 
 		// Set a different user who is not the order owner.
@@ -715,7 +727,7 @@ class WC_Payments_Customer_Service_Test extends WCPAY_UnitTestCase {
 	public function test_get_prepared_customer_data_returns_order_data_for_guest_order() {
 		global $wp;
 
-		$order = WC_Helper_Order::create_order();
+		$order = OrderHelper::create_order();
 		$order->set_customer_id( 0 );
 		$order->save();
 
@@ -741,7 +753,7 @@ class WC_Payments_Customer_Service_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_get_customer_id_for_order() {
 		// order with no customer.
-		$order = WC_Helper_Order::create_order();
+		$order = OrderHelper::create_order();
 		$order->set_customer_id( 0 );
 
 		$this->assertEquals( $this->customer_service->get_customer_id_for_order( $order ), null );
@@ -766,7 +778,7 @@ class WC_Payments_Customer_Service_Test extends WCPAY_UnitTestCase {
 				'postal_code' => '12345',
 				'city'        => 'WooCity',
 				'state'       => 'NY',
-				'country'     => Country_Code::UNITED_STATES,
+				'country'     => CountryCode::UNITED_STATES,
 			],
 		];
 

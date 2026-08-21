@@ -5,6 +5,14 @@
  * @package WooCommerce\Payments
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments\Subscriptions;
+
+use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\Compatibility\Subscriptions\SubscriptionsUtilities;
+use Automattic\WooCommerce\Internal\WooPayments\Utils;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use WC_Subscriptions_Admin;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
@@ -12,23 +20,23 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Class for loading WooPayments Subscription empty state screen.
  */
-class WC_Payments_Subscriptions_Empty_State_Manager {
+class SubscriptionsEmptyStateManager {
 
-	use WC_Payments_Subscriptions_Utilities;
+	use SubscriptionsUtilities;
 
 	/**
 	 * WC_Payments_Account instance to get information about the account.
 	 *
-	 * @var WC_Payments_Account
+	 * @var Account
 	 */
 	private $account;
 
 	/**
 	 * WC_Payments_Subscriptions_Empty_State Constructor
 	 *
-	 * @param WC_Payments_Account $account Account class instance.
+	 * @param Account $account Account class instance.
 	 */
-	public function __construct( WC_Payments_Account $account ) {
+	public function __construct( Account $account ) {
 		$this->account = $account;
 	}
 
@@ -56,9 +64,9 @@ class WC_Payments_Subscriptions_Empty_State_Manager {
 			return;
 		}
 
-		WC_Payments::register_script_with_dependencies( 'WCPAY_SUBSCRIPTIONS_EMPTY_STATE', 'dist/subscriptions-empty-state' );
+		WooPayments::register_script_with_dependencies( 'WCPAY_SUBSCRIPTIONS_EMPTY_STATE', 'dist/subscriptions-empty-state' );
 		$wcpay_settings = [
-			'connectUrl'    => WC_Payments_Account::get_connect_url( 'WC_SUBSCRIPTIONS_TABLE' ),
+			'connectUrl'    => Account::get_connect_url( 'WC_SUBSCRIPTIONS_TABLE' ),
 			'isConnected'   => $this->account->is_stripe_connected(),
 			'newProductUrl' => WC_Subscriptions_Admin::add_subscription_url(),
 		];
@@ -69,11 +77,11 @@ class WC_Payments_Subscriptions_Empty_State_Manager {
 			$wcpay_settings
 		);
 
-		WC_Payments_Utils::enqueue_style(
+		Utils::enqueue_style(
 			'WCPAY_SUBSCRIPTIONS_EMPTY_STATE',
 			plugins_url( 'dist/subscriptions-empty-state.css', WCPAY_PLUGIN_FILE ),
 			[],
-			WC_Payments::get_file_version( 'dist/subscriptions-empty-state.css' ),
+			WooPayments::get_file_version( 'dist/subscriptions-empty-state.css' ),
 			'all'
 		);
 
@@ -96,3 +104,5 @@ class WC_Payments_Subscriptions_Empty_State_Manager {
 		return '<div id="wcpay_subscriptions_empty_state"></div>';
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Subscriptions_Empty_State_Manager', false ) || \class_alias( SubscriptionsEmptyStateManager::class, 'WC_Payments_Subscriptions_Empty_State_Manager', false );

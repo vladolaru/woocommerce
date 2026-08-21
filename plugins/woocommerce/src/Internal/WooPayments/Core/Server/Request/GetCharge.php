@@ -5,17 +5,17 @@
  * @package WooCommerce Payments
  */
 
-namespace WCPay\Core\Server\Request;
+namespace Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
 
-use WC_Payments;
-use WCPay\Core\Exceptions\Server\Request\Invalid_Request_Parameter_Exception;
-use WCPay\Core\Server\Request;
-use WC_Payments_API_Client;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Exceptions\Server\Request\InvalidRequestParameterException;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
 
 /**
  * Request class for getting intents.
  */
-class Get_Charge extends Request {
+class GetCharge extends Request {
 
 	/**
 	 * Specifies the WordPress hook name that will be triggered upon calling the send() method.
@@ -28,7 +28,7 @@ class Get_Charge extends Request {
 	 *
 	 * @param string $id Sets the intent ID, which will be used in the request URL.
 	 *
-	 * @throws Invalid_Request_Parameter_Exception
+	 * @throws InvalidRequestParameterException
 	 */
 	protected function set_id( string $id ) {
 		/**
@@ -43,10 +43,10 @@ class Get_Charge extends Request {
 	 * Returns the request's API.
 	 *
 	 * @return string
-	 * @throws Invalid_Request_Parameter_Exception
+	 * @throws InvalidRequestParameterException
 	 */
 	public function get_api(): string {
-		return WC_Payments_API_Client::CHARGES_API . '/' . $this->id;
+		return ApiClient::CHARGES_API . '/' . $this->id;
 	}
 
 	/**
@@ -69,3 +69,5 @@ class Get_Charge extends Request {
 		return $this->api_client->add_additional_info_to_charge( $response );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Core\\Server\\Request\\Get_Charge', false ) || \class_alias( GetCharge::class, 'WCPay\\Core\\Server\\Request\\Get_Charge', false );

@@ -78,7 +78,7 @@ const MigrateAutomaticallyNotice: React.FC< Props > = ( {
 							' built into %s once Stripe Billing is disabled.' +
 							' {{learnMoreLink}}Learn more{{/learnMoreLink}}',
 						stripeBillingSubscriptionCount,
-						'woocommerce-payments'
+						'woocommerce'
 					),
 					stripeBillingSubscriptionCount,
 					'Woo Subscriptions'

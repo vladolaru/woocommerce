@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace WCPay\Vendor\League\Container\Inflector;
+namespace Automattic\WooCommerce\Internal\WooPayments\Vendor\League\Container\Inflector;
 
 interface InflectorInterface
 {
@@ -13,3 +13,5 @@ interface InflectorInterface
     public function setProperties(array $properties): InflectorInterface;
     public function setProperty(string $property, $value): InflectorInterface;
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \interface_exists( 'WCPay\\Vendor\\League\\Container\\Inflector\\InflectorInterface', false ) || \class_alias( InflectorInterface::class, 'WCPay\\Vendor\\League\\Container\\Inflector\\InflectorInterface', false );

@@ -5,12 +5,21 @@
  * @package WooCommerce\Payments\Tests
  */
 
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Subscriptions;
+
 use PHPUnit\Framework\MockObject\MockObject;
+use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\Subscriptions\ProductService;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+use WC_Product;
+use WC_Subscriptions_Product;
 
 /**
  * WC_Payments_Product_Service unit tests.
  */
-class WC_Payments_Product_Service_Test extends WCPAY_UnitTestCase {
+class ProductServiceTest extends WooPaymentsUnitTestCase {
 
 	const LIVE_PRODUCT_ID_KEY = '_wcpay_product_id_live';
 	const TEST_PRODUCT_ID_KEY = '_wcpay_product_id_test';
@@ -19,19 +28,19 @@ class WC_Payments_Product_Service_Test extends WCPAY_UnitTestCase {
 	/**
 	 * System under test.
 	 *
-	 * @var WC_Payments_Product_Service
+	 * @var ProductService
 	 */
 	private $product_service;
 
 	/**
 	 * Mock WC_Payments_API_Client.
 	 *
-	 * @var WC_Payments_API_Client|MockObject
+	 * @var ApiClient|MockObject
 	 */
 	private $mock_api_client;
 
 	/**
-	 * @var WC_Payments_Account|MockObject
+	 * @var Account|MockObject
 	 */
 	private $mock_account_service;
 
@@ -49,15 +58,15 @@ class WC_Payments_Product_Service_Test extends WCPAY_UnitTestCase {
 		parent::set_up();
 
 		$this->mock_product         = $this->get_mock_product();
-		$this->mock_api_client      = $this->createMock( WC_Payments_API_Client::class );
-		$this->mock_account_service = $this->createMock( WC_Payments_Account::class );
-		$this->product_service      = new WC_Payments_Product_Service( $this->mock_api_client, $this->mock_account_service );
+		$this->mock_api_client      = $this->createMock( ApiClient::class );
+		$this->mock_account_service = $this->createMock( Account::class );
+		$this->product_service      = new ProductService( $this->mock_api_client, $this->mock_account_service );
 
-		WC_Payments::mode()->live();
+		WooPayments::mode()->live();
 	}
 
 	public function tear_down() {
-		WC_Payments::mode()->live();
+		WooPayments::mode()->live();
 	}
 
 	/**
@@ -379,11 +388,11 @@ class WC_Payments_Product_Service_Test extends WCPAY_UnitTestCase {
 	 * Tests for WC_Payments_Product_Service::get_wcpay_product_id_option()
 	 */
 	public function test_get_wcpay_product_id_option() {
-		$this->assertSame( '_wcpay_product_id_live', WC_Payments_Product_Service::get_wcpay_product_id_option() );
+		$this->assertSame( '_wcpay_product_id_live', ProductService::get_wcpay_product_id_option() );
 
 		// set to testmode.
-		WC_Payments::mode()->test();
-		$this->assertSame( '_wcpay_product_id_test', WC_Payments_Product_Service::get_wcpay_product_id_option() );
+		WooPayments::mode()->test();
+		$this->assertSame( '_wcpay_product_id_test', ProductService::get_wcpay_product_id_option() );
 	}
 
 	/**

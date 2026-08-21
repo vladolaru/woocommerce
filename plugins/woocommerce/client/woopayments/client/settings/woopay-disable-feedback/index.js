@@ -20,7 +20,7 @@ const WooPayDisableFeedback = ( { onRequestClose } ) => {
 			title={
 				<img
 					src={ WooPayIcon }
-					alt={ __( 'WooPay Logo', 'woocommerce-payments' ) }
+					alt={ __( 'WooPay Logo', 'woocommerce' ) }
 					className="woopay-disable-feedback-logo"
 				/>
 			}
@@ -34,7 +34,7 @@ const WooPayDisableFeedback = ( { onRequestClose } ) => {
 				<iframe
 					title={ __(
 						'WooPay Disable Feedback',
-						'woocommerce-payments'
+						'woocommerce'
 					) }
 					src="https://woocommerce.survey.fm/woopay-disabled-merchants-feedback-triggered"
 					className="woopay-disable-feedback-iframe"

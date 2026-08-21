@@ -37,14 +37,14 @@ const DepositsLoadingState: React.FC = () => (
 				aria-hidden
 				placeholder={ __(
 					'Available funds are automatically dispatched every day.',
-					'woocommerce-payments'
+					'woocommerce'
 				) }
 			/>
 		</CardBody>
 
 		<CardBody className="wcpay-deposits-overview__heading">
 			<span className="wcpay-deposits-overview__heading__title">
-				{ __( 'Payout history', 'woocommerce-payments' ) }
+				{ __( 'Payout history', 'woocommerce' ) }
 			</span>
 		</CardBody>
 
@@ -58,7 +58,7 @@ const DepositsLoadingState: React.FC = () => (
 				aria-hidden
 				placeholder={ __(
 					'View full payout history',
-					'woocommerce-payments'
+					'woocommerce'
 				) }
 			/>
 			<Loadable
@@ -66,7 +66,7 @@ const DepositsLoadingState: React.FC = () => (
 				aria-hidden
 				placeholder={ __(
 					'Change payout schedule',
-					'woocommerce-payments'
+					'woocommerce'
 				) }
 			/>
 		</CardFooter>
@@ -143,7 +143,7 @@ const DepositsOverview: React.FC = () => {
 
 	return (
 		<OverviewCard
-			title={ __( 'Payouts', 'woocommerce-payments' ) }
+			title={ __( 'Payouts', 'woocommerce' ) }
 			className="wcpay-deposits-overview"
 			isLoading={ isLoading }
 			LoadingState={ DepositsLoadingState }
@@ -197,7 +197,7 @@ const DepositsOverview: React.FC = () => {
 				<>
 					<CardBody className="wcpay-deposits-overview__heading">
 						<span className="wcpay-deposits-overview__heading__title">
-							{ __( 'Payout history', 'woocommerce-payments' ) }
+							{ __( 'Payout history', 'woocommerce' ) }
 						</span>
 					</CardBody>
 					<RecentDepositsList deposits={ deposits } />
@@ -214,7 +214,7 @@ const DepositsOverview: React.FC = () => {
 						>
 							{ __(
 								'View full payout history',
-								'woocommerce-payments'
+								'woocommerce'
 							) }
 						</Button>
 					) }
@@ -238,7 +238,7 @@ const DepositsOverview: React.FC = () => {
 						>
 							{ __(
 								'Change payout schedule',
-								'woocommerce-payments'
+								'woocommerce'
 							) }
 						</Button>
 					) }

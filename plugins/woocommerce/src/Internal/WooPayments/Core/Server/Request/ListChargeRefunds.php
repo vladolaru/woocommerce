@@ -5,16 +5,16 @@
  * @package WooCommerce Payments
  */
 
-namespace WCPay\Core\Server\Request;
+namespace Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
 
-use WCPay\Core\Exceptions\Server\Request\Invalid_Request_Parameter_Exception;
-use WCPay\Core\Server\Request;
-use WC_Payments_API_Client;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Exceptions\Server\Request\InvalidRequestParameterException;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
 
 /**
  * Request class for charge refunds.
  */
-class List_Charge_Refunds extends Request {
+class ListChargeRefunds extends Request {
 
 	const DEFAULT_PARAMS = [
 		'limit' => 100,
@@ -36,7 +36,7 @@ class List_Charge_Refunds extends Request {
 	 *
 	 * @param string $charge_id Sets the charge ID, which will be used in the request URL.
 	 *
-	 * @throws Invalid_Request_Parameter_Exception
+	 * @throws InvalidRequestParameterException
 	 */
 	public function set_charge( string $charge_id ) {
 		/**
@@ -51,7 +51,7 @@ class List_Charge_Refunds extends Request {
 	 * Stores the limit for the lists.
 	 *
 	 * @param int $limit Number to limit results.
-	 * @throws Invalid_Request_Parameter_Exception
+	 * @throws InvalidRequestParameterException
 	 */
 	public function set_limit( int $limit ) {
 		$this->validate_is_larger_than( $limit, 0 );
@@ -62,10 +62,10 @@ class List_Charge_Refunds extends Request {
 	 * Returns the request's API.
 	 *
 	 * @return string
-	 * @throws Invalid_Request_Parameter_Exception
+	 * @throws InvalidRequestParameterException
 	 */
 	public function get_api(): string {
-		return WC_Payments_API_Client::REFUNDS_API;
+		return ApiClient::REFUNDS_API;
 	}
 
 	/**
@@ -75,3 +75,5 @@ class List_Charge_Refunds extends Request {
 		return 'GET';
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Core\\Server\\Request\\List_Charge_Refunds', false ) || \class_alias( ListChargeRefunds::class, 'WCPay\\Core\\Server\\Request\\List_Charge_Refunds', false );

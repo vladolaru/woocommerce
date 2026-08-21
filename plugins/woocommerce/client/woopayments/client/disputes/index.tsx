@@ -59,69 +59,69 @@ const getHeaders = ( sortColumn?: string ): DisputesTableHeader[] => [
 	},
 	{
 		key: 'amount',
-		label: __( 'Amount', 'woocommerce-payments' ),
-		screenReaderLabel: __( 'Amount', 'woocommerce-payments' ),
+		label: __( 'Amount', 'woocommerce' ),
+		screenReaderLabel: __( 'Amount', 'woocommerce' ),
 		required: true,
 		isSortable: true,
 		isLeftAligned: true,
 	},
 	{
 		key: 'currency',
-		label: __( 'Currency', 'woocommerce-payments' ),
+		label: __( 'Currency', 'woocommerce' ),
 		visible: false,
 		required: true,
 	},
 	{
 		key: 'status',
-		label: __( 'Status', 'woocommerce-payments' ),
-		screenReaderLabel: __( 'Status', 'woocommerce-payments' ),
+		label: __( 'Status', 'woocommerce' ),
+		screenReaderLabel: __( 'Status', 'woocommerce' ),
 		required: true,
 		isLeftAligned: true,
 	},
 	{
 		key: 'reason',
-		label: __( 'Reason', 'woocommerce-payments' ),
-		screenReaderLabel: __( 'Reason', 'woocommerce-payments' ),
+		label: __( 'Reason', 'woocommerce' ),
+		screenReaderLabel: __( 'Reason', 'woocommerce' ),
 		required: true,
 		isLeftAligned: true,
 	},
 	{
 		key: 'source',
-		label: __( 'Source', 'woocommerce-payments' ),
-		screenReaderLabel: __( 'Source', 'woocommerce-payments' ),
+		label: __( 'Source', 'woocommerce' ),
+		screenReaderLabel: __( 'Source', 'woocommerce' ),
 		required: true,
 		cellClassName: 'is-center-aligned',
 	},
 	{
 		key: 'order',
-		label: __( 'Order #', 'woocommerce-payments' ),
-		screenReaderLabel: __( 'Order #', 'woocommerce-payments' ),
+		label: __( 'Order #', 'woocommerce' ),
+		screenReaderLabel: __( 'Order #', 'woocommerce' ),
 		required: true,
 	},
 	{
 		key: 'customerName',
-		label: __( 'Customer', 'woocommerce-payments' ),
-		screenReaderLabel: __( 'Customer', 'woocommerce-payments' ),
+		label: __( 'Customer', 'woocommerce' ),
+		screenReaderLabel: __( 'Customer', 'woocommerce' ),
 		isLeftAligned: true,
 	},
 	{
 		key: 'customerEmail',
-		label: __( 'Email', 'woocommerce-payments' ),
-		screenReaderLabel: __( 'Email', 'woocommerce-payments' ),
+		label: __( 'Email', 'woocommerce' ),
+		screenReaderLabel: __( 'Email', 'woocommerce' ),
 		visible: false,
 		isLeftAligned: true,
 	},
 	{
 		key: 'customerCountry',
-		label: __( 'Country', 'woocommerce-payments' ),
-		screenReaderLabel: __( 'Country', 'woocommerce-payments' ),
+		label: __( 'Country', 'woocommerce' ),
+		screenReaderLabel: __( 'Country', 'woocommerce' ),
 		visible: false,
 		isLeftAligned: true,
 	},
 	{
 		key: 'created',
-		label: __( 'Disputed on', 'woocommerce-payments' ),
-		screenReaderLabel: __( 'Disputed on', 'woocommerce-payments' ),
+		label: __( 'Disputed on', 'woocommerce' ),
+		screenReaderLabel: __( 'Disputed on', 'woocommerce' ),
 		isLeftAligned: true,
 		isSortable: true,
 		defaultSort: true,
@@ -130,16 +130,16 @@ const getHeaders = ( sortColumn?: string ): DisputesTableHeader[] => [
 	},
 	{
 		key: 'dueBy',
-		label: __( 'Respond by', 'woocommerce-payments' ),
-		screenReaderLabel: __( 'Respond by', 'woocommerce-payments' ),
+		label: __( 'Respond by', 'woocommerce' ),
+		screenReaderLabel: __( 'Respond by', 'woocommerce' ),
 		required: true,
 		isLeftAligned: true,
 		isSortable: true,
 	},
 	{
 		key: 'action',
-		label: __( 'Action', 'woocommerce-payments' ),
-		screenReaderLabel: __( 'Action', 'woocommerce-payments' ),
+		label: __( 'Action', 'woocommerce' ),
+		screenReaderLabel: __( 'Action', 'woocommerce' ),
 		isLeftAligned: false,
 		isNumeric: true,
 		required: true,
@@ -173,14 +173,14 @@ const smartDueDate = ( dispute: CachedDispute ) => {
 	if ( diffHours <= 72 ) {
 		const message =
 			diffHours <= 24
-				? __( 'Last day today', 'woocommerce-payments' )
+				? __( 'Last day today', 'woocommerce' )
 				: sprintf(
 						// Translators: %s is the number of days left to respond to the dispute.
 						_n(
 							'%s day left',
 							'%s days left',
 							diffDays,
-							'woocommerce-payments'
+							'woocommerce'
 						),
 						diffDays
 				  );
@@ -333,8 +333,8 @@ export const DisputesList = (): JSX.Element => {
 						onClick={ onClickDisputeRow }
 					>
 						{ needsResponse
-							? __( 'Respond', 'woocommerce-payments' )
-							: __( 'See details', 'woocommerce-payments' ) }
+							? __( 'Respond', 'woocommerce' )
+							: __( 'See details', 'woocommerce' ) }
 					</Button>
 				),
 			},
@@ -392,7 +392,7 @@ export const DisputesList = (): JSX.Element => {
 		const confirmMessage = sprintf(
 			__(
 				"You are about to export %d disputes. If you'd like to reduce the size of your export, you can use one or more filters. Would you like to continue?",
-				'woocommerce-payments'
+				'woocommerce'
 			),
 			totalRows
 		);
@@ -413,7 +413,7 @@ export const DisputesList = (): JSX.Element => {
 				sprintf(
 					__(
 						'We’re processing your export. 🎉 The file will download automatically and be emailed to %s.',
-						'woocommerce-payments'
+						'woocommerce'
 					),
 					userEmail
 				)
@@ -431,7 +431,7 @@ export const DisputesList = (): JSX.Element => {
 					'dispute',
 					'disputes',
 					disputesSummary.count ?? 0,
-					'woocommerce-payments'
+					'woocommerce'
 				),
 				value: `${ applyThousandSeparator(
 					disputesSummary.count as number
@@ -452,7 +452,7 @@ export const DisputesList = (): JSX.Element => {
 			<DisputesFilters storeCurrencies={ storeCurrencies } />
 			<TableCard
 				className="wcpay-disputes-list"
-				title={ __( 'Disputes', 'woocommerce-payments' ) }
+				title={ __( 'Disputes', 'woocommerce' ) }
 				isLoading={ isLoading }
 				rowsPerPage={ parseInt( getQuery().per_page ?? '', 10 ) || 25 }
 				totalRows={ totalRows }

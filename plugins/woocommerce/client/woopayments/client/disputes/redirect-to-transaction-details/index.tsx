@@ -76,7 +76,7 @@ const RedirectToTransactionDetails: React.FC< { query: { id: string } } > = ( {
 			createInfoNotice(
 				__(
 					"We couldn't open that dispute directly. Find it in your disputes list below.",
-					'woocommerce-payments'
+					'woocommerce'
 				),
 				{ type: 'snackbar' }
 			);
@@ -99,11 +99,11 @@ const RedirectToTransactionDetails: React.FC< { query: { id: string } } > = ( {
 						<b>
 							{ __(
 								'One moment please',
-								'woocommerce-payments'
+								'woocommerce'
 							) }
 						</b>
 					</div>
-					<div>{ __( 'Redirecting…', 'woocommerce-payments' ) }</div>
+					<div>{ __( 'Redirecting…', 'woocommerce' ) }</div>
 				</FlexItem>
 			</Flex>
 		</Page>

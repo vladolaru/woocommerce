@@ -34,7 +34,7 @@ const TosModalUI = ( {
 } ) => {
 	const title = sprintf(
 		/* translators: %s: WooPayments */
-		__( '%s: Terms of Service', 'woocommerce-payments' ),
+		__( '%s: Terms of Service', 'woocommerce' ),
 		'WooPayments'
 	);
 	const message = interpolateComponents( {
@@ -43,7 +43,7 @@ const TosModalUI = ( {
 			__(
 				'To continue using %s, please review and agree to our {{link}}Terms of Service{{/link}}.' +
 					' By clicking “Accept” you agree to the Terms of Service.',
-				'woocommerce-payments'
+				'woocommerce'
 			),
 			'WooPayments'
 		),
@@ -70,7 +70,7 @@ const TosModalUI = ( {
 				>
 					{ __(
 						'Something went wrong. Please try accepting the Terms of Service again!',
-						'woocommerce-payments'
+						'woocommerce'
 					) }
 				</Notice>
 			) }
@@ -85,7 +85,7 @@ const TosModalUI = ( {
 						disabled={ isBusy }
 						__next40pxDefaultSize
 					>
-						{ __( 'Decline', 'woocommerce-payments' ) }
+						{ __( 'Decline', 'woocommerce' ) }
 					</Button>
 
 					<Button
@@ -94,7 +94,7 @@ const TosModalUI = ( {
 						isBusy={ isBusy }
 						__next40pxDefaultSize
 					>
-						{ __( 'Accept', 'woocommerce-payments' ) }
+						{ __( 'Accept', 'woocommerce' ) }
 					</Button>
 				</div>
 			</div>
@@ -115,7 +115,7 @@ const DisableModalUI = ( {
 } ) => {
 	const title = sprintf(
 		/* translators: %s: WooPayments */
-		__( 'Disable %s', 'woocommerce-payments' ),
+		__( 'Disable %s', 'woocommerce' ),
 		'WooPayments'
 	);
 	const message = interpolateComponents( {
@@ -125,7 +125,7 @@ const DisableModalUI = ( {
 				'By declining our {{link}}Terms of Service{{/link}},' +
 					' you’ll no longer be able to capture credit card payments using %s.' +
 					' Your previous transaction and payout data will still be available.',
-				'woocommerce-payments'
+				'woocommerce'
 			),
 			'WooPayments'
 		),
@@ -152,7 +152,7 @@ const DisableModalUI = ( {
 				>
 					{ __(
 						'Something went wrong. Please try again!',
-						'woocommerce-payments'
+						'woocommerce'
 					) }
 				</Notice>
 			) }
@@ -168,7 +168,7 @@ const DisableModalUI = ( {
 						isBusy={ isBusy }
 						__next40pxDefaultSize
 					>
-						{ __( 'Back', 'woocommerce-payments' ) }
+						{ __( 'Back', 'woocommerce' ) }
 					</Button>
 
 					<Button
@@ -177,7 +177,7 @@ const DisableModalUI = ( {
 						isBusy={ isBusy }
 						__next40pxDefaultSize
 					>
-						{ __( 'Disable', 'woocommerce-payments' ) }
+						{ __( 'Disable', 'woocommerce' ) }
 					</Button>
 				</div>
 			</div>

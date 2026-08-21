@@ -50,7 +50,7 @@ const renderEmptyCard = () => (
 		{ __(
 			'As things begin to happen in your store your inbox will start to fill up. ' +
 				"You'll see things like achievements, new feature announcements, extension recommendations and more!",
-			'woocommerce-payments'
+			'woocommerce'
 		) }
 	</section>
 );
@@ -174,9 +174,9 @@ const InboxPanel = () => {
 	if ( isError ) {
 		const title = __(
 			'There was an error getting your inbox. Please try again.',
-			'woocommerce-payments'
+			'woocommerce'
 		);
-		const actionLabel = __( 'Reload', 'woocommerce-payments' );
+		const actionLabel = __( 'Reload', 'woocommerce' );
 		const actionCallback = () => {
 			// @todo Add tracking for how often an error is displayed, and the reload action is clicked.
 			window.location.reload();
@@ -227,12 +227,12 @@ const InboxPanel = () => {
 				createNotice(
 					'success',
 					notesRemoved.length > 1
-						? __( 'All messages dismissed', 'woocommerce-payments' )
-						: __( 'Message dismissed', 'woocommerce-payments' ),
+						? __( 'All messages dismissed', 'woocommerce' )
+						: __( 'Message dismissed', 'woocommerce' ),
 					{
 						actions: [
 							{
-								label: __( 'Undo', 'woocommerce-payments' ),
+								label: __( 'Undo', 'woocommerce' ),
 								onClick: () => {
 									if ( notesRemoved.length > 1 ) {
 										batchUpdateNotes(
@@ -261,7 +261,7 @@ const InboxPanel = () => {
 						'Message could not be dismissed',
 						'Messages could not be dismissed',
 						numberOfNotes,
-						'woocommerce-payments'
+						'woocommerce'
 					)
 				);
 				setDismiss( undefined );

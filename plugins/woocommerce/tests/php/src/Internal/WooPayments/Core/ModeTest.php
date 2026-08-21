@@ -5,12 +5,16 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\Core\Mode;
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Core;
+
+use Automattic\WooCommerce\Internal\WooPayments\Core\Mode;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
 
 /**
  * WCPay\Core\Mode unit tests.
  */
-class Core_Mode_Test extends WCPAY_UnitTestCase {
+class ModeTest extends WooPaymentsUnitTestCase {
 	/**
 	 * Holds the main class.
 	 *
@@ -21,7 +25,7 @@ class Core_Mode_Test extends WCPAY_UnitTestCase {
 	/**
 	 * Holds the mock gateway.
 	 *
-	 * @var WC_Payment_Gateway_WCPay
+	 * @var Gateway
 	 */
 	protected $mock_gateway;
 

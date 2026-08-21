@@ -7,7 +7,7 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Platform_Checkout;
+namespace Automattic\WooCommerce\Internal\WooPayments\WooPay;
 
 use Automattic\Jetpack\Constants;
 use Automattic\WooCommerce\StoreApi\Utilities\JsonWebToken;
@@ -153,3 +153,5 @@ final class SessionHandler extends WC_Session {
 		return \WC_Cache_Helper::get_cache_prefix( WC_SESSION_CACHE_GROUP );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Platform_Checkout\\SessionHandler', false ) || \class_alias( SessionHandler::class, 'WCPay\\Platform_Checkout\\SessionHandler', false );

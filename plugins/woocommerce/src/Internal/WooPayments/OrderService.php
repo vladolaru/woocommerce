@@ -5,27 +5,38 @@
  * @package WooCommerce\Payments
  */
 
-use WCPay\Constants\Fraud_Meta_Box_Type;
-use WCPay\Constants\Order_Status;
-use WCPay\Constants\Intent_Status;
-use WCPay\Constants\Payment_Method;
-use WCPay\Constants\Refund_Status;
-use WCPay\Constants\Refund_Failure_Reason;
-use WCPay\Exceptions\Order_Not_Found_Exception;
-use WCPay\Fraud_Prevention\Fraud_Risk_Tools;
-use WCPay\Fraud_Prevention\Models\Rule;
-use WCPay\Logger;
-use WCPay\Core\Server\Request\Get_Intention;
-use WCPay\Core\Server\Request\Cancel_Intention;
-use WCPay\Core\Server\Request\Capture_Intention;
-use WCPay\Constants\Order_Mode;
+namespace Automattic\WooCommerce\Internal\WooPayments;
+
+use Automattic\WooCommerce\Internal\WooPayments\Constants\FraudMetaBoxType;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\OrderStatus;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\IntentStatus;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentMethod;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\RefundStatus;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\RefundFailureReason;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\OrderNotFoundException;
+use Automattic\WooCommerce\Internal\WooPayments\FraudPrevention\FraudRiskTools;
+use Automattic\WooCommerce\Internal\WooPayments\FraudPrevention\Models\Rule;
+use Automattic\WooCommerce\Internal\WooPayments\Logger;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\GetIntention;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\CancelIntention;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\CaptureIntention;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\OrderMode;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\Models\AbstractApiIntention;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\Models\ApiCharge;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\Models\ApiPaymentIntention;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\Models\ApiSetupIntention;
+use Exception;
+use WC_Order;
+use WC_Order_Refund;
+use WC_Tracks;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * Class handling order functionality.
  */
-class WC_Payments_Order_Service {
+class OrderService {
 	const ADD_FEE_BREAKDOWN_TO_ORDER_NOTES = 'wcpay_add_fee_breakdown_to_order_notes';
 
 	/**
@@ -144,7 +155,7 @@ class WC_Payments_Order_Service {
 	/**
 	 * Meta key used to store the mode, either 'test', or 'prod' of order.
 	 *
-	 * @see Order_Mode
+	 * @see OrderMode
 	 *
 	 * @const string
 	 */
@@ -251,16 +262,16 @@ class WC_Payments_Order_Service {
 	/**
 	 * Client for making requests to the WooCommerce Payments API
 	 *
-	 * @var WC_Payments_API_Client
+	 * @var ApiClient
 	 */
 	protected $api_client;
 
 	/**
 	 * WC_Payments_Order_Service constructor.
 	 *
-	 * @param WC_Payments_API_Client $api_client - WooCommerce Payments API client.
+	 * @param ApiClient $api_client - WooCommerce Payments API client.
 	 */
-	public function __construct( WC_Payments_API_Client $api_client ) {
+	public function __construct( ApiClient $api_client ) {
 		$this->api_client = $api_client;
 	}
 
@@ -302,7 +313,7 @@ class WC_Payments_Order_Service {
 			return;
 		}
 
-		if ( Order_Mode::PRODUCTION === $order->get_meta( self::WCPAY_MODE_META_KEY ) ) {
+		if ( OrderMode::PRODUCTION === $order->get_meta( self::WCPAY_MODE_META_KEY ) ) {
 			update_option( self::HAS_LIVE_SALE_OPTION, '1', true );
 
 			if ( class_exists( 'WC_Tracks' ) ) {
@@ -371,7 +382,7 @@ class WC_Payments_Order_Service {
 				// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
 				'meta_key'       => self::WCPAY_MODE_META_KEY,
 				// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
-				'meta_value'     => Order_Mode::PRODUCTION,
+				'meta_value'     => OrderMode::PRODUCTION,
 			]
 		);
 
@@ -387,7 +398,7 @@ class WC_Payments_Order_Service {
 	 * Parse the payment intent data and add any necessary notes to the order and update the order status accordingly.
 	 *
 	 * @param WC_Order                           $order   The order to update.
-	 * @param WC_Payments_API_Abstract_Intention $intent  Setup or payment intent to pull the data from.
+	 * @param AbstractApiIntention $intent  Setup or payment intent to pull the data from.
 	 */
 	public function update_order_status_from_intent( $order, $intent ) {
 		$intent_data = $this->get_intent_data( $intent );
@@ -397,30 +408,30 @@ class WC_Payments_Order_Service {
 		}
 
 		switch ( $intent_data['intent_status'] ) {
-			case Intent_Status::CANCELED:
+			case IntentStatus::CANCELED:
 				$this->mark_payment_capture_cancelled( $order, $intent_data );
 				break;
-			case Intent_Status::SUCCEEDED:
-				if ( Intent_Status::REQUIRES_CAPTURE === $this->get_intention_status_for_order( $order ) ) {
+			case IntentStatus::SUCCEEDED:
+				if ( IntentStatus::REQUIRES_CAPTURE === $this->get_intention_status_for_order( $order ) ) {
 					$this->mark_payment_capture_completed( $order, $intent );
 				} else {
 					$this->mark_payment_completed( $order, $intent_data );
 				}
 				break;
-			case Intent_Status::PROCESSING:
-			case Intent_Status::REQUIRES_CAPTURE:
+			case IntentStatus::PROCESSING:
+			case IntentStatus::REQUIRES_CAPTURE:
 				if ( Rule::FRAUD_OUTCOME_REVIEW === $intent_data['fraud_outcome'] ) {
 					$this->mark_order_held_for_review_for_fraud( $order, $intent_data );
 				} else {
 					$this->mark_payment_authorized( $order, $intent_data );
 				}
 				break;
-			case Intent_Status::REQUIRES_ACTION:
-			case Intent_Status::REQUIRES_PAYMENT_METHOD:
+			case IntentStatus::REQUIRES_ACTION:
+			case IntentStatus::REQUIRES_PAYMENT_METHOD:
 				if ( ! empty( $intent_data['error'] ) ) {
 					$this->unlock_order_payment( $order );
 					$this->mark_payment_failed( $order, $intent_data['intent_id'], $intent_data['intent_status'], $intent_data['charge_id'], $intent_data['error']['message'] );
-				} elseif ( in_array( $intent->get_payment_method_type(), Payment_Method::OFFLINE_PAYMENT_METHODS, true ) ) {
+				} elseif ( in_array( $intent->get_payment_method_type(), PaymentMethod::OFFLINE_PAYMENT_METHODS, true ) ) {
 						$this->mark_payment_on_hold( $order, $intent_data );
 				} else {
 					$this->mark_payment_started( $order, $intent_data );
@@ -442,7 +453,7 @@ class WC_Payments_Order_Service {
 	 * due to the order status being in the processing state.
 	 *
 	 * @param WC_Order                           $order   The order to update.
-	 * @param WC_Payments_API_Abstract_Intention $intent  The intent object containing payment or setup data.
+	 * @param AbstractApiIntention $intent  The intent object containing payment or setup data.
 	 */
 	public function process_captured_payment( $order, $intent ) {
 		$this->mark_payment_capture_completed( $order, $intent );
@@ -467,12 +478,12 @@ class WC_Payments_Order_Service {
 
 		$note = $this->generate_payment_failure_note( $intent_id, $charge_id, $message, $this->get_order_amount( $order ) );
 		if ( $this->order_note_exists( $order, $note )
-			|| $order->has_status( [ Order_Status::FAILED ] ) ) {
+			|| $order->has_status( [ OrderStatus::FAILED ] ) ) {
 			$this->complete_order_processing( $order );
 			return;
 		}
 
-		$this->update_order_status( $order, Order_Status::FAILED );
+		$this->update_order_status( $order, OrderStatus::FAILED );
 		$order->add_order_note( $note );
 		$this->complete_order_processing( $order, $intent_status );
 	}
@@ -500,7 +511,7 @@ class WC_Payments_Order_Service {
 		}
 
 		if ( Rule::FRAUD_OUTCOME_REVIEW === $this->get_fraud_outcome_status_for_order( $order ) ) {
-			$this->set_fraud_meta_box_type_for_order( $order, Fraud_Meta_Box_Type::REVIEW_FAILED );
+			$this->set_fraud_meta_box_type_for_order( $order, FraudMetaBoxType::REVIEW_FAILED );
 		}
 
 		$order->add_order_note( $note );
@@ -531,10 +542,10 @@ class WC_Payments_Order_Service {
 		}
 
 		if ( Rule::FRAUD_OUTCOME_REVIEW === $this->get_fraud_outcome_status_for_order( $order ) ) {
-			$this->set_fraud_meta_box_type_for_order( $order, Fraud_Meta_Box_Type::REVIEW_EXPIRED );
+			$this->set_fraud_meta_box_type_for_order( $order, FraudMetaBoxType::REVIEW_EXPIRED );
 		}
 
-		$this->update_order_status( $order, Order_Status::FAILED );
+		$this->update_order_status( $order, OrderStatus::FAILED );
 		$order->add_order_note( $note );
 		$this->complete_order_processing( $order, $intent_status );
 	}
@@ -564,7 +575,7 @@ class WC_Payments_Order_Service {
 			$this->set_fraud_ruleset_results_for_order( $order, $ruleset_results );
 		}
 		$this->set_fraud_outcome_status_for_order( $order, Rule::FRAUD_OUTCOME_BLOCK );
-		$this->set_fraud_meta_box_type_for_order( $order, Fraud_Meta_Box_Type::BLOCK );
+		$this->set_fraud_meta_box_type_for_order( $order, FraudMetaBoxType::BLOCK );
 		$order->add_order_note( $note );
 		$this->complete_order_processing( $order, $intent_status );
 	}
@@ -593,7 +604,7 @@ class WC_Payments_Order_Service {
 			return;
 		}
 
-		$this->update_order_status( $order, Order_Status::ON_HOLD );
+		$this->update_order_status( $order, OrderStatus::ON_HOLD );
 		$order->add_order_note( $note );
 		$this->add_open_dispute_id( $order, $dispute_id );
 		$order->save();
@@ -640,7 +651,7 @@ class WC_Payments_Order_Service {
 					$currency = strtolower( isset( $dispute_summary['currency'] ) ? $dispute_summary['currency'] : $order->get_currency() );
 
 					// Convert amounts to the correct format based on currency (e.g. cents to dollars).
-					$disputed_amount = WC_Payments_Utils::interpret_stripe_amount( (int) $disputed_amount, $currency );
+					$disputed_amount = Utils::interpret_stripe_amount( (int) $disputed_amount, $currency );
 
 					// Use the appropriate amount, but don't exceed order total.
 					$refund_amount = min( $refund_amount, $disputed_amount );
@@ -654,7 +665,7 @@ class WC_Payments_Order_Service {
 			wc_create_refund(
 				[
 					'amount'     => $refund_amount,
-					'reason'     => __( 'Dispute lost.', 'woocommerce-payments' ),
+					'reason'     => __( 'Dispute lost.', 'woocommerce' ),
 					'order_id'   => $order->get_id(),
 					'line_items' => $line_items,
 				]
@@ -670,7 +681,7 @@ class WC_Payments_Order_Service {
 						'The order was not marked as completed because %d other dispute on this payment is still open.',
 						'The order was not marked as completed because %d other disputes on this payment are still open.',
 						count( $open_dispute_ids ),
-						'woocommerce-payments'
+						'woocommerce'
 					),
 					count( $open_dispute_ids )
 				)
@@ -679,17 +690,17 @@ class WC_Payments_Order_Service {
 			// Promoting a fully refunded order to completed would make Analytics count it
 			// as revenue again. It still has to leave the dispute hold, though: no other
 			// webhook will arrive to move it off on-hold.
-			if ( ! $order->has_status( Order_Status::REFUNDED ) ) {
-				$this->update_order_status( $order, Order_Status::REFUNDED );
+			if ( ! $order->has_status( OrderStatus::REFUNDED ) ) {
+				$this->update_order_status( $order, OrderStatus::REFUNDED );
 			}
 
 			$order->add_order_note(
-				__( 'The order was not marked as completed because it has already been fully refunded.', 'woocommerce-payments' )
+				__( 'The order was not marked as completed because it has already been fully refunded.', 'woocommerce' )
 			);
 		} else {
 			// TODO: Revert to the status the order held before the dispute. Nothing records
 			// the pre-dispute status, so completed is the best guess available here.
-			$this->update_order_status( $order, Order_Status::COMPLETED );
+			$this->update_order_status( $order, OrderStatus::COMPLETED );
 			$order->save();
 		}
 
@@ -757,10 +768,10 @@ class WC_Payments_Order_Service {
 		 *
 		 * @since 6.7.0
 		 */
-		$order_status = apply_filters( 'wcpay_terminal_payment_completed_order_status', Order_Status::COMPLETED );
+		$order_status = apply_filters( 'wcpay_terminal_payment_completed_order_status', OrderStatus::COMPLETED );
 
 		$this->update_order_status( $order, $order_status, $intent_id );
-		$this->set_fraud_meta_box_type_for_order( $order, Fraud_Meta_Box_Type::TERMINAL_PAYMENT );
+		$this->set_fraud_meta_box_type_for_order( $order, FraudMetaBoxType::TERMINAL_PAYMENT );
 		$this->complete_order_processing( $order, $intent_status );
 	}
 
@@ -782,7 +793,7 @@ class WC_Payments_Order_Service {
 		}
 
 		$order_status_before_update = $order->get_status();
-		$this->update_order_status( $order, Order_Status::FAILED );
+		$this->update_order_status( $order, OrderStatus::FAILED );
 
 		$note = $this->generate_terminal_payment_failure_note( $intent_id, $charge_id, $message, $this->get_order_amount( $order ) );
 		if ( $this->order_note_exists( $order, $note ) ) {
@@ -793,7 +804,7 @@ class WC_Payments_Order_Service {
 		$order->add_order_note( $note );
 		$this->complete_order_processing( $order, $intent_status );
 		// When the order is already in 'failed' status, WC core won't fire notification hooks (status didn't change). Manually trigger them so the merchant is notified on every terminal payment failure.
-		if ( Order_Status::FAILED === $order_status_before_update ) {
+		if ( OrderStatus::FAILED === $order_status_before_update ) {
 			do_action( 'woocommerce_order_status_pending_to_failed_notification', $order->get_id(), $order ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment -- WooCommerce core hook, not defined by WooPayments.
 			do_action( 'woocommerce_order_status_failed_notification', $order->get_id(), $order ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment -- WooCommerce core hook, not defined by WooPayments.
 		}
@@ -861,12 +872,12 @@ class WC_Payments_Order_Service {
 				return;
 			}
 
-			$details = ( new WC_Payments_Captured_Event_Note( $captured_event ) )->generate_html_note();
+			$details = ( new CapturedEventNote( $captured_event ) )->generate_html_note();
 
 			// Add fee breakdown details to the note.
-			$title = WC_Payments_Utils::esc_interpolated_html(
+			$title = Utils::esc_interpolated_html(
 				// phpcs:ignore WordPress.WP.I18n.NoHtmlWrappedStrings
-				__( '<strong>Fee details:</strong>', 'woocommerce-payments' ),
+				__( '<strong>Fee details:</strong>', 'woocommerce' ),
 				[
 					'strong' => '<strong>',
 				]
@@ -888,7 +899,7 @@ class WC_Payments_Order_Service {
 	 *
 	 * @return string
 	 *
-	 * @throws Order_Not_Found_Exception
+	 * @throws OrderNotFoundException
 	 */
 	public function get_intent_id_for_order( $order ): string {
 		$order = $this->get_order( $order );
@@ -901,7 +912,7 @@ class WC_Payments_Order_Service {
 	 * @param  WC_Order $order The order object.
 	 * @param  string   $intent_id The value to be set.
 	 *
-	 * @throws Order_Not_Found_Exception
+	 * @throws OrderNotFoundException
 	 */
 	public function set_intent_id_for_order( $order, $intent_id ) {
 		$order = $this->get_order( $order );
@@ -922,7 +933,7 @@ class WC_Payments_Order_Service {
 	 *
 	 * @return string
 	 *
-	 * @throws Order_Not_Found_Exception
+	 * @throws OrderNotFoundException
 	 */
 	public function get_payment_method_id_for_order( $order ): string {
 		$order = $this->get_order( $order );
@@ -935,7 +946,7 @@ class WC_Payments_Order_Service {
 	 * @param  mixed  $order The order.
 	 * @param  string $payment_method_id The value to be set.
 	 *
-	 * @throws Order_Not_Found_Exception
+	 * @throws OrderNotFoundException
 	 */
 	public function set_payment_method_id_for_order( $order, $payment_method_id ) {
 		$order = $this->get_order( $order );
@@ -955,7 +966,7 @@ class WC_Payments_Order_Service {
 	 * @param  mixed  $order The order.
 	 * @param  string $charge_id The value to be set.
 	 *
-	 * @throws Order_Not_Found_Exception
+	 * @throws OrderNotFoundException
 	 */
 	public function set_charge_id_for_order( $order, $charge_id ) {
 		$order = $this->get_order( $order );
@@ -969,7 +980,7 @@ class WC_Payments_Order_Service {
 	 * @param  mixed  $order The order.
 	 * @param  string $payment_transaction_id The value to be set.
 	 *
-	 * @throws Order_Not_Found_Exception
+	 * @throws OrderNotFoundException
 	 */
 	public function set_payment_transaction_id_for_order( $order, $payment_transaction_id ) {
 		if ( ! isset( $payment_transaction_id ) || null === $payment_transaction_id ) {
@@ -986,7 +997,7 @@ class WC_Payments_Order_Service {
 	 * @param  mixed  $order      The order.
 	 * @param  string $risk_level The value to be set.
 	 *
-	 * @throws Order_Not_Found_Exception
+	 * @throws OrderNotFoundException
 	 */
 	public function set_charge_risk_level_for_order( $order, $risk_level ) {
 		if ( ! isset( $risk_level ) || null === $risk_level ) {
@@ -1004,7 +1015,7 @@ class WC_Payments_Order_Service {
 	 *
 	 * @return string
 	 *
-	 * @throws Order_Not_Found_Exception
+	 * @throws OrderNotFoundException
 	 */
 	public function get_charge_risk_level_for_order( $order ): string {
 		$order = $this->get_order( $order );
@@ -1018,7 +1029,7 @@ class WC_Payments_Order_Service {
 	 *
 	 * @return string
 	 *
-	 * @throws Order_Not_Found_Exception
+	 * @throws OrderNotFoundException
 	 */
 	public function get_charge_id_for_order( $order ): string {
 		$order = $this->get_order( $order );
@@ -1031,7 +1042,7 @@ class WC_Payments_Order_Service {
 	 * @param  mixed  $order The order.
 	 * @param  string $intention_status The value to be set.
 	 *
-	 * @throws Order_Not_Found_Exception
+	 * @throws OrderNotFoundException
 	 */
 	public function set_intention_status_for_order( $order, $intention_status ) {
 		$order = $this->get_order( $order );
@@ -1046,7 +1057,7 @@ class WC_Payments_Order_Service {
 	 *
 	 * @return string
 	 *
-	 * @throws Order_Not_Found_Exception
+	 * @throws OrderNotFoundException
 	 */
 	public function get_intention_status_for_order( $order ): string {
 		$order = $this->get_order( $order );
@@ -1060,11 +1071,11 @@ class WC_Payments_Order_Service {
 	 *
 	 * @return bool
 	 *
-	 * @throws Order_Not_Found_Exception
+	 * @throws OrderNotFoundException
 	 */
 	public function has_open_authorization( $order ): bool {
 		$order = $this->get_order( $order );
-		return Intent_Status::REQUIRES_CAPTURE === $order->get_meta( self::INTENTION_STATUS_META_KEY, true );
+		return IntentStatus::REQUIRES_CAPTURE === $order->get_meta( self::INTENTION_STATUS_META_KEY, true );
 	}
 
 
@@ -1074,7 +1085,7 @@ class WC_Payments_Order_Service {
 	 * @param  mixed  $order The order.
 	 * @param  string $customer_id The value to be set.
 	 *
-	 * @throws Order_Not_Found_Exception
+	 * @throws OrderNotFoundException
 	 */
 	public function set_customer_id_for_order( $order, $customer_id ) {
 		$order = $this->get_order( $order );
@@ -1089,7 +1100,7 @@ class WC_Payments_Order_Service {
 	 *
 	 * @return string
 	 *
-	 * @throws Order_Not_Found_Exception
+	 * @throws OrderNotFoundException
 	 */
 	public function get_customer_id_for_order( $order ): string {
 		$order = $this->get_order( $order );
@@ -1102,7 +1113,7 @@ class WC_Payments_Order_Service {
 	 * @param  mixed  $order The order.
 	 * @param  string $wcpay_intent_currency The value to be set.
 	 *
-	 * @throws Order_Not_Found_Exception
+	 * @throws OrderNotFoundException
 	 */
 	public function set_wcpay_intent_currency_for_order( $order, $wcpay_intent_currency ) {
 		$order = $this->get_order( $order );
@@ -1117,7 +1128,7 @@ class WC_Payments_Order_Service {
 	 *
 	 * @return string
 	 *
-	 * @throws Order_Not_Found_Exception
+	 * @throws OrderNotFoundException
 	 */
 	public function get_wcpay_intent_currency_for_order( $order ): string {
 		$order = $this->get_order( $order );
@@ -1130,7 +1141,7 @@ class WC_Payments_Order_Service {
 	 * @param  WC_Order_Refund $wc_refund The refund instance.
 	 * @param  string          $wcpay_refund_id The value to be set.
 	 *
-	 * @throws Order_Not_Found_Exception
+	 * @throws OrderNotFoundException
 	 */
 	public function set_wcpay_refund_id_for_refund( $wc_refund, $wcpay_refund_id ) {
 		$wc_refund = $this->get_order( $wc_refund );
@@ -1144,7 +1155,7 @@ class WC_Payments_Order_Service {
 	 * @param  WC_Order_Refund $order The order.
 	 * @param  string          $wcpay_transaction_id The value to be set.
 	 *
-	 * @throws Order_Not_Found_Exception
+	 * @throws OrderNotFoundException
 	 */
 	public function set_wcpay_refund_transaction_id_for_order( WC_Order_Refund $order, string $wcpay_transaction_id ) {
 		$order = $this->get_order( $order );
@@ -1159,7 +1170,7 @@ class WC_Payments_Order_Service {
 	 *
 	 * @return string
 	 *
-	 * @throws Order_Not_Found_Exception
+	 * @throws OrderNotFoundException
 	 */
 	public function get_wcpay_refund_id_for_order( $order ): string {
 		$order = $this->get_order( $order );
@@ -1172,7 +1183,7 @@ class WC_Payments_Order_Service {
 	 * @param  mixed  $order The order.
 	 * @param  string $wcpay_refund_status The value to be set.
 	 *
-	 * @throws Order_Not_Found_Exception
+	 * @throws OrderNotFoundException
 	 */
 	public function set_wcpay_refund_status_for_order( $order, $wcpay_refund_status ) {
 		$order = $this->get_order( $order );
@@ -1187,7 +1198,7 @@ class WC_Payments_Order_Service {
 	 *
 	 * @return string
 	 *
-	 * @throws Order_Not_Found_Exception
+	 * @throws OrderNotFoundException
 	 */
 	public function get_wcpay_refund_status_for_order( $order ): string {
 		$order = $this->get_order( $order );
@@ -1200,7 +1211,7 @@ class WC_Payments_Order_Service {
 	 * @param  mixed  $order The order.
 	 * @param  string $fraud_outcome_status The value to be set.
 	 *
-	 * @throws Order_Not_Found_Exception
+	 * @throws OrderNotFoundException
 	 */
 	public function set_fraud_outcome_status_for_order( $order, $fraud_outcome_status ) {
 		$order = $this->get_order( $order );
@@ -1215,7 +1226,7 @@ class WC_Payments_Order_Service {
 	 *
 	 * @return string
 	 *
-	 * @throws Order_Not_Found_Exception
+	 * @throws OrderNotFoundException
 	 */
 	public function get_fraud_outcome_status_for_order( $order ): string {
 		$order = $this->get_order( $order );
@@ -1228,7 +1239,7 @@ class WC_Payments_Order_Service {
 	 * @param  mixed $order The order.
 	 * @param  array $ruleset_results The ruleset results, as a map of rule key => outcome.
 	 *
-	 * @throws Order_Not_Found_Exception
+	 * @throws OrderNotFoundException
 	 */
 	public function set_fraud_ruleset_results_for_order( $order, array $ruleset_results ) {
 		$order = $this->get_order( $order );
@@ -1243,7 +1254,7 @@ class WC_Payments_Order_Service {
 	 *
 	 * @return array The ruleset results, as a map of rule key => outcome. Empty when none were stored.
 	 *
-	 * @throws Order_Not_Found_Exception
+	 * @throws OrderNotFoundException
 	 */
 	public function get_fraud_ruleset_results_for_order( $order ): array {
 		$order = $this->get_order( $order );
@@ -1257,7 +1268,7 @@ class WC_Payments_Order_Service {
 	 * @param  mixed  $order The order.
 	 * @param  string $fraud_meta_box_type The value to be set.
 	 *
-	 * @throws Order_Not_Found_Exception
+	 * @throws OrderNotFoundException
 	 */
 	public function set_fraud_meta_box_type_for_order( $order, $fraud_meta_box_type ) {
 		$order = $this->get_order( $order );
@@ -1272,7 +1283,7 @@ class WC_Payments_Order_Service {
 	 *
 	 * @return string
 	 *
-	 * @throws Order_Not_Found_Exception
+	 * @throws OrderNotFoundException
 	 */
 	public function get_fraud_meta_box_type_for_order( $order ): string {
 		$order = $this->get_order( $order );
@@ -1285,7 +1296,7 @@ class WC_Payments_Order_Service {
 	 * @param  mixed                                                                       $order The order.
 	 * @param  array{efw_id: string, efw_actionable: bool, efw_type: string, created: int} $early_fraud_warning The early fraud warning data to be set.
 	 *
-	 * @throws Order_Not_Found_Exception
+	 * @throws OrderNotFoundException
 	 */
 	public function set_early_fraud_warning_for_order( $order, array $early_fraud_warning ) {
 		$order = $this->get_order( $order );
@@ -1300,7 +1311,7 @@ class WC_Payments_Order_Service {
 	 *
 	 * @return array{efw_id: string, efw_actionable: bool, efw_type: string, created: int}|null The early fraud warning data, or null when none was received.
 	 *
-	 * @throws Order_Not_Found_Exception
+	 * @throws OrderNotFoundException
 	 */
 	public function get_early_fraud_warning_for_order( $order ): ?array {
 		$order               = $this->get_order( $order );
@@ -1317,7 +1328,7 @@ class WC_Payments_Order_Service {
 	 *
 	 * @return void
 	 *
-	 * @throws Order_Not_Found_Exception
+	 * @throws OrderNotFoundException
 	 */
 	public function set_ipp_channel_for_order( $order, string $channel ): void {
 		$order = $this->get_order( $order );
@@ -1332,7 +1343,7 @@ class WC_Payments_Order_Service {
 	 *
 	 * @return string
 	 *
-	 * @throws Order_Not_Found_Exception
+	 * @throws OrderNotFoundException
 	 */
 	public function get_ipp_channel_for_order( $order ): string {
 		$order = $this->get_order( $order );
@@ -1343,14 +1354,14 @@ class WC_Payments_Order_Service {
 	 * Given the payment intent data, adds it to the given order as metadata and parses any notes that need to be added
 	 *
 	 * @param WC_Order                                                          $order The order.
-	 * @param WC_Payments_API_Payment_Intention|WC_Payments_API_Setup_Intention $intent The payment or setup intention object.
+	 * @param ApiPaymentIntention|ApiSetupIntention $intent The payment or setup intention object.
 	 * @param bool                                                              $allow_update_on_success Whether the payment is being changed for a subscription.
 	 *
-	 * @throws Order_Not_Found_Exception
+	 * @throws OrderNotFoundException
 	 */
 	public function attach_intent_info_to_order( WC_Order $order, $intent, $allow_update_on_success = false ) {
 		// We don't want to allow metadata for a successful payment to be disrupted (except for when changing payment method for subscription or renewing subscription).
-		if ( Intent_Status::SUCCEEDED === $this->get_intention_status_for_order( $order ) && ! $allow_update_on_success ) {
+		if ( IntentStatus::SUCCEEDED === $this->get_intention_status_for_order( $order ) && ! $allow_update_on_success ) {
 			return;
 		}
 		// first, let's prepare all the metadata needed for refunds, required for status change etc.
@@ -1358,8 +1369,8 @@ class WC_Payments_Order_Service {
 		$intent_status          = $intent->get_status();
 		$payment_method         = $intent->get_payment_method_id();
 		$customer_id            = $intent->get_customer_id();
-		$currency               = $intent instanceof WC_Payments_API_Payment_Intention ? $intent->get_currency() : $order->get_currency();
-		$charge                 = $intent instanceof WC_Payments_API_Payment_Intention ? $intent->get_charge() : null;
+		$currency               = $intent instanceof ApiPaymentIntention ? $intent->get_currency() : $order->get_currency();
+		$charge                 = $intent instanceof ApiPaymentIntention ? $intent->get_charge() : null;
 		$charge_id              = $charge ? $charge->get_id() : null;
 		$payment_transaction    = $charge ? $charge->get_balance_transaction() : null;
 		$payment_transaction_id = $payment_transaction['id'] ?? '';
@@ -1401,7 +1412,7 @@ class WC_Payments_Order_Service {
 	 * @param string   $payment_transaction_id The transaction ID of the linked charge.
 	 * @param string   $risk_level The risk level of the payment.
 	 *
-	 * @throws Order_Not_Found_Exception
+	 * @throws OrderNotFoundException
 	 */
 	public function attach_intent_info_to_order__legacy( $order, $intent_id, $intent_status, $payment_method, $customer_id, $charge_id, $currency, $payment_transaction_id = null, $risk_level = null ) {
 		// first, let's save all the metadata that needed for refunds, required for status change etc.
@@ -1543,14 +1554,14 @@ class WC_Payments_Order_Service {
 			&& Rule::is_valid_fraud_outcome_status( $intent_data['fraud_outcome'] )
 			&& Rule::FRAUD_OUTCOME_ALLOW !== $intent_data['fraud_outcome'] ) {
 			$this->set_fraud_outcome_status_for_order( $order, $intent_data['fraud_outcome'] );
-			$this->set_fraud_meta_box_type_for_order( $order, Fraud_Meta_Box_Type::REVIEW_BLOCKED );
+			$this->set_fraud_meta_box_type_for_order( $order, FraudMetaBoxType::REVIEW_BLOCKED );
 		}
 
 		// Remove transaction fee since the authorization was canceled and no payment was processed.
 		$order->delete_meta_data( self::WCPAY_TRANSACTION_FEE_META_KEY );
 		$order->delete_meta_data( '_wcpay_net' );
 
-		$this->update_order_status( $order, Order_Status::CANCELLED );
+		$this->update_order_status( $order, OrderStatus::CANCELLED );
 		$this->complete_order_processing( $order, $intent_data['intent_status'] );
 	}
 
@@ -1587,13 +1598,13 @@ class WC_Payments_Order_Service {
 		 * If it was held for review for any reason, it will be 'review'.
 		 */
 		if ( '' !== $intent_data['fraud_outcome'] && Rule::is_valid_fraud_outcome_status( $intent_data['fraud_outcome'] ) ) {
-			$fraud_meta_box_type = Order_Status::ON_HOLD === $order->get_status() ? Fraud_Meta_Box_Type::REVIEW_ALLOWED : Fraud_Meta_Box_Type::ALLOW;
+			$fraud_meta_box_type = OrderStatus::ON_HOLD === $order->get_status() ? FraudMetaBoxType::REVIEW_ALLOWED : FraudMetaBoxType::ALLOW;
 			$this->set_fraud_outcome_status_for_order( $order, $intent_data['fraud_outcome'] );
 			$this->set_fraud_meta_box_type_for_order( $order, $fraud_meta_box_type );
 		}
 
 		if ( ! $this->intent_has_card_payment_type( $intent_data ) ) {
-			$this->set_fraud_meta_box_type_for_order( $order, Fraud_Meta_Box_Type::NOT_CARD );
+			$this->set_fraud_meta_box_type_for_order( $order, FraudMetaBoxType::NOT_CARD );
 		}
 
 		$this->update_order_status( $order, 'payment_complete', $intent_data['intent_id'] );
@@ -1612,16 +1623,16 @@ class WC_Payments_Order_Service {
 	private function mark_payment_authorized( $order, $intent_data ) {
 		$note = $this->generate_payment_authorized_note( $order, $intent_data['intent_id'], $intent_data['charge_id'] );
 		if ( $this->order_note_exists( $order, $note )
-			|| $order->has_status( [ Order_Status::ON_HOLD ] ) ) {
+			|| $order->has_status( [ OrderStatus::ON_HOLD ] ) ) {
 			return;
 		}
 
 		if ( Rule::FRAUD_OUTCOME_ALLOW === $intent_data['fraud_outcome'] ) {
 			$this->set_fraud_outcome_status_for_order( $order, Rule::FRAUD_OUTCOME_ALLOW );
-			$this->set_fraud_meta_box_type_for_order( $order, Fraud_Meta_Box_Type::ALLOW );
+			$this->set_fraud_meta_box_type_for_order( $order, FraudMetaBoxType::ALLOW );
 		}
 
-		$this->update_order_status( $order, Order_Status::ON_HOLD );
+		$this->update_order_status( $order, OrderStatus::ON_HOLD );
 		$order->add_order_note( $note );
 		$this->set_intention_status_for_order( $order, $intent_data['intent_status'] );
 	}
@@ -1640,10 +1651,10 @@ class WC_Payments_Order_Service {
 			return;
 		}
 
-		$fraud_meta_box_type = $this->intent_has_card_payment_type( $intent_data ) ? Fraud_Meta_Box_Type::PAYMENT_STARTED : Fraud_Meta_Box_Type::NOT_CARD;
+		$fraud_meta_box_type = $this->intent_has_card_payment_type( $intent_data ) ? FraudMetaBoxType::PAYMENT_STARTED : FraudMetaBoxType::NOT_CARD;
 		$this->set_fraud_meta_box_type_for_order( $order, $fraud_meta_box_type );
 
-		$this->update_order_status( $order, Order_Status::ON_HOLD );
+		$this->update_order_status( $order, OrderStatus::ON_HOLD );
 		$order->add_order_note( $note );
 		$this->set_intention_status_for_order( $order, $intent_data['intent_status'] );
 	}
@@ -1652,7 +1663,7 @@ class WC_Payments_Order_Service {
 	 * Updates an order to processing/completed status, while adding a note with a link to the transaction.
 	 *
 	 * @param WC_Order                          $order         Order object.
-	 * @param WC_Payments_API_Payment_Intention $intent        The intent instance.
+	 * @param ApiPaymentIntention $intent        The intent instance.
 	 *
 	 * @return void
 	 */
@@ -1674,7 +1685,7 @@ class WC_Payments_Order_Service {
 		 */
 		$fraud_outcome = $intent->get_metadata()['fraud_outcome'] ?? '';
 		if ( '' !== $fraud_outcome && Rule::is_valid_fraud_outcome_status( $fraud_outcome ) ) {
-			$fraud_meta_box_type = Rule::FRAUD_OUTCOME_REVIEW === $this->get_fraud_outcome_status_for_order( $order ) ? Fraud_Meta_Box_Type::REVIEW_ALLOWED : Fraud_Meta_Box_Type::ALLOW;
+			$fraud_meta_box_type = Rule::FRAUD_OUTCOME_REVIEW === $this->get_fraud_outcome_status_for_order( $order ) ? FraudMetaBoxType::REVIEW_ALLOWED : FraudMetaBoxType::ALLOW;
 			$this->set_fraud_outcome_status_for_order( $order, $fraud_outcome );
 			$this->set_fraud_meta_box_type_for_order( $order, $fraud_meta_box_type );
 		}
@@ -1695,11 +1706,11 @@ class WC_Payments_Order_Service {
 	private function mark_payment_started( $order, $intent_data ) {
 		$note = $this->generate_payment_started_note( $order, $intent_data['intent_id'] );
 		if ( $this->order_note_exists( $order, $note )
-			|| ! $order->has_status( [ Order_Status::PENDING ] ) ) {
+			|| ! $order->has_status( [ OrderStatus::PENDING ] ) ) {
 			return;
 		}
 
-		$fraud_meta_box_type = $this->intent_has_card_payment_type( $intent_data ) ? Fraud_Meta_Box_Type::PAYMENT_STARTED : Fraud_Meta_Box_Type::NOT_CARD;
+		$fraud_meta_box_type = $this->intent_has_card_payment_type( $intent_data ) ? FraudMetaBoxType::PAYMENT_STARTED : FraudMetaBoxType::NOT_CARD;
 		$this->set_fraud_meta_box_type_for_order( $order, $fraud_meta_box_type );
 
 		$order->add_order_note( $note );
@@ -1725,9 +1736,9 @@ class WC_Payments_Order_Service {
 		if ( [] !== $ruleset_results ) {
 			$this->set_fraud_ruleset_results_for_order( $order, $ruleset_results );
 		}
-		$this->update_order_status( $order, Order_Status::ON_HOLD );
+		$this->update_order_status( $order, OrderStatus::ON_HOLD );
 		$this->set_fraud_outcome_status_for_order( $order, Rule::FRAUD_OUTCOME_REVIEW );
-		$this->set_fraud_meta_box_type_for_order( $order, Fraud_Meta_Box_Type::REVIEW );
+		$this->set_fraud_meta_box_type_for_order( $order, FraudMetaBoxType::REVIEW );
 		$order->add_order_note( $note );
 		$this->set_intention_status_for_order( $order, $intent_data['intent_status'] );
 	}
@@ -1736,7 +1747,7 @@ class WC_Payments_Order_Service {
 	 * Given the charge, adds the application_fee_amount from the charge to the given order as metadata.
 	 *
 	 * @param WC_Order                    $order The order to update.
-	 * @param WC_Payments_API_Charge|null $charge The charge to get the application_fee_amount from.
+	 * @param ApiCharge|null $charge The charge to get the application_fee_amount from.
 	 */
 	public function attach_transaction_fee_to_order( $order, $charge ) {
 		try {
@@ -1754,7 +1765,7 @@ class WC_Payments_Order_Service {
 			if ( is_array( $fee_breakdown_v1 ) && isset( $fee_breakdown_v1['totals']['fee']['amount'], $fee_breakdown_v1['totals']['fee']['currency'] ) ) {
 				$order->update_meta_data(
 					self::WCPAY_TRANSACTION_FEE_META_KEY,
-					WC_Payments_Utils::interpret_stripe_amount(
+					Utils::interpret_stripe_amount(
 						(int) $fee_breakdown_v1['totals']['fee']['amount'],
 						$fee_breakdown_v1['totals']['fee']['currency']
 					)
@@ -1762,7 +1773,7 @@ class WC_Payments_Order_Service {
 				if ( isset( $fee_breakdown_v1['totals']['net']['amount'], $fee_breakdown_v1['totals']['net']['currency'] ) ) {
 					$order->update_meta_data(
 						'_wcpay_net',
-						WC_Payments_Utils::interpret_stripe_amount(
+						Utils::interpret_stripe_amount(
 							(int) $fee_breakdown_v1['totals']['net']['amount'],
 							$fee_breakdown_v1['totals']['net']['currency']
 						)
@@ -1775,7 +1786,7 @@ class WC_Payments_Order_Service {
 			if ( null !== $charge->get_application_fee_amount() ) {
 				$order->update_meta_data(
 					self::WCPAY_TRANSACTION_FEE_META_KEY,
-					WC_Payments_Utils::interpret_stripe_amount( $charge->get_application_fee_amount(), $charge->get_currency() )
+					Utils::interpret_stripe_amount( $charge->get_application_fee_amount(), $charge->get_currency() )
 				);
 				$order->save_meta_data();
 			}
@@ -1796,7 +1807,7 @@ class WC_Payments_Order_Service {
 			$intent_id = $this->get_intent_id_for_order( $order );
 			if ( null !== $intent_id && '' !== $intent_id ) {
 				try {
-					$request = Get_Intention::create( $intent_id );
+					$request = GetIntention::create( $intent_id );
 					$request->set_hook_args( $order );
 					$intent = $request->send();
 					$charge = $intent->get_charge();
@@ -1807,10 +1818,10 @@ class WC_Payments_Order_Service {
 					 */
 					if ( null !== $charge
 						&& false === $charge->is_captured()
-						&& Intent_Status::SUCCEEDED === $charge->get_status()
-						&& Intent_Status::REQUIRES_CAPTURE === $intent->get_status()
+						&& IntentStatus::SUCCEEDED === $charge->get_status()
+						&& IntentStatus::REQUIRES_CAPTURE === $intent->get_status()
 					) {
-							$request = Cancel_Intention::create( $intent_id );
+							$request = CancelIntention::create( $intent_id );
 							$request->set_hook_args( $order );
 							$intent = $request->send();
 
@@ -1825,8 +1836,8 @@ class WC_Payments_Order_Service {
 					$order->save();
 				} catch ( \Exception $e ) {
 					$order->add_order_note(
-						WC_Payments_Utils::esc_interpolated_html(
-							__( 'Canceling authorization <strong>failed</strong> to complete.', 'woocommerce-payments' ),
+						Utils::esc_interpolated_html(
+							__( 'Canceling authorization <strong>failed</strong> to complete.', 'woocommerce' ),
 							[ 'strong' => '<strong>' ]
 						)
 					);
@@ -1851,7 +1862,7 @@ class WC_Payments_Order_Service {
 			$intent_id = $this->get_intent_id_for_order( $order );
 			if ( null !== $intent_id && '' !== $intent_id ) {
 				try {
-					$request = Get_Intention::create( $intent_id );
+					$request = GetIntention::create( $intent_id );
 					$request->set_hook_args( $order );
 					$intent = $request->send();
 					$charge = $intent->get_charge();
@@ -1862,11 +1873,11 @@ class WC_Payments_Order_Service {
 					 */
 					if ( null !== $charge
 						&& false === $charge->is_captured()
-						&& Intent_Status::SUCCEEDED === $charge->get_status()
-						&& Intent_Status::REQUIRES_CAPTURE === $intent->get_status()
+						&& IntentStatus::SUCCEEDED === $charge->get_status()
+						&& IntentStatus::REQUIRES_CAPTURE === $intent->get_status()
 					) {
-							$request = Capture_Intention::create( $intent_id );
-							$request->set_amount_to_capture( WC_Payments_Utils::prepare_amount( $order->get_total(), $order->get_currency() ) );
+							$request = CaptureIntention::create( $intent_id );
+							$request->set_amount_to_capture( Utils::prepare_amount( $order->get_total(), $order->get_currency() ) );
 							$request->set_hook_args( $order );
 							$intent = $request->send();
 
@@ -1878,8 +1889,8 @@ class WC_Payments_Order_Service {
 					$order->save();
 				} catch ( \Exception $e ) {
 					$order->add_order_note(
-						WC_Payments_Utils::esc_interpolated_html(
-							__( 'Capture authorization <strong>failed</strong> to complete.', 'woocommerce-payments' ),
+						Utils::esc_interpolated_html(
+							__( 'Capture authorization <strong>failed</strong> to complete.', 'woocommerce' ),
 							[ 'strong' => '<strong>' ]
 						)
 					);
@@ -1928,7 +1939,7 @@ class WC_Payments_Order_Service {
 	 * @param string          $refund_id The refund ID.
 	 * @param string|null     $refund_balance_transaction_id The balance transaction ID of the refund.
 	 * @param bool            $is_pending Created refund status can be either pending or succeeded. Default false, i.e. succeeded.
-	 * @throws Order_Not_Found_Exception
+	 * @throws OrderNotFoundException
 	 * @throws Exception
 	 */
 	public function add_note_and_metadata_for_created_refund( WC_Order $order, WC_Order_Refund $wc_refund, string $refund_id, ?string $refund_balance_transaction_id, bool $is_pending = false ): void {
@@ -1939,7 +1950,7 @@ class WC_Payments_Order_Service {
 		}
 
 		// Use `successful` to maintain the backward compatibility with the previous WooPayments versions.
-		$this->set_wcpay_refund_status_for_order( $order, $is_pending ? Refund_Status::PENDING : 'successful' );
+		$this->set_wcpay_refund_status_for_order( $order, $is_pending ? RefundStatus::PENDING : 'successful' );
 		$this->set_wcpay_refund_id_for_refund( $wc_refund, $refund_id );
 		if ( isset( $refund_balance_transaction_id ) ) {
 			$this->set_wcpay_refund_transaction_id_for_order( $wc_refund, $refund_balance_transaction_id );
@@ -1966,30 +1977,30 @@ class WC_Payments_Order_Service {
 			$wc_refund->delete();
 		}
 
-		$formatted_amount = WC_Payments_Explicit_Price_Formatter::get_explicit_price(
-			wc_price( WC_Payments_Utils::interpret_stripe_amount( $amount, $currency ), [ 'currency' => strtoupper( $currency ) ] ),
+		$formatted_amount = ExplicitPriceFormatter::get_explicit_price(
+			wc_price( Utils::interpret_stripe_amount( $amount, $currency ), [ 'currency' => strtoupper( $currency ) ] ),
 			$order
 		);
 
 		// Handle insufficient balance case first to avoid duplicate notes.
-		if ( Refund_Failure_Reason::INSUFFICIENT_FUNDS === $failure_reason ) {
+		if ( RefundFailureReason::INSUFFICIENT_FUNDS === $failure_reason ) {
 			$this->handle_insufficient_balance_for_refund( $order, $amount );
 		} else {
 
 			$note = sprintf(
-				WC_Payments_Utils::esc_interpolated_html(
+				Utils::esc_interpolated_html(
 					/* translators: %1$s: the refund amount, %2$s: status (cancelled/unsuccessful), %3$s: WooPayments, %4$s: ID of the refund, %5$s: failure message or period */
-					__( 'A refund of %1$s was <strong>%2$s</strong> using %3$s (<code>%4$s</code>)%5$s', 'woocommerce-payments' ),
+					__( 'A refund of %1$s was <strong>%2$s</strong> using %3$s (<code>%4$s</code>)%5$s', 'woocommerce' ),
 					[
 						'strong' => '<strong>',
 						'code'   => '<code>',
 					]
 				),
 				$formatted_amount,
-				$is_cancelled ? __( 'cancelled', 'woocommerce-payments' ) : __( 'unsuccessful', 'woocommerce-payments' ),
+				$is_cancelled ? __( 'cancelled', 'woocommerce' ) : __( 'unsuccessful', 'woocommerce' ),
 				'WooPayments',
 				$refund_id,
-				$is_cancelled ? '.' : ': ' . Refund_Failure_Reason::get_failure_message( $failure_reason ?? Refund_Failure_Reason::UNKNOWN ),
+				$is_cancelled ? '.' : ': ' . RefundFailureReason::get_failure_message( $failure_reason ?? RefundFailureReason::UNKNOWN ),
 			);
 
 			if ( $this->order_note_exists( $order, $note ) ) {
@@ -2000,11 +2011,11 @@ class WC_Payments_Order_Service {
 		}
 
 		// If order has been fully refunded, change status to failed.
-		if ( Order_Status::REFUNDED === $order->get_status() ) {
-			$order->update_status( Order_Status::FAILED );
+		if ( OrderStatus::REFUNDED === $order->get_status() ) {
+			$order->update_status( OrderStatus::FAILED );
 		}
 
-		$this->set_wcpay_refund_status_for_order( $order, Refund_Status::FAILED );
+		$this->set_wcpay_refund_status_for_order( $order, RefundStatus::FAILED );
 		$order->save();
 	}
 
@@ -2021,7 +2032,7 @@ class WC_Payments_Order_Service {
 	 * @return bool
 	 */
 	private function is_order_in_test_mode( WC_Order $order ): bool {
-		return Order_Mode::TEST === $order->get_meta( self::WCPAY_MODE_META_KEY );
+		return OrderMode::TEST === $order->get_meta( self::WCPAY_MODE_META_KEY );
 	}
 
 	/**
@@ -2033,7 +2044,7 @@ class WC_Payments_Order_Service {
 	 */
 	private function prepend_test_mode_email_marker( string $text ): string {
 		/* translators: %s: the original email subject or heading. The leading "[Test]" flags an order paid in WooPayments test mode. */
-		return sprintf( __( '[Test] %s', 'woocommerce-payments' ), $text );
+		return sprintf( __( '[Test] %s', 'woocommerce' ), $text );
 	}
 
 	/**
@@ -2046,12 +2057,12 @@ class WC_Payments_Order_Service {
 	 * @return string Note content.
 	 */
 	private function generate_payment_success_note( $intent_id, $charge_id, $formatted_amount ) {
-		$transaction_url = WC_Payments_Utils::compose_transaction_url( $intent_id, $charge_id );
+		$transaction_url = Utils::compose_transaction_url( $intent_id, $charge_id );
 
 		return sprintf(
-			WC_Payments_Utils::esc_interpolated_html(
+			Utils::esc_interpolated_html(
 				/* translators: %1: the successfully charged amount, %2: WooPayments, %3: transaction ID of the payment, %4: transaction details URL */
-				__( 'A payment of %1$s was <strong>successfully charged</strong> using %2$s (<a>%3$s</a>).', 'woocommerce-payments' ),
+				__( 'A payment of %1$s was <strong>successfully charged</strong> using %2$s (<a>%3$s</a>).', 'woocommerce' ),
 				[
 					'strong' => '<strong>',
 					'a'      => ! empty( $transaction_url ) ? '<a href="%4$s" target="_blank" rel="noopener noreferrer">' : '<code>',
@@ -2059,7 +2070,7 @@ class WC_Payments_Order_Service {
 			),
 			$formatted_amount,
 			'WooPayments',
-			WC_Payments_Utils::get_transaction_url_id( $intent_id, $charge_id ),
+			Utils::get_transaction_url_id( $intent_id, $charge_id ),
 			$transaction_url
 		);
 	}
@@ -2075,12 +2086,12 @@ class WC_Payments_Order_Service {
 	 * @return string Note content.
 	 */
 	private function generate_test_mode_payment_success_note( $intent_id, $charge_id, $formatted_amount ) {
-		$transaction_url = WC_Payments_Utils::compose_transaction_url( $intent_id, $charge_id );
+		$transaction_url = Utils::compose_transaction_url( $intent_id, $charge_id );
 
 		return sprintf(
-			WC_Payments_Utils::esc_interpolated_html(
+			Utils::esc_interpolated_html(
 				/* translators: %1: the charged amount, %2: WooPayments, %3: transaction ID of the payment, %4: transaction details URL */
-				__( 'A test payment of %1$s was processed using %2$s in <strong>test mode</strong> (<a>%3$s</a>). No real funds were collected.', 'woocommerce-payments' ),
+				__( 'A test payment of %1$s was processed using %2$s in <strong>test mode</strong> (<a>%3$s</a>). No real funds were collected.', 'woocommerce' ),
 				[
 					'strong' => '<strong>',
 					'a'      => ! empty( $transaction_url ) ? '<a href="%4$s" target="_blank" rel="noopener noreferrer">' : '<code>',
@@ -2088,7 +2099,7 @@ class WC_Payments_Order_Service {
 			),
 			$formatted_amount,
 			'WooPayments',
-			WC_Payments_Utils::get_transaction_url_id( $intent_id, $charge_id ),
+			Utils::get_transaction_url_id( $intent_id, $charge_id ),
 			$transaction_url
 		);
 	}
@@ -2104,11 +2115,11 @@ class WC_Payments_Order_Service {
 	 * @return string Note content.
 	 */
 	private function generate_payment_failure_note( $intent_id, $charge_id, $message, $formatted_amount ) {
-		$transaction_url = WC_Payments_Utils::compose_transaction_url( $intent_id, $charge_id );
+		$transaction_url = Utils::compose_transaction_url( $intent_id, $charge_id );
 		$note            = sprintf(
-			WC_Payments_Utils::esc_interpolated_html(
+			Utils::esc_interpolated_html(
 				/* translators: %1: the authorized amount, %2: WooPayments, %3: transaction ID of the payment, %4: transaction details URL */
-				__( 'A payment of %1$s <strong>failed</strong> using %2$s (<a>%3$s</a>).', 'woocommerce-payments' ),
+				__( 'A payment of %1$s <strong>failed</strong> using %2$s (<a>%3$s</a>).', 'woocommerce' ),
 				[
 					'strong' => '<strong>',
 					'a'      => ! empty( $transaction_url ) ? '<a href="%4$s" target="_blank" rel="noopener noreferrer">' : '<code>',
@@ -2116,7 +2127,7 @@ class WC_Payments_Order_Service {
 			),
 			$formatted_amount,
 			'WooPayments',
-			WC_Payments_Utils::get_transaction_url_id( $intent_id, $charge_id ),
+			Utils::get_transaction_url_id( $intent_id, $charge_id ),
 			$transaction_url
 		);
 
@@ -2138,12 +2149,12 @@ class WC_Payments_Order_Service {
 	 */
 	private function generate_terminal_payment_failure_note( $intent_id, $charge_id, $message, $formatted_amount ) {
 		// Add charge_id to the transaction URL instead of intent_id for uniqueness.
-		$transaction_url = WC_Payments_Utils::compose_transaction_url( '', $charge_id );
+		$transaction_url = Utils::compose_transaction_url( '', $charge_id );
 
 		$note = sprintf(
-			WC_Payments_Utils::esc_interpolated_html(
+			Utils::esc_interpolated_html(
 				/* translators: %1: the authorized amount, %2: WooPayments, %3: transaction ID of the payment, %4: transaction details URL */
-				__( 'A terminal payment of %1$s <strong>failed</strong> using %2$s (<a>%3$s</a>)', 'woocommerce-payments' ),
+				__( 'A terminal payment of %1$s <strong>failed</strong> using %2$s (<a>%3$s</a>)', 'woocommerce' ),
 				[
 					'strong' => '<strong>',
 					'a'      => ! empty( $transaction_url ) ? '<a href="%4$s" target="_blank" rel="noopener noreferrer">' : '<code>',
@@ -2172,11 +2183,11 @@ class WC_Payments_Order_Service {
 	 * @return string
 	 */
 	private function generate_payment_authorized_note( $order, $intent_id, $charge_id ): string {
-		$transaction_url = WC_Payments_Utils::compose_transaction_url( $intent_id, $charge_id );
+		$transaction_url = Utils::compose_transaction_url( $intent_id, $charge_id );
 		$note            = sprintf(
-			WC_Payments_Utils::esc_interpolated_html(
+			Utils::esc_interpolated_html(
 				/* translators: %1: the authorized amount, %2: WooPayments, %3: transaction ID of the payment, %4: transaction details URL */
-				__( 'A payment of %1$s was <strong>authorized</strong> using %2$s (<a>%3$s</a>).', 'woocommerce-payments' ),
+				__( 'A payment of %1$s was <strong>authorized</strong> using %2$s (<a>%3$s</a>).', 'woocommerce' ),
 				[
 					'strong' => '<strong>',
 					'a'      => ! empty( $transaction_url ) ? '<a href="%4$s" target="_blank" rel="noopener noreferrer">' : '<code>',
@@ -2184,7 +2195,7 @@ class WC_Payments_Order_Service {
 			),
 			$this->get_order_amount( $order ),
 			'WooPayments',
-			WC_Payments_Utils::get_transaction_url_id( $intent_id, $charge_id ),
+			Utils::get_transaction_url_id( $intent_id, $charge_id ),
 			$transaction_url
 		);
 
@@ -2201,9 +2212,9 @@ class WC_Payments_Order_Service {
 	 */
 	private function generate_payment_started_note( $order, $intent_id ): string {
 		$note = sprintf(
-			WC_Payments_Utils::esc_interpolated_html(
+			Utils::esc_interpolated_html(
 				/* translators: %1: the authorized amount, %2: WooPayments, %3: intent ID of the payment */
-				__( 'A payment of %1$s was <strong>started</strong> using %2$s (<code>%3$s</code>).', 'woocommerce-payments' ),
+				__( 'A payment of %1$s was <strong>started</strong> using %2$s (<code>%3$s</code>).', 'woocommerce' ),
 				[
 					'strong' => '<strong>',
 					'code'   => '<code>',
@@ -2227,11 +2238,11 @@ class WC_Payments_Order_Service {
 	 * @return string
 	 */
 	private function generate_capture_success_note( $order, $intent_id, $charge_id ) {
-		$transaction_url = WC_Payments_Utils::compose_transaction_url( $intent_id, $charge_id );
+		$transaction_url = Utils::compose_transaction_url( $intent_id, $charge_id );
 		$note            = sprintf(
-			WC_Payments_Utils::esc_interpolated_html(
+			Utils::esc_interpolated_html(
 				/* translators: %1: the successfully charged amount, %2: WooPayments, %3: transaction ID of the payment, %4: transaction details URL */
-				__( 'A payment of %1$s was <strong>successfully captured</strong> using %2$s (<a>%3$s</a>).', 'woocommerce-payments' ),
+				__( 'A payment of %1$s was <strong>successfully captured</strong> using %2$s (<a>%3$s</a>).', 'woocommerce' ),
 				[
 					'strong' => '<strong>',
 					'a'      => ! empty( $transaction_url ) ? '<a href="%4$s" target="_blank" rel="noopener noreferrer">' : '<code>',
@@ -2239,7 +2250,7 @@ class WC_Payments_Order_Service {
 			),
 			$this->get_order_amount( $order ),
 			'WooPayments',
-			WC_Payments_Utils::get_transaction_url_id( $intent_id, $charge_id ),
+			Utils::get_transaction_url_id( $intent_id, $charge_id ),
 			$transaction_url
 		);
 		return $note;
@@ -2256,11 +2267,11 @@ class WC_Payments_Order_Service {
 	 * @return string
 	 */
 	private function generate_capture_failed_note( $order, $intent_id, $charge_id, $message ): string {
-		$transaction_url = WC_Payments_Utils::compose_transaction_url( $intent_id, $charge_id );
+		$transaction_url = Utils::compose_transaction_url( $intent_id, $charge_id );
 		$note            = sprintf(
-			WC_Payments_Utils::esc_interpolated_html(
+			Utils::esc_interpolated_html(
 				/* translators: %1: the authorized amount, %2: WooPayments, %3: transaction ID of the payment, %4: transaction details URL */
-				__( 'A capture of %1$s <strong>failed</strong> to complete using %2$s (<a>%3$s</a>).', 'woocommerce-payments' ),
+				__( 'A capture of %1$s <strong>failed</strong> to complete using %2$s (<a>%3$s</a>).', 'woocommerce' ),
 				[
 					'strong' => '<strong>',
 					'a'      => ! empty( $transaction_url ) ? '<a href="%4$s" target="_blank" rel="noopener noreferrer">' : '<code>',
@@ -2268,7 +2279,7 @@ class WC_Payments_Order_Service {
 			),
 			$this->get_order_amount( $order ),
 			'WooPayments',
-			WC_Payments_Utils::get_transaction_url_id( $intent_id, $charge_id ),
+			Utils::get_transaction_url_id( $intent_id, $charge_id ),
 			$transaction_url
 		);
 
@@ -2288,18 +2299,18 @@ class WC_Payments_Order_Service {
 	 * @return string Note content.
 	 */
 	private function generate_capture_expired_note( $intent_id, $charge_id ) {
-		$transaction_url = WC_Payments_Utils::compose_transaction_url( $intent_id, $charge_id );
+		$transaction_url = Utils::compose_transaction_url( $intent_id, $charge_id );
 
 		return sprintf(
-			WC_Payments_Utils::esc_interpolated_html(
+			Utils::esc_interpolated_html(
 				/* translators: %1: transaction ID of the payment, %2: transaction details URL */
-				__( 'Payment authorization has <strong>expired</strong> (<a>%1$s</a>).', 'woocommerce-payments' ),
+				__( 'Payment authorization has <strong>expired</strong> (<a>%1$s</a>).', 'woocommerce' ),
 				[
 					'strong' => '<strong>',
 					'a'      => ! empty( $transaction_url ) ? '<a href="%2$s" target="_blank" rel="noopener noreferrer">' : '<code>',
 				]
 			),
-			WC_Payments_Utils::get_transaction_url_id( $intent_id, $charge_id ),
+			Utils::get_transaction_url_id( $intent_id, $charge_id ),
 			$transaction_url
 		);
 	}
@@ -2313,18 +2324,18 @@ class WC_Payments_Order_Service {
 	 * @return string
 	 */
 	private function generate_capture_cancelled_note( $intent_id, $charge_id ): string {
-		$transaction_url = WC_Payments_Utils::compose_transaction_url( $intent_id, $charge_id );
+		$transaction_url = Utils::compose_transaction_url( $intent_id, $charge_id );
 
 		return sprintf(
-			WC_Payments_Utils::esc_interpolated_html(
+			Utils::esc_interpolated_html(
 				/* translators: %1: transaction ID of the payment, %2: transaction details URL */
-				__( 'Payment authorization was successfully <strong>cancelled</strong> (<a>%1$s</a>).', 'woocommerce-payments' ),
+				__( 'Payment authorization was successfully <strong>cancelled</strong> (<a>%1$s</a>).', 'woocommerce' ),
 				[
 					'strong' => '<strong>',
 					'a'      => ! empty( $transaction_url ) ? '<a href="%2$s" target="_blank" rel="noopener noreferrer">' : '<code>',
 				]
 			),
-			WC_Payments_Utils::get_transaction_url_id( $intent_id, $charge_id ),
+			Utils::get_transaction_url_id( $intent_id, $charge_id ),
 			$transaction_url
 		);
 	}
@@ -2340,7 +2351,7 @@ class WC_Payments_Order_Service {
 	 * @return string
 	 */
 	private function generate_fraud_held_for_review_note( $order, $intent_id, $charge_id, array $ruleset_results = [] ): string {
-		$transaction_url = WC_Payments_Utils::compose_transaction_url(
+		$transaction_url = Utils::compose_transaction_url(
 			$intent_id,
 			$charge_id,
 			[
@@ -2354,9 +2365,9 @@ class WC_Payments_Order_Service {
 			$transaction_url,
 			$ruleset_results,
 			/* translators: %1: the amount held for review, %2: the list of risk filters that held the payment for review */
-			__( '&#x26D4; A payment of %1$s was <strong>held for review</strong> by the following risk filters:<br>%2$s<br><br><a>View more details</a>.', 'woocommerce-payments' ),
+			__( '&#x26D4; A payment of %1$s was <strong>held for review</strong> by the following risk filters:<br>%2$s<br><br><a>View more details</a>.', 'woocommerce' ),
 			/* translators: %1: the amount held for review */
-			__( '&#x26D4; A payment of %1$s was <strong>held for review</strong> by one or more risk filters.<br><br><a>View more details</a>.', 'woocommerce-payments' )
+			__( '&#x26D4; A payment of %1$s was <strong>held for review</strong> by one or more risk filters.<br><br><a>View more details</a>.', 'woocommerce' )
 		);
 	}
 
@@ -2372,7 +2383,7 @@ class WC_Payments_Order_Service {
 	private function generate_fraud_blocked_note( $order, $intent_id, array $ruleset_results = [] ): string {
 		// Key the link on the specific payment intent so each blocked attempt on an order points to
 		// its own transaction; fall back to the order id for rule engine blocks, which have no intent.
-		$transaction_url = WC_Payments_Utils::compose_transaction_url(
+		$transaction_url = Utils::compose_transaction_url(
 			$intent_id,
 			(string) $order->get_id(),
 			[
@@ -2386,9 +2397,9 @@ class WC_Payments_Order_Service {
 			$transaction_url,
 			$ruleset_results,
 			/* translators: %1: the blocked amount, %2: the list of risk filters that blocked the payment */
-			__( '&#x1F6AB; A payment of %1$s was <strong>blocked</strong> by the following risk filters:<br>%2$s<br><br><a>View more details</a>.', 'woocommerce-payments' ),
+			__( '&#x1F6AB; A payment of %1$s was <strong>blocked</strong> by the following risk filters:<br>%2$s<br><br><a>View more details</a>.', 'woocommerce' ),
 			/* translators: %1: the blocked amount */
-			__( '&#x1F6AB; A payment of %1$s was <strong>blocked</strong> by one or more risk filters.<br><br><a>View more details</a>.', 'woocommerce-payments' )
+			__( '&#x1F6AB; A payment of %1$s was <strong>blocked</strong> by one or more risk filters.<br><br><a>View more details</a>.', 'woocommerce' )
 		);
 	}
 
@@ -2406,13 +2417,13 @@ class WC_Payments_Order_Service {
 	 * @return string
 	 */
 	private function generate_fraud_note( WC_Order $order, string $transaction_url, array $ruleset_results, string $with_filters_template, string $generic_template ): string {
-		$labels = Fraud_Risk_Tools::get_ruleset_result_labels( $ruleset_results );
+		$labels = FraudRiskTools::get_ruleset_result_labels( $ruleset_results );
 
 		if ( [] !== $labels ) {
 			$rules_list = '&#8226; ' . implode( '<br>&#8226; ', array_map( 'esc_html', $labels ) );
 
 			return sprintf(
-				WC_Payments_Utils::esc_interpolated_html(
+				Utils::esc_interpolated_html(
 					$with_filters_template,
 					[
 						'strong' => '<strong>',
@@ -2427,7 +2438,7 @@ class WC_Payments_Order_Service {
 		}
 
 		return sprintf(
-			WC_Payments_Utils::esc_interpolated_html(
+			Utils::esc_interpolated_html(
 				$generic_template,
 				[
 					'strong' => '<strong>',
@@ -2456,13 +2467,13 @@ class WC_Payments_Order_Service {
 		$dispute_url = $this->compose_dispute_url( $charge_id );
 
 		// Get merchant-friendly dispute reason description.
-		$reason = WC_Payments_Utils::get_dispute_reason_description( $reason );
+		$reason = Utils::get_dispute_reason_description( $reason );
 
 		if ( $is_inquiry ) {
 			$note = sprintf(
-				WC_Payments_Utils::esc_interpolated_html(
+				Utils::esc_interpolated_html(
 					/* translators: %1: the disputed amount and currency; %2: the dispute reason; %3 the deadline date for responding to the inquiry */
-					__( 'A payment inquiry has been raised for %1$s with reason "%2$s". <a>Response due by %3$s</a>.', 'woocommerce-payments' ),
+					__( 'A payment inquiry has been raised for %1$s with reason "%2$s". <a>Response due by %3$s</a>.', 'woocommerce' ),
 					[
 						'a' => '<a href="%4$s" target="_blank" rel="noopener noreferrer">',
 					]
@@ -2474,9 +2485,9 @@ class WC_Payments_Order_Service {
 			);
 		} else {
 			$note = sprintf(
-				WC_Payments_Utils::esc_interpolated_html(
+				Utils::esc_interpolated_html(
 					/* translators: %1: the disputed amount and currency; %2: the dispute reason; %3 the deadline date for responding to dispute */
-					__( 'Payment has been disputed for %1$s with reason "%2$s". <a>Response due by %3$s</a>.', 'woocommerce-payments' ),
+					__( 'Payment has been disputed for %1$s with reason "%2$s". <a>Response due by %3$s</a>.', 'woocommerce' ),
 					[
 						'a' => '<a href="%4$s" target="_blank" rel="noopener noreferrer">',
 					]
@@ -2495,7 +2506,7 @@ class WC_Payments_Order_Service {
 		if ( '' !== $dispute_id ) {
 			$note .= ' ' . sprintf(
 				/* translators: %s: the dispute ID */
-				esc_html__( '(Dispute ID: %s)', 'woocommerce-payments' ),
+				esc_html__( '(Dispute ID: %s)', 'woocommerce' ),
 				esc_html( $dispute_id )
 			);
 		}
@@ -2518,9 +2529,9 @@ class WC_Payments_Order_Service {
 
 		if ( $is_inquiry ) {
 			$note = sprintf(
-				WC_Payments_Utils::esc_interpolated_html(
+				Utils::esc_interpolated_html(
 				/* translators: %1: the dispute status */
-					__( 'Payment inquiry has been closed with status %1$s. See <a>payment status</a> for more details.', 'woocommerce-payments' ),
+					__( 'Payment inquiry has been closed with status %1$s. See <a>payment status</a> for more details.', 'woocommerce' ),
 					[
 						'a' => '<a href="%2$s" target="_blank" rel="noopener noreferrer">',
 					]
@@ -2530,9 +2541,9 @@ class WC_Payments_Order_Service {
 			);
 		} else {
 			$note = sprintf(
-				WC_Payments_Utils::esc_interpolated_html(
+				Utils::esc_interpolated_html(
 					/* translators: %1: the dispute status */
-					__( 'Dispute has been closed with status %1$s. See <a>dispute overview</a> for more details.', 'woocommerce-payments' ),
+					__( 'Dispute has been closed with status %1$s. See <a>dispute overview</a> for more details.', 'woocommerce' ),
 					[
 						'a' => '<a href="%2$s" target="_blank" rel="noopener noreferrer">',
 					]
@@ -2549,7 +2560,7 @@ class WC_Payments_Order_Service {
 		if ( '' !== $dispute_id ) {
 			$note .= ' ' . sprintf(
 				/* translators: %s: the dispute ID */
-				esc_html__( '(Dispute ID: %s)', 'woocommerce-payments' ),
+				esc_html__( '(Dispute ID: %s)', 'woocommerce' ),
 				esc_html( $dispute_id )
 			);
 		}
@@ -2567,12 +2578,12 @@ class WC_Payments_Order_Service {
 	 * @return string Note content.
 	 */
 	private function generate_early_fraud_warning_note( $charge_id, $actionable, $fraud_type ) {
-		$transaction_url = WC_Payments_Utils::compose_transaction_url( '', $charge_id );
+		$transaction_url = Utils::compose_transaction_url( '', $charge_id );
 
 		if ( ! $actionable ) {
 			return sprintf(
-				WC_Payments_Utils::esc_interpolated_html(
-					__( 'The early fraud warning received for this payment is no longer actionable, because the payment was refunded or disputed. See <a>payment details</a> for more information.', 'woocommerce-payments' ),
+				Utils::esc_interpolated_html(
+					__( 'The early fraud warning received for this payment is no longer actionable, because the payment was refunded or disputed. See <a>payment details</a> for more information.', 'woocommerce' ),
 					[
 						'a' => '<a href="%1$s" target="_blank" rel="noopener noreferrer">',
 					]
@@ -2582,15 +2593,15 @@ class WC_Payments_Order_Service {
 		}
 
 		// Get merchant-friendly fraud type description.
-		$reason = WC_Payments_Utils::get_early_fraud_warning_fraud_type_description( $fraud_type );
+		$reason = Utils::get_early_fraud_warning_fraud_type_description( $fraud_type );
 
 		// The refund phrase carries the `wcpay-efw-refund-link` class so admin
 		// order JS can open WooCommerce's inline refund panel in place (see
 		// client/order/index.js); the payment details href is its fallback.
 		if ( '' === $reason ) {
 			return sprintf(
-				WC_Payments_Utils::esc_interpolated_html(
-					__( 'Payment has received an early fraud warning. <refund>Refunding the payment now</refund> can prevent a dispute. See <a>payment details</a> for more information.', 'woocommerce-payments' ),
+				Utils::esc_interpolated_html(
+					__( 'Payment has received an early fraud warning. <refund>Refunding the payment now</refund> can prevent a dispute. See <a>payment details</a> for more information.', 'woocommerce' ),
 					[
 						'refund' => '<a href="%1$s" class="wcpay-efw-refund-link" target="_blank" rel="noopener noreferrer">',
 						'a'      => '<a href="%1$s" target="_blank" rel="noopener noreferrer">',
@@ -2601,9 +2612,9 @@ class WC_Payments_Order_Service {
 		}
 
 		return sprintf(
-			WC_Payments_Utils::esc_interpolated_html(
+			Utils::esc_interpolated_html(
 				/* translators: %1: the early fraud warning reason, e.g. "Made with stolen card" */
-				__( 'Payment has received an early fraud warning with reason "%1$s". <refund>Refunding the payment now</refund> can prevent a dispute. See <a>payment details</a> for more information.', 'woocommerce-payments' ),
+				__( 'Payment has received an early fraud warning with reason "%1$s". <refund>Refunding the payment now</refund> can prevent a dispute. See <a>payment details</a> for more information.', 'woocommerce' ),
 				[
 					'refund' => '<a href="%2$s" class="wcpay-efw-refund-link" target="_blank" rel="noopener noreferrer">',
 					'a'      => '<a href="%2$s" target="_blank" rel="noopener noreferrer">',
@@ -2628,20 +2639,20 @@ class WC_Payments_Order_Service {
 	 */
 	private function generate_payment_created_refund_note( float $refunded_amount, string $refunded_currency, string $wcpay_refund_id, string $refund_reason, WC_Order $order, bool $is_pending ): string {
 		$multi_currency_instance = WC_Payments_Multi_Currency();
-		$formatted_price         = WC_Payments_Explicit_Price_Formatter::get_explicit_price( $multi_currency_instance->get_backend_formatted_wc_price( $refunded_amount, [ 'currency' => strtoupper( $refunded_currency ) ] ), $order );
+		$formatted_price         = ExplicitPriceFormatter::get_explicit_price( $multi_currency_instance->get_backend_formatted_wc_price( $refunded_amount, [ 'currency' => strtoupper( $refunded_currency ) ] ), $order );
 
 		$status_text = $is_pending ?
 			sprintf(
 				'<a href="https://woocommerce.com/document/woopayments/managing-money/#pending-refunds" target="_blank" rel="noopener noreferrer">%1$s</a>',
-				__( 'is pending', 'woocommerce-payments' )
+				__( 'is pending', 'woocommerce' )
 			)
-			: __( 'was successfully processed', 'woocommerce-payments' );
+			: __( 'was successfully processed', 'woocommerce' );
 
 		if ( empty( $refund_reason ) ) {
 			$note = sprintf(
-				WC_Payments_Utils::esc_interpolated_html(
+				Utils::esc_interpolated_html(
 				/* translators: %1: the refund amount, %2: WooPayments, %3: ID of the refund, %4: status text */
-					__( 'A refund of %1$s %4$s using %2$s (<code>%3$s</code>).', 'woocommerce-payments' ),
+					__( 'A refund of %1$s %4$s using %2$s (<code>%3$s</code>).', 'woocommerce' ),
 					[
 						'code' => '<code>',
 					]
@@ -2653,9 +2664,9 @@ class WC_Payments_Order_Service {
 			);
 		} else {
 			$note = sprintf(
-				WC_Payments_Utils::esc_interpolated_html(
+				Utils::esc_interpolated_html(
 				/* translators: %1: the refund amount, %2: WooPayments, %3: reason, %4: refund id, %5: status text */
-					__( 'A refund of %1$s %5$s using %2$s. Reason: %3$s. (<code>%4$s</code>)', 'woocommerce-payments' ),
+					__( 'A refund of %1$s %5$s using %2$s. Reason: %3$s. (<code>%4$s</code>)', 'woocommerce' ),
 					[
 						'code' => '<code>',
 					]
@@ -2776,7 +2787,7 @@ class WC_Payments_Order_Service {
 		// redirect it via woocommerce_order_fully_refunded_status, plus over-refunds.
 		// The total clamp guards only the second clause, since on a zero-total order
 		// (free / 100% coupon) the remaining amount is trivially 0.
-		return $order->has_status( Order_Status::REFUNDED )
+		return $order->has_status( OrderStatus::REFUNDED )
 			|| ( (float) $order->get_total() > 0 && (float) $order->get_remaining_refund_amount() <= 0 );
 	}
 
@@ -2906,7 +2917,7 @@ class WC_Payments_Order_Service {
 		$order_price             = $order->get_total();
 
 		$formatted_price = $multi_currency_instance->get_backend_formatted_wc_price( $order_price, [ 'currency' => $order->get_currency() ] );
-		return WC_Payments_Explicit_Price_Formatter::get_explicit_price( $formatted_price, $order );
+		return ExplicitPriceFormatter::get_explicit_price( $formatted_price, $order );
 	}
 
 	/**
@@ -2928,7 +2939,7 @@ class WC_Payments_Order_Service {
 			 */
 			if ( 'payment_complete' === $order_status ) {
 				if ( empty( $intent_id ) ) {
-					throw new Exception( __( 'Intent id was not included for payment complete status change.', 'woocommerce-payments' ) );
+					throw new Exception( __( 'Intent id was not included for payment complete status change.', 'woocommerce' ) );
 				}
 				$order->payment_complete( $intent_id );
 			} else {
@@ -2944,11 +2955,11 @@ class WC_Payments_Order_Service {
 	 * Takes an intent object or array and returns our needed data as an array.
 	 * This is needed due to intents can either be objects or arrays.
 	 *
-	 * @param WC_Payments_API_Abstract_Intention $intent  Setup or payment intent to pull the data from.
+	 * @param AbstractApiIntention $intent  Setup or payment intent to pull the data from.
 	 *
 	 * @return array The data we need to continue processing.
 	 */
-	private function get_intent_data( WC_Payments_API_Abstract_Intention $intent ): array {
+	private function get_intent_data( AbstractApiIntention $intent ): array {
 
 		$intent_data = [
 			'intent_id'             => $intent->get_id(),
@@ -2960,7 +2971,7 @@ class WC_Payments_Order_Service {
 			'payment_method_type'   => $intent->get_payment_method_type(),
 		];
 
-		if ( $intent instanceof WC_Payments_API_Payment_Intention ) {
+		if ( $intent instanceof ApiPaymentIntention ) {
 			$charge                   = $intent->get_charge();
 			$intent_data['charge_id'] = $charge ? $charge->get_id() : null;
 			$intent_data['error']     = $intent->get_last_payment_error();
@@ -2991,13 +3002,13 @@ class WC_Payments_Order_Service {
 	 * @return void
 	 */
 	private function enqueue_add_fee_breakdown_to_order_notes( WC_Order $order, string $intent_id ) {
-		WC_Payments::get_action_scheduler_service()->schedule_job(
+		WooPayments::get_action_scheduler_service()->schedule_job(
 			time(),
 			self::ADD_FEE_BREAKDOWN_TO_ORDER_NOTES,
 			[
 				'order_id'     => $order->get_id(),
 				'intent_id'    => $intent_id,
-				'is_test_mode' => WC_Payments::mode()->is_test(),
+				'is_test_mode' => WooPayments::mode()->is_test(),
 			]
 		);
 	}
@@ -3010,13 +3021,13 @@ class WC_Payments_Order_Service {
 	 *
 	 * @return WC_Order|WC_Order_Refund
 	 *
-	 * @throws Order_Not_Found_Exception
+	 * @throws OrderNotFoundException
 	 */
 	private function get_order( $order ) {
 		$order = $this->is_order_type_object( $order ) ? $order : wc_get_order( $order );
 		if ( ! $this->is_order_type_object( $order ) ) {
-			throw new Order_Not_Found_Exception(
-				esc_html__( 'The requested order was not found.', 'woocommerce-payments' ),
+			throw new OrderNotFoundException(
+				esc_html__( 'The requested order was not found.', 'woocommerce' ),
 				'order_not_found'
 			);
 		}
@@ -3063,10 +3074,10 @@ class WC_Payments_Order_Service {
 	 * @param int      $stripe_amount The refund amount.
 	 */
 	public function handle_insufficient_balance_for_refund( WC_Order $order, int $stripe_amount ) {
-		$account_country = WC_Payments::get_account_service()->get_account_country();
+		$account_country = WooPayments::get_account_service()->get_account_country();
 
 		$formatted_amount = wc_price(
-			WC_Payments_Utils::interpret_stripe_amount( $stripe_amount, $order->get_currency() ),
+			Utils::interpret_stripe_amount( $stripe_amount, $order->get_currency() ),
 			[ 'currency' => $order->get_currency() ]
 		);
 
@@ -3157,9 +3168,9 @@ class WC_Payments_Order_Service {
 	private function get_frod_support_note( $formatted_amount ) {
 		$learn_more_url = 'https://woocommerce.com/document/woopayments/fees/preventing-negative-balances/#adding-funds';
 		return sprintf(
-			WC_Payments_Utils::esc_interpolated_html(
+			Utils::esc_interpolated_html(
 				/* translators: %s: Formatted refund amount */
-				__( 'Refund of %s <strong>failed</strong> due to insufficient funds in your WooPayments balance. To prevent delays in refunding customers, please consider adding funds to your Future Refunds or Disputes (FROD) balance. <a>Learn more</a>.', 'woocommerce-payments' ),
+				__( 'Refund of %s <strong>failed</strong> due to insufficient funds in your WooPayments balance. To prevent delays in refunding customers, please consider adding funds to your Future Refunds or Disputes (FROD) balance. <a>Learn more</a>.', 'woocommerce' ),
 				[
 					'strong' => '<strong>',
 					'a'      => '<a href="' . $learn_more_url . '" target="_blank" rel="noopener noreferrer">',
@@ -3177,9 +3188,9 @@ class WC_Payments_Order_Service {
 	 */
 	private function get_insufficient_balance_note( $formatted_amount ) {
 		return sprintf(
-			WC_Payments_Utils::esc_interpolated_html(
+			Utils::esc_interpolated_html(
 				/* translators: %1$s: Formatted refund amount */
-				__( 'Refund of %1$s <strong>failed</strong> due to insufficient funds in your WooPayments balance.', 'woocommerce-payments' ),
+				__( 'Refund of %1$s <strong>failed</strong> due to insufficient funds in your WooPayments balance.', 'woocommerce' ),
 				[
 					'strong' => '<strong>',
 				]
@@ -3188,3 +3199,5 @@ class WC_Payments_Order_Service {
 		);
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Order_Service', false ) || \class_alias( OrderService::class, 'WC_Payments_Order_Service', false );

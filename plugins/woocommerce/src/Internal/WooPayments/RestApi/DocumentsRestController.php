@@ -5,15 +5,20 @@
  * @package WooCommerce\Payments\Admin
  */
 
-use WCPay\Core\Server\Request\List_Documents;
-use WCPay\Exceptions\API_Exception;
+namespace Automattic\WooCommerce\Internal\WooPayments\RestApi;
+
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\ListDocuments;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use WP_REST_Request;
+use WP_REST_Server;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * REST controller for documents.
  */
-class WC_REST_Payments_Documents_Controller extends WC_Payments_REST_Controller {
+class DocumentsRestController extends BaseRestController {
 
 	/**
 	 * Endpoint path.
@@ -61,7 +66,7 @@ class WC_REST_Payments_Documents_Controller extends WC_Payments_REST_Controller 
 	 * @param WP_REST_Request $request Full data about the request.
 	 */
 	public function get_documents( $request ) {
-		$wcpay_request = List_Documents::from_rest_request( $request );
+		$wcpay_request = ListDocuments::from_rest_request( $request );
 		return $wcpay_request->handle_rest_request();
 	}
 
@@ -88,10 +93,10 @@ class WC_REST_Payments_Documents_Controller extends WC_Payments_REST_Controller 
 
 		try {
 			$response = $this->api_client->get_document( $document_id );
-		} catch ( API_Exception $e ) {
+		} catch ( ApiException $e ) {
 			$message = sprintf(
 				/* translators: %1: The document ID. %2: The error message.*/
-				esc_html__( 'There was an error accessing document %1$s. %2$s', 'woocommerce-payments' ),
+				esc_html__( 'There was an error accessing document %1$s. %2$s', 'woocommerce' ),
 				$document_id,
 				$e->getMessage()
 			);
@@ -105,7 +110,7 @@ class WC_REST_Payments_Documents_Controller extends WC_Payments_REST_Controller 
 				'wcpay_document_downloaded',
 				[
 					'document_id' => $document_id,
-					'mode'        => WC_Payments::mode()->is_test() ? 'test' : 'live',
+					'mode'        => WooPayments::mode()->is_test() ? 'test' : 'live',
 				]
 			);
 		}
@@ -146,3 +151,5 @@ class WC_REST_Payments_Documents_Controller extends WC_Payments_REST_Controller 
 		);
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_REST_Payments_Documents_Controller', false ) || \class_alias( DocumentsRestController::class, 'WC_REST_Payments_Documents_Controller', false );

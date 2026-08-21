@@ -5,14 +5,14 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Exceptions;
+namespace Automattic\WooCommerce\Internal\WooPayments\Exceptions;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * Class extending API_Exception to include the error message for merchants only.
  */
-class API_Merchant_Exception extends API_Exception {
+class ApiMerchantException extends ApiException {
 	/**
 	 * Merchant message. This message should not be shown to shoppers.
 	 *
@@ -48,3 +48,5 @@ class API_Merchant_Exception extends API_Exception {
 		return $this->merchant_message;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Exceptions\\API_Merchant_Exception', false ) || \class_alias( ApiMerchantException::class, 'WCPay\\Exceptions\\API_Merchant_Exception', false );

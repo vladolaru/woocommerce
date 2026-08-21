@@ -5,9 +5,9 @@
  * @package WCPay\MultiCurrency\Compatibility
  */
 
-namespace WCPay\MultiCurrency\Compatibility;
+namespace Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Compatibility;
 
-use WCPay\MultiCurrency\Currency;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Currency;
 
 /**
  * Class that controls Multi Currency Compatibility with WooCommerce Points & Rewards Plugin.
@@ -86,3 +86,5 @@ class WooCommercePointsAndRewards extends BaseCompatibility {
 		return $this->default_currency_code === $this->selected_currency->get_code();
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\MultiCurrency\\Compatibility\\WooCommercePointsAndRewards', false ) || \class_alias( WooCommercePointsAndRewards::class, 'WCPay\\MultiCurrency\\Compatibility\\WooCommercePointsAndRewards', false );

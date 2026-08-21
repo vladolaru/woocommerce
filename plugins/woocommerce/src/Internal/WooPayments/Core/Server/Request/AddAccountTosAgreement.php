@@ -5,17 +5,17 @@
  * @package WooCommerce Payments
  */
 
-namespace WCPay\Core\Server\Request;
+namespace Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
 
-use WCPay\Core\Exceptions\Server\Request\Invalid_Request_Parameter_Exception;
-use WCPay\Core\Server\Request;
-use WC_Payments_API_Client;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Exceptions\Server\Request\InvalidRequestParameterException;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
 
 /**
  * Request class for recording a new Terms of Service agreement.
  * Expected response is an array, containing a `success` flag.
  */
-class Add_Account_Tos_Agreement extends Request {
+class AddAccountTosAgreement extends Request {
 	const REQUIRED_PARAMS = [
 		'source',
 		'user_name',
@@ -34,7 +34,7 @@ class Add_Account_Tos_Agreement extends Request {
 	 * @return string
 	 */
 	public function get_api(): string {
-		return WC_Payments_API_Client::ACCOUNTS_API . '/tos_agreements';
+		return ApiClient::ACCOUNTS_API . '/tos_agreements';
 	}
 
 	/**
@@ -70,10 +70,12 @@ class Add_Account_Tos_Agreement extends Request {
 	 * @param  string $user_name The user_login of the provided user.
 	 *
 	 * @return void
-	 * @throws Invalid_Request_Parameter_Exception
+	 * @throws InvalidRequestParameterException
 	 */
 	public function set_user_name( string $user_name ) {
 		$this->validate_user_name( $user_name );
 		$this->set_param( 'user_name', $user_name );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Core\\Server\\Request\\Add_Account_Tos_Agreement', false ) || \class_alias( AddAccountTosAgreement::class, 'WCPay\\Core\\Server\\Request\\Add_Account_Tos_Agreement', false );

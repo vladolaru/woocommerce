@@ -42,7 +42,7 @@ const DisableConfirmationModal = ( { onClose, onConfirm } ) => {
 		<ConfirmationModal
 			title={ sprintf(
 				/* translators: %s: WooPayments */
-				__( 'Disable %s', 'woocommerce-payments' ),
+				__( 'Disable %s', 'woocommerce' ),
 				'WooPayments'
 			) }
 			onRequestClose={ onClose }
@@ -78,7 +78,7 @@ const DisableConfirmationModal = ( { onClose, onConfirm } ) => {
 						__(
 							'%s is currently powering multiple popular payment methods on your store.' +
 								' Without it, they will no longer be available to your customers, which may influence sales.',
-							'woocommerce-payments'
+							'woocommerce'
 						),
 						'WooPayments'
 					),
@@ -92,7 +92,7 @@ const DisableConfirmationModal = ( { onClose, onConfirm } ) => {
 					/* translators: %s: WooPayments */
 					__(
 						'Payment methods that need %s:',
-						'woocommerce-payments'
+						'woocommerce'
 					),
 					'WooPayments'
 				) }
@@ -146,7 +146,7 @@ const DisableConfirmationModal = ( { onClose, onConfirm } ) => {
 					<li>
 						<PaymentMethodIcon
 							Icon={ WooIconShort }
-							label={ __( 'WooPay', 'woocommerce-payments' ) }
+							label={ __( 'WooPay', 'woocommerce' ) }
 						/>
 					</li>
 				) }
@@ -159,7 +159,7 @@ const DisableConfirmationModal = ( { onClose, onConfirm } ) => {
 							'{{strong}}Need help?{{/strong}} ' +
 								'Learn more about {{wooCommercePaymentsLink}}%s{{/wooCommercePaymentsLink}} or ' +
 								'{{contactSupportLink}}contact WooCommerce Support{{/contactSupportLink}}.',
-							'woocommerce-payments'
+							'woocommerce'
 						),
 						'WooPayments'
 					),

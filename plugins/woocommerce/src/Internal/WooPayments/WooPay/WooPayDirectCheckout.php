@@ -6,7 +6,11 @@
  * @package WooCommerce\Payments
  */
 
-use WCPay\WooPay\WooPay_Utilities;
+namespace Automattic\WooCommerce\Internal\WooPayments\WooPay;
+
+use Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPayUtilities;
+use Automattic\WooCommerce\Internal\WooPayments\Features;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -15,20 +19,20 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Class WC_Payments_WooPay_Direct_Checkout.
  */
-class WC_Payments_WooPay_Direct_Checkout {
+class WooPayDirectCheckout {
 	/**
 	 * WooPay_Utilities instance.
 	 *
-	 * @var WooPay_Utilities
+	 * @var WooPayUtilities
 	 */
 	private $woopay_utilities;
 
 	/**
 	 * Initialize class actions.
 	 *
-	 * @param WooPay_Utilities $woopay_utilities WooPay utilities.
+	 * @param WooPayUtilities $woopay_utilities WooPay utilities.
 	 */
-	public function __construct( WooPay_Utilities $woopay_utilities ) {
+	public function __construct( WooPayUtilities $woopay_utilities ) {
 		$this->woopay_utilities = $woopay_utilities;
 	}
 
@@ -96,11 +100,11 @@ class WC_Payments_WooPay_Direct_Checkout {
 		// Enqueue the WCPay common config script only if it hasn't been enqueued yet.
 		// This may happen when Direct Checkout is being enqueued on pages that are not the cart page,
 		// such as the home and shop pages.
-		if ( ! $this->is_cart_page() && ! $this->is_checkout_page() && WC_Payments_Features::is_woopay_direct_checkout_enabled() ) {
-			WC_Payments::enqueue_woopay_common_config_script();
+		if ( ! $this->is_cart_page() && ! $this->is_checkout_page() && Features::is_woopay_direct_checkout_enabled() ) {
+			WooPayments::enqueue_woopay_common_config_script();
 		}
 
-		WC_Payments::register_script_with_dependencies( 'WCPAY_WOOPAY_DIRECT_CHECKOUT', 'dist/woopay-direct-checkout' );
+		WooPayments::register_script_with_dependencies( 'WCPAY_WOOPAY_DIRECT_CHECKOUT', 'dist/woopay-direct-checkout' );
 
 		$direct_checkout_settings = [
 			'params' => [
@@ -160,3 +164,5 @@ class WC_Payments_WooPay_Direct_Checkout {
 		return is_product() || wc_post_content_has_shortcode( 'product_page' );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_WooPay_Direct_Checkout', false ) || \class_alias( WooPayDirectCheckout::class, 'WC_Payments_WooPay_Direct_Checkout', false );

@@ -5,25 +5,30 @@
  * @package WooCommerce\Payments\Tests
  */
 
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Core\Server\Request;
+
 use PHPUnit\Framework\MockObject\MockObject;
-use WCPay\Core\Exceptions\Server\Request\Invalid_Request_Parameter_Exception;
-use WCPay\Core\Server\Request\Get_Intention;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Exceptions\Server\Request\InvalidRequestParameterException;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\GetIntention;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\HttpInterface;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
 
 /**
  * WCPay\Core\Server\Get_Intention_Test unit tests.
  */
-class Get_Intention_Test extends WCPAY_UnitTestCase {
+class GetIntentionTest extends WooPaymentsUnitTestCase {
 
 	/**
 	 * Mock WC_Payments_API_Client.
 	 *
-	 * @var WC_Payments_API_Client|MockObject
+	 * @var ApiClient|MockObject
 	 */
 	private $mock_api_client;
 	/**
 	 * Mock WC_Payments_API_Client.
 	 *
-	 * @var WC_Payments_Http_Interface|MockObject
+	 * @var HttpInterface|MockObject
 	 */
 	private $mock_wc_payments_http_client;
 
@@ -36,17 +41,17 @@ class Get_Intention_Test extends WCPAY_UnitTestCase {
 	public function set_up() {
 		parent::set_up();
 
-		$this->mock_api_client              = $this->createMock( WC_Payments_API_Client::class );
-		$this->mock_wc_payments_http_client = $this->createMock( WC_Payments_Http_Interface::class );
+		$this->mock_api_client              = $this->createMock( ApiClient::class );
+		$this->mock_wc_payments_http_client = $this->createMock( HttpInterface::class );
 	}
 
 
 	public function test_exception_will_throw_if_payment_intent_is_invalid() {
-		$this->expectException( Invalid_Request_Parameter_Exception::class );
-		new Get_Intention( $this->mock_api_client, $this->mock_wc_payments_http_client, '1' );
+		$this->expectException( InvalidRequestParameterException::class );
+		new GetIntention( $this->mock_api_client, $this->mock_wc_payments_http_client, '1' );
 	}
 	public function test_get_payment_intent_request_will_be_created() {
-		$request = new Get_Intention( $this->mock_api_client, $this->mock_wc_payments_http_client, 'pi_1' );
-		$this->assertSame( WC_Payments_API_Client::INTENTIONS_API . '/pi_1', $request->get_api() );
+		$request = new GetIntention( $this->mock_api_client, $this->mock_wc_payments_http_client, 'pi_1' );
+		$this->assertSame( ApiClient::INTENTIONS_API . '/pi_1', $request->get_api() );
 	}
 }

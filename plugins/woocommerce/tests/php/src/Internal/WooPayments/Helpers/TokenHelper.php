@@ -5,12 +5,20 @@
  * @package WooCommerce/Tests
  */
 
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers;
+
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentTokens\AmazonPayToken;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentTokens\LinkToken;
+use WC_Payment_Token_CC;
+use WC_Payment_Tokens;
+
 /**
  * Class WC_Helper_Token.
  *
  * This helper class should ONLY be used for unit tests!.
  */
-class WC_Helper_Token {
+class TokenHelper {
 
 	/**
 	 * Create a token.
@@ -19,7 +27,7 @@ class WC_Helper_Token {
 	 * @param int    $user_id        ID of the token's user, defaults to get_current_user_id().
 	 * @param string $gateway        Token's Gateway ID, default to WC_Payment_Gateway_WCPay::GATEWAY_ID
 	 */
-	public static function create_token( $payment_method, $user_id = null, $gateway = WC_Payment_Gateway_WCPay::GATEWAY_ID ) {
+	public static function create_token( $payment_method, $user_id = null, $gateway = Gateway::GATEWAY_ID ) {
 		$token = new WC_Payment_Token_CC();
 		$token->set_token( $payment_method );
 		$token->set_gateway_id( $gateway );
@@ -41,9 +49,9 @@ class WC_Helper_Token {
 	 * @param string $email          Amazon Pay account email (will be stored redacted).
 	 */
 	public static function create_amazon_pay_token( $payment_method, $user_id = null, $email = 'test@amazon.com' ) {
-		$token = new WC_Payment_Token_WCPay_Amazon_Pay();
+		$token = new AmazonPayToken();
 		$token->set_token( $payment_method );
-		$token->set_gateway_id( WC_Payment_Gateway_WCPay::GATEWAY_ID . '_amazon_pay' );
+		$token->set_gateway_id( Gateway::GATEWAY_ID . '_amazon_pay' );
 		$token->set_user_id( $user_id ?? get_current_user_id() );
 		$token->set_email( $email );
 		$token->save();
@@ -59,9 +67,9 @@ class WC_Helper_Token {
 	 * @param string $email          Link account email.
 	 */
 	public static function create_link_token( $payment_method, $user_id = null, $email = 'test@link.com' ) {
-		$token = new WC_Payment_Token_WCPay_Link();
+		$token = new LinkToken();
 		$token->set_token( $payment_method );
-		$token->set_gateway_id( WC_Payment_Gateway_WCPay::GATEWAY_ID );
+		$token->set_gateway_id( Gateway::GATEWAY_ID );
 		$token->set_user_id( $user_id ?? get_current_user_id() );
 		$token->set_email( $email );
 		$token->save();

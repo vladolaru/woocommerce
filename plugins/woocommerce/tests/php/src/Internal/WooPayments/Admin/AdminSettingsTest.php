@@ -5,26 +5,33 @@
  * @package WooCommerce\Payments\Tests
  */
 
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Admin;
+
 use PHPUnit\Framework\MockObject\MockObject;
-use WCPay\Database_Cache;
+use Automattic\WooCommerce\Internal\WooPayments\DatabaseCache;
+use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\Admin\AdminSettings;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
 
 /**
  * WC_Payments_Admin_Settings unit tests.
  */
-class WC_Payments_Admin_Settings_Test extends WCPAY_UnitTestCase {
+class AdminSettingsTest extends WooPaymentsUnitTestCase {
 
 	/**
-	 * @var WC_Payments_Account|MockObject
+	 * @var Account|MockObject
 	 */
 	private $mock_account;
 
 	/**
-	 * @var WC_Payment_Gateway_WCPay|MockObject
+	 * @var Gateway|MockObject
 	 */
 	private $mock_gateway;
 
 	/**
-	 * @var WC_Payments_Admin_Settings
+	 * @var AdminSettings
 	 */
 	private $payments_admin_settings;
 
@@ -34,15 +41,15 @@ class WC_Payments_Admin_Settings_Test extends WCPAY_UnitTestCase {
 	private $attempted_redirect_location;
 
 	public function set_up() {
-		$this->mock_gateway = $this->getMockBuilder( WC_Payment_Gateway_WCPay::class )
+		$this->mock_gateway = $this->getMockBuilder( Gateway::class )
 			->disableOriginalConstructor()
 			->getMock();
 
-		$this->mock_account = $this->getMockBuilder( WC_Payments_Account::class )
+		$this->mock_account = $this->getMockBuilder( Account::class )
 			->disableOriginalConstructor()
 			->getMock();
 
-		$this->payments_admin_settings = new WC_Payments_Admin_Settings( $this->mock_gateway, $this->mock_account );
+		$this->payments_admin_settings = new AdminSettings( $this->mock_gateway, $this->mock_account );
 		add_filter( 'wp_redirect', [ $this, 'block_and_save_attempted_redirect' ] );
 	}
 
@@ -97,7 +104,7 @@ class WC_Payments_Admin_Settings_Test extends WCPAY_UnitTestCase {
 
 	public function test_it_hides_test_mode_notice_for_live_account() {
 		// Arrange.
-		WC_Payments::mode()->live();
+		WooPayments::mode()->live();
 
 		$this->mock_gateway
 			->expects( $this->any() )
@@ -123,7 +130,7 @@ class WC_Payments_Admin_Settings_Test extends WCPAY_UnitTestCase {
 
 	public function test_it_hides_test_mode_notice_for_test_account() {
 		// Arrange.
-		WC_Payments::mode()->live();
+		WooPayments::mode()->live();
 
 		$this->mock_gateway
 			->expects( $this->any() )
@@ -158,7 +165,7 @@ class WC_Payments_Admin_Settings_Test extends WCPAY_UnitTestCase {
 
 	public function test_it_hides_test_mode_notice_for_sandbox_account() {
 		// Arrange.
-		WC_Payments::mode()->live();
+		WooPayments::mode()->live();
 
 		$this->mock_gateway
 			->expects( $this->any() )
@@ -193,7 +200,7 @@ class WC_Payments_Admin_Settings_Test extends WCPAY_UnitTestCase {
 
 	public function test_it_renders_test_mode_notice_for_live_account() {
 		// Arrange.
-		WC_Payments::mode()->test();
+		WooPayments::mode()->test();
 
 		$this->mock_gateway
 			->expects( $this->any() )
@@ -232,7 +239,7 @@ class WC_Payments_Admin_Settings_Test extends WCPAY_UnitTestCase {
 
 	public function test_it_renders_test_mode_notice_with_dev_mode_explanation() {
 		// Arrange.
-		WC_Payments::mode()->dev();
+		WooPayments::mode()->dev();
 
 		$this->mock_gateway
 			->expects( $this->any() )

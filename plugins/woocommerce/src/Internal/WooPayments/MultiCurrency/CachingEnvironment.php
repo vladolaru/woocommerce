@@ -5,7 +5,7 @@
  * @package WooCommerce\Payments\MultiCurrency
  */
 
-namespace WCPay\MultiCurrency;
+namespace Automattic\WooCommerce\Internal\WooPayments\MultiCurrency;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -146,3 +146,5 @@ class CachingEnvironment {
 		return null;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\MultiCurrency\\CachingEnvironment', false ) || \class_alias( CachingEnvironment::class, 'WCPay\\MultiCurrency\\CachingEnvironment', false );

@@ -5,6 +5,11 @@
  * @package WooCommerce\Payments
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments;
+
+use Automattic\WooCommerce\Internal\WooPayments\Emails\EmailPostKycActivation;
+use WC_Tracks;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -16,7 +21,7 @@ defined( 'ABSPATH' ) || exit;
  * action handler re-checks eligibility at fire time and bails if the merchant has
  * since made a sale, gone back to test mode, etc.
  */
-class WC_Payments_Post_Kyc_Activation_Email_Service {
+class PostKycActivationEmailService {
 
 	const SEND_HOOK = 'wcpay_post_kyc_activation_email_send';
 
@@ -35,32 +40,32 @@ class WC_Payments_Post_Kyc_Activation_Email_Service {
 	/**
 	 * Account service instance.
 	 *
-	 * @var WC_Payments_Account
+	 * @var Account
 	 */
 	private $account;
 
 	/**
 	 * WCPay gateway instance.
 	 *
-	 * @var WC_Payment_Gateway_WCPay
+	 * @var Gateway
 	 */
 	private $wcpay_gateway;
 
 	/**
 	 * Order service instance.
 	 *
-	 * @var WC_Payments_Order_Service
+	 * @var OrderService
 	 */
 	private $order_service;
 
 	/**
 	 * Constructor.
 	 *
-	 * @param WC_Payments_Account       $account       Account service.
-	 * @param WC_Payment_Gateway_WCPay  $wcpay_gateway WCPay gateway.
-	 * @param WC_Payments_Order_Service $order_service Order service.
+	 * @param Account       $account       Account service.
+	 * @param Gateway  $wcpay_gateway WCPay gateway.
+	 * @param OrderService $order_service Order service.
 	 */
-	public function __construct( WC_Payments_Account $account, WC_Payment_Gateway_WCPay $wcpay_gateway, WC_Payments_Order_Service $order_service ) {
+	public function __construct( Account $account, Gateway $wcpay_gateway, OrderService $order_service ) {
 		$this->account       = $account;
 		$this->wcpay_gateway = $wcpay_gateway;
 		$this->order_service = $order_service;
@@ -73,7 +78,7 @@ class WC_Payments_Post_Kyc_Activation_Email_Service {
 	 */
 	public function init_hooks(): void {
 		// Schedule the three one-off send actions the first time KYC completion is recorded.
-		add_action( 'add_option_' . WC_Payments_Account::KYC_COMPLETION_DATE_OPTION, [ $this, 'schedule_stage_emails' ], 10, 2 );
+		add_action( 'add_option_' . Account::KYC_COMPLETION_DATE_OPTION, [ $this, 'schedule_stage_emails' ], 10, 2 );
 		// Handler for each scheduled stage send.
 		add_action( self::SEND_HOOK, [ $this, 'send_email_for_stage' ] );
 		// Tracks click-throughs from the email CTA into the Marketing Hub.
@@ -136,7 +141,7 @@ class WC_Payments_Post_Kyc_Activation_Email_Service {
 
 		// Re-check staleness at fire time in case Action Scheduler runs the
 		// action well after its scheduled time (e.g. WP-Cron stalled for weeks).
-		$kyc_date = (int) get_option( WC_Payments_Account::KYC_COMPLETION_DATE_OPTION, 0 );
+		$kyc_date = (int) get_option( Account::KYC_COMPLETION_DATE_OPTION, 0 );
 		if ( ! $kyc_date ) {
 			return;
 		}
@@ -155,7 +160,7 @@ class WC_Payments_Post_Kyc_Activation_Email_Service {
 		$emails = WC()->mailer()->get_emails();
 		$email  = $emails['WC_Payments_Email_Post_Kyc_Activation'] ?? null;
 
-		if ( ! $email instanceof WC_Payments_Email_Post_Kyc_Activation ) {
+		if ( ! $email instanceof EmailPostKycActivation ) {
 			return;
 		}
 
@@ -197,11 +202,11 @@ class WC_Payments_Post_Kyc_Activation_Email_Service {
 			return false;
 		}
 
-		if ( WC_Payments::mode()->is_test() || WC_Payments::mode()->is_dev() ) {
+		if ( WooPayments::mode()->is_test() || WooPayments::mode()->is_dev() ) {
 			return false;
 		}
 
-		if ( ! get_option( WC_Payments_Account::KYC_COMPLETION_DATE_OPTION ) ) {
+		if ( ! get_option( Account::KYC_COMPLETION_DATE_OPTION ) ) {
 			return false;
 		}
 
@@ -240,3 +245,5 @@ class WC_Payments_Post_Kyc_Activation_Email_Service {
 		exit;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Post_Kyc_Activation_Email_Service', false ) || \class_alias( PostKycActivationEmailService::class, 'WC_Payments_Post_Kyc_Activation_Email_Service', false );

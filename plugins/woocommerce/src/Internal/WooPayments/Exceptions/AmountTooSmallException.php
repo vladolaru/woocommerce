@@ -5,14 +5,14 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Exceptions;
+namespace Automattic\WooCommerce\Internal\WooPayments\Exceptions;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * Class representing Amount_Too_Small_Exception
  */
-class Amount_Too_Small_Exception extends API_Exception {
+class AmountTooSmallException extends ApiException {
 	/**
 	 * Holds the minimum amount, returned from the API.
 	 *
@@ -62,3 +62,5 @@ class Amount_Too_Small_Exception extends API_Exception {
 		return $this->currency;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Exceptions\\Amount_Too_Small_Exception', false ) || \class_alias( AmountTooSmallException::class, 'WCPay\\Exceptions\\Amount_Too_Small_Exception', false );

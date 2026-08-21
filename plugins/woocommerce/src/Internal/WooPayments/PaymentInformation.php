@@ -5,22 +5,22 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay;
+namespace Automattic\WooCommerce\Internal\WooPayments;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
 
-use WCPay\Constants\Payment_Method;
-use WCPay\Constants\Payment_Type;
-use WCPay\Constants\Payment_Initiated_By;
-use WCPay\Constants\Payment_Capture_Type;
-use WCPay\Exceptions\Invalid_Payment_Method_Exception;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentMethod;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentType;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentInitiatedBy;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentCaptureType;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\InvalidPaymentMethodException;
 
 /**
  * Mostly a wrapper containing information on a single payment.
  */
-class Payment_Information {
+class PaymentInformation {
 	/**
 	 * Key used to indicate that an error occurred during the payment method creation in the client.
 	 *
@@ -59,21 +59,21 @@ class Payment_Information {
 	/**
 	 * Indicates whether the payment is merchant-initiated (true) or customer-initiated (false).
 	 *
-	 * @var ?Payment_Initiated_By
+	 * @var ?PaymentInitiatedBy
 	 */
 	private $payment_initiated_by;
 
 	/**
 	 * Indicates whether the payment will be only authorized (true) or captured immediately (false).
 	 *
-	 * @var ?Payment_Capture_Type
+	 * @var ?PaymentCaptureType
 	 */
 	private $manual_capture;
 
 	/**
 	 * The type of the payment. `single`, `recurring`, etc.
 	 *
-	 * @var Payment_Type
+	 * @var PaymentType
 	 */
 	private $payment_type;
 
@@ -131,42 +131,42 @@ class Payment_Information {
 	 *
 	 * @param string               $payment_method The ID of the payment method used for this payment.
 	 * @param \WC_Order            $order The order object.
-	 * @param Payment_Type         $payment_type The type of the payment.
+	 * @param PaymentType         $payment_type The type of the payment.
 	 * @param \WC_Payment_Token    $token The payment token used for this payment.
-	 * @param Payment_Initiated_By $payment_initiated_by Indicates whether the payment is merchant-initiated or customer-initiated.
-	 * @param Payment_Capture_Type $manual_capture Indicates whether the payment will be only authorized or captured immediately.
+	 * @param PaymentInitiatedBy $payment_initiated_by Indicates whether the payment is merchant-initiated or customer-initiated.
+	 * @param PaymentCaptureType $manual_capture Indicates whether the payment will be only authorized or captured immediately.
 	 * @param string               $cvc_confirmation The CVC confirmation for this payment method.
 	 * @param string               $fingerprint The attached fingerprint.
 	 * @param string               $payment_method_stripe_id The Stripe ID of the payment method used for this payment.
 	 * @param string               $customer_id The WCPay Customer ID that owns the payment token.
 	 *
-	 * @throws Invalid_Payment_Method_Exception When no payment method is found in the provided request.
+	 * @throws InvalidPaymentMethodException When no payment method is found in the provided request.
 	 */
 	public function __construct(
 		string $payment_method,
 		?\WC_Order $order = null,
-		?Payment_Type $payment_type = null,
+		?PaymentType $payment_type = null,
 		?\WC_Payment_Token $token = null,
-		?Payment_Initiated_By $payment_initiated_by = null,
-		?Payment_Capture_Type $manual_capture = null,
+		?PaymentInitiatedBy $payment_initiated_by = null,
+		?PaymentCaptureType $manual_capture = null,
 		?string $cvc_confirmation = null,
 		string $fingerprint = '',
 		?string $payment_method_stripe_id = null,
 		?string $customer_id = null
 	) {
-		if ( empty( $payment_method ) && empty( $token ) && ! \WC_Payments::is_network_saved_cards_enabled() ) {
+		if ( empty( $payment_method ) && empty( $token ) && ! \Automattic\WooCommerce\Internal\WooPayments\WooPayments::is_network_saved_cards_enabled() ) {
 			// If network-wide cards are enabled, a payment method or token may not be specified and the platform default one will be used.
-			throw new Invalid_Payment_Method_Exception(
-				esc_html__( 'Invalid or missing payment details. Please ensure the provided payment method is correctly entered.', 'woocommerce-payments' ),
+			throw new InvalidPaymentMethodException(
+				esc_html__( 'Invalid or missing payment details. Please ensure the provided payment method is correctly entered.', 'woocommerce' ),
 				'payment_method_not_provided'
 			);
 		}
 		$this->payment_method           = $payment_method;
 		$this->order                    = $order;
 		$this->token                    = $token;
-		$this->payment_initiated_by     = $payment_initiated_by ?? Payment_Initiated_By::CUSTOMER();
-		$this->manual_capture           = $manual_capture ?? Payment_Capture_Type::AUTOMATIC();
-		$this->payment_type             = $payment_type ?? Payment_Type::SINGLE();
+		$this->payment_initiated_by     = $payment_initiated_by ?? PaymentInitiatedBy::CUSTOMER();
+		$this->manual_capture           = $manual_capture ?? PaymentCaptureType::AUTOMATIC();
+		$this->payment_type             = $payment_type ?? PaymentType::SINGLE();
 		$this->cvc_confirmation         = $cvc_confirmation;
 		$this->fingerprint              = $fingerprint;
 		$this->payment_method_stripe_id = $payment_method_stripe_id;
@@ -179,7 +179,7 @@ class Payment_Information {
 	 * @return bool True if payment was initiated by the merchant, false otherwise.
 	 */
 	public function is_merchant_initiated(): bool {
-		return $this->payment_initiated_by->equals( Payment_Initiated_By::MERCHANT() );
+		return $this->payment_initiated_by->equals( PaymentInitiatedBy::MERCHANT() );
 	}
 
 	/**
@@ -253,7 +253,7 @@ class Payment_Information {
 	 * @return bool True if the payment should be only authorized, false if it should be captured immediately.
 	 */
 	public function is_using_manual_capture(): bool {
-		return $this->manual_capture->equals( Payment_Capture_Type::MANUAL() );
+		return $this->manual_capture->equals( PaymentCaptureType::MANUAL() );
 	}
 
 	/**
@@ -261,9 +261,9 @@ class Payment_Information {
 	 *
 	 * @param array                $request Associative array containing payment request information.
 	 * @param \WC_Order            $order The order object.
-	 * @param Payment_Type         $payment_type The type of the payment.
-	 * @param Payment_Initiated_By $payment_initiated_by Indicates whether the payment is merchant-initiated or customer-initiated.
-	 * @param Payment_Capture_Type $manual_capture Indicates whether the payment will be only authorized or captured immediately.
+	 * @param PaymentType         $payment_type The type of the payment.
+	 * @param PaymentInitiatedBy $payment_initiated_by Indicates whether the payment is merchant-initiated or customer-initiated.
+	 * @param PaymentCaptureType $manual_capture Indicates whether the payment will be only authorized or captured immediately.
 	 * @param string               $payment_method_stripe_id The Stripe ID of the payment method used for this payment.
 	 *
 	 * @throws \Exception - If no payment method is found in the provided request.
@@ -271,11 +271,11 @@ class Payment_Information {
 	public static function from_payment_request(
 		array $request,
 		?\WC_Order $order = null,
-		?Payment_Type $payment_type = null,
-		?Payment_Initiated_By $payment_initiated_by = null,
-		?Payment_Capture_Type $manual_capture = null,
+		?PaymentType $payment_type = null,
+		?PaymentInitiatedBy $payment_initiated_by = null,
+		?PaymentCaptureType $manual_capture = null,
 		?string $payment_method_stripe_id = null
-	): Payment_Information {
+	): PaymentInformation {
 		$payment_method   = self::get_payment_method_from_request( $request );
 		$token            = self::get_token_from_request( $request );
 		$cvc_confirmation = self::get_cvc_confirmation_from_request( $request );
@@ -285,11 +285,11 @@ class Payment_Information {
 			$order->add_meta_data( 'is_woopay', true, true );
 			$order->save_meta_data();
 		}
-		$payment_information = new Payment_Information( $payment_method, $order, $payment_type, $token, $payment_initiated_by, $manual_capture, $cvc_confirmation, $fingerprint, $payment_method_stripe_id );
+		$payment_information = new PaymentInformation( $payment_method, $order, $payment_type, $token, $payment_initiated_by, $manual_capture, $cvc_confirmation, $fingerprint, $payment_method_stripe_id );
 
 		if ( self::PAYMENT_METHOD_ERROR === $payment_method ) {
 			$error_message = empty( $request['wcpay-payment-method-error-message'] )
-				? __( "We're not able to process this payment. Please try again later.", 'woocommerce-payments' )
+				? __( "We're not able to process this payment. Please try again later.", 'woocommerce' )
 				: $request['wcpay-payment-method-error-message'];
 			$error_code    = empty( $request['wcpay-payment-method-error-code'] ) ? 'unknown-error' : $request['wcpay-payment-method-error-code'];
 			$error         = new \WP_Error( $error_code, $error_message );
@@ -392,7 +392,7 @@ class Payment_Information {
 	/**
 	 * Changes the type of the payment.
 	 *
-	 * @param Payment_Type $type The new type.
+	 * @param PaymentType $type The new type.
 	 */
 	public function set_payment_type( $type ) {
 		$this->payment_type = $type;
@@ -401,7 +401,7 @@ class Payment_Information {
 	/**
 	 * Retrieves the type of the payment.
 	 *
-	 * @return Payment_Type The payment type.
+	 * @return PaymentType The payment type.
 	 */
 	public function get_payment_type() {
 		return $this->payment_type;
@@ -519,6 +519,8 @@ class Payment_Information {
 	 * @return bool True if the payment method is an offline payment method, false otherwise.
 	 */
 	public function is_offline_payment_method(): bool {
-		return in_array( $this->payment_method_stripe_id, Payment_Method::OFFLINE_PAYMENT_METHODS, true );
+		return in_array( $this->payment_method_stripe_id, PaymentMethod::OFFLINE_PAYMENT_METHODS, true );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Payment_Information', false ) || \class_alias( PaymentInformation::class, 'WCPay\\Payment_Information', false );

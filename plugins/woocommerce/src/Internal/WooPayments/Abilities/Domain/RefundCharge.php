@@ -5,11 +5,11 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Internal\Abilities\Domain;
+namespace Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain;
 
 use Automattic\WooCommerce\Abilities\AbilityDefinition;
-use WCPay\Internal\Abilities\AbilitiesRegistrar;
-use WCPay\Internal\Service\RefundService;
+use Automattic\WooCommerce\Internal\WooPayments\Abilities\AbilitiesRegistrar;
+use Automattic\WooCommerce\Internal\WooPayments\Service\RefundService;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -24,7 +24,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * @internal Only loaded when WooCommerce 10.9+ is active.
  *
- * @see \WCPay\Internal\Service\RefundService::refund_charge()
+ * @see \Automattic\WooCommerce\Internal\WooPayments\Service\RefundService::refund_charge()
  */
 class RefundCharge extends AbstractWCPayAbility implements AbilityDefinition {
 
@@ -44,8 +44,8 @@ class RefundCharge extends AbstractWCPayAbility implements AbilityDefinition {
 	 */
 	public static function get_registration_args(): array {
 		return [
-			'label'               => __( 'Refund a charge', 'woocommerce-payments' ),
-			'description'         => __( 'Create a full or partial refund on a Stripe charge. Supply a stable idempotency_key to make retries safe — identical keys return the original refund. Amount is in minor units (e.g. cents).', 'woocommerce-payments' ),
+			'label'               => __( 'Refund a charge', 'woocommerce' ),
+			'description'         => __( 'Create a full or partial refund on a Stripe charge. Supply a stable idempotency_key to make retries safe — identical keys return the original refund. Amount is in minor units (e.g. cents).', 'woocommerce' ),
 			'category'            => AbilitiesRegistrar::CATEGORY_SLUG,
 			'input_schema'        => [
 				'type'                 => 'object',
@@ -54,21 +54,21 @@ class RefundCharge extends AbstractWCPayAbility implements AbilityDefinition {
 					'charge_id'       => [
 						'type'        => 'string',
 						'pattern'     => '^(ch_|py_)',
-						'description' => __( 'Stripe charge ID to refund (ch_… or py_…).', 'woocommerce-payments' ),
+						'description' => __( 'Stripe charge ID to refund (ch_… or py_…).', 'woocommerce' ),
 					],
 					'amount'          => [
 						'type'        => 'integer',
 						'minimum'     => 1,
-						'description' => __( 'Amount to refund in minor units (e.g. cents). Omit for a full refund.', 'woocommerce-payments' ),
+						'description' => __( 'Amount to refund in minor units (e.g. cents). Omit for a full refund.', 'woocommerce' ),
 					],
 					'reason'          => [
 						'type'        => 'string',
 						'enum'        => [ 'duplicate', 'fraudulent', 'requested_by_customer' ],
-						'description' => __( 'Optional refund reason.', 'woocommerce-payments' ),
+						'description' => __( 'Optional refund reason.', 'woocommerce' ),
 					],
 					'idempotency_key' => [
 						'type'        => 'string',
-						'description' => __( 'Required. A stable, caller-unique key so duplicate retries dedupe to the original refund instead of creating a second one. Reuse the exact same key when retrying the same logical refund.', 'woocommerce-payments' ),
+						'description' => __( 'Required. A stable, caller-unique key so duplicate retries dedupe to the original refund instead of creating a second one. Reuse the exact same key when retrying the same logical refund.', 'woocommerce' ),
 					],
 				],
 				'additionalProperties' => false,
@@ -99,14 +99,14 @@ class RefundCharge extends AbstractWCPayAbility implements AbilityDefinition {
 		if ( ! is_array( $input ) || ! isset( $input['charge_id'] ) || ! is_string( $input['charge_id'] ) || '' === $input['charge_id'] ) {
 			return new \WP_Error(
 				'wcpay_missing_charge_id',
-				__( 'A charge_id is required to create a refund.', 'woocommerce-payments' )
+				__( 'A charge_id is required to create a refund.', 'woocommerce' )
 			);
 		}
 
 		if ( ! isset( $input['idempotency_key'] ) || ! is_string( $input['idempotency_key'] ) || '' === $input['idempotency_key'] ) {
 			return new \WP_Error(
 				'wcpay_missing_idempotency_key',
-				__( 'An idempotency_key is required so refund retries are safe.', 'woocommerce-payments' )
+				__( 'An idempotency_key is required so refund retries are safe.', 'woocommerce' )
 			);
 		}
 
@@ -127,3 +127,5 @@ class RefundCharge extends AbstractWCPayAbility implements AbilityDefinition {
 		return \wcpay_get_container()->get( RefundService::class );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Internal\\Abilities\\Domain\\RefundCharge', false ) || \class_alias( RefundCharge::class, 'WCPay\\Internal\\Abilities\\Domain\\RefundCharge', false );

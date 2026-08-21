@@ -5,11 +5,11 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Tests\Internal\Proxy;
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Proxy;
 
 use Exception;
-use WCPAY_UnitTestCase;
-use WCPay\Internal\Proxy\LegacyProxy;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+use Automattic\WooCommerce\Internal\WooPayments\Proxy\LegacyProxy;
 use PHPUnit\Framework\MockObject\MockObject;
 
 // We'll have a helper here, which is not used outside of this file.
@@ -58,7 +58,7 @@ function wcpay_proxy_test( ProxyObject $obj, $param ) {
 /**
  * Legacy proxy unit tests.
  */
-class LegacyProxyTest extends WCPAY_UnitTestCase {
+class LegacyProxyTest extends WooPaymentsUnitTestCase {
 	/**
 	 * Service under test.
 	 *
@@ -74,7 +74,7 @@ class LegacyProxyTest extends WCPAY_UnitTestCase {
 	/**
 	 * Instantiate the service under test.
 	 */
-	protected function setUp(): void {
+	public function setUp(): void {
 		$this->sut         = new LegacyProxy();
 		$this->mock_object = $this->createMock( ProxyObject::class );
 	}

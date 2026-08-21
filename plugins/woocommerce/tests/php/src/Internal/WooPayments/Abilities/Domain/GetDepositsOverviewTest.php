@@ -5,16 +5,16 @@
  * @package WooCommerce\Payments\Tests
  */
 
-namespace WCPay\Tests\Internal\Abilities\Domain;
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Abilities\Domain;
 
-use WCPAY_UnitTestCase;
-use WCPay\Internal\Abilities\AbilitiesRegistrar;
-use WCPay\Internal\Abilities\Domain\GetDepositsOverview;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+use Automattic\WooCommerce\Internal\WooPayments\Abilities\AbilitiesRegistrar;
+use Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\GetDepositsOverview;
 
 /**
- * @coversDefaultClass \WCPay\Internal\Abilities\Domain\GetDepositsOverview
+ * @coversDefaultClass \Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\GetDepositsOverview
  */
-class GetDepositsOverviewTest extends WCPAY_UnitTestCase {
+class GetDepositsOverviewTest extends WooPaymentsUnitTestCase {
 
 
 	public function test_name(): void {

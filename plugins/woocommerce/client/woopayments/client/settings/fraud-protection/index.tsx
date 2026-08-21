@@ -20,7 +20,7 @@ const FraudProtection: React.FC = () => {
 					<h4>
 						{ __(
 							'Set your payment risk level',
-							'woocommerce-payments'
+							'woocommerce'
 						) }
 					</h4>
 					<ProtectionLevels />

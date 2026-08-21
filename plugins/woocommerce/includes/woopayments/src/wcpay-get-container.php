@@ -5,7 +5,7 @@
  * @package WooCommerce\Payments
  */
 
-use WCPay\Container;
+use Automattic\WooCommerce\Internal\WooPayments\Container;
 
 /**
  * Returns the WCPay DI container.

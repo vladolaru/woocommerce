@@ -39,7 +39,7 @@ const MissingOrderNotice: React.FC< MissingOrderNoticeProps > = ( {
 								onClick={ onButtonClick }
 								__next40pxDefaultSize
 							>
-								{ __( 'Refund', 'woocommerce-payments' ) }
+								{ __( 'Refund', 'woocommerce' ) }
 							</Button>
 						) : (
 							<></>
@@ -48,16 +48,16 @@ const MissingOrderNotice: React.FC< MissingOrderNoticeProps > = ( {
 				>
 					{ __(
 						'This transaction is not connected to order. ',
-						'woocommerce-payments'
+						'woocommerce'
 					) }
 					{ charge.refunded
 						? __(
 								'It has been refunded and is not a subject for disputes.',
-								'woocommerce-payments'
+								'woocommerce'
 						  )
 						: __(
 								'Investigate this purchase and refund the transaction as needed.',
-								'woocommerce-payments'
+								'woocommerce'
 						  ) }
 				</CardNotice>
 			</Loadable>

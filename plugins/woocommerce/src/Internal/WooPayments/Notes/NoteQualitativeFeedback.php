@@ -5,15 +5,18 @@
  * @package WooCommerce\Payments\Admin
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments\Notes;
+
 use Automattic\WooCommerce\Admin\Notes\Note;
 use Automattic\WooCommerce\Admin\Notes\NoteTraits;
+use Automattic\WooCommerce\Internal\WooPayments\Utils;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * Class WC_Payments_Notes_Qualitative_Feedback
  */
-class WC_Payments_Notes_Qualitative_Feedback {
+class NoteQualitativeFeedback {
 	use NoteTraits;
 
 	/**
@@ -38,7 +41,7 @@ class WC_Payments_Notes_Qualitative_Feedback {
 		}
 
 		// We should have at least one transaction.
-		if ( WC_Payments_Utils::is_hpos_tables_usage_enabled() ) {
+		if ( Utils::is_hpos_tables_usage_enabled() ) {
 			$result = $wpdb->get_var(
 				"SELECT EXISTS(
 					SELECT 1
@@ -67,18 +70,18 @@ class WC_Payments_Notes_Qualitative_Feedback {
 		$note->set_title(
 			sprintf(
 				/* translators: %s: WooPayments */
-				__( 'Help us make improvements to %s', 'woocommerce-payments' ),
+				__( 'Help us make improvements to %s', 'woocommerce' ),
 				'WooPayments'
 			)
 		);
-		$note->set_content( __( 'Share your feedback in this 2 minute survey about how we can make the process of accepting payments more useful for your store.', 'woocommerce-payments' ) );
+		$note->set_content( __( 'Share your feedback in this 2 minute survey about how we can make the process of accepting payments more useful for your store.', 'woocommerce' ) );
 		$note->set_content_data( (object) [] );
 		$note->set_type( Note::E_WC_ADMIN_NOTE_INFORMATIONAL );
 		$note->set_name( self::NOTE_NAME );
 		$note->set_source( 'woocommerce-payments' );
 		$note->add_action(
 			self::NOTE_NAME,
-			__( 'Share feedback', 'woocommerce-payments' ),
+			__( 'Share feedback', 'woocommerce' ),
 			self::NOTE_DOCUMENTATION_URL,
 			'unactioned',
 			true
@@ -87,3 +90,5 @@ class WC_Payments_Notes_Qualitative_Feedback {
 		return $note;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Notes_Qualitative_Feedback', false ) || \class_alias( NoteQualitativeFeedback::class, 'WC_Payments_Notes_Qualitative_Feedback', false );

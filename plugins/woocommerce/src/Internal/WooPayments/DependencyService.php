@@ -5,17 +5,19 @@
  * @package WooCommerce\Payments
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
 
-use WCPay\Database_Cache;
+use Automattic\WooCommerce\Internal\WooPayments\DatabaseCache;
 
 /**
  * Validates dependencies (core, plugins, versions) for WCPAY
  * Used in the plugin main class for validation.
  */
-class WC_Payments_Dependency_Service {
+class DependencyService {
 
 	const WOOCORE_NOT_FOUND     = 'woocore_disabled';
 	const WOOCORE_INCOMPATIBLE  = 'woocore_outdated';
@@ -61,13 +63,13 @@ class WC_Payments_Dependency_Service {
 
 		// Show a message when assets are not built in a dev build.
 		if ( ! $this->are_assets_built() ) {
-			WC_Payments::display_admin_error( $this->get_notice_for_invalid_dependency( self::DEV_ASSETS_NOT_BUILT ) );
+			WooPayments::display_admin_error( $this->get_notice_for_invalid_dependency( self::DEV_ASSETS_NOT_BUILT ) );
 		}
 
 		$invalid_dependencies = $this->get_invalid_dependencies();
 
 		if ( ! empty( $invalid_dependencies ) ) {
-			WC_Payments::display_admin_error( $this->get_notice_for_invalid_dependency( $invalid_dependencies[0] ) );
+			WooPayments::display_admin_error( $this->get_notice_for_invalid_dependency( $invalid_dependencies[0] ) );
 		}
 	}
 
@@ -125,7 +127,7 @@ class WC_Payments_Dependency_Service {
 	 */
 	public function is_woo_core_version_compatible() {
 
-		$plugin_headers = WC_Payments::get_plugin_headers();
+		$plugin_headers = WooPayments::get_plugin_headers();
 		$wc_version     = $plugin_headers['WCRequires'];
 
 		// Check if the version of WooCommerce is compatible with WooPayments.
@@ -166,7 +168,7 @@ class WC_Payments_Dependency_Service {
 	 */
 	public function is_wp_version_compatible() {
 
-		$plugin_headers = WC_Payments::get_plugin_headers();
+		$plugin_headers = WooPayments::get_plugin_headers();
 		$wp_version     = $plugin_headers['RequiresWP'];
 
 		return version_compare( get_bloginfo( 'version' ), $wp_version, '>=' );
@@ -190,7 +192,7 @@ class WC_Payments_Dependency_Service {
 	 */
 	private function get_notice_for_invalid_dependency( $code ) {
 
-		$plugin_headers = WC_Payments::get_plugin_headers();
+		$plugin_headers = WooPayments::get_plugin_headers();
 		$wp_version     = $plugin_headers['RequiresWP'];
 		$wc_version     = $plugin_headers['WCRequires'];
 
@@ -198,10 +200,10 @@ class WC_Payments_Dependency_Service {
 
 		switch ( $code ) {
 			case self::WOOCORE_NOT_FOUND:
-				$error_message = WC_Payments_Utils::esc_interpolated_html(
+				$error_message = Utils::esc_interpolated_html(
 					sprintf(
 						/* translators: %1$s: WooPayments, %2$s: WooCommerce */
-						__( '%1$s requires <a>%2$s</a> to be installed and active.', 'woocommerce-payments' ),
+						__( '%1$s requires <a>%2$s</a> to be installed and active.', 'woocommerce' ),
 						'WooPayments',
 						'WooCommerce'
 					),
@@ -212,21 +214,21 @@ class WC_Payments_Dependency_Service {
 					if ( is_wp_error( validate_plugin( 'woocommerce/woocommerce.php' ) ) ) {
 						// WooCommerce is not installed.
 						$activate_url  = wp_nonce_url( admin_url( 'update.php?action=install-plugin&plugin=woocommerce' ), 'install-plugin_woocommerce' );
-						$activate_text = __( 'Install WooCommerce', 'woocommerce-payments' );
+						$activate_text = __( 'Install WooCommerce', 'woocommerce' );
 					} else {
 						// WooCommerce is installed, so it just needs to be enabled.
 						$activate_url  = wp_nonce_url( admin_url( 'plugins.php?action=activate&plugin=woocommerce/woocommerce.php' ), 'activate-plugin_woocommerce/woocommerce.php' );
-						$activate_text = __( 'Activate WooCommerce', 'woocommerce-payments' );
+						$activate_text = __( 'Activate WooCommerce', 'woocommerce' );
 					}
 					$error_message .= ' <a href="' . $activate_url . '">' . $activate_text . '</a>';
 				}
 
 				break;
 			case self::WOOCORE_INCOMPATIBLE:
-				$error_message = WC_Payments_Utils::esc_interpolated_html(
+				$error_message = Utils::esc_interpolated_html(
 					sprintf(
 						/* translators: %1: WooPayments, %2: current WooCommerce Payment version, %3: WooCommerce, %4: required WC version number, %5: currently installed WC version number */
-						__( '%1$s %2$s requires <strong>%3$s %4$s</strong> or greater to be installed (you are using %5$s). ', 'woocommerce-payments' ),
+						__( '%1$s %2$s requires <strong>%3$s %4$s</strong> or greater to be installed (you are using %5$s). ', 'woocommerce' ),
 						'WooPayments',
 						WCPAY_VERSION_NUMBER,
 						'WooCommerce',
@@ -239,10 +241,10 @@ class WC_Payments_Dependency_Service {
 				if ( current_user_can( 'update_plugins' ) ) {
 					// Take the user to the "plugins" screen instead of trying to update WooCommerce inline. WooCommerce adds important information
 					// on its plugin row regarding the currently installed extensions and their compatibility with the latest WC version.
-					$error_message .= '<br/>' . WC_Payments_Utils::esc_interpolated_html(
+					$error_message .= '<br/>' . Utils::esc_interpolated_html(
 						sprintf(
 							/* translators: %1$s: WooCommerce, %2$s: WooPayments, a1: link to the Plugins page, a2: link to the page having all previous versions */
-							__( '<a1>Update %1$s</a1> <strong>(recommended)</strong> or manually re-install <a2>a previous version</a2> of %2$s.', 'woocommerce-payments' ),
+							__( '<a1>Update %1$s</a1> <strong>(recommended)</strong> or manually re-install <a2>a previous version</a2> of %2$s.', 'woocommerce' ),
 							'WooCommerce',
 							'WooPayments'
 						),
@@ -257,10 +259,10 @@ class WC_Payments_Dependency_Service {
 
 				break;
 			case self::WOOADMIN_NOT_FOUND:
-				$error_message = WC_Payments_Utils::esc_interpolated_html(
+				$error_message = Utils::esc_interpolated_html(
 					sprintf(
 						/* translators: %1$s: WooPayments, %2$s: WooCommerce Admin */
-						__( '%1$s requires %2$s to be enabled. Please remove the <code>woocommerce_admin_disabled</code> filter to use %1$s.', 'woocommerce-payments' ),
+						__( '%1$s requires %2$s to be enabled. Please remove the <code>woocommerce_admin_disabled</code> filter to use %1$s.', 'woocommerce' ),
 						'WooPayments',
 						'WooCommerce Admin'
 					),
@@ -269,10 +271,10 @@ class WC_Payments_Dependency_Service {
 
 				break;
 			case self::WOOADMIN_INCOMPATIBLE:
-				$error_message = WC_Payments_Utils::esc_interpolated_html(
+				$error_message = Utils::esc_interpolated_html(
 					sprintf(
 						/* translators: %1: WooPayments, %2: WooCommerce Admin, %3: required WC-Admin version number, %4: currently installed WC-Admin version number */
-						__( '%1$s requires <strong>%2$s %3$s</strong> or greater to be installed (you are using %4$s).', 'woocommerce-payments' ),
+						__( '%1$s requires <strong>%2$s %3$s</strong> or greater to be installed (you are using %4$s).', 'woocommerce' ),
 						'WooPayments',
 						'WooCommerce Admin',
 						WCPAY_MIN_WC_ADMIN_VERSION,
@@ -282,19 +284,19 @@ class WC_Payments_Dependency_Service {
 				);
 
 				// Let's assume for now that any WC-Admin version bundled with WooCommerce will meet our minimum requirements.
-				$error_message .= ' ' . __( 'There is a newer version of WooCommerce Admin bundled with WooCommerce.', 'woocommerce-payments' );
+				$error_message .= ' ' . __( 'There is a newer version of WooCommerce Admin bundled with WooCommerce.', 'woocommerce' );
 
 				if ( current_user_can( 'deactivate_plugins' ) ) {
 					$deactivate_url = wp_nonce_url( admin_url( 'plugins.php?action=deactivate&plugin=woocommerce-admin/woocommerce-admin.php' ), 'deactivate-plugin_woocommerce-admin/woocommerce-admin.php' );
-					$error_message .= ' <a href="' . $deactivate_url . '">' . __( 'Use the bundled version of WooCommerce Admin', 'woocommerce-payments' ) . '</a>';
+					$error_message .= ' <a href="' . $deactivate_url . '">' . __( 'Use the bundled version of WooCommerce Admin', 'woocommerce' ) . '</a>';
 				}
 
 				break;
 			case self::WP_INCOMPATIBLE:
-				$error_message = WC_Payments_Utils::esc_interpolated_html(
+				$error_message = Utils::esc_interpolated_html(
 					sprintf(
 						/* translators: %1: WooPayments, %2: required WP version number, %3: currently installed WP version number */
-						__( '%1$s requires <strong>WordPress %2$s</strong> or greater (you are using %3$s).', 'woocommerce-payments' ),
+						__( '%1$s requires <strong>WordPress %2$s</strong> or greater (you are using %3$s).', 'woocommerce' ),
 						'WooPayments',
 						$wp_version,
 						get_bloginfo( 'version' )
@@ -302,16 +304,16 @@ class WC_Payments_Dependency_Service {
 					[ 'strong' => '<strong>' ]
 				);
 				if ( current_user_can( 'update_core' ) ) {
-					$error_message .= ' <a href="' . admin_url( 'update-core.php' ) . '">' . __( 'Update WordPress', 'woocommerce-payments' ) . '</a>';
+					$error_message .= ' <a href="' . admin_url( 'update-core.php' ) . '">' . __( 'Update WordPress', 'woocommerce' ) . '</a>';
 				}
 				break;
 			case self::DEV_ASSETS_NOT_BUILT:
-				$error_message = WC_Payments_Utils::esc_interpolated_html(
+				$error_message = Utils::esc_interpolated_html(
 					sprintf(
 						/* translators: %s: WooPayments */
 						__(
 							'You have installed a development version of %s which requires files to be built. From the plugin directory, run <code>npm run build:client</code> to build and minify assets. Alternatively, you can download a pre-built version of the plugin from the <a1>WordPress.org repository</a1> or by visiting the <a2>releases page in the GitHub repository</a2>.',
-							'woocommerce-payments'
+							'woocommerce'
 						),
 						'WooPayments'
 					),
@@ -343,7 +345,9 @@ class WC_Payments_Dependency_Service {
 	 * @return bool True if the cache data exists in wp_options.
 	 */
 	private static function has_cached_account_connection(): bool {
-		$account_data = get_option( Database_Cache::ACCOUNT_KEY );
+		$account_data = get_option( DatabaseCache::ACCOUNT_KEY );
 		return isset( $account_data['data'] ) && is_array( $account_data['data'] ) && ! empty( $account_data['data'] );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Dependency_Service', false ) || \class_alias( DependencyService::class, 'WC_Payments_Dependency_Service', false );

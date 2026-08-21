@@ -5,7 +5,10 @@
  * @package WooCommerce\Payments
  */
 
-use WCPay\Constants\Payment_Method;
+namespace Automattic\WooCommerce\Internal\WooPayments;
+
+use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentMethod;
+use WC_AJAX;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -13,28 +16,28 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * WC_Payments_Payment_Method_Messaging_Element class.
  */
-class WC_Payments_Payment_Method_Messaging_Element {
+class PaymentMethodMessagingElement {
 	/**
 	 * WC_Payments_Account instance to get information about the account.
 	 *
-	 * @var WC_Payments_Account
+	 * @var Account
 	 */
 	private $account;
 	/**
 	 * WC_Payments_Gateway instance to get information about the enabled payment methods.
 	 *
-	 * @var WC_Payment_Gateway_WCPay
+	 * @var Gateway
 	 */
 	private $gateway;
 
 	/**
 	 * WC_Payments_Payment_Method_Messaging_Element constructor
 	 *
-	 * @param  WC_Payments_Account      $account Account instance.
-	 * @param  WC_Payment_Gateway_WCPay $gateway Gateway instance.
+	 * @param  Account      $account Account instance.
+	 * @param  Gateway $gateway Gateway instance.
 	 * @return void
 	 */
-	public function __construct( WC_Payments_Account $account, WC_Payment_Gateway_WCPay $gateway ) {
+	public function __construct( Account $account, Gateway $gateway ) {
 		$this->account = $account;
 		$this->gateway = $gateway;
 	}
@@ -45,7 +48,7 @@ class WC_Payments_Payment_Method_Messaging_Element {
 	 * @return string|void The HTML markup for the payment method message container.
 	 */
 	public function init() {
-		$is_cart_block = WC_Payments_Utils::is_cart_block();
+		$is_cart_block = Utils::is_cart_block();
 
 		if ( ! is_product() && ! is_cart() && ! $is_cart_block ) {
 			return;
@@ -85,7 +88,7 @@ class WC_Payments_Payment_Method_Messaging_Element {
 			$price              = $get_price_fn( $product );
 			$product_variations = [
 				'base_product' => [
-					'amount'   => WC_Payments_Utils::prepare_amount( $price, $currency_code ),
+					'amount'   => Utils::prepare_amount( $price, $currency_code ),
 					'currency' => $currency_code,
 				],
 			];
@@ -97,7 +100,7 @@ class WC_Payments_Payment_Method_Messaging_Element {
 				if ( $variation ) {
 					$price                               = $get_price_fn( $variation );
 					$product_variations[ $variation_id ] = [
-						'amount'   => WC_Payments_Utils::prepare_amount( $price, $currency_code ),
+						'amount'   => Utils::prepare_amount( $price, $currency_code ),
 						'currency' => $currency_code,
 					];
 
@@ -108,7 +111,7 @@ class WC_Payments_Payment_Method_Messaging_Element {
 
 		$enabled_upe_payment_methods = $this->gateway->get_upe_enabled_payment_method_ids();
 		// Filter non BNPL out of the list of payment methods.
-		$bnpl_payment_methods = array_intersect( $enabled_upe_payment_methods, Payment_Method::BNPL_PAYMENT_METHODS );
+		$bnpl_payment_methods = array_intersect( $enabled_upe_payment_methods, PaymentMethod::BNPL_PAYMENT_METHODS );
 
 		// Filter out inactive payment methods to ensure only active BNPL methods are provided to the front-end.
 		$payment_method_statuses = $this->gateway->get_upe_enabled_payment_method_statuses();
@@ -130,7 +133,7 @@ class WC_Payments_Payment_Method_Messaging_Element {
 		);
 
 		// register the script.
-		WC_Payments::register_script_with_dependencies( 'WCPAY_PRODUCT_DETAILS', 'dist/product-details', [ 'stripe' ] );
+		WooPayments::register_script_with_dependencies( 'WCPAY_PRODUCT_DETAILS', 'dist/product-details', [ 'stripe' ] );
 		wp_enqueue_script( 'WCPAY_PRODUCT_DETAILS' );
 
 		// Enqueue the styles.
@@ -138,7 +141,7 @@ class WC_Payments_Payment_Method_Messaging_Element {
 			'wcpay-product-details',
 			plugins_url( 'dist/product-details.css', WCPAY_PLUGIN_FILE ),
 			[],
-			WC_Payments::get_file_version( 'dist/product-details.css' ),
+			WooPayments::get_file_version( 'dist/product-details.css' ),
 		);
 
 		$country = empty( $billing_country ) ? $store_country : $billing_country;
@@ -147,25 +150,25 @@ class WC_Payments_Payment_Method_Messaging_Element {
 			'productId'            => 'base_product',
 			'productVariations'    => $product_variations,
 			'country'              => $country,
-			'locale'               => WC_Payments_Utils::convert_to_stripe_locale( get_locale() ),
+			'locale'               => Utils::convert_to_stripe_locale( get_locale() ),
 			'accountId'            => $this->account->get_stripe_account_id(),
-			'publishableKey'       => $this->account->get_publishable_key( WC_Payments::mode()->is_test() ),
+			'publishableKey'       => $this->account->get_publishable_key( WooPayments::mode()->is_test() ),
 			'paymentMethods'       => array_values( $bnpl_payment_methods ),
 			'currencyCode'         => $currency_code,
 			'isCart'               => is_cart(),
 			'isCartBlock'          => $is_cart_block,
-			'cartTotal'            => WC_Payments_Utils::prepare_amount( $cart_total, $currency_code ),
+			'cartTotal'            => Utils::prepare_amount( $cart_total, $currency_code ),
 			'nonce'                => [
 				'get_cart_total'    => wp_create_nonce( 'wcpay-get-cart-total' ),
 				'is_bnpl_available' => wp_create_nonce( 'wcpay-is-bnpl-available' ),
 			],
 			'wcAjaxUrl'            => WC_AJAX::get_endpoint( '%%endpoint%%' ),
-			'shouldInitializePMME' => WC_Payments_Utils::is_any_bnpl_supporting_country( array_values( $bnpl_payment_methods ), $country, $currency_code ),
-			'stylesCacheVersion'   => WC_Payments_Styles_Cache::get_styles_cache_version(),
+			'shouldInitializePMME' => Utils::is_any_bnpl_supporting_country( array_values( $bnpl_payment_methods ), $country, $currency_code ),
+			'stylesCacheVersion'   => StylesCache::get_styles_cache_version(),
 		];
 
 		if ( $product ) {
-			$script_data['shouldShowPMME'] = WC_Payments_Utils::is_any_bnpl_method_available( array_values( $bnpl_payment_methods ), $country, $currency_code, $product_price );
+			$script_data['shouldShowPMME'] = Utils::is_any_bnpl_method_available( array_values( $bnpl_payment_methods ), $country, $currency_code, $product_price );
 		}
 
 		// Create a script tag with config.
@@ -180,3 +183,5 @@ class WC_Payments_Payment_Method_Messaging_Element {
 		}
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Payment_Method_Messaging_Element', false ) || \class_alias( PaymentMethodMessagingElement::class, 'WC_Payments_Payment_Method_Messaging_Element', false );

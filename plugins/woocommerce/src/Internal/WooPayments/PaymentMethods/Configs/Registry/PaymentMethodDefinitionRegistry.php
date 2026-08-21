@@ -5,27 +5,27 @@
  * @package WCPay\PaymentMethods\Configs\Registry
  */
 
-namespace WCPay\PaymentMethods\Configs\Registry;
+namespace Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Registry;
 
-use WCPay\PaymentMethods\Configs\Definitions\AffirmDefinition;
-use WCPay\PaymentMethods\Configs\Definitions\AfterpayDefinition;
-use WCPay\PaymentMethods\Configs\Definitions\CardDefinition;
-use WCPay\PaymentMethods\Configs\Definitions\AlipayDefinition;
-use WCPay\PaymentMethods\Configs\Definitions\AmazonPayDefinition;
-use WCPay\PaymentMethods\Configs\Definitions\ApplePayDefinition;
-use WCPay\PaymentMethods\Configs\Definitions\BancontactDefinition;
-use WCPay\PaymentMethods\Configs\Definitions\BecsDefinition;
-use WCPay\PaymentMethods\Configs\Definitions\EpsDefinition;
-use WCPay\PaymentMethods\Configs\Definitions\GooglePayDefinition;
-use WCPay\PaymentMethods\Configs\Definitions\GrabPayDefinition;
-use WCPay\PaymentMethods\Configs\Definitions\IdealDefinition;
-use WCPay\PaymentMethods\Configs\Definitions\KlarnaDefinition;
-use WCPay\PaymentMethods\Configs\Definitions\LinkDefinition;
-use WCPay\PaymentMethods\Configs\Definitions\MultibancoDefinition;
-use WCPay\PaymentMethods\Configs\Definitions\P24Definition;
-use WCPay\PaymentMethods\Configs\Definitions\SepaDefinition;
-use WCPay\PaymentMethods\Configs\Definitions\WechatPayDefinition;
-use WCPay\PaymentMethods\Configs\Interfaces\PaymentMethodDefinitionInterface;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\AffirmDefinition;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\AfterpayDefinition;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\CardDefinition;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\AlipayDefinition;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\AmazonPayDefinition;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\ApplePayDefinition;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\BancontactDefinition;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\BecsDefinition;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\EpsDefinition;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\GooglePayDefinition;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\GrabPayDefinition;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\IdealDefinition;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\KlarnaDefinition;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\LinkDefinition;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\MultibancoDefinition;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\P24Definition;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\SepaDefinition;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\WechatPayDefinition;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Interfaces\PaymentMethodDefinitionInterface;
 
 /**
  * Registry for payment method definitions.
@@ -100,7 +100,7 @@ class PaymentMethodDefinitionRegistry {
 		}
 
 		// When Amazon Pay is promoted from feature flag, we can register it directly in the `available_definitions` array.
-		if ( \WC_Payments_Features::is_amazon_pay_enabled() ) {
+		if ( \Automattic\WooCommerce\Internal\WooPayments\Features::is_amazon_pay_enabled() ) {
 			$this->register_payment_method( AmazonPayDefinition::class );
 		}
 	}
@@ -174,3 +174,5 @@ class PaymentMethodDefinitionRegistry {
 		);
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\PaymentMethods\\Configs\\Registry\\PaymentMethodDefinitionRegistry', false ) || \class_alias( PaymentMethodDefinitionRegistry::class, 'WCPay\\PaymentMethods\\Configs\\Registry\\PaymentMethodDefinitionRegistry', false );

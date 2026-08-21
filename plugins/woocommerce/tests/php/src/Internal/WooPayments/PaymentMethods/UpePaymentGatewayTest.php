@@ -5,43 +5,45 @@
  * @package WooCommerce\Payments\Tests
  */
 
-namespace WCPay\Payment_Methods;
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\PaymentMethods;
 
 use PHPUnit\Framework\MockObject\MockObject;
-use WC_Payments_Fraud_Service;
-use WCPay\Constants\Currency_Code;
-use WCPay\Constants\Order_Status;
-use WCPay\Constants\Intent_Status;
-use WCPay\Core\Server\Request\Get_Intention;
-use WCPay\Core\Server\Request\Get_Setup_Intention;
-use WCPay\Exceptions\Process_Payment_Exception;
-use WCPay\WooPay\WooPay_Utilities;
-use WCPay\Session_Rate_Limiter;
-use WCPAY_UnitTestCase;
-use WC_Helper_Order;
-use WC_Helper_Intention;
-use WC_Helper_Token;
-use WC_Payments_Account;
-use WC_Payments_Action_Scheduler_Service;
-use WC_Payments_API_Client;
-use WC_Payments_Customer_Service;
-use WC_Payment_Gateway_WCPay;
-use WC_Payments_Order_Service;
-use WC_Payments_Token_Service;
-use WC_Payments;
-use WCPay\Duplicate_Payment_Prevention_Service;
-use WC_Payments_Localization_Service;
-use WCPay\Core\Server\Request\Create_And_Confirm_Intention;
-use WCPay\Database_Cache;
-use WCPay\Duplicates_Detection_Service;
-use WCPay\Internal\Service\Level3Service;
-use WCPay\Internal\Service\OrderService;
-use WCPay\PaymentMethods\Configs\Registry\PaymentMethodDefinitionRegistry;
+use Automattic\WooCommerce\Internal\WooPayments\FraudService;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CurrencyCode;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\OrderStatus;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\IntentStatus;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\GetIntention;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\GetSetupIntention;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ProcessPaymentException;
+use Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPayUtilities;
+use Automattic\WooCommerce\Internal\WooPayments\SessionRateLimiter;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\OrderHelper;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\IntentionHelper;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\TokenHelper;
+use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\ActionSchedulerService;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\CustomerService;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\OrderService as WC_Payments_Order_Service;
+use Automattic\WooCommerce\Internal\WooPayments\TokenService;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use Automattic\WooCommerce\Internal\WooPayments\DuplicatePaymentPreventionService;
+use Automattic\WooCommerce\Internal\WooPayments\LocalizationService;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\CreateAndConfirmIntention;
+use Automattic\WooCommerce\Internal\WooPayments\DatabaseCache;
+use Automattic\WooCommerce\Internal\WooPayments\DuplicatesDetectionService;
+use Automattic\WooCommerce\Internal\WooPayments\Service\Level3Service;
+use Automattic\WooCommerce\Internal\WooPayments\Service\OrderService;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Registry\PaymentMethodDefinitionRegistry;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\UpePaymentMethod;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\WC_Helper_Site_Currency;
 
 /**
  * WC_Payment_Gateway_WCPay unit tests
  */
-class UPE_Payment_Gateway_Test extends WCPAY_UnitTestCase {
+class UpePaymentGatewayTest extends WooPaymentsUnitTestCase {
 
 	/**
 	 * Mock site currency string
@@ -53,42 +55,42 @@ class UPE_Payment_Gateway_Test extends WCPAY_UnitTestCase {
 	/**
 	 * System under test.
 	 *
-	 * @var WC_Payment_Gateway_WCPay
+	 * @var Gateway
 	 */
 	private $mock_gateway;
 
 	/**
 	 * Mock WC_Payments_Customer_Service.
 	 *
-	 * @var WC_Payments_Customer_Service|MockObject
+	 * @var CustomerService|MockObject
 	 */
 	private $mock_customer_service;
 
 	/**
 	 * Mock WC_Payments_Token_Service.
 	 *
-	 * @var WC_Payments_Token_Service|MockObject
+	 * @var TokenService|MockObject
 	 */
 	private $mock_token_service;
 
 	/**
 	 * Mock WC_Payments_API_Client.
 	 *
-	 * @var WC_Payments_API_Client|MockObject
+	 * @var ApiClient|MockObject
 	 */
 	private $mock_api_client;
 
 	/**
 	 * Mock WC_Payments_Action_Scheduler_Service.
 	 *
-	 * @var WC_Payments_Action_Scheduler_Service|MockObject
+	 * @var ActionSchedulerService|MockObject
 	 */
 	private $mock_action_scheduler_service;
 
 	/**
 	 * Mock Session_Rate_Limiter.
 	 *
-	 * @var Session_Rate_Limiter|MockObject
+	 * @var SessionRateLimiter|MockObject
 	 */
 	private $mock_rate_limiter;
 
@@ -109,27 +111,27 @@ class UPE_Payment_Gateway_Test extends WCPAY_UnitTestCase {
 	/**
 	 * Mock UPE payment method.
 	 *
-	 * @var UPE_Payment_Method|MockObject
+	 * @var UpePaymentMethod|MockObject
 	 */
 	private $mock_payment_method;
 
 	/**
 	 * WC_Payments_Account instance.
 	 *
-	 * @var WC_Payments_Account
+	 * @var Account
 	 */
 	private $mock_wcpay_account;
 
 	/**
 	 * WooPay_Utilities instance.
 	 *
-	 * @var WooPay_Utilities
+	 * @var WooPayUtilities
 	 */
 	private $mock_woopay_utilities;
 
 	/**
 	 * Duplicate_Payment_Prevention_Service instance.
-	 * @var Duplicate_Payment_Prevention_Service
+	 * @var DuplicatePaymentPreventionService
 	 */
 	private $mock_dpps;
 
@@ -161,21 +163,21 @@ class UPE_Payment_Gateway_Test extends WCPAY_UnitTestCase {
 	/**
 	 * WC_Payments_Localization_Service instance.
 	 *
-	 * @var WC_Payments_Localization_Service
+	 * @var LocalizationService
 	 */
 	private $mock_localization_service;
 
 	/**
 	 * Mock Fraud Service.
 	 *
-	 * @var WC_Payments_Fraud_Service|MockObject;
+	 * @var FraudService|MockObject;
 	 */
 	private $mock_fraud_service;
 
 	/**
 	 * Mock Duplicates Detection Service.
 	 *
-	 * @var Duplicates_Detection_Service
+	 * @var DuplicatesDetectionService
 	 */
 	private $mock_duplicates_detection_service;
 
@@ -188,7 +190,7 @@ class UPE_Payment_Gateway_Test extends WCPAY_UnitTestCase {
 		// Arrange: Mock WC_Payments_API_Client so we can configure the
 		// return value of create_and_confirm_intention().
 		// Note that we cannot use createStub here since it's not defined in PHPUnit 6.5.
-		$this->mock_api_client = $this->getMockBuilder( 'WC_Payments_API_Client' )
+		$this->mock_api_client = $this->getMockBuilder( 'Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient' )
 			->disableOriginalConstructor()
 			->onlyMethods(
 				[
@@ -199,14 +201,14 @@ class UPE_Payment_Gateway_Test extends WCPAY_UnitTestCase {
 			)
 			->getMock();
 
-		$this->mock_wcpay_account = $this->createMock( WC_Payments_Account::class );
+		$this->mock_wcpay_account = $this->createMock( Account::class );
 		$this->mock_wcpay_account->method( 'get_account_country' )->willReturn( 'US' );
-		$this->mock_wcpay_account->method( 'get_account_default_currency' )->willReturn( Currency_Code::UNITED_STATES_DOLLAR );
+		$this->mock_wcpay_account->method( 'get_account_default_currency' )->willReturn( CurrencyCode::UNITED_STATES_DOLLAR );
 
 		// Mock the main class's cache service.
-		$this->_cache     = WC_Payments::get_database_cache();
-		$this->mock_cache = $this->createMock( Database_Cache::class );
-		WC_Payments::set_database_cache( $this->mock_cache );
+		$this->_cache     = WooPayments::get_database_cache();
+		$this->mock_cache = $this->createMock( DatabaseCache::class );
+		WooPayments::set_database_cache( $this->mock_cache );
 
 		$payment_methods = [
 			'link' => [
@@ -219,47 +221,47 @@ class UPE_Payment_Gateway_Test extends WCPAY_UnitTestCase {
 			->method( 'get_fees' )
 			->willReturn( $payment_methods );
 
-		$this->mock_woopay_utilities = $this->createMock( WooPay_Utilities::class );
+		$this->mock_woopay_utilities = $this->createMock( WooPayUtilities::class );
 
 		// Arrange: Mock WC_Payments_Customer_Service so its methods aren't called directly.
-		$this->mock_customer_service = $this->getMockBuilder( 'WC_Payments_Customer_Service' )
+		$this->mock_customer_service = $this->getMockBuilder( 'Automattic\WooCommerce\Internal\WooPayments\CustomerService' )
 			->disableOriginalConstructor()
 			->getMock();
 
 		// Arrange: Mock WC_Payments_Customer_Service so its methods aren't called directly.
-		$this->mock_token_service = $this->getMockBuilder( 'WC_Payments_Token_Service' )
+		$this->mock_token_service = $this->getMockBuilder( 'Automattic\WooCommerce\Internal\WooPayments\TokenService' )
 			->disableOriginalConstructor()
 			->onlyMethods( [ 'add_payment_method_to_user' ] )
 			->getMock();
 
 		// Arrange: Mock WC_Payments_Action_Scheduler_Service so its methods aren't called directly.
-		$this->mock_action_scheduler_service = $this->getMockBuilder( 'WC_Payments_Action_Scheduler_Service' )
+		$this->mock_action_scheduler_service = $this->getMockBuilder( 'Automattic\WooCommerce\Internal\WooPayments\ActionSchedulerService' )
 			->disableOriginalConstructor()
 			->getMock();
 
-		$this->mock_dpps = $this->createMock( Duplicate_Payment_Prevention_Service::class );
+		$this->mock_dpps = $this->createMock( DuplicatePaymentPreventionService::class );
 
-		$this->mock_localization_service         = $this->createMock( WC_Payments_Localization_Service::class );
-		$this->mock_fraud_service                = $this->createMock( WC_Payments_Fraud_Service::class );
-		$this->mock_duplicates_detection_service = $this->createMock( Duplicates_Detection_Service::class );
+		$this->mock_localization_service         = $this->createMock( LocalizationService::class );
+		$this->mock_fraud_service                = $this->createMock( FraudService::class );
+		$this->mock_duplicates_detection_service = $this->createMock( DuplicatesDetectionService::class );
 
 		$this->mock_payment_methods = [];
 
 		$payment_method_definitions = [
-			\WCPay\PaymentMethods\Configs\Definitions\AffirmDefinition::class,
-			\WCPay\PaymentMethods\Configs\Definitions\AfterpayDefinition::class,
-			\WCPay\PaymentMethods\Configs\Definitions\CardDefinition::class,
-			\WCPay\PaymentMethods\Configs\Definitions\BancontactDefinition::class,
-			\WCPay\PaymentMethods\Configs\Definitions\EpsDefinition::class,
-			\WCPay\PaymentMethods\Configs\Definitions\P24Definition::class,
-			\WCPay\PaymentMethods\Configs\Definitions\IdealDefinition::class,
-			\WCPay\PaymentMethods\Configs\Definitions\SepaDefinition::class,
-			\WCPay\PaymentMethods\Configs\Definitions\BecsDefinition::class,
-			\WCPay\PaymentMethods\Configs\Definitions\KlarnaDefinition::class,
-			\WCPay\PaymentMethods\Configs\Definitions\LinkDefinition::class,
+			\Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\AffirmDefinition::class,
+			\Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\AfterpayDefinition::class,
+			\Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\CardDefinition::class,
+			\Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\BancontactDefinition::class,
+			\Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\EpsDefinition::class,
+			\Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\P24Definition::class,
+			\Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\IdealDefinition::class,
+			\Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\SepaDefinition::class,
+			\Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\BecsDefinition::class,
+			\Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\KlarnaDefinition::class,
+			\Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\LinkDefinition::class,
 		];
 
-		$this->mock_rate_limiter = $this->createMock( Session_Rate_Limiter::class );
+		$this->mock_rate_limiter = $this->createMock( SessionRateLimiter::class );
 
 		$registry = PaymentMethodDefinitionRegistry::instance();
 		foreach ( $payment_method_definitions as $definition_class ) {
@@ -267,7 +269,7 @@ class UPE_Payment_Gateway_Test extends WCPAY_UnitTestCase {
 		}
 
 		foreach ( $payment_method_definitions as $definition_class ) {
-			$mock_payment_method = $this->getMockBuilder( UPE_Payment_Method::class )
+			$mock_payment_method = $this->getMockBuilder( UpePaymentMethod::class )
 				->setConstructorArgs( [ $this->mock_token_service, $definition_class ] )
 				->onlyMethods( [ 'is_subscription_item_in_cart', 'get_icon' ] )
 				->getMock();
@@ -287,15 +289,15 @@ class UPE_Payment_Gateway_Test extends WCPAY_UnitTestCase {
 			)
 			->getMock();
 
-		$this->mock_payment_method = $this->getMockBuilder( UPE_Payment_Method::class )
-			->setConstructorArgs( [ $this->mock_token_service, \WCPay\PaymentMethods\Configs\Definitions\CardDefinition::class ] )
+		$this->mock_payment_method = $this->getMockBuilder( UpePaymentMethod::class )
+			->setConstructorArgs( [ $this->mock_token_service, \Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\CardDefinition::class ] )
 			->onlyMethods( [ 'is_subscription_item_in_cart', 'get_icon' ] )
 			->getMock();
 		$this->mock_payment_methods[ $this->mock_payment_method->get_id() ] = $this->mock_payment_method;
 
 		// Arrange: Mock WC_Payment_Gateway_WCPay so that some of its methods can be
 		// mocked, and their return values can be used for testing.
-		$this->mock_gateway = $this->getMockBuilder( WC_Payment_Gateway_WCPay::class )
+		$this->mock_gateway = $this->getMockBuilder( Gateway::class )
 			->setConstructorArgs(
 				[
 					$this->mock_api_client,
@@ -342,7 +344,7 @@ class UPE_Payment_Gateway_Test extends WCPAY_UnitTestCase {
 		// so that get_payment_method_from_request() does not throw error.
 		$_POST = [
 			'wcpay-payment-method' => 'pm_mock',
-			'payment_method'       => WC_Payment_Gateway_WCPay::GATEWAY_ID,
+			'payment_method'       => Gateway::GATEWAY_ID,
 		];
 
 		// Mock the level3 service to always return an empty array.
@@ -367,7 +369,7 @@ class UPE_Payment_Gateway_Test extends WCPAY_UnitTestCase {
 	 */
 	public function tear_down() {
 		parent::tear_down();
-		WC_Payments::set_database_cache( $this->_cache );
+		WooPayments::set_database_cache( $this->_cache );
 		wcpay_get_test_container()->reset_all_replacements();
 
 		// resetting to prevent test pollution.
@@ -379,16 +381,16 @@ class UPE_Payment_Gateway_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_process_payment_returns_correct_redirect_when_using_saved_payment() {
-		$order  = WC_Helper_Order::create_order();
+		$order  = OrderHelper::create_order();
 		$_POST  = $this->setup_saved_payment_method();
-		$intent = WC_Helper_Intention::create_intention();
+		$intent = IntentionHelper::create_intention();
 
 		$this->mock_gateway->expects( $this->once() )
 			->method( 'manage_customer_details_for_order' )
 			->will(
 				$this->returnValue( [ wp_get_current_user(), 'cus_123' ] )
 			);
-		$this->mock_wcpay_request( Create_And_Confirm_Intention::class, 1, $intent->get_id() )
+		$this->mock_wcpay_request( CreateAndConfirmIntention::class, 1, $intent->get_id() )
 			->expects( $this->once() )
 			->method( 'format_response' )
 			->willReturn( $intent );
@@ -402,8 +404,8 @@ class UPE_Payment_Gateway_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_process_payment_returns_correct_redirect_when_using_payment_request() {
-		$order                         = WC_Helper_Order::create_order();
-		$intent                        = WC_Helper_Intention::create_intention();
+		$order                         = OrderHelper::create_order();
+		$intent                        = IntentionHelper::create_intention();
 		$_POST['express_payment_type'] = 'google_pay';
 
 		$this->mock_gateway->expects( $this->once() )
@@ -411,7 +413,7 @@ class UPE_Payment_Gateway_Test extends WCPAY_UnitTestCase {
 			->will(
 				$this->returnValue( [ wp_get_current_user(), 'cus_123' ] )
 			);
-		$this->mock_wcpay_request( Create_And_Confirm_Intention::class, 1, $intent->get_id() )
+		$this->mock_wcpay_request( CreateAndConfirmIntention::class, 1, $intent->get_id() )
 			->expects( $this->once() )
 			->method( 'format_response' )
 			->willReturn( $intent );
@@ -424,15 +426,15 @@ class UPE_Payment_Gateway_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function is_proper_intent_used_with_order_returns_false() {
-		$this->assertFalse( $this->mock_gateway->is_proper_intent_used_with_order( WC_Helper_Order::create_order(), 'wrong_intent_id' ) );
+		$this->assertFalse( $this->mock_gateway->is_proper_intent_used_with_order( OrderHelper::create_order(), 'wrong_intent_id' ) );
 	}
 
 	public function test_process_redirect_payment_intent_processing() {
-		$order               = WC_Helper_Order::create_order();
+		$order               = OrderHelper::create_order();
 		$order_id            = $order->get_id();
 		$save_payment_method = false;
 		$user                = wp_get_current_user();
-		$intent_status       = Intent_Status::PROCESSING;
+		$intent_status       = IntentStatus::PROCESSING;
 		$intent_metadata     = [ 'order_id' => (string) $order_id ];
 		$charge_id           = 'ch_mock';
 		$customer_id         = 'cus_mock';
@@ -443,7 +445,7 @@ class UPE_Payment_Gateway_Test extends WCPAY_UnitTestCase {
 		$order->update_meta_data( '_intent_id', $intent_id );
 		$order->save();
 
-		$payment_intent = WC_Helper_Intention::create_intention(
+		$payment_intent = IntentionHelper::create_intention(
 			[
 				'status'   => $intent_status,
 				'metadata' => $intent_metadata,
@@ -456,7 +458,7 @@ class UPE_Payment_Gateway_Test extends WCPAY_UnitTestCase {
 				$this->returnValue( [ $user, $customer_id ] )
 			);
 
-		$request = $this->mock_wcpay_request( Get_Intention::class, 1, $intent_id );
+		$request = $this->mock_wcpay_request( GetIntention::class, 1, $intent_id );
 
 		$request->expects( $this->once() )
 			->method( 'format_response' )
@@ -480,15 +482,15 @@ class UPE_Payment_Gateway_Test extends WCPAY_UnitTestCase {
 		$this->assertEquals( $intent_status, $result_order->get_meta( '_intention_status', true ) );
 		$this->assertEquals( $payment_method_id, $result_order->get_meta( '_payment_method_id', true ) );
 		$this->assertEquals( $customer_id, $result_order->get_meta( '_stripe_customer_id', true ) );
-		$this->assertEquals( Order_Status::ON_HOLD, $result_order->get_status() );
+		$this->assertEquals( OrderStatus::ON_HOLD, $result_order->get_status() );
 	}
 
 	public function test_process_redirect_payment_intent_succeded() {
-		$order               = WC_Helper_Order::create_order();
+		$order               = OrderHelper::create_order();
 		$order_id            = $order->get_id();
 		$save_payment_method = false;
 		$user                = wp_get_current_user();
-		$intent_status       = Intent_Status::SUCCEEDED;
+		$intent_status       = IntentStatus::SUCCEEDED;
 		$intent_metadata     = [ 'order_id' => (string) $order_id ];
 		$charge_id           = 'ch_mock';
 		$customer_id         = 'cus_mock';
@@ -499,7 +501,7 @@ class UPE_Payment_Gateway_Test extends WCPAY_UnitTestCase {
 		$order->update_meta_data( '_intent_id', $intent_id );
 		$order->save();
 
-		$payment_intent = WC_Helper_Intention::create_intention(
+		$payment_intent = IntentionHelper::create_intention(
 			[
 				'status'   => $intent_status,
 				'metadata' => $intent_metadata,
@@ -512,7 +514,7 @@ class UPE_Payment_Gateway_Test extends WCPAY_UnitTestCase {
 				$this->returnValue( [ $user, $customer_id ] )
 			);
 
-		$request = $this->mock_wcpay_request( Get_Intention::class, 1, $intent_id );
+		$request = $this->mock_wcpay_request( GetIntention::class, 1, $intent_id );
 
 		$request->expects( $this->once() )
 			->method( 'format_response' )
@@ -529,17 +531,17 @@ class UPE_Payment_Gateway_Test extends WCPAY_UnitTestCase {
 		$this->assertEquals( $intent_status, $result_order->get_meta( '_intention_status', true ) );
 		$this->assertEquals( $payment_method_id, $result_order->get_meta( '_payment_method_id', true ) );
 		$this->assertEquals( $customer_id, $result_order->get_meta( '_stripe_customer_id', true ) );
-		$this->assertEquals( Order_Status::PROCESSING, $result_order->get_status() );
+		$this->assertEquals( OrderStatus::PROCESSING, $result_order->get_status() );
 	}
 
 	public function test_validate_order_id_received_vs_intent_meta_order_id_throw_exception() {
-		$order           = WC_Helper_Order::create_order();
+		$order           = OrderHelper::create_order();
 		$intent_metadata = [ 'order_id' => (string) ( $order->get_id() + 100 ) ];
 
-		$this->expectException( Process_Payment_Exception::class );
+		$this->expectException( ProcessPaymentException::class );
 		$this->expectExceptionMessage( "We're not able to process this payment due to the order ID mismatch. Please try again later." );
 
-		\PHPUnit_Utils::call_method(
+		\Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\PhpunitUtils::call_method(
 			$this->mock_gateway,
 			'validate_order_id_received_vs_intent_meta_order_id',
 			[ $order, $intent_metadata ]
@@ -547,10 +549,10 @@ class UPE_Payment_Gateway_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_validate_order_id_received_vs_intent_meta_order_id_returning_void() {
-		$order           = WC_Helper_Order::create_order();
+		$order           = OrderHelper::create_order();
 		$intent_metadata = [ 'order_id' => (string) ( $order->get_id() ) ];
 
-		$res = \PHPUnit_Utils::call_method(
+		$res = \Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\PhpunitUtils::call_method(
 			$this->mock_gateway,
 			'validate_order_id_received_vs_intent_meta_order_id',
 			[ $order, $intent_metadata ]
@@ -560,7 +562,7 @@ class UPE_Payment_Gateway_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_correct_payment_method_title_for_order() {
-		$order = WC_Helper_Order::create_order();
+		$order = OrderHelper::create_order();
 
 		$visa_credit_details       = [
 			'type' => 'card',
@@ -633,7 +635,7 @@ class UPE_Payment_Gateway_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_payment_methods_show_correct_default_outputs() {
-		$mock_token = WC_Helper_Token::create_token( 'pm_mock' );
+		$mock_token = TokenHelper::create_token( 'pm_mock' );
 		$this->mock_token_service->expects( $this->any() )
 			->method( 'add_payment_method_to_user' )
 			->will(
@@ -788,9 +790,9 @@ class UPE_Payment_Gateway_Test extends WCPAY_UnitTestCase {
 		$affirm_method     = $this->mock_payment_methods['affirm'];
 		$afterpay_method   = $this->mock_payment_methods['afterpay_clearpay'];
 
-		WC_Helper_Site_Currency::$mock_site_currency = Currency_Code::EURO;
+		WC_Helper_Site_Currency::$mock_site_currency = CurrencyCode::EURO;
 
-		$account_domestic_currency = Currency_Code::UNITED_STATES_DOLLAR;
+		$account_domestic_currency = CurrencyCode::UNITED_STATES_DOLLAR;
 		$this->assertTrue( $card_method->is_currency_valid( $account_domestic_currency ) );
 		$this->assertTrue( $bancontact_method->is_currency_valid( $account_domestic_currency ) );
 		$this->assertTrue( $eps_method->is_currency_valid( $account_domestic_currency ) );
@@ -802,7 +804,7 @@ class UPE_Payment_Gateway_Test extends WCPAY_UnitTestCase {
 		$this->assertFalse( $affirm_method->is_currency_valid( $account_domestic_currency ) );
 		$this->assertFalse( $afterpay_method->is_currency_valid( $account_domestic_currency ) );
 
-		WC_Helper_Site_Currency::$mock_site_currency = Currency_Code::UNITED_STATES_DOLLAR;
+		WC_Helper_Site_Currency::$mock_site_currency = CurrencyCode::UNITED_STATES_DOLLAR;
 
 		$this->assertTrue( $card_method->is_currency_valid( $account_domestic_currency ) );
 		$this->assertFalse( $bancontact_method->is_currency_valid( $account_domestic_currency ) );
@@ -814,12 +816,12 @@ class UPE_Payment_Gateway_Test extends WCPAY_UnitTestCase {
 		$this->assertTrue( $affirm_method->is_currency_valid( $account_domestic_currency ) );
 		$this->assertTrue( $afterpay_method->is_currency_valid( $account_domestic_currency ) );
 
-		WC_Helper_Site_Currency::$mock_site_currency = Currency_Code::AUSTRALIAN_DOLLAR;
+		WC_Helper_Site_Currency::$mock_site_currency = CurrencyCode::AUSTRALIAN_DOLLAR;
 		$this->assertTrue( $becs_method->is_currency_valid( $account_domestic_currency ) );
 
 		// BNPLs can accept only domestic payments.
-		WC_Helper_Site_Currency::$mock_site_currency = Currency_Code::UNITED_STATES_DOLLAR;
-		$account_domestic_currency                   = Currency_Code::CANADIAN_DOLLAR;
+		WC_Helper_Site_Currency::$mock_site_currency = CurrencyCode::UNITED_STATES_DOLLAR;
+		$account_domestic_currency                   = CurrencyCode::CANADIAN_DOLLAR;
 		$this->assertFalse( $affirm_method->is_currency_valid( $account_domestic_currency ) );
 		$this->assertFalse( $afterpay_method->is_currency_valid( $account_domestic_currency ) );
 
@@ -837,8 +839,8 @@ class UPE_Payment_Gateway_Test extends WCPAY_UnitTestCase {
 		$affirm_method     = $this->mock_payment_methods['affirm'];
 		$afterpay_method   = $this->mock_payment_methods['afterpay_clearpay'];
 
-		WC_Helper_Site_Currency::$mock_site_currency = Currency_Code::EURO;
-		$account_domestic_currency                   = Currency_Code::UNITED_STATES_DOLLAR;
+		WC_Helper_Site_Currency::$mock_site_currency = CurrencyCode::EURO;
+		$account_domestic_currency                   = CurrencyCode::UNITED_STATES_DOLLAR;
 
 		$this->assertTrue( $card_method->is_currency_valid( $account_domestic_currency ) );
 		$this->assertTrue( $bancontact_method->is_currency_valid( $account_domestic_currency ) );
@@ -849,10 +851,10 @@ class UPE_Payment_Gateway_Test extends WCPAY_UnitTestCase {
 		$this->assertFalse( $becs_method->is_currency_valid( $account_domestic_currency ) );
 
 		global $wp;
-		$order          = WC_Helper_Order::create_order();
+		$order          = OrderHelper::create_order();
 		$order_id       = $order->get_id();
 		$wp->query_vars = [ 'order-pay' => strval( $order_id ) ];
-		$order->set_currency( Currency_Code::UNITED_STATES_DOLLAR );
+		$order->set_currency( CurrencyCode::UNITED_STATES_DOLLAR );
 
 		$this->assertTrue( $card_method->is_currency_valid( $account_domestic_currency ) );
 		$this->assertFalse( $bancontact_method->is_currency_valid( $account_domestic_currency ) );
@@ -868,16 +870,16 @@ class UPE_Payment_Gateway_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_create_token_from_setup_intent_adds_token() {
-		$mock_token           = WC_Helper_Token::create_token( 'pm_mock' );
+		$mock_token           = TokenHelper::create_token( 'pm_mock' );
 		$mock_setup_intent_id = 'si_mock';
 		$mock_user            = wp_get_current_user();
 
-		$request = $this->mock_wcpay_request( Get_Setup_Intention::class, 1, $mock_setup_intent_id );
+		$request = $this->mock_wcpay_request( GetSetupIntention::class, 1, $mock_setup_intent_id );
 
 		$request->expects( $this->once() )
 			->method( 'format_response' )
 			->willReturn(
-				WC_Helper_Intention::create_setup_intention(
+				IntentionHelper::create_setup_intention(
 					[
 						'id'             => $mock_setup_intent_id,
 						'payment_method' => 'pm_mock',
@@ -896,7 +898,7 @@ class UPE_Payment_Gateway_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_failure_result_returned_if_phone_number_is_invalid() {
-		$order = WC_Helper_Order::create_order();
+		$order = OrderHelper::create_order();
 		$order->set_billing_phone( '+1123456789123456789123' );
 		$order->save();
 		$result = $this->mock_gateway->process_payment( $order->get_id() );
@@ -924,13 +926,13 @@ class UPE_Payment_Gateway_Test extends WCPAY_UnitTestCase {
 	 * @dataProvider available_payment_methods_provider
 	 */
 	public function test_get_upe_available_payment_methods( $payment_methods, $expected_result ) {
-		$mock_wcpay_account = $this->createMock( WC_Payments_Account::class );
+		$mock_wcpay_account = $this->createMock( Account::class );
 		$mock_wcpay_account
 			->expects( $this->any() )
 			->method( 'get_fees' )
 			->willReturn( $payment_methods );
 
-		$gateway = new WC_Payment_Gateway_WCPay(
+		$gateway = new Gateway(
 			$this->mock_api_client,
 			$mock_wcpay_account,
 			$this->mock_customer_service,
@@ -987,11 +989,11 @@ class UPE_Payment_Gateway_Test extends WCPAY_UnitTestCase {
 	}
 
 	private function setup_saved_payment_method() {
-		$token = WC_Helper_Token::create_token( 'pm_mock' );
+		$token = TokenHelper::create_token( 'pm_mock' );
 
 		return [
-			'payment_method' => WC_Payment_Gateway_WCPay::GATEWAY_ID,
-			'wc-' . WC_Payment_Gateway_WCPay::GATEWAY_ID . '-payment-token' => (string) $token->get_id(),
+			'payment_method' => Gateway::GATEWAY_ID,
+			'wc-' . Gateway::GATEWAY_ID . '-payment-token' => (string) $token->get_id(),
 		];
 	}
 

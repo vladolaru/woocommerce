@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace WCPay\Vendor\League\Container\Definition;
+namespace Automattic\WooCommerce\Internal\WooPayments\Vendor\League\Container\Definition;
 
 use Generator;
-use WCPay\Vendor\League\Container\ContainerAwareTrait;
-use WCPay\Vendor\League\Container\Exception\NotFoundException;
+use Automattic\WooCommerce\Internal\WooPayments\Vendor\League\Container\ContainerAwareTrait;
+use Automattic\WooCommerce\Internal\WooPayments\Vendor\League\Container\Exception\NotFoundException;
 
 class DefinitionAggregate implements DefinitionAggregateInterface
 {
@@ -115,3 +115,5 @@ class DefinitionAggregate implements DefinitionAggregateInterface
         yield from $this->definitions;
     }
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Vendor\\League\\Container\\Definition\\DefinitionAggregate', false ) || \class_alias( DefinitionAggregate::class, 'WCPay\\Vendor\\League\\Container\\Definition\\DefinitionAggregate', false );

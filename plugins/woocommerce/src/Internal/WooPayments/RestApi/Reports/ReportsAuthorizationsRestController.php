@@ -5,15 +5,22 @@
  * @package WooCommerce\Payments\Reports
  */
 
-use WCPay\Core\Server\Request\List_Authorizations;
-use WCPay\Core\Server\Request\Request_Utils;
+namespace Automattic\WooCommerce\Internal\WooPayments\RestApi\Reports;
+
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\ListAuthorizations;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\RequestUtils;
+use Automattic\WooCommerce\Internal\WooPayments\RestApi\BaseRestController;
+use WP_Error;
+use WP_REST_Request;
+use WP_REST_Response;
+use WP_REST_Server;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * REST controller for the authorization reports.
  */
-class WC_REST_Payments_Reports_Authorizations_Controller extends WC_Payments_REST_Controller {
+class ReportsAuthorizationsRestController extends BaseRestController {
 	/**
 	 * Endpoint path.
 	 *
@@ -59,7 +66,7 @@ class WC_REST_Payments_Reports_Authorizations_Controller extends WC_Payments_RES
 	 */
 	public function get_authorizations( $request ) {
 
-		$wcpay_request = List_Authorizations::from_rest_request( $request );
+		$wcpay_request = ListAuthorizations::from_rest_request( $request );
 		$wcpay_request->set_page_size( $request->get_param( 'per_page' ) ?? 25 );
 
 		$user_timezone = $request->get_param( 'user_timezone' );
@@ -72,15 +79,15 @@ class WC_REST_Payments_Reports_Authorizations_Controller extends WC_Payments_RES
 
 		if ( $request->get_param( 'date_between' ) ) {
 			$date_between_filter  = $request->get_param( 'date_between' );
-			$filters['from_date'] = strtotime( Request_Utils::format_transaction_date_by_timezone( $date_between_filter[0], $user_timezone ) );
-			$filters['to_date']   = strtotime( Request_Utils::format_transaction_date_by_timezone( $date_between_filter[1], $user_timezone ) );
+			$filters['from_date'] = strtotime( RequestUtils::format_transaction_date_by_timezone( $date_between_filter[0], $user_timezone ) );
+			$filters['to_date']   = strtotime( RequestUtils::format_transaction_date_by_timezone( $date_between_filter[1], $user_timezone ) );
 		}
 
 		if ( $request->get_param( 'date_before' ) ) {
-			$filters['from_date'] = strtotime( Request_Utils::format_transaction_date_by_timezone( $request->get_param( 'date_before' ), $user_timezone ) );
+			$filters['from_date'] = strtotime( RequestUtils::format_transaction_date_by_timezone( $request->get_param( 'date_before' ), $user_timezone ) );
 		}
 		if ( $request->get_param( 'date_after' ) ) {
-			$filters['to_date'] = strtotime( Request_Utils::format_transaction_date_by_timezone( $request->get_param( 'date_after' ), $user_timezone ) );
+			$filters['to_date'] = strtotime( RequestUtils::format_transaction_date_by_timezone( $request->get_param( 'date_after' ), $user_timezone ) );
 		}
 		$wcpay_request->set_filters( $filters );
 
@@ -103,7 +110,7 @@ class WC_REST_Payments_Reports_Authorizations_Controller extends WC_Payments_RES
 	 * @param WP_REST_Request $request Full data about the request.
 	 */
 	public function get_authorization( $request ) {
-		$wcpay_request = List_Authorizations::create();
+		$wcpay_request = ListAuthorizations::create();
 		$wcpay_request->set_filters( [ 'charge_id_is' => $request->get_param( 'id' ) ] );
 		$wcpay_request->set_page_size( 1 ); // Set page size to limit to only one record.
 
@@ -168,71 +175,71 @@ class WC_REST_Payments_Reports_Authorizations_Controller extends WC_Payments_RES
 	public function get_collection_params() {
 		return [
 			'date_before'         => [
-				'description' => __( 'Filter transactions before this date.', 'woocommerce-payments' ),
+				'description' => __( 'Filter transactions before this date.', 'woocommerce' ),
 				'type'        => 'string',
 				'format'      => 'date-time',
 				'required'    => false,
 			],
 			'date_after'          => [
-				'description' => __( 'Filter transactions after this date.', 'woocommerce-payments' ),
+				'description' => __( 'Filter transactions after this date.', 'woocommerce' ),
 				'type'        => 'string',
 				'format'      => 'date-time',
 				'required'    => false,
 			],
 			'date_between'        => [
-				'description' => __( 'Filter transactions between these dates.', 'woocommerce-payments' ),
+				'description' => __( 'Filter transactions between these dates.', 'woocommerce' ),
 				'type'        => 'array',
 			],
 			'order_id'            => [
-				'description'       => __( 'Filter transactions based on the associated order ID.', 'woocommerce-payments' ),
+				'description'       => __( 'Filter transactions based on the associated order ID.', 'woocommerce' ),
 				'type'              => 'integer',
 				'required'          => false,
 				'sanitize_callback' => 'absint',
 				'validate_callback' => 'rest_validate_request_arg',
 			],
 			'deposit_id'          => [
-				'description'       => __( 'Filter transactions based on the associated deposit ID.', 'woocommerce-payments' ),
+				'description'       => __( 'Filter transactions based on the associated deposit ID.', 'woocommerce' ),
 				'type'              => 'string',
 				'required'          => false,
 				'validate_callback' => 'rest_validate_request_arg',
 			],
 			'customer_email'      => [
-				'description'       => __( 'Filter transactions based on the customer email.', 'woocommerce-payments' ),
+				'description'       => __( 'Filter transactions based on the customer email.', 'woocommerce' ),
 				'type'              => 'string',
 				'required'          => false,
 				'validate_callback' => 'rest_validate_request_arg',
 			],
 			'payment_method_type' => [
-				'description'       => __( 'Filter transactions based on the payment method used.', 'woocommerce-payments' ),
+				'description'       => __( 'Filter transactions based on the payment method used.', 'woocommerce' ),
 				'type'              => 'string',
 				'required'          => false,
 				'validate_callback' => 'rest_validate_request_arg',
 			],
 			'type'                => [
-				'description'       => __( 'Filter transactions where type is a specific value.', 'woocommerce-payments' ),
+				'description'       => __( 'Filter transactions where type is a specific value.', 'woocommerce' ),
 				'type'              => 'string',
 				'required'          => false,
 				'validate_callback' => 'rest_validate_request_arg',
 			],
 			'match'               => [
-				'description' => __( 'Match filter for the transactions.', 'woocommerce-payments' ),
+				'description' => __( 'Match filter for the transactions.', 'woocommerce' ),
 				'type'        => 'string',
 				'required'    => false,
 			],
 			'user_timezone'       => [
-				'description' => __( 'Include timezone into date filtering.', 'woocommerce-payments' ),
+				'description' => __( 'Include timezone into date filtering.', 'woocommerce' ),
 				'type'        => 'string',
 				'required'    => false,
 			],
 			'page'                => [
-				'description' => __( 'Page number.', 'woocommerce-payments' ),
+				'description' => __( 'Page number.', 'woocommerce' ),
 				'type'        => 'integer',
 				'required'    => false,
 				'default'     => 1,
 				'minimum'     => 1,
 			],
 			'per_page'            => [
-				'description' => __( 'Page size.', 'woocommerce-payments' ),
+				'description' => __( 'Page size.', 'woocommerce' ),
 				'type'        => 'integer',
 				'required'    => false,
 				'default'     => 25,
@@ -240,13 +247,13 @@ class WC_REST_Payments_Reports_Authorizations_Controller extends WC_Payments_RES
 				'maximum'     => 100,
 			],
 			'sort'                => [
-				'description' => __( 'Field on which to sort.', 'woocommerce-payments' ),
+				'description' => __( 'Field on which to sort.', 'woocommerce' ),
 				'type'        => 'string',
 				'required'    => false,
 				'default'     => 'created',
 			],
 			'direction'           => [
-				'description' => __( 'Direction on which to sort.', 'woocommerce-payments' ),
+				'description' => __( 'Direction on which to sort.', 'woocommerce' ),
 				'type'        => 'string',
 				'required'    => false,
 				'default'     => 'desc',
@@ -267,122 +274,122 @@ class WC_REST_Payments_Reports_Authorizations_Controller extends WC_Payments_RES
 			'type'       => 'object',
 			'properties' => [
 				'date'                 => [
-					'description' => __( 'The date and time when the transaction was created.', 'woocommerce-payments' ),
+					'description' => __( 'The date and time when the transaction was created.', 'woocommerce' ),
 					'type'        => 'string',
 					'format'      => 'date-time',
 					'context'     => [ 'view' ],
 				],
 				'transaction_id'       => [
-					'description' => __( 'A unique identifier for each transaction based on its transaction type.', 'woocommerce-payments' ),
+					'description' => __( 'A unique identifier for each transaction based on its transaction type.', 'woocommerce' ),
 					'type'        => 'string',
 					'context'     => [ 'view' ],
 				],
 				'source_id'            => [
-					'description' => __( 'A unique source id for each transaction.', 'woocommerce-payments' ),
+					'description' => __( 'A unique source id for each transaction.', 'woocommerce' ),
 					'type'        => 'string',
 					'context'     => [ 'view' ],
 				],
 				'channel'              => [
-					'description' => __( 'Indicates whether the transaction was made online or offline.', 'woocommerce-payments' ),
+					'description' => __( 'Indicates whether the transaction was made online or offline.', 'woocommerce' ),
 					'type'        => 'string',
 					'context'     => [ 'view' ],
 				],
 				'payment_method'       => [
-					'description' => __( 'Specifies whether the payment method used was a card (Visa, Mastercard, etc.) or an Alternative Payment Method (APM) or Local Payment Method (LPM) (iDEAL | Wero, Apple Pay, Google Pay, etc.).', 'woocommerce-payments' ),
+					'description' => __( 'Specifies whether the payment method used was a card (Visa, Mastercard, etc.) or an Alternative Payment Method (APM) or Local Payment Method (LPM) (iDEAL | Wero, Apple Pay, Google Pay, etc.).', 'woocommerce' ),
 					'type'        => 'object',
 					'context'     => [ 'view' ],
 					'properties'  => [
 						'type' => [
-							'description' => __( 'Specifies whether the payment method used was a card (Visa, Mastercard, etc.) or an Alternative Payment Method (APM) or Local Payment Method (LPM) (iDEAL | Wero, Apple Pay, Google Pay, etc.).', 'woocommerce-payments' ),
+							'description' => __( 'Specifies whether the payment method used was a card (Visa, Mastercard, etc.) or an Alternative Payment Method (APM) or Local Payment Method (LPM) (iDEAL | Wero, Apple Pay, Google Pay, etc.).', 'woocommerce' ),
 							'type'        => 'string',
 							'context'     => [ 'view' ],
 						],
 						'id'   => [
-							'description' => __( 'The payment method ID used to create the transaction type.', 'woocommerce-payments' ),
+							'description' => __( 'The payment method ID used to create the transaction type.', 'woocommerce' ),
 							'type'        => 'string',
 							'context'     => [ 'view' ],
 						],
 					],
 				],
 				'type'                 => [
-					'description' => __( 'The type of the transaction.', 'woocommerce-payments' ),
+					'description' => __( 'The type of the transaction.', 'woocommerce' ),
 					'type'        => 'string',
 					'context'     => [ 'view' ],
 				],
 				'transaction_currency' => [
-					'description' => __( 'The currency of the transaction.', 'woocommerce-payments' ),
+					'description' => __( 'The currency of the transaction.', 'woocommerce' ),
 					'type'        => 'string',
 					'context'     => [ 'view' ],
 				],
 				'amount'               => [
-					'description' => __( 'The amount of the transaction.', 'woocommerce-payments' ),
+					'description' => __( 'The amount of the transaction.', 'woocommerce' ),
 					'type'        => 'number',
 					'context'     => [ 'view' ],
 				],
 				'exchange_rate'        => [
-					'description' => __( 'The exchange rate of the transaction.', 'woocommerce-payments' ),
+					'description' => __( 'The exchange rate of the transaction.', 'woocommerce' ),
 					'type'        => 'number',
 					'context'     => [ 'view' ],
 				],
 				'deposit_currency'     => [
-					'description' => __( 'The currency of the store.', 'woocommerce-payments' ),
+					'description' => __( 'The currency of the store.', 'woocommerce' ),
 					'type'        => 'string',
 					'context'     => [ 'view' ],
 				],
 				'fees'                 => [
-					'description' => __( 'Transaction fees.', 'woocommerce-payments' ),
+					'description' => __( 'Transaction fees.', 'woocommerce' ),
 					'type'        => 'number',
 					'context'     => [ 'view' ],
 				],
 				'customer'             => [
-					'description' => __( 'Customer details.', 'woocommerce-payments' ),
+					'description' => __( 'Customer details.', 'woocommerce' ),
 					'type'        => 'object',
 					'context'     => [ 'view' ],
 					'properties'  => [
 						'name'    => [
-							'name'    => __( 'Customer name.', 'woocommerce-payments' ),
+							'name'    => __( 'Customer name.', 'woocommerce' ),
 							'type'    => 'string',
 							'context' => [ 'view' ],
 						],
 						'email'   => [
-							'description' => __( 'Customer email.', 'woocommerce-payments' ),
+							'description' => __( 'Customer email.', 'woocommerce' ),
 							'type'        => 'string',
 							'context'     => [ 'view' ],
 						],
 						'country' => [
-							'description' => __( 'Customer country.', 'woocommerce-payments' ),
+							'description' => __( 'Customer country.', 'woocommerce' ),
 							'type'        => 'string',
 							'context'     => [ 'view' ],
 						],
 					],
 				],
 				'net_amount'           => [
-					'description' => __( 'Net amount.', 'woocommerce-payments' ),
+					'description' => __( 'Net amount.', 'woocommerce' ),
 					'type'        => 'number',
 					'context'     => [ 'view' ],
 				],
 				'order_id'             => [
-					'description' => __( 'The identifier of the WooCommerce order associated with this transaction.', 'woocommerce-payments' ),
+					'description' => __( 'The identifier of the WooCommerce order associated with this transaction.', 'woocommerce' ),
 					'type'        => 'number',
 					'context'     => [ 'view' ],
 				],
 				'risk_level'           => [
-					'description' => __( 'Fraud risk level.', 'woocommerce-payments' ),
+					'description' => __( 'Fraud risk level.', 'woocommerce' ),
 					'type'        => 'number',
 					'context'     => [ 'view' ],
 				],
 				'deposit_date'         => [
-					'description' => __( 'Deposit date of transaction', 'woocommerce-payments' ),
+					'description' => __( 'Deposit date of transaction', 'woocommerce' ),
 					'type'        => 'string',
 					'context'     => [ 'view' ],
 				],
 				'deposit_id'           => [
-					'description' => __( 'A unique identifier for the deposit.', 'woocommerce-payments' ),
+					'description' => __( 'A unique identifier for the deposit.', 'woocommerce' ),
 					'type'        => 'string',
 					'context'     => [ 'view' ],
 				],
 				'deposit_status'       => [
-					'description' => __( 'The status of the deposit', 'woocommerce-payments' ),
+					'description' => __( 'The status of the deposit', 'woocommerce' ),
 					'type'        => 'string',
 					'context'     => [ 'view' ],
 				],
@@ -392,3 +399,5 @@ class WC_REST_Payments_Reports_Authorizations_Controller extends WC_Payments_RES
 		return $this->add_additional_fields_schema( $schema );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_REST_Payments_Reports_Authorizations_Controller', false ) || \class_alias( ReportsAuthorizationsRestController::class, 'WC_REST_Payments_Reports_Authorizations_Controller', false );

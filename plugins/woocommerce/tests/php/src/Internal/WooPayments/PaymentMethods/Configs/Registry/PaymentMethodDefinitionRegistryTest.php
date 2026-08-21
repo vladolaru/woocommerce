@@ -5,18 +5,21 @@
  * @package WooCommerce\Payments\Tests
  */
 
-namespace WCPay\Tests\PaymentMethods\Configs;
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\PaymentMethods\Configs\Registry;
 
-use WCPay\Constants\Currency_Code;
-use WCPay\PaymentMethods\Configs\Registry\PaymentMethodDefinitionRegistry;
-use WCPay\PaymentMethods\Configs\Interfaces\PaymentMethodDefinitionInterface;
-use WCPAY_UnitTestCase;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CurrencyCode;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Registry\PaymentMethodDefinitionRegistry;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Interfaces\PaymentMethodDefinitionInterface;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
 use ReflectionClass;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\PaymentMethods\Configs\Mocks\InvalidMockPaymentMethod;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\PaymentMethods\Configs\Mocks\MockPaymentMethodDefinition;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\PaymentMethods\Configs\Mocks\SecondMockPaymentMethodDefinition;
 
 /**
  * PaymentMethodDefinitionRegistry unit tests.
  */
-class PaymentMethodDefinitionRegistryTest extends WCPAY_UnitTestCase {
+class PaymentMethodDefinitionRegistryTest extends WooPaymentsUnitTestCase {
 
 	/**
 	 * Set up the test case.
@@ -228,19 +231,19 @@ class PaymentMethodDefinitionRegistryTest extends WCPAY_UnitTestCase {
 		$registry->register_payment_method( SecondMockPaymentMethodDefinition::class );
 
 		// Test filtering by currency.
-		$methods = $registry->get_available_payment_method_definitions( 'US', Currency_Code::UNITED_STATES_DOLLAR );
+		$methods = $registry->get_available_payment_method_definitions( 'US', CurrencyCode::UNITED_STATES_DOLLAR );
 		$this->assertCount( 2, $methods, 'Both methods should be available for USD in US.' );
 		$this->assertArrayHasKey( 'mock_method', $methods );
 		$this->assertArrayHasKey( 'second_mock_method', $methods );
 
 		// Test filtering by unsupported currency.
-		$methods = $registry->get_available_payment_method_definitions( 'US', Currency_Code::EURO );
+		$methods = $registry->get_available_payment_method_definitions( 'US', CurrencyCode::EURO );
 		$this->assertCount( 1, $methods, 'Only one method should support EUR.' );
 		$this->assertArrayHasKey( 'second_mock_method', $methods );
 		$this->assertArrayNotHasKey( 'mock_method', $methods );
 
 		// Test filtering by country.
-		$methods = $registry->get_available_payment_method_definitions( 'CA', Currency_Code::UNITED_STATES_DOLLAR );
+		$methods = $registry->get_available_payment_method_definitions( 'CA', CurrencyCode::UNITED_STATES_DOLLAR );
 		$this->assertCount( 1, $methods, 'Only one method should be available in Canada.' );
 		$this->assertArrayHasKey( 'mock_method', $methods );
 		$this->assertArrayNotHasKey( 'second_mock_method', $methods );
@@ -257,7 +260,7 @@ class PaymentMethodDefinitionRegistryTest extends WCPAY_UnitTestCase {
 		$registry->register_payment_method( SecondMockPaymentMethodDefinition::class );
 
 		// Test with unsupported currency and country combination.
-		$methods = $registry->get_available_payment_method_definitions( 'GB', Currency_Code::EURO );
+		$methods = $registry->get_available_payment_method_definitions( 'GB', CurrencyCode::EURO );
 		$this->assertIsArray( $methods );
 		$this->assertEmpty( $methods );
 	}

@@ -7,9 +7,9 @@
 
 declare( strict_types=1 );
 
-namespace WCPay\Internal\Service;
+namespace Automattic\WooCommerce\Internal\WooPayments\Service;
 
-use WC_Payments_API_Client;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
 
 /**
  * File-upload service shared by the file-upload ability. Thin typed wrapper
@@ -21,23 +21,23 @@ class FileService {
 	/**
 	 * WooPayments API client.
 	 *
-	 * @var WC_Payments_API_Client
+	 * @var ApiClient
 	 */
 	private $api_client;
 
 	/**
 	 * FileService constructor.
 	 *
-	 * @param WC_Payments_API_Client $api_client WooPayments API client.
+	 * @param ApiClient $api_client WooPayments API client.
 	 */
-	public function __construct( WC_Payments_API_Client $api_client ) {
+	public function __construct( ApiClient $api_client ) {
 		$this->api_client = $api_client;
 	}
 
 	/**
 	 * Upload a dispute-evidence file from base64 contents and return the file object.
 	 *
-	 * @see \WCPay\Internal\Abilities\Domain\UploadDisputeEvidenceFile
+	 * @see \Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\UploadDisputeEvidenceFile
 	 *
 	 * @param string $file_content_base64 Base64-encoded file contents.
 	 * @param string $file_name           File name including extension.
@@ -57,3 +57,5 @@ class FileService {
 		}
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Internal\\Service\\FileService', false ) || \class_alias( FileService::class, 'WCPay\\Internal\\Service\\FileService', false );

@@ -5,19 +5,22 @@
  * @package WooCommerce\Payments
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
 
-use WCPay\Exceptions\API_Exception;
-use WCPay\Exceptions\Invalid_Webhook_Data_Exception;
-use WCPay\Logger;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\InvalidWebhookDataException;
+use Automattic\WooCommerce\Internal\WooPayments\Logger;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
 
 /**
  * Improve webhook reliability by fetching failed events from the server,
  * then process them with ActionScheduler
  */
-class WC_Payments_Webhook_Reliability_Service {
+class WebhookReliabilityService {
 	const CONTINUOUS_FETCH_FLAG_EVENTS_LIST  = 'has_more';
 	const CONTINUOUS_FETCH_FLAG_ACCOUNT_DATA = 'has_more_failed_events';
 	const WEBHOOK_FETCH_EVENTS_ACTION        = 'wcpay_webhook_fetch_events';
@@ -26,35 +29,35 @@ class WC_Payments_Webhook_Reliability_Service {
 	/**
 	 * Client for making requests to the WooCommerce Payments API.
 	 *
-	 * @var WC_Payments_API_Client
+	 * @var ApiClient
 	 */
 	private $payments_api_client;
 
 	/**
 	 * WC_Payments_Action_Scheduler_Service.
 	 *
-	 * @var WC_Payments_Action_Scheduler_Service
+	 * @var ActionSchedulerService
 	 */
 	private $action_scheduler_service;
 
 	/**
 	 * Webhook Processing Service.
 	 *
-	 * @var WC_Payments_Webhook_Processing_Service
+	 * @var WebhookProcessingService
 	 */
 	private $webhook_processing_service;
 
 	/**
 	 * WC_Payments_Webhook_Reliability_Service constructor.
 	 *
-	 * @param WC_Payments_API_Client                 $payments_api_client WooCommerce Payments API client.
-	 * @param WC_Payments_Action_Scheduler_Service   $action_scheduler_service Wrapper for ActionScheduler service.
-	 * @param WC_Payments_Webhook_Processing_Service $webhook_processing_service WC_Payments_Webhook_Processing_Service instance.
+	 * @param ApiClient                 $payments_api_client WooCommerce Payments API client.
+	 * @param ActionSchedulerService   $action_scheduler_service Wrapper for ActionScheduler service.
+	 * @param WebhookProcessingService $webhook_processing_service WC_Payments_Webhook_Processing_Service instance.
 	 */
 	public function __construct(
-		WC_Payments_API_Client $payments_api_client,
-		WC_Payments_Action_Scheduler_Service $action_scheduler_service,
-		WC_Payments_Webhook_Processing_Service $webhook_processing_service
+		ApiClient $payments_api_client,
+		ActionSchedulerService $action_scheduler_service,
+		WebhookProcessingService $webhook_processing_service
 	) {
 		$this->payments_api_client        = $payments_api_client;
 		$this->action_scheduler_service   = $action_scheduler_service;
@@ -100,7 +103,7 @@ class WC_Payments_Webhook_Reliability_Service {
 	public function fetch_events_and_schedule_processing_jobs() {
 		try {
 			$payload = $this->payments_api_client->get_failed_webhook_events();
-		} catch ( API_Exception $e ) {
+		} catch ( ApiException $e ) {
 			Logger::error( 'Can not fetch failed events from the server. Error:' . $e->getMessage() );
 			return;
 		}
@@ -144,7 +147,7 @@ class WC_Payments_Webhook_Reliability_Service {
 		try {
 			$this->webhook_processing_service->process( $event_data );
 			Logger::info( 'Successfully processed event ' . $event_id );
-		} catch ( Invalid_Webhook_Data_Exception $e ) {
+		} catch ( InvalidWebhookDataException $e ) {
 			Logger::error( 'Failed processing event ' . $event_id . '. Reason: ' . $e->getMessage() );
 		}
 	}
@@ -223,3 +226,5 @@ class WC_Payments_Webhook_Reliability_Service {
 		return false === $data ? null : $data;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Webhook_Reliability_Service', false ) || \class_alias( WebhookReliabilityService::class, 'WC_Payments_Webhook_Reliability_Service', false );

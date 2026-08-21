@@ -294,11 +294,11 @@ export const getChargeAmounts = ( charge: Charge ): ChargeAmounts => {
 export const getTransactionChannel = ( channel: string ): string => {
 	switch ( channel ) {
 		case 'in_person':
-			return __( 'In-Person', 'woocommerce-payments' );
+			return __( 'In-Person', 'woocommerce' );
 		case 'in_person_pos':
-			return __( 'In-Person (POS)', 'woocommerce-payments' );
+			return __( 'In-Person (POS)', 'woocommerce' );
 		default:
-			return __( 'Online store', 'woocommerce-payments' );
+			return __( 'Online store', 'woocommerce' );
 	}
 };
 
@@ -321,12 +321,12 @@ export const getChargeChannel = (
 ): string => {
 	if ( type === 'card_present' || type === 'interac_present' ) {
 		if ( metadata?.ipp_channel === 'mobile_pos' ) {
-			return __( 'In-Person (POS)', 'woocommerce-payments' );
+			return __( 'In-Person (POS)', 'woocommerce' );
 		}
-		return __( 'In-Person', 'woocommerce-payments' );
+		return __( 'In-Person', 'woocommerce' );
 	}
 
-	return __( 'Online store', 'woocommerce-payments' );
+	return __( 'Online store', 'woocommerce' );
 };
 
 /**

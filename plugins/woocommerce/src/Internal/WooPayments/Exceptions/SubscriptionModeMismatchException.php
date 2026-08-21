@@ -5,16 +5,16 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Exceptions;
+namespace Automattic\WooCommerce\Internal\WooPayments\Exceptions;
 
-use WCPay\Exceptions\Base_Exception;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\BaseException;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * Subscription_Mode_Mismatch_Exception class.
  */
-class Subscription_Mode_Mismatch_Exception extends Base_Exception {
+class SubscriptionModeMismatchException extends BaseException {
 
 	/**
 	 * Subscription_Mode_Mismatch_Exception constructor.
@@ -27,3 +27,5 @@ class Subscription_Mode_Mismatch_Exception extends Base_Exception {
 		parent::__construct( $message, 'subscription_mode_mismatch', $code, $previous );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Exceptions\\Subscription_Mode_Mismatch_Exception', false ) || \class_alias( SubscriptionModeMismatchException::class, 'WCPay\\Exceptions\\Subscription_Mode_Mismatch_Exception', false );

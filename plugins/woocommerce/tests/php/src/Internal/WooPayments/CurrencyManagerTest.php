@@ -5,35 +5,40 @@
  * @package WooCommerce\Payments\Tests
  */
 
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments;
+
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\LocalizationService;
+
 /**
  * WC_Payments_Currency_Manager unit tests.
  */
-class WC_Payments_Currency_Manager_Tests extends WCPAY_UnitTestCase {
+class CurrencyManagerTest extends WooPaymentsUnitTestCase {
 	/**
 	 * Mock WCPay\MultiCurrency\MultiCurrency.
 	 *
-	 * @var WCPay\MultiCurrency\MultiCurrency
+	 * @var \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency
 	 */
 	private $multi_currency_mock;
 
 	/**
 	 * Mock WC_Payment_Gateway_WCPay.
 	 *
-	 * @var WC_Payment_Gateway_WCPay
+	 * @var Gateway
 	 */
 	private $gateway_mock;
 
 	/**
 	 * Instance of WC_Payments_Currency_Manager.
 	 *
-	 * @var \WCPay\WC_Payments_Currency_Manager
+	 * @var \Automattic\WooCommerce\Internal\WooPayments\CurrencyManager
 	 */
 	private $currency_manager;
 
 	/**
 	 * WC_Payments_Localization_Service.
 	 *
-	 * @var WC_Payments_Localization_Service
+	 * @var LocalizationService
 	 */
 	private $localization_service;
 
@@ -43,7 +48,7 @@ class WC_Payments_Currency_Manager_Tests extends WCPAY_UnitTestCase {
 	public function set_up() {
 		parent::set_up();
 
-		$this->multi_currency_mock = $this->getMockBuilder( WCPay\MultiCurrency\MultiCurrency::class )
+		$this->multi_currency_mock = $this->getMockBuilder( \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency::class )
 			->disableOriginalConstructor()
 			->setMethods(
 				[
@@ -55,7 +60,7 @@ class WC_Payments_Currency_Manager_Tests extends WCPAY_UnitTestCase {
 			->getMock();
 
 		$this->gateway_mock = $this
-			->getMockBuilder( 'WC_Payment_Gateway_WCPay' )
+			->getMockBuilder( 'Automattic\WooCommerce\Internal\WooPayments\Gateway' )
 			->disableOriginalConstructor()
 			->setMethods(
 				[
@@ -68,7 +73,7 @@ class WC_Payments_Currency_Manager_Tests extends WCPAY_UnitTestCase {
 			->getMock();
 		$this->gateway_mock->method( 'get_account_country' )->willReturn( 'US' );
 
-		$this->currency_manager = $this->getMockBuilder( \WCPay\WC_Payments_Currency_Manager::class )
+		$this->currency_manager = $this->getMockBuilder( \Automattic\WooCommerce\Internal\WooPayments\CurrencyManager::class )
 			->setConstructorArgs( [ $this->gateway_mock ] )
 			->setMethods( [ 'get_multi_currency_instance' ] )
 			->getMock();
@@ -79,7 +84,7 @@ class WC_Payments_Currency_Manager_Tests extends WCPAY_UnitTestCase {
 
 		$this->currency_manager->init_hooks();
 
-		$this->localization_service = new WC_Payments_Localization_Service();
+		$this->localization_service = new LocalizationService();
 	}
 
 	public function test_it_should_not_update_available_currencies_when_enabled_payment_methods_do_not_need_it() {
@@ -107,13 +112,13 @@ class WC_Payments_Currency_Manager_Tests extends WCPAY_UnitTestCase {
 		$this->gateway_mock->expects( $this->atLeastOnce() )->method( 'get_account_domestic_currency' )->willReturn( 'USD' );
 		$this->multi_currency_mock->expects( $this->atLeastOnce() )->method( 'get_enabled_currencies' )->willReturn(
 			[
-				'EUR' => new \WCPay\MultiCurrency\Currency( $this->localization_service, 'EUR' ),
+				'EUR' => new \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Currency( $this->localization_service, 'EUR' ),
 			]
 		);
 		$this->multi_currency_mock->expects( $this->atLeastOnce() )->method( 'get_available_currencies' )->willReturn(
 			[
-				'EUR' => new \WCPay\MultiCurrency\Currency( $this->localization_service, 'EUR' ),
-				'USD' => new \WCPay\MultiCurrency\Currency( $this->localization_service, 'USD' ),
+				'EUR' => new \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Currency( $this->localization_service, 'EUR' ),
+				'USD' => new \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Currency( $this->localization_service, 'USD' ),
 			]
 		);
 		$this->multi_currency_mock->expects( $this->never() )->method( 'set_enabled_currencies' );
@@ -136,14 +141,14 @@ class WC_Payments_Currency_Manager_Tests extends WCPAY_UnitTestCase {
 		$this->gateway_mock->expects( $this->atLeastOnce() )->method( 'get_account_domestic_currency' )->willReturn( 'USD' );
 		$this->multi_currency_mock->expects( $this->atLeastOnce() )->method( 'get_enabled_currencies' )->willReturn(
 			[
-				'USD' => new \WCPay\MultiCurrency\Currency( $this->localization_service, 'USD' ),
+				'USD' => new \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Currency( $this->localization_service, 'USD' ),
 			]
 		);
 		$this->multi_currency_mock->expects( $this->atLeastOnce() )->method( 'get_available_currencies' )->willReturn(
 			[
-				'USD' => new \WCPay\MultiCurrency\Currency( $this->localization_service, 'USD' ),
-				'AUD' => new \WCPay\MultiCurrency\Currency( $this->localization_service, 'AUD' ),
-				'EUR' => new \WCPay\MultiCurrency\Currency( $this->localization_service, 'EUR' ),
+				'USD' => new \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Currency( $this->localization_service, 'USD' ),
+				'AUD' => new \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Currency( $this->localization_service, 'AUD' ),
+				'EUR' => new \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Currency( $this->localization_service, 'EUR' ),
 			]
 		);
 		$this->multi_currency_mock
@@ -173,15 +178,15 @@ class WC_Payments_Currency_Manager_Tests extends WCPAY_UnitTestCase {
 		$this->gateway_mock->expects( $this->atLeastOnce() )->method( 'get_account_domestic_currency' )->willReturn( 'USD' );
 		$this->multi_currency_mock->expects( $this->atLeastOnce() )->method( 'get_enabled_currencies' )->willReturn(
 			[
-				'EUR' => new \WCPay\MultiCurrency\Currency( $this->localization_service, 'EUR' ),
-				'USD' => new \WCPay\MultiCurrency\Currency( $this->localization_service, 'USD' ),
+				'EUR' => new \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Currency( $this->localization_service, 'EUR' ),
+				'USD' => new \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Currency( $this->localization_service, 'USD' ),
 			]
 		);
 		$this->multi_currency_mock->expects( $this->atLeastOnce() )->method( 'get_available_currencies' )->willReturn(
 			[
-				'USD' => new \WCPay\MultiCurrency\Currency( $this->localization_service, 'USD' ),
-				'AUD' => new \WCPay\MultiCurrency\Currency( $this->localization_service, 'AUD' ),
-				'EUR' => new \WCPay\MultiCurrency\Currency( $this->localization_service, 'EUR' ),
+				'USD' => new \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Currency( $this->localization_service, 'USD' ),
+				'AUD' => new \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Currency( $this->localization_service, 'AUD' ),
+				'EUR' => new \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Currency( $this->localization_service, 'EUR' ),
 			]
 		);
 		$this->multi_currency_mock->expects( $this->never() )->method( 'set_enabled_currencies' );
@@ -200,13 +205,13 @@ class WC_Payments_Currency_Manager_Tests extends WCPAY_UnitTestCase {
 		$this->gateway_mock->expects( $this->atLeastOnce() )->method( 'get_account_domestic_currency' )->willReturn( 'USD' );
 		$this->multi_currency_mock->expects( $this->atLeastOnce() )->method( 'get_enabled_currencies' )->willReturn(
 			[
-				'EUR' => new \WCPay\MultiCurrency\Currency( $this->localization_service, 'EUR' ),
+				'EUR' => new \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Currency( $this->localization_service, 'EUR' ),
 			]
 		);
 		$this->multi_currency_mock->expects( $this->atLeastOnce() )->method( 'get_available_currencies' )->willReturn(
 			[
-				'USD' => new \WCPay\MultiCurrency\Currency( $this->localization_service, 'USD' ),
-				'EUR' => new \WCPay\MultiCurrency\Currency( $this->localization_service, 'EUR' ),
+				'USD' => new \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Currency( $this->localization_service, 'USD' ),
+				'EUR' => new \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Currency( $this->localization_service, 'EUR' ),
 			]
 		);
 		$this->multi_currency_mock
@@ -225,49 +230,49 @@ class WC_Payments_Currency_Manager_Tests extends WCPAY_UnitTestCase {
 	}
 
 	private function get_mocked_payment_methods_map() {
-		$card_payment_method = $this->createMock( \WCPay\Payment_Methods\UPE_Payment_Method::class );
+		$card_payment_method = $this->createMock( \Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\UpePaymentMethod::class );
 		$card_payment_method->method( 'get_currencies' )->willReturn( [] );
 		$card_payment_method->method( 'get_title' )->willReturn( 'Card Payment Method' );
 		$card_payment_method->method( 'get_id' )->willReturn( 'card' );
 		$card_payment_method->method( 'has_domestic_transactions_restrictions' )->willReturn( false );
 
-		$becs_payment_method = $this->createMock( \WCPay\Payment_Methods\UPE_Payment_Method::class );
+		$becs_payment_method = $this->createMock( \Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\UpePaymentMethod::class );
 		$becs_payment_method->method( 'get_currencies' )->willReturn( [ 'AUD' ] );
 		$becs_payment_method->method( 'get_title' )->willReturn( 'au_becs_debit Payment Method' );
 		$becs_payment_method->method( 'get_id' )->willReturn( 'au_becs_debit' );
 		$becs_payment_method->method( 'has_domestic_transactions_restrictions' )->willReturn( false );
 
-		$bancontact_payment_method = $this->createMock( \WCPay\Payment_Methods\UPE_Payment_Method::class );
+		$bancontact_payment_method = $this->createMock( \Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\UpePaymentMethod::class );
 		$bancontact_payment_method->method( 'get_currencies' )->willReturn( [ 'EUR' ] );
 		$bancontact_payment_method->method( 'get_title' )->willReturn( 'bancontact Payment Method' );
 		$bancontact_payment_method->method( 'get_id' )->willReturn( 'bancontact' );
 		$bancontact_payment_method->method( 'has_domestic_transactions_restrictions' )->willReturn( false );
 
-		$eps_payment_method = $this->createMock( \WCPay\Payment_Methods\UPE_Payment_Method::class );
+		$eps_payment_method = $this->createMock( \Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\UpePaymentMethod::class );
 		$eps_payment_method->method( 'get_currencies' )->willReturn( [ 'EUR' ] );
 		$eps_payment_method->method( 'get_title' )->willReturn( 'eps Payment Method' );
 		$eps_payment_method->method( 'get_id' )->willReturn( 'eps' );
 		$eps_payment_method->method( 'has_domestic_transactions_restrictions' )->willReturn( false );
 
-		$giropay_payment_method = $this->createMock( \WCPay\Payment_Methods\UPE_Payment_Method::class );
+		$giropay_payment_method = $this->createMock( \Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\UpePaymentMethod::class );
 		$giropay_payment_method->method( 'get_currencies' )->willReturn( [ 'EUR' ] );
 		$giropay_payment_method->method( 'get_title' )->willReturn( 'giropay Payment Method' );
 		$giropay_payment_method->method( 'get_id' )->willReturn( 'giropay' );
 		$giropay_payment_method->method( 'has_domestic_transactions_restrictions' )->willReturn( false );
 
-		$sepa_payment_method = $this->createMock( \WCPay\Payment_Methods\UPE_Payment_Method::class );
+		$sepa_payment_method = $this->createMock( \Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\UpePaymentMethod::class );
 		$sepa_payment_method->method( 'get_currencies' )->willReturn( [ 'EUR' ] );
 		$sepa_payment_method->method( 'get_title' )->willReturn( 'sepa_debit Payment Method' );
 		$sepa_payment_method->method( 'get_id' )->willReturn( 'sepa_debit' );
 		$sepa_payment_method->method( 'has_domestic_transactions_restrictions' )->willReturn( false );
 
-		$klarna_payment_method = $this->createMock( \WCPay\Payment_Methods\UPE_Payment_Method::class );
+		$klarna_payment_method = $this->createMock( \Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\UpePaymentMethod::class );
 		$klarna_payment_method->method( 'get_currencies' )->willReturn( [ 'USD', 'GBP', 'EUR', 'DKK', 'NOK', 'SEK' ] );
 		$klarna_payment_method->method( 'get_title' )->willReturn( 'klarna Payment Method' );
 		$klarna_payment_method->method( 'get_id' )->willReturn( 'klarna' );
 		$klarna_payment_method->method( 'has_domestic_transactions_restrictions' )->willReturn( true );
 
-		$link_payment_method = $this->createMock( \WCPay\Payment_Methods\UPE_Payment_Method::class );
+		$link_payment_method = $this->createMock( \Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\UpePaymentMethod::class );
 		$link_payment_method->method( 'get_currencies' )->willReturn( [ 'USD' ] );
 		$link_payment_method->method( 'get_title' )->willReturn( 'link Payment Method' );
 		$link_payment_method->method( 'get_id' )->willReturn( 'link' );

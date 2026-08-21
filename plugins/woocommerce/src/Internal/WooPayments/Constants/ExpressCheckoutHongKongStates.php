@@ -5,7 +5,7 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Constants;
+namespace Automattic\WooCommerce\Internal\WooPayments\Constants;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -30,7 +30,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @since x.x.x
  */
-class Express_Checkout_Hong_Kong_States {
+class ExpressCheckoutHongKongStates {
 	/**
 	 * WooCommerce Hong Kong state key for Hong Kong Island.
 	 */
@@ -374,3 +374,5 @@ class Express_Checkout_Hong_Kong_States {
 		return '';
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Constants\\Express_Checkout_Hong_Kong_States', false ) || \class_alias( ExpressCheckoutHongKongStates::class, 'WCPay\\Constants\\Express_Checkout_Hong_Kong_States', false );

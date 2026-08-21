@@ -5,17 +5,17 @@
  * @package WooCommerce Payments
  */
 
-namespace WCPay\Core\Server;
+namespace Automattic\WooCommerce\Internal\WooPayments\Core\Server;
 
 use DateTime;
-use WC_Payments;
-use WC_Payments_Http_Interface;
-use WC_Payments_API_Client;
-use WCPay\Core\Exceptions\Server\Request\Extend_Request_Exception;
-use WCPay\Core\Exceptions\Server\Request\Immutable_Parameter_Exception;
-use WCPay\Core\Exceptions\Server\Request\Invalid_Request_Parameter_Exception;
-use WCPay\Core\Server\Request\Get_Request;
-use WCPay\Exceptions\API_Exception;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\HttpInterface;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Exceptions\Server\Request\ExtendRequestException;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Exceptions\Server\Request\ImmutableParameterException;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Exceptions\Server\Request\InvalidRequestParameterException;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\GetRequest;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
 use WP_Error;
 
 /**
@@ -75,14 +75,14 @@ abstract class Request {
 	/**
 	 * Holds the API client of WCPay.
 	 *
-	 * @var WC_Payments_API_Client
+	 * @var ApiClient
 	 */
 	protected $api_client;
 
 	/**
 	 * Holds the HTTP interface of WCPay.
 	 *
-	 * @var WC_Payments_Http_Interface
+	 * @var HttpInterface
 	 */
 	protected $http_interface;
 
@@ -128,47 +128,47 @@ abstract class Request {
 	 * @var string[]
 	 */
 	private $route_list = [
-		WC_Payments_API_Client::ACCOUNTS_API               => 'accounts',
-		WC_Payments_API_Client::CAPABILITIES_API           => 'accounts/capabilities',
-		WC_Payments_API_Client::WOOPAY_ACCOUNTS_API        => 'accounts/platform_checkout',
-		WC_Payments_API_Client::WOOPAY_COMPATIBILITY_API   => 'woopay/compatibility',
-		WC_Payments_API_Client::DOMAIN_REGISTRATION_API    => 'payment_method_domains',
-		WC_Payments_API_Client::CHARGES_API                => 'charges',
-		WC_Payments_API_Client::CONN_TOKENS_API            => 'terminal/connection_tokens',
-		WC_Payments_API_Client::TERMINAL_LOCATIONS_API     => 'terminal/locations',
-		WC_Payments_API_Client::CUSTOMERS_API              => 'customers',
-		WC_Payments_API_Client::CURRENCY_API               => 'currency',
-		WC_Payments_API_Client::INTENTIONS_API             => 'intentions',
-		WC_Payments_API_Client::REFUNDS_API                => 'refunds',
-		WC_Payments_API_Client::DEPOSITS_API               => 'deposits',
-		WC_Payments_API_Client::TRANSACTIONS_API           => 'transactions',
-		WC_Payments_API_Client::REPORTING_API              => 'reporting',
-		WC_Payments_API_Client::DISPUTES_API               => 'disputes',
-		WC_Payments_API_Client::FILES_API                  => 'files',
-		WC_Payments_API_Client::ONBOARDING_API             => 'onboarding',
-		WC_Payments_API_Client::TIMELINE_API               => 'timeline',
-		WC_Payments_API_Client::PAYMENT_METHODS_API        => 'payment_methods',
-		WC_Payments_API_Client::SETUP_INTENTS_API          => 'setup_intents',
-		WC_Payments_API_Client::TRACKING_API               => 'tracking',
-		WC_Payments_API_Client::PAYMENT_PROCESS_CONFIG_API => 'payment_process_config',
-		WC_Payments_API_Client::PRODUCTS_API               => 'products',
-		WC_Payments_API_Client::PRICES_API                 => 'products/prices',
-		WC_Payments_API_Client::INVOICES_API               => 'invoices',
-		WC_Payments_API_Client::SUBSCRIPTIONS_API          => 'subscriptions',
-		WC_Payments_API_Client::SUBSCRIPTION_ITEMS_API     => 'subscriptions/items',
-		WC_Payments_API_Client::READERS_CHARGE_SUMMARY     => 'reader-charges/summary',
-		WC_Payments_API_Client::TERMINAL_READERS_API       => 'terminal/readers',
-		WC_Payments_API_Client::MINIMUM_RECURRING_AMOUNT_API => 'subscriptions/minimum_amount',
-		WC_Payments_API_Client::CAPITAL_API                => 'capital',
-		WC_Payments_API_Client::PROMOTIONS_API             => 'payment_method_promotions',
-		WC_Payments_API_Client::WEBHOOK_FETCH_API          => 'webhook/failed_events',
-		WC_Payments_API_Client::DOCUMENTS_API              => 'documents',
-		WC_Payments_API_Client::VAT_API                    => 'vat',
-		WC_Payments_API_Client::LINKS_API                  => 'links',
-		WC_Payments_API_Client::AUTHORIZATIONS_API         => 'authorizations',
-		WC_Payments_API_Client::FRAUD_OUTCOMES_API         => 'fraud_outcomes',
-		WC_Payments_API_Client::FRAUD_RULESET_API          => 'fraud_ruleset',
-		WC_Payments_API_Client::COMPATIBILITY_API          => 'compatibility',
+		ApiClient::ACCOUNTS_API               => 'accounts',
+		ApiClient::CAPABILITIES_API           => 'accounts/capabilities',
+		ApiClient::WOOPAY_ACCOUNTS_API        => 'accounts/platform_checkout',
+		ApiClient::WOOPAY_COMPATIBILITY_API   => 'woopay/compatibility',
+		ApiClient::DOMAIN_REGISTRATION_API    => 'payment_method_domains',
+		ApiClient::CHARGES_API                => 'charges',
+		ApiClient::CONN_TOKENS_API            => 'terminal/connection_tokens',
+		ApiClient::TERMINAL_LOCATIONS_API     => 'terminal/locations',
+		ApiClient::CUSTOMERS_API              => 'customers',
+		ApiClient::CURRENCY_API               => 'currency',
+		ApiClient::INTENTIONS_API             => 'intentions',
+		ApiClient::REFUNDS_API                => 'refunds',
+		ApiClient::DEPOSITS_API               => 'deposits',
+		ApiClient::TRANSACTIONS_API           => 'transactions',
+		ApiClient::REPORTING_API              => 'reporting',
+		ApiClient::DISPUTES_API               => 'disputes',
+		ApiClient::FILES_API                  => 'files',
+		ApiClient::ONBOARDING_API             => 'onboarding',
+		ApiClient::TIMELINE_API               => 'timeline',
+		ApiClient::PAYMENT_METHODS_API        => 'payment_methods',
+		ApiClient::SETUP_INTENTS_API          => 'setup_intents',
+		ApiClient::TRACKING_API               => 'tracking',
+		ApiClient::PAYMENT_PROCESS_CONFIG_API => 'payment_process_config',
+		ApiClient::PRODUCTS_API               => 'products',
+		ApiClient::PRICES_API                 => 'products/prices',
+		ApiClient::INVOICES_API               => 'invoices',
+		ApiClient::SUBSCRIPTIONS_API          => 'subscriptions',
+		ApiClient::SUBSCRIPTION_ITEMS_API     => 'subscriptions/items',
+		ApiClient::READERS_CHARGE_SUMMARY     => 'reader-charges/summary',
+		ApiClient::TERMINAL_READERS_API       => 'terminal/readers',
+		ApiClient::MINIMUM_RECURRING_AMOUNT_API => 'subscriptions/minimum_amount',
+		ApiClient::CAPITAL_API                => 'capital',
+		ApiClient::PROMOTIONS_API             => 'payment_method_promotions',
+		ApiClient::WEBHOOK_FETCH_API          => 'webhook/failed_events',
+		ApiClient::DOCUMENTS_API              => 'documents',
+		ApiClient::VAT_API                    => 'vat',
+		ApiClient::LINKS_API                  => 'links',
+		ApiClient::AUTHORIZATIONS_API         => 'authorizations',
+		ApiClient::FRAUD_OUTCOMES_API         => 'fraud_outcomes',
+		ApiClient::FRAUD_RULESET_API          => 'fraud_ruleset',
+		ApiClient::COMPATIBILITY_API          => 'compatibility',
 	];
 
 	/**
@@ -179,7 +179,7 @@ abstract class Request {
 	 * @return static
 	 */
 	public static function create( $id = null ) {
-		return WC_Payments::create_request( static::class, $id );
+		return WooPayments::create_request( static::class, $id );
 	}
 
 	/**
@@ -188,17 +188,17 @@ abstract class Request {
 	 * @param string $api Api method.
 	 * @param mixed  $id An optional ID for the item that will be updated/retrieved/deleted.
 	 *
-	 * @return Request|Get_Request
+	 * @return Request|GetRequest
 	 *
-	 * @throws Invalid_Request_Parameter_Exception|\Exception
+	 * @throws InvalidRequestParameterException|\Exception
 	 */
 	public static function get( string $api, $id = null ) {
 		/**
 		 * Request variable.
 		 *
-		 * @var Get_Request $request
+		 * @var GetRequest $request
 		 */
-		$request = WC_Payments::create_request( Get_Request::class, $id );
+		$request = WooPayments::create_request( GetRequest::class, $id );
 		$request->set_api( $api );
 		return $request;
 	}
@@ -206,13 +206,13 @@ abstract class Request {
 	/**
 	 * Prevents the class from being constructed directly.
 	 *
-	 * @param WC_Payments_API_Client     $api_client The API client to use to send requests.
-	 * @param WC_Payments_Http_Interface $http_interface The HTTP interface for the server.
+	 * @param ApiClient     $api_client The API client to use to send requests.
+	 * @param HttpInterface $http_interface The HTTP interface for the server.
 	 * @param mixed                      $id An optional ID for the item that will be updated/retrieved/deleted.
 	 *
-	 * @throws Invalid_Request_Parameter_Exception
+	 * @throws InvalidRequestParameterException
 	 */
-	public function __construct( WC_Payments_API_Client $api_client, WC_Payments_Http_Interface $http_interface, $id = null ) {
+	public function __construct( ApiClient $api_client, HttpInterface $http_interface, $id = null ) {
 		$this->api_client     = $api_client;
 		$this->http_interface = $http_interface;
 
@@ -265,7 +265,7 @@ abstract class Request {
 	 * Returns all of the parameters for the request.
 	 *
 	 * @return array
-	 * @throws Invalid_Request_Parameter_Exception If the request has not been initialized yet.
+	 * @throws InvalidRequestParameterException If the request has not been initialized yet.
 	 */
 	final public function get_params() {
 		$defaults = static::get_default_params();
@@ -279,7 +279,7 @@ abstract class Request {
 		}
 
 		if ( ! empty( $missing_params ) ) {
-			throw new Invalid_Request_Parameter_Exception(
+			throw new InvalidRequestParameterException(
 				esc_html(
 					sprintf(
 						'Trying to access the parameters of a request which is not (fully) initialized yet. Missing parameter(s) for %s: %s',
@@ -307,13 +307,13 @@ abstract class Request {
 	 * @param string $key Key to get.
 	 *
 	 * @return mixed
-	 * @throws Invalid_Request_Parameter_Exception
+	 * @throws InvalidRequestParameterException
 	 */
 	final public function get_param( $key ) {
 		if ( array_key_exists( $key, $this->params ) ) {
 			return $this->params[ $key ];
 		}
-		throw new Invalid_Request_Parameter_Exception(
+		throw new InvalidRequestParameterException(
 			esc_html(
 				sprintf(
 					'The passed key %s does not exist in Request class',
@@ -329,9 +329,9 @@ abstract class Request {
 	 *
 	 * @return mixed               Either the response array, or the correct object.
 	 *
-	 * @throws Extend_Request_Exception
-	 * @throws Immutable_Parameter_Exception
-	 * @throws Invalid_Request_Parameter_Exception
+	 * @throws ExtendRequestException
+	 * @throws ImmutableParameterException
+	 * @throws InvalidRequestParameterException
 	 */
 	final public function send() {
 		$hook = $this->get_hook();
@@ -340,7 +340,7 @@ abstract class Request {
 		// collisions with other plugins that accidentally register filters to empty strings,
 		// leading to unexpected behavior or fatal errors on PHP 8.0+.
 		if ( '' === $hook ) {
-			throw new Invalid_Request_Parameter_Exception(
+			throw new InvalidRequestParameterException(
 				sprintf(
 					'Request class %s must define a non-empty hook name. Set the $hook property or call assign_hook() before sending.',
 					static::class
@@ -360,9 +360,9 @@ abstract class Request {
 	 *
 	 * @return mixed               Either the response array, or the correct object.
 	 *
-	 * @throws Extend_Request_Exception
-	 * @throws Immutable_Parameter_Exception
-	 * @throws Invalid_Request_Parameter_Exception
+	 * @throws ExtendRequestException
+	 * @throws ImmutableParameterException
+	 * @throws InvalidRequestParameterException
 	 */
 	final public function handle_rest_request() {
 		try {
@@ -374,7 +374,7 @@ abstract class Request {
 
 			// Return the data and let caller to parse it as it pleases.
 			return $data;
-		} catch ( API_Exception $e ) {
+		} catch ( ApiException $e ) {
 			return new WP_Error( $e->get_error_code(), $e->getMessage() );
 		}
 	}
@@ -395,14 +395,14 @@ abstract class Request {
 	 * @param mixed $id ID parameter.
 	 *
 	 * @return void
-	 * @throws Invalid_Request_Parameter_Exception
+	 * @throws InvalidRequestParameterException
 	 */
 	protected function set_request_route_id_parameter( $id ) {
 		if ( method_exists( $this, 'set_id' ) ) {
 			if ( null !== $id ) {
 				$this->set_id( $id );
 			} else {
-				throw new Invalid_Request_Parameter_Exception( 'This request requires an item ID.', 'wcpay_core_invalid_request_parameter_missing_id' );
+				throw new InvalidRequestParameterException( 'This request requires an item ID.', 'wcpay_core_invalid_request_parameter_missing_id' );
 			}
 		}
 	}
@@ -487,14 +487,14 @@ abstract class Request {
 	 *
 	 * @param  Request $base_request    The request to extend.
 	 * @return static                   An instance of the class.
-	 * @throws Extend_Request_Exception In case this is not a subclass of the base request.
+	 * @throws ExtendRequestException In case this is not a subclass of the base request.
 	 */
 	final public static function extend( Request $base_request ) {
 		$current_class = static::class;
 		$base_request->validate_extended_class( $current_class, $base_request->base_class ?? get_class( $base_request ) );
 
 		if ( ! $base_request->protected_mode ) {
-			throw new Extend_Request_Exception(
+			throw new ExtendRequestException(
 				esc_html( get_class( $base_request ) . ' can only be extended within its ->apply_filters() method.' ),
 				'wcpay_core_extend_class_incorrectly'
 			);
@@ -521,9 +521,9 @@ abstract class Request {
 	 * @param string $hook                             The filter to use.
 	 * @param mixed  ...$args                          Other parameters for the hook.
 	 * @return static                                  Either the same instance, or an object from a sub-class.
-	 * @throws Extend_Request_Exception                In case a class does not exist.
-	 * @throws Immutable_Parameter_Exception           In case an immutable propery is tried to change.
-	 * @throws Invalid_Request_Parameter_Exception     In case an invalid property is passed.
+	 * @throws ExtendRequestException                In case a class does not exist.
+	 * @throws ImmutableParameterException           In case an immutable propery is tried to change.
+	 * @throws InvalidRequestParameterException     In case an invalid property is passed.
 	 */
 	final public function apply_filters( $hook, ...$args ) { // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingSinceComment -- Method named apply_filters; the dispatched hook name is dynamic so no fixed @since applies.
 		// Lock the class in order to prevent `set_param` for protected props.
@@ -572,10 +572,10 @@ abstract class Request {
 	 * Throws an exception upon attempts to mutate an immutable parameter.
 	 *
 	 * @param string $param The name of the param.
-	 * @throws Immutable_Parameter_Exception   An exception, which indicates which property is immutable.
+	 * @throws ImmutableParameterException   An exception, which indicates which property is immutable.
 	 */
 	private function throw_immutable_exception( string $param ) {
-		throw new Immutable_Parameter_Exception(
+		throw new ImmutableParameterException(
 			esc_html(
 				sprintf(
 					'The value of %s::%s is immutable and cannot be changed.',
@@ -663,13 +663,13 @@ abstract class Request {
 	 *
 	 * @param  string     $id        The identifier to validate.
 	 * @param  mixed|null $prefixes  A prefix or an array of them (Optional).
-	 * @throws Invalid_Request_Parameter_Exception An exception if the format is not matched.
+	 * @throws InvalidRequestParameterException An exception if the format is not matched.
 	 * @return void
 	 */
 	protected function validate_stripe_id( $id, $prefixes = null ) {
 		if ( empty( $id ) ) {
-			throw new Invalid_Request_Parameter_Exception(
-				esc_html__( 'Empty parameter is not allowed', 'woocommerce-payments' ),
+			throw new InvalidRequestParameterException(
+				esc_html__( 'Empty parameter is not allowed', 'woocommerce' ),
 				'wcpay_core_invalid_request_parameter_stripe_id'
 			);
 		}
@@ -696,11 +696,11 @@ abstract class Request {
 			return;
 		}
 
-		throw new Invalid_Request_Parameter_Exception(
+		throw new InvalidRequestParameterException(
 			esc_html(
 				sprintf(
 				// Translators: %s is a Stripe ID.
-					__( '%s is not a valid Stripe identifier', 'woocommerce-payments' ),
+					__( '%s is not a valid Stripe identifier', 'woocommerce' ),
 					$id
 				)
 			),
@@ -713,7 +713,7 @@ abstract class Request {
 	 *
 	 * @param  float $value_to_validate Value to validate.
 	 * @param  float $value_to_compare Value to compare.
-	 * @throws Invalid_Request_Parameter_Exception An exception if the format is not matched.
+	 * @throws InvalidRequestParameterException An exception if the format is not matched.
 	 * @return void
 	 */
 	protected function validate_is_larger_than( float $value_to_validate, float $value_to_compare ) {
@@ -721,11 +721,11 @@ abstract class Request {
 			return;
 		}
 
-		throw new Invalid_Request_Parameter_Exception(
+		throw new InvalidRequestParameterException(
 			esc_html(
 				sprintf(
 				/* translators: %1$s and %2$s are both numbers */
-					__( 'Invalid number passed. Number %1$s needs to be larger than %2$s', 'woocommerce-payments' ),
+					__( 'Invalid number passed. Number %1$s needs to be larger than %2$s', 'woocommerce' ),
 					$value_to_validate,
 					$value_to_compare
 				)
@@ -740,16 +740,16 @@ abstract class Request {
 	 * @param string $currency_code Currency code.
 	 *
 	 * @return void
-	 * @throws Invalid_Request_Parameter_Exception
+	 * @throws InvalidRequestParameterException
 	 */
 	public function validate_currency_code( string $currency_code ) {
-		$account_data = WC_Payments::get_account_service()->get_cached_account_data();
+		$account_data = WooPayments::get_account_service()->get_cached_account_data();
 		if ( isset( $account_data['customer_currencies']['supported'] ) && ! in_array( $currency_code, $account_data['customer_currencies']['supported'], true ) ) {
-			throw new Invalid_Request_Parameter_Exception(
+			throw new InvalidRequestParameterException(
 				esc_html(
 					sprintf(
 					// Translators: %s is a currency code.
-						__( '%s is not a supported currency for payments.', 'woocommerce-payments' ),
+						__( '%s is not a supported currency for payments.', 'woocommerce' ),
 						$currency_code
 					)
 				),
@@ -765,12 +765,12 @@ abstract class Request {
 	 * @param string $parent_class Parent class.
 	 *
 	 * @return void
-	 * @throws Extend_Request_Exception
+	 * @throws ExtendRequestException
 	 */
 	public function validate_extended_class( $child_class, string $parent_class ) {
 
 		if ( ! is_subclass_of( $child_class, $parent_class ) ) {
-			throw new Extend_Request_Exception(
+			throw new ExtendRequestException(
 				esc_html(
 					sprintf(
 						'Failed to extend request. %s is not a subclass of %s',
@@ -790,16 +790,16 @@ abstract class Request {
 	 * @param string $format Format to check.
 	 *
 	 * @return void
-	 * @throws Invalid_Request_Parameter_Exception
+	 * @throws InvalidRequestParameterException
 	 */
 	public function validate_date( string $date, string $format = 'Y-m-d H:i:s' ) {
 		$d = DateTime::createFromFormat( $format, $date );
 		if ( ! ( $d && $d->format( $format ) === $date ) ) {
-			throw new Invalid_Request_Parameter_Exception(
+			throw new InvalidRequestParameterException(
 				esc_html(
 					sprintf(
 					// Translators: %1$s is a provided date string, %2$s is a date format.
-						__( '%1$s is not a valid date for format %2$s.', 'woocommerce-payments' ),
+						__( '%1$s is not a valid date for format %2$s.', 'woocommerce' ),
 						$date,
 						$format
 					)
@@ -815,18 +815,18 @@ abstract class Request {
 	 * @param string $date_time Date-time value.
 	 *
 	 * @return void
-	 * @throws Invalid_Request_Parameter_Exception When the date-time value is invalid.
+	 * @throws InvalidRequestParameterException When the date-time value is invalid.
 	 */
 	public function validate_rest_date_time( string $date_time ) {
 		if ( false !== rest_parse_date( $date_time ) ) {
 			return;
 		}
 
-		throw new Invalid_Request_Parameter_Exception(
+		throw new InvalidRequestParameterException(
 			esc_html(
 				sprintf(
 				// Translators: %s is a date-time string.
-					__( '%s is not a valid date-time value.', 'woocommerce-payments' ),
+					__( '%s is not a valid date-time value.', 'woocommerce' ),
 					$date_time
 				)
 			),
@@ -840,16 +840,16 @@ abstract class Request {
 	 * @param  string $redirect_url The provided redirect URL.
 	 *
 	 * @return void
-	 * @throws Invalid_Request_Parameter_Exception
+	 * @throws InvalidRequestParameterException
 	 */
 	public function validate_redirect_url( string $redirect_url ) {
 		$check_fallback_url = wp_generate_password( 12, false );
 		if ( hash_equals( $check_fallback_url, wp_validate_redirect( $redirect_url, $check_fallback_url ) ) ) {
-			throw new Invalid_Request_Parameter_Exception(
+			throw new InvalidRequestParameterException(
 				esc_html(
 					sprintf(
 					// Translators: %s is a currency code.
-						__( '%1$s is not a valid redirect URL. Use a URL in the allowed_redirect_hosts filter.', 'woocommerce-payments' ),
+						__( '%1$s is not a valid redirect URL. Use a URL in the allowed_redirect_hosts filter.', 'woocommerce' ),
 						$redirect_url
 					)
 				),
@@ -864,16 +864,16 @@ abstract class Request {
 	 * @param string $user_name Username to validate.
 	 *
 	 * @return void
-	 * @throws Invalid_Request_Parameter_Exception
+	 * @throws InvalidRequestParameterException
 	 */
 	public function validate_user_name( string $user_name ) {
 		$user = get_user_by( 'login', $user_name );
 		if ( false === $user ) {
-			throw new Invalid_Request_Parameter_Exception(
+			throw new InvalidRequestParameterException(
 				esc_html(
 					sprintf(
 					// Translators: %s is a provided username.
-						__( '%s is not a valid username.', 'woocommerce-payments' ),
+						__( '%s is not a valid username.', 'woocommerce' ),
 						$user_name
 					)
 				),
@@ -887,7 +887,7 @@ abstract class Request {
 	 *
 	 * @param string $api_route API route to validate.
 	 *
-	 * @throws Invalid_Request_Parameter_Exception
+	 * @throws InvalidRequestParameterException
 	 */
 	public function validate_api_route( string $api_route ) {
 
@@ -898,6 +898,8 @@ abstract class Request {
 		if ( ( count( $api_route ) > 1 && array_key_exists( "$api_route[0]/$api_route[1]", $this->route_list ) ) || array_key_exists( $api_route[0], $this->route_list ) ) {
 			return;
 		}
-		throw new Invalid_Request_Parameter_Exception( 'Invalid request api route', 'wcpay_core_invalid_request_parameter_api_route_not_defined' );
+		throw new InvalidRequestParameterException( 'Invalid request api route', 'wcpay_core_invalid_request_parameter_api_route_not_defined' );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Core\\Server\\Request', false ) || \class_alias( Request::class, 'WCPay\\Core\\Server\\Request', false );

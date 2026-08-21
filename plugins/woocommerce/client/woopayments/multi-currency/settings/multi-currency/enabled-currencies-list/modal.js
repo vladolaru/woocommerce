@@ -136,7 +136,7 @@ const EnabledCurrenciesModal = ( { className } ) => {
 					focusOnMount="firstContentElement"
 					title={ __(
 						'Add enabled currencies',
-						'woocommerce-payments'
+						'woocommerce'
 					) }
 					onRequestClose={ handleAddSelectedCancelClick }
 					className="add-enabled-currencies-modal"
@@ -147,7 +147,7 @@ const EnabledCurrenciesModal = ( { className } ) => {
 								onClick={ handleAddSelectedCancelClick }
 								__next40pxDefaultSize
 							>
-								{ __( 'Cancel', 'woocommerce-payments' ) }
+								{ __( 'Cancel', 'woocommerce' ) }
 							</Button>
 							<Button
 								isPrimary
@@ -156,7 +156,7 @@ const EnabledCurrenciesModal = ( { className } ) => {
 							>
 								{ __(
 									'Update selected',
-									'woocommerce-payments'
+									'woocommerce'
 								) }
 							</Button>
 						</>
@@ -169,7 +169,7 @@ const EnabledCurrenciesModal = ( { className } ) => {
 							onChange={ setSearchText }
 							placeholder={ __(
 								'Search currencies',
-								'woocommerce-payments'
+								'woocommerce'
 							) }
 						/>
 					</div>
@@ -179,11 +179,11 @@ const EnabledCurrenciesModal = ( { className } ) => {
 							  sprintf(
 									__(
 										'Search results (%1$d currencies)',
-										'woocommerce-payments'
+										'woocommerce'
 									),
 									filteredCurrencyCodes.length
 							  )
-							: __( 'All currencies', 'woocommerce-payments' ) }
+							: __( 'All currencies', 'woocommerce' ) }
 					</h3>
 					<div
 						className="add-enabled-currencies-modal__content"
@@ -212,7 +212,7 @@ const EnabledCurrenciesModal = ( { className } ) => {
 				data-testid="enabled-currencies-add-button"
 				__next40pxDefaultSize
 			>
-				{ __( 'Add/remove currencies', 'woocommerce-payments' ) }
+				{ __( 'Add/remove currencies', 'woocommerce' ) }
 			</Button>
 		</>
 	);

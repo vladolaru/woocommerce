@@ -40,31 +40,31 @@ const Block = ( {
 const LoanSummaryLoadingState: React.FC = () => (
 	<CardBody className="wcpay-loan-summary-body">
 		<Flex align="normal" className="wcpay-loan-summary-row">
-			<Block title={ __( 'Total repaid', 'woocommerce-payments' ) }>
+			<Block title={ __( 'Total repaid', 'woocommerce' ) }>
 				<Loadable
 					isLoading={ true }
 					aria-hidden
 					display="inline"
 					placeholder={ __(
 						'Total repaid placeholder',
-						'woocommerce-payments'
+						'woocommerce'
 					) }
 				/>
 			</Block>
-			<Block title={ __( 'Repaid this period', 'woocommerce-payments' ) }>
+			<Block title={ __( 'Repaid this period', 'woocommerce' ) }>
 				<Loadable
 					isLoading={ true }
 					aria-hidden
 					display="inline"
 					placeholder={ __(
 						'Repaid this period placeholder',
-						'woocommerce-payments'
+						'woocommerce'
 					) }
 				/>
 			</Block>
 		</Flex>
 		<Flex align="normal" className="wcpay-loan-summary-row is-bottom-row">
-			<Block title={ __( 'Loan disbursed', 'woocommerce-payments' ) }>
+			<Block title={ __( 'Loan disbursed', 'woocommerce' ) }>
 				<Loadable
 					isLoading={ true }
 					aria-hidden
@@ -72,7 +72,7 @@ const LoanSummaryLoadingState: React.FC = () => (
 					placeholder="Date disbursed"
 				/>
 			</Block>
-			<Block title={ __( 'Loan amount', 'woocommerce-payments' ) }>
+			<Block title={ __( 'Loan amount', 'woocommerce' ) }>
 				<Loadable
 					isLoading={ true }
 					aria-hidden
@@ -80,7 +80,7 @@ const LoanSummaryLoadingState: React.FC = () => (
 					placeholder="Loan amount"
 				/>
 			</Block>
-			<Block title={ __( 'Fixed fee', 'woocommerce-payments' ) }>
+			<Block title={ __( 'Fixed fee', 'woocommerce' ) }>
 				<Loadable
 					isLoading={ true }
 					aria-hidden
@@ -88,7 +88,7 @@ const LoanSummaryLoadingState: React.FC = () => (
 					placeholder="Fixed fee"
 				/>
 			</Block>
-			<Block title={ __( 'Withhold rate', 'woocommerce-payments' ) }>
+			<Block title={ __( 'Withhold rate', 'woocommerce' ) }>
 				<Loadable
 					isLoading={ true }
 					aria-hidden
@@ -96,14 +96,14 @@ const LoanSummaryLoadingState: React.FC = () => (
 					placeholder="Rate"
 				/>
 			</Block>
-			<Block title={ __( 'First paydown', 'woocommerce-payments' ) }>
+			<Block title={ __( 'First paydown', 'woocommerce' ) }>
 				<Loadable
 					isLoading={ true }
 					aria-hidden
 					display="inline"
 					placeholder={ __(
 						'First paydown',
-						'woocommerce-payments'
+						'woocommerce'
 					) }
 				/>
 			</Block>
@@ -130,7 +130,7 @@ const ActiveLoanSummary = (): JSX.Element => {
 	const title = (
 		<>
 			<FlexItem>
-				{ __( 'Active loan overview', 'woocommerce-payments' ) }
+				{ __( 'Active loan overview', 'woocommerce' ) }
 			</FlexItem>
 			<FlexItem>
 				{ ! showLoadingState && activeLoanId && (
@@ -145,7 +145,7 @@ const ActiveLoanSummary = (): JSX.Element => {
 						} ) }
 						__next40pxDefaultSize
 					>
-						{ __( 'View transactions', 'woocommerce-payments' ) }
+						{ __( 'View transactions', 'woocommerce' ) }
 					</Button>
 				) }
 			</FlexItem>
@@ -175,13 +175,13 @@ const ActiveLoanSummary = (): JSX.Element => {
 			<CardBody className="wcpay-loan-summary-body">
 				<Flex align="normal" className="wcpay-loan-summary-row">
 					<Block
-						title={ __( 'Total repaid', 'woocommerce-payments' ) }
+						title={ __( 'Total repaid', 'woocommerce' ) }
 					>
 						{ createInterpolateElement(
 							sprintf(
 								__(
 									'<big>%s</big> of %s',
-									'woocommerce-payments'
+									'woocommerce'
 								),
 								formatExplicitCurrency(
 									details.paid_amount,
@@ -201,7 +201,7 @@ const ActiveLoanSummary = (): JSX.Element => {
 						title={ sprintf(
 							__(
 								'Repaid this period (until %s)',
-								'woocommerce-payments'
+								'woocommerce'
 							),
 							formatDateTimeFromTimestamp(
 								details.current_repayment_interval.due_at
@@ -212,7 +212,7 @@ const ActiveLoanSummary = (): JSX.Element => {
 							sprintf(
 								__(
 									'<big>%s</big> of %s minimum',
-									'woocommerce-payments'
+									'woocommerce'
 								),
 								formatExplicitCurrency(
 									details.current_repayment_interval
@@ -238,33 +238,33 @@ const ActiveLoanSummary = (): JSX.Element => {
 					className="wcpay-loan-summary-row is-bottom-row"
 				>
 					<Block
-						title={ __( 'Loan disbursed', 'woocommerce-payments' ) }
+						title={ __( 'Loan disbursed', 'woocommerce' ) }
 					>
 						{ formatDateTimeFromTimestamp(
 							details.advance_paid_out_at
 						) }
 					</Block>
 					<Block
-						title={ __( 'Loan amount', 'woocommerce-payments' ) }
+						title={ __( 'Loan amount', 'woocommerce' ) }
 					>
 						{ formatExplicitCurrency(
 							details.advance_amount,
 							details.currency
 						) }
 					</Block>
-					<Block title={ __( 'Fixed fee', 'woocommerce-payments' ) }>
+					<Block title={ __( 'Fixed fee', 'woocommerce' ) }>
 						{ formatExplicitCurrency(
 							details.fee_amount,
 							details.currency
 						) }
 					</Block>
 					<Block
-						title={ __( 'Withhold rate', 'woocommerce-payments' ) }
+						title={ __( 'Withhold rate', 'woocommerce' ) }
 					>
 						{ details.withhold_rate * 100 }%
 					</Block>
 					<Block
-						title={ __( 'First paydown', 'woocommerce-payments' ) }
+						title={ __( 'First paydown', 'woocommerce' ) }
 					>
 						{ formatDateTimeFromTimestamp(
 							details.repayments_begin_at

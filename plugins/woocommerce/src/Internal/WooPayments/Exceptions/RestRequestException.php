@@ -5,7 +5,7 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Exceptions;
+namespace Automattic\WooCommerce\Internal\WooPayments\Exceptions;
 
 use Exception;
 
@@ -14,4 +14,6 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Exception for throwing errors in REST API controllers (e.g. issues with missing parameters in requests).
  */
-class Rest_Request_Exception extends Exception {}
+class RestRequestException extends Exception {}
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Exceptions\\Rest_Request_Exception', false ) || \class_alias( RestRequestException::class, 'WCPay\\Exceptions\\Rest_Request_Exception', false );

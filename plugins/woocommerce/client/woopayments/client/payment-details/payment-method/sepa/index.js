@@ -45,12 +45,12 @@ const formatPaymentMethodDetails = ( charge ) => {
  */
 const paymentMethodPlaceholders = {
 	last4: '0000',
-	fingerprint: __( 'fingerprint placeholder', 'woocommerce-payments' ),
-	id: __( 'id placeholder', 'woocommerce-payments' ),
-	name: __( 'name placeholder', 'woocommerce-payments' ),
-	email: __( 'email placeholder', 'woocommerce-payments' ),
-	formattedAddress: __( 'address placeholder', 'woocommerce-payments' ),
-	country: __( 'country placeholder', 'woocommerce-payments' ),
+	fingerprint: __( 'fingerprint placeholder', 'woocommerce' ),
+	id: __( 'id placeholder', 'woocommerce' ),
+	name: __( 'name placeholder', 'woocommerce' ),
+	email: __( 'email placeholder', 'woocommerce' ),
+	formattedAddress: __( 'address placeholder', 'woocommerce' ),
+	country: __( 'country placeholder', 'woocommerce' ),
 };
 
 const SepaDetails = ( { charge = {}, isLoading } ) => {
@@ -69,14 +69,14 @@ const SepaDetails = ( { charge = {}, isLoading } ) => {
 			<div className="payment-method-details__column">
 				<Detail
 					isLoading={ isLoading }
-					label={ __( 'IBAN', 'woocommerce-payments' ) }
+					label={ __( 'IBAN', 'woocommerce' ) }
 				>
 					&bull;&bull;&bull;&bull;&nbsp;{ last4 }
 				</Detail>
 
 				<Detail
 					isLoading={ isLoading }
-					label={ __( 'ID', 'woocommerce-payments' ) }
+					label={ __( 'ID', 'woocommerce' ) }
 				>
 					{ id }
 				</Detail>
@@ -85,21 +85,21 @@ const SepaDetails = ( { charge = {}, isLoading } ) => {
 			<div className="payment-method-details__column">
 				<Detail
 					isLoading={ isLoading }
-					label={ __( 'Owner', 'woocommerce-payments' ) }
+					label={ __( 'Owner', 'woocommerce' ) }
 				>
 					{ name }
 				</Detail>
 
 				<Detail
 					isLoading={ isLoading }
-					label={ __( 'Owner email', 'woocommerce-payments' ) }
+					label={ __( 'Owner email', 'woocommerce' ) }
 				>
 					{ email }
 				</Detail>
 
 				<Detail
 					isLoading={ isLoading }
-					label={ __( 'Address', 'woocommerce-payments' ) }
+					label={ __( 'Address', 'woocommerce' ) }
 				>
 					<span
 						dangerouslySetInnerHTML={ {
@@ -110,7 +110,7 @@ const SepaDetails = ( { charge = {}, isLoading } ) => {
 
 				<Detail
 					isLoading={ isLoading }
-					label={ __( 'Origin', 'woocommerce-payments' ) }
+					label={ __( 'Origin', 'woocommerce' ) }
 				>
 					{ country }
 				</Detail>

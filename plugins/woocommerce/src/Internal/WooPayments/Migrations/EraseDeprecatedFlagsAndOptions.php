@@ -5,7 +5,7 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Migrations;
+namespace Automattic\WooCommerce\Internal\WooPayments\Migrations;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -16,7 +16,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * @since 8.1.0
  */
-class Erase_Deprecated_Flags_And_Options {
+class EraseDeprecatedFlagsAndOptions {
 	/**
 	 * Checks whether it's worth doing the migration.
 	 */
@@ -64,3 +64,5 @@ class Erase_Deprecated_Flags_And_Options {
 		delete_option( 'wcpay_onboarding_eligibility_modal_dismissed' );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Migrations\\Erase_Deprecated_Flags_And_Options', false ) || \class_alias( EraseDeprecatedFlagsAndOptions::class, 'WCPay\\Migrations\\Erase_Deprecated_Flags_And_Options', false );

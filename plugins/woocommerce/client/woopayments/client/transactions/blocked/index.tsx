@@ -66,7 +66,7 @@ export const BlockedList = (): JSX.Element => {
 
 	let summary;
 
-	const title = __( 'Blocked transactions', 'woocommerce-payments' );
+	const title = __( 'Blocked transactions', 'woocommerce' );
 
 	const isTransactionsSummaryLoaded =
 		transactionsSummary.count !== undefined &&
@@ -77,7 +77,7 @@ export const BlockedList = (): JSX.Element => {
 	if ( isTransactionsSummaryLoaded ) {
 		summary = [
 			{
-				label: __( 'transactions(s)', 'woocommerce-payments' ),
+				label: __( 'transactions(s)', 'woocommerce' ),
 				value: String( totalRows ),
 			},
 		];
@@ -85,7 +85,7 @@ export const BlockedList = (): JSX.Element => {
 		if ( totalRows > 0 && transactionsSummary.currencies?.length === 1 ) {
 			// Only show the total if there is one currency available
 			summary.push( {
-				label: __( 'blocked', 'woocommerce-payments' ),
+				label: __( 'blocked', 'woocommerce' ),
 				value: `${ formatExplicitCurrency(
 					transactionsSummary.total as number,
 					transactionsSummary.currencies[ 0 ]
@@ -117,7 +117,7 @@ export const BlockedList = (): JSX.Element => {
 
 	const searchPlaceholder = __(
 		'Search by order number or customer name',
-		'woocommerce-payments'
+		'woocommerce'
 	);
 
 	const downloadable = !! rows.length;
@@ -158,7 +158,7 @@ export const BlockedList = (): JSX.Element => {
 				'error',
 				__(
 					'There was a problem generating your export.',
-					'woocommerce-payments'
+					'woocommerce'
 				)
 			);
 		}

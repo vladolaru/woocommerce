@@ -5,9 +5,9 @@
  * @package WCPay\Fraud_Prevention\Models
  */
 
-namespace WCPay\Fraud_Prevention\Models;
+namespace Automattic\WooCommerce\Internal\WooPayments\FraudPrevention\Models;
 
-use WCPay\Exceptions\Fraud_Ruleset_Exception;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\FraudRulesetException;
 
 /**
  * Check model.
@@ -87,12 +87,12 @@ class Check {
 	 * @param  array $data  The Check configuration.
 	 *
 	 * @return Check
-	 * @throws Fraud_Ruleset_Exception When the array validation fails.
+	 * @throws FraudRulesetException When the array validation fails.
 	 */
 	public static function from_array( array $data ): Check {
 		// Check if this is a valid candidate for a rule. Rules should have keys, outcomes, and checks defined and not empty.
 		if ( ! self::validate_array( $data ) ) {
-			throw new Fraud_Ruleset_Exception( 'Check definition not valid.' );
+			throw new FraudRulesetException( 'Check definition not valid.' );
 		}
 		$check           = new self();
 		$check->key      = $data['key'] ?? null;
@@ -150,13 +150,13 @@ class Check {
 	 * @param   array  $checks    The child checks array.
 	 *
 	 * @return  Check
-	 * @throws Fraud_Ruleset_Exception When the validation fails.
+	 * @throws FraudRulesetException When the validation fails.
 	 */
 	public static function list( string $operator, array $checks ) {
 		if ( ! in_array( $operator, self::$list_operators, true ) ) {
 			// $operator is a predefined constant, no need to escape.
 			// phpcs:ignore WordPress.Security.EscapeOutput
-			throw new Fraud_Ruleset_Exception( 'Operator for the check is invalid: ' . $operator );
+			throw new FraudRulesetException( 'Operator for the check is invalid: ' . $operator );
 		}
 		if ( 0 < count(
 			array_filter(
@@ -165,7 +165,7 @@ class Check {
 					return ! ( $check instanceof Check ); }
 			)
 		) ) {
-			throw new Fraud_Ruleset_Exception( 'The checklist checks should only contain Check objects.' );
+			throw new FraudRulesetException( 'The checklist checks should only contain Check objects.' );
 		}
 		$checklist           = new Check();
 		$checklist->operator = $operator;
@@ -181,13 +181,13 @@ class Check {
 	 * @param   mixed  $value     The value to compare against.
 	 *
 	 * @return  Check
-	 * @throws Fraud_Ruleset_Exception When the validation fails.
+	 * @throws FraudRulesetException When the validation fails.
 	 */
 	public static function check( string $key, string $operator, $value ) {
 		if ( ! in_array( $operator, self::$check_operators, true ) ) {
 			// $operator is a predefined constant, no need to escape.
 			// phpcs:ignore WordPress.Security.EscapeOutput
-			throw new Fraud_Ruleset_Exception( 'Operator for the check is invalid: ' . $operator );
+			throw new FraudRulesetException( 'Operator for the check is invalid: ' . $operator );
 		}
 
 		$check           = new Check();
@@ -221,3 +221,5 @@ class Check {
 		];
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Fraud_Prevention\\Models\\Check', false ) || \class_alias( Check::class, 'WCPay\\Fraud_Prevention\\Models\\Check', false );

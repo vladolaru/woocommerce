@@ -5,20 +5,20 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay;
+namespace Automattic\WooCommerce\Internal\WooPayments;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
 
-use WC_Payments;
-use WCPay\PaymentMethods\Configs\Definitions\CardDefinition;
-use WCPay\PaymentMethods\Configs\Registry\PaymentMethodDefinitionRegistry;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\CardDefinition;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Registry\PaymentMethodDefinitionRegistry;
 
 /**
  * Class handling detection of payment methods enabled by multiple plugins simultaneously.
  */
-class Duplicates_Detection_Service {
+class DuplicatesDetectionService {
 
 	/**
 	 * Registered gateways.
@@ -62,7 +62,7 @@ class Duplicates_Detection_Service {
 	/**
 	 * Search for credit card gateways.
 	 *
-	 * @return Duplicates_Detection_Service
+	 * @return DuplicatesDetectionService
 	 */
 	private function search_for_cc() {
 		$keywords         = [ 'credit_card', 'creditcard', 'cc', 'card' ];
@@ -80,7 +80,7 @@ class Duplicates_Detection_Service {
 	/**
 	 * Search for additional payment methods.
 	 *
-	 * @return Duplicates_Detection_Service
+	 * @return DuplicatesDetectionService
 	 */
 	private function search_for_additional_payment_methods() {
 		/**
@@ -115,7 +115,7 @@ class Duplicates_Detection_Service {
 	/**
 	 * Search for payment request buttons.
 	 *
-	 * @return Duplicates_Detection_Service
+	 * @return DuplicatesDetectionService
 	 */
 	private function search_for_payment_request_buttons() {
 		$prb_payment_method = 'apple_pay_google_pay';
@@ -152,13 +152,13 @@ class Duplicates_Detection_Service {
 		/**
 		 * Keep only WooCommerce Payments enabled gateways.
 		 *
-		 * @return Duplicates_Detection_Service
+		 * @return DuplicatesDetectionService
 		 */
 	private function keep_gateways_enabled_in_woopayments() {
 		$woopayments_gateway_ids = array_map(
 			function ( $gateway ) {
 				return $gateway->id; },
-			array_values( WC_Payments::get_payment_gateway_map() )
+			array_values( WooPayments::get_payment_gateway_map() )
 		);
 
 		foreach ( $this->gateways_qualified_by_duplicates_detector as $gateway_id => $gateway_ids ) {
@@ -173,7 +173,7 @@ class Duplicates_Detection_Service {
 	/**
 	 * Filter payment methods found to keep duplicates only.
 	 *
-	 * @return Duplicates_Detection_Service
+	 * @return DuplicatesDetectionService
 	 */
 	private function keep_duplicates_only() {
 		foreach ( $this->gateways_qualified_by_duplicates_detector as $gateway_id => $gateway_ids ) {
@@ -228,3 +228,5 @@ class Duplicates_Detection_Service {
 		return $this->registered_gateways;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Duplicates_Detection_Service', false ) || \class_alias( DuplicatesDetectionService::class, 'WCPay\\Duplicates_Detection_Service', false );

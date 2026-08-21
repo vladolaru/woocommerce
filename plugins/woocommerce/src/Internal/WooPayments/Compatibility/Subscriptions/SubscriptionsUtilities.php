@@ -5,6 +5,12 @@
  * @package WooCommerce\Payments
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments\Compatibility\Subscriptions;
+
+use WC_Subscriptions;
+use WC_Subscriptions_Cart;
+use WC_Subscriptions_Core_Plugin;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
@@ -12,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Utility functions related to WC Subscriptions.
  */
-trait WC_Payments_Subscriptions_Utilities {
+trait SubscriptionsUtilities {
 
 	/**
 	 * Checks if subscriptions are enabled on the site.
@@ -173,3 +179,5 @@ trait WC_Payments_Subscriptions_Utilities {
 		);
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \trait_exists( 'WC_Payments_Subscriptions_Utilities', false ) || \class_alias( SubscriptionsUtilities::class, 'WC_Payments_Subscriptions_Utilities', false );

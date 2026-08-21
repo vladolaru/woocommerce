@@ -5,13 +5,16 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\Fraud_Prevention\Models\Check;
-use WCPay\Exceptions\Fraud_Ruleset_Exception;
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\FraudPrevention\Models;
+
+use Automattic\WooCommerce\Internal\WooPayments\FraudPrevention\Models\Check;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\FraudRulesetException;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
 
 /**
  * Fraud_Prevention_Models_Check_Test unit tests.
  */
-class Fraud_Prevention_Models_Check_Test extends WCPAY_UnitTestCase {
+class CheckTest extends WooPaymentsUnitTestCase {
 	/**
 	 * Simple check mock.
 	 *
@@ -59,7 +62,7 @@ class Fraud_Prevention_Models_Check_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_it_fails_to_create_check_from_an_array_invalid_operator() {
-		$this->expectException( Fraud_Ruleset_Exception::class );
+		$this->expectException( FraudRulesetException::class );
 
 		Check::from_array(
 			[
@@ -71,7 +74,7 @@ class Fraud_Prevention_Models_Check_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_it_fails_to_create_check_from_an_array_operator_not_set() {
-		$this->expectException( Fraud_Ruleset_Exception::class );
+		$this->expectException( FraudRulesetException::class );
 
 		Check::from_array(
 			[
@@ -82,7 +85,7 @@ class Fraud_Prevention_Models_Check_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_it_fails_to_create_check_from_an_array_list_operator_checks_not_set() {
-		$this->expectException( Fraud_Ruleset_Exception::class );
+		$this->expectException( FraudRulesetException::class );
 
 		Check::from_array(
 			[
@@ -92,7 +95,7 @@ class Fraud_Prevention_Models_Check_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_it_fails_to_create_check_from_an_array_list_operator_checks_empty() {
-		$this->expectException( Fraud_Ruleset_Exception::class );
+		$this->expectException( FraudRulesetException::class );
 
 		Check::from_array(
 			[
@@ -103,7 +106,7 @@ class Fraud_Prevention_Models_Check_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_it_fails_to_create_check_from_an_array_value_not_set() {
-		$this->expectException( Fraud_Ruleset_Exception::class );
+		$this->expectException( FraudRulesetException::class );
 
 		Check::from_array(
 			[
@@ -116,7 +119,7 @@ class Fraud_Prevention_Models_Check_Test extends WCPAY_UnitTestCase {
 	public function test_it_fails_to_create_checklist_invalid_operator() {
 		$check = Check::from_array( $this->mock_check_with_checks );
 
-		$this->expectException( Fraud_Ruleset_Exception::class );
+		$this->expectException( FraudRulesetException::class );
 
 		Check::list( 'invalid-operator', $check->checks );
 	}
@@ -124,7 +127,7 @@ class Fraud_Prevention_Models_Check_Test extends WCPAY_UnitTestCase {
 	public function test_it_fails_to_create_checklist_invalid_check_item() {
 		$check = Check::from_array( $this->mock_check_with_checks );
 
-		$this->expectException( Fraud_Ruleset_Exception::class );
+		$this->expectException( FraudRulesetException::class );
 
 		Check::list(
 			Check::LIST_OPERATOR_AND,
@@ -165,7 +168,7 @@ class Fraud_Prevention_Models_Check_Test extends WCPAY_UnitTestCase {
 
 
 	public function test_it_fails_to_create_a_check_instance_invalid_operator() {
-		$this->expectException( Fraud_Ruleset_Exception::class );
+		$this->expectException( FraudRulesetException::class );
 
 		Check::check( 'key_mock', 'invalid-operator', 2000 );
 	}

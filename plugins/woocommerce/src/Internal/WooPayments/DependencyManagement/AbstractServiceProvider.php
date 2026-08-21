@@ -5,9 +5,9 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Internal\DependencyManagement;
+namespace Automattic\WooCommerce\Internal\WooPayments\DependencyManagement;
 
-use WCPay\Vendor\League\Container\ServiceProvider\AbstractServiceProvider as BaseProvider;
+use Automattic\WooCommerce\Internal\WooPayments\Vendor\League\Container\ServiceProvider\AbstractServiceProvider as BaseProvider;
 
 /**
  * WCPay base service provider.
@@ -29,3 +29,5 @@ abstract class AbstractServiceProvider extends BaseProvider {
 		return in_array( $id, $this->provides, true );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Internal\\DependencyManagement\\AbstractServiceProvider', false ) || \class_alias( AbstractServiceProvider::class, 'WCPay\\Internal\\DependencyManagement\\AbstractServiceProvider', false );

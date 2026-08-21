@@ -106,12 +106,12 @@ interface DepositDateItemProps {
 }
 
 const DepositDateItem: React.FC< DepositDateItemProps > = ( { deposit } ) => {
-	let depositDateLabel = __( 'Payout date', 'woocommerce-payments' );
+	let depositDateLabel = __( 'Payout date', 'woocommerce' );
 	if ( ! deposit.automatic ) {
-		depositDateLabel = __( 'Instant payout date', 'woocommerce-payments' );
+		depositDateLabel = __( 'Instant payout date', 'woocommerce' );
 	}
 	if ( deposit.type === 'withdrawal' ) {
-		depositDateLabel = __( 'Withdrawal date', 'woocommerce-payments' );
+		depositDateLabel = __( 'Withdrawal date', 'woocommerce' );
 	}
 
 	return (
@@ -137,7 +137,7 @@ export const DepositOverview: React.FC< DepositOverviewProps > = ( {
 			<InlineNotice icon status="error" isDismissible={ false }>
 				{ __(
 					`The deposit you are looking for cannot be found.`,
-					'woocommerce-payments'
+					'woocommerce'
 				) }
 			</InlineNotice>
 		);
@@ -165,9 +165,9 @@ export const DepositOverview: React.FC< DepositOverviewProps > = ( {
 						isWithdrawal
 							? __(
 									'Withdrawal overview',
-									'woocommerce-payments'
+									'woocommerce'
 							  )
-							: __( 'Payout overview', 'woocommerce-payments' )
+							: __( 'Payout overview', 'woocommerce' )
 					}
 				>
 					{ () => [
@@ -178,11 +178,11 @@ export const DepositOverview: React.FC< DepositOverviewProps > = ( {
 								isWithdrawal
 									? __(
 											'Withdrawal amount',
-											'woocommerce-payments'
+											'woocommerce'
 									  )
 									: __(
 											'Payout amount',
-											'woocommerce-payments'
+											'woocommerce'
 									  )
 							}
 							value={ formatExplicitCurrency(
@@ -194,7 +194,7 @@ export const DepositOverview: React.FC< DepositOverviewProps > = ( {
 							key="depositFees"
 							label={ sprintf(
 								/* translators: %s - amount representing the fee percentage */
-								__( '%s service fee', 'woocommerce-payments' ),
+								__( '%s service fee', 'woocommerce' ),
 								`${ deposit.fee_percentage }%`
 							) }
 							value={ formatCurrency(
@@ -211,11 +211,11 @@ export const DepositOverview: React.FC< DepositOverviewProps > = ( {
 								isWithdrawal
 									? __(
 											'Net withdrawal amount',
-											'woocommerce-payments'
+											'woocommerce'
 									  )
 									: __(
 											'Net payout amount',
-											'woocommerce-payments'
+											'woocommerce'
 									  )
 							}
 							value={ formatExplicitCurrency(
@@ -234,26 +234,26 @@ export const DepositOverview: React.FC< DepositOverviewProps > = ( {
 					key="payout-failure-notice"
 				>
 					<strong>
-						{ __( 'Failure reason: ', 'woocommerce-payments' ) }
+						{ __( 'Failure reason: ', 'woocommerce' ) }
 					</strong>
 					{ payoutFailureMessages[ deposit.failure_code ] ||
 						deposit.failure_message ||
-						__( 'Unknown', 'woocommerce-payments' ) }
+						__( 'Unknown', 'woocommerce' ) }
 				</BannerNotice>
 			) }
 			<Card>
 				<CardHeader>
 					<Text size={ 16 } weight={ 600 }>
 						{ isWithdrawal
-							? __( 'Withdrawal details', 'woocommerce-payments' )
-							: __( 'Payout details', 'woocommerce-payments' ) }
+							? __( 'Withdrawal details', 'woocommerce' )
+							: __( 'Payout details', 'woocommerce' ) }
 					</Text>
 				</CardHeader>
 				<CardBody>
 					<div className="woopayments-payout-details-header">
 						<div className="woopayments-payout-details-header__item">
 							<h2>
-								{ __( 'Bank account', 'woocommerce-payments' ) }
+								{ __( 'Bank account', 'woocommerce' ) }
 							</h2>
 							<div className="woopayments-payout-details-header__value">
 								{ deposit.bankAccount }
@@ -263,7 +263,7 @@ export const DepositOverview: React.FC< DepositOverviewProps > = ( {
 							<h2>
 								{ __(
 									'Bank reference ID',
-									'woocommerce-payments'
+									'woocommerce'
 								) }
 							</h2>
 							<div className="woopayments-payout-details-header__value">
@@ -278,7 +278,7 @@ export const DepositOverview: React.FC< DepositOverviewProps > = ( {
 											}
 											label={ __(
 												'Copy bank reference ID to clipboard',
-												'woocommerce-payments'
+												'woocommerce'
 											) }
 										/>
 									</>
@@ -286,7 +286,7 @@ export const DepositOverview: React.FC< DepositOverviewProps > = ( {
 									<div className="woopayments-payout-details-header__value">
 										{ __(
 											'Not available',
-											'woocommerce-payments'
+											'woocommerce'
 										) }
 									</div>
 								) }
@@ -332,7 +332,7 @@ export const DepositDetails: React.FC< DepositDetailsProps > = ( {
 								<Text size={ 16 } weight={ 600 } as="h2">
 									{ __(
 										'Payout transactions',
-										'woocommerce-payments'
+										'woocommerce'
 									) }
 								</Text>
 							</CardHeader>
@@ -341,7 +341,7 @@ export const DepositDetails: React.FC< DepositDetailsProps > = ( {
 									/* Translators: {{learnMoreLink}} is a link element (<a/>). */
 									mixedString: __(
 										`We're unable to show transaction history on instant payouts. {{learnMoreLink}}Learn more{{/learnMoreLink}}`,
-										'woocommerce-payments'
+										'woocommerce'
 									),
 									components: {
 										learnMoreLink: (

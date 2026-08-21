@@ -5,22 +5,22 @@
  * @package WooCommerce Payments
  */
 
-namespace WCPay\Core\Server\Request;
+namespace Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
 
-use WC_Payments_API_Client;
-use WC_Payments_DB;
-use WC_Payments_Utils;
-use WCPay\Core\Server\Response;
-use WCPay\Core\Server\Request\Request_Utils;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\Db;
+use Automattic\WooCommerce\Internal\WooPayments\Utils;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Response;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\RequestUtils;
 use WP_REST_Request;
 
 /**
  * Request class for listing transactions.
  */
-class List_Transactions extends Paginated {
+class ListTransactions extends Paginated {
 
-	use Date_Parameters;
-	use Order_Info;
+	use DateParameters;
+	use OrderInfo;
 
 	const DEFAULT_PARAMS = [
 		'sort'      => 'date',
@@ -51,7 +51,7 @@ class List_Transactions extends Paginated {
 	 * @return string
 	 */
 	public function get_api(): string {
-		return WC_Payments_API_Client::TRANSACTIONS_API;
+		return ApiClient::TRANSACTIONS_API;
 	}
 
 	/**
@@ -69,7 +69,7 @@ class List_Transactions extends Paginated {
 		if ( ! is_null( $date_between_filter ) ) {
 			$date_between_filter = array_map(
 				function ( $transaction_date ) use ( $user_timezone ) {
-					return Request_Utils::format_transaction_date_by_timezone( $transaction_date, $user_timezone );
+					return RequestUtils::format_transaction_date_by_timezone( $transaction_date, $user_timezone );
 				},
 				$date_between_filter
 			);
@@ -77,8 +77,8 @@ class List_Transactions extends Paginated {
 
 		$filters = [
 			'match'                    => $request->get_param( 'match' ),
-			'date_before'              => Request_Utils::format_transaction_date_by_timezone( $request->get_param( 'date_before' ), $user_timezone ),
-			'date_after'               => Request_Utils::format_transaction_date_by_timezone( $request->get_param( 'date_after' ), $user_timezone ),
+			'date_before'              => RequestUtils::format_transaction_date_by_timezone( $request->get_param( 'date_before' ), $user_timezone ),
+			'date_after'               => RequestUtils::format_transaction_date_by_timezone( $request->get_param( 'date_after' ), $user_timezone ),
 			'date_between'             => $date_between_filter,
 			'type_is'                  => $request->get_param( 'type_is' ),
 			'type_is_not'              => $request->get_param( 'type_is_not' ),
@@ -168,7 +168,7 @@ class List_Transactions extends Paginated {
 	 */
 	public function set_search( array $search ) {
 		if ( ! empty( $search ) ) {
-			$search = WC_Payments_Utils::map_search_orders_to_charge_ids( $search );
+			$search = Utils::map_search_orders_to_charge_ids( $search );
 			$this->set_param( 'search', $search );
 		}
 	}
@@ -291,7 +291,7 @@ class List_Transactions extends Paginated {
 	 * @return Response
 	 */
 	public function format_response( $response ) {
-		$wcpay_db               = new WC_Payments_DB();
+		$wcpay_db               = new Db();
 		$charge_ids             = array_column( $response['data'], 'charge_id' );
 		$orders_with_charge_ids = count( $charge_ids ) ? $wcpay_db->orders_with_charge_id_from_charge_ids( $charge_ids ) : [];
 
@@ -314,3 +314,5 @@ class List_Transactions extends Paginated {
 		return new Response( $response );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Core\\Server\\Request\\List_Transactions', false ) || \class_alias( ListTransactions::class, 'WCPay\\Core\\Server\\Request\\List_Transactions', false );

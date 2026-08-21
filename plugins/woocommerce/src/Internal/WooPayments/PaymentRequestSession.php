@@ -5,7 +5,10 @@
  * @package WooCommerce\Payments
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments;
+
 use Automattic\WooCommerce\StoreApi\Utilities\JsonWebToken;
+use WC_Cart;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -14,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * WC_Payments_Payment_Request_Session class.
  */
-class WC_Payments_Payment_Request_Session {
+class PaymentRequestSession {
 	/**
 	 * Name of the parameter added to the "order received" page for orders placed with the custom session handler on product pages.
 	 *
@@ -173,7 +176,7 @@ class WC_Payments_Payment_Request_Session {
 			return $default_session_handler;
 		}
 
-		if ( ! \WC_Payments_Utils::is_store_api_request() ) {
+		if ( ! \Automattic\WooCommerce\Internal\WooPayments\Utils::is_store_api_request() ) {
 			return $default_session_handler;
 		}
 
@@ -199,8 +202,8 @@ class WC_Payments_Payment_Request_Session {
 		// clearing the cart contents if the request is made just to fetch product attributes and prices.
 		add_filter( 'rest_post_dispatch', [ $this, 'maybe_clear_cart_data' ], 10, 3 );
 
-		require_once WCPAY_ABSPATH . '/includes/class-wc-payments-payment-request-session-handler.php';
-
-		return WC_Payments_Payment_Request_Session_Handler::class;
+		return PaymentRequestSessionHandler::class;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Payment_Request_Session', false ) || \class_alias( PaymentRequestSession::class, 'WC_Payments_Payment_Request_Session', false );

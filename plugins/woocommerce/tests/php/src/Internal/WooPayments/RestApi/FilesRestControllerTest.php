@@ -5,29 +5,36 @@
  * @package WooCommerce\Payments\Tests
  */
 
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\RestApi;
+
 use PHPUnit\Framework\MockObject\MockObject;
-use WCPay\Exceptions\API_Exception;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
+use Automattic\WooCommerce\Internal\WooPayments\FileService;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\RestApi\FilesRestController;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+use WP_REST_Request;
 
 /**
  * WC_REST_Payments_Files_Controller_Test unit tests.
  */
-class WC_REST_Payments_Files_Controller_Test extends WCPAY_UnitTestCase {
+class FilesRestControllerTest extends WooPaymentsUnitTestCase {
 	/**
 	 * Controller under test.
 	 *
-	 * @var WC_REST_Payments_Files_Controller
+	 * @var FilesRestController
 	 */
 	private $controller;
 
 	/**
-	 * @var WC_Payments_API_Client|MockObject
+	 * @var ApiClient|MockObject
 	 */
 	private $mock_api_client;
 
 	public function set_up() {
 		parent::set_up();
-		$this->mock_api_client = $this->createMock( WC_Payments_API_Client::class );
-		$this->controller      = new WC_REST_Payments_Files_Controller( $this->mock_api_client );
+		$this->mock_api_client = $this->createMock( ApiClient::class );
+		$this->controller      = new FilesRestController( $this->mock_api_client );
 	}
 
 	public function test_get_file() {
@@ -56,7 +63,7 @@ class WC_REST_Payments_Files_Controller_Test extends WCPAY_UnitTestCase {
 		$this->assertSame( 'test_file_content', $response->get_data() );
 		$this->assertSame( 200, $response->status );
 
-		delete_transient( WC_Payments_File_Service::CACHE_KEY_PREFIX_PURPOSE . 'file_mock_ID_0' );
+		delete_transient( FileService::CACHE_KEY_PREFIX_PURPOSE . 'file_mock_ID_0' );
 	}
 
 	public function test_get_file_caches_purpose_between_requests() {
@@ -89,7 +96,7 @@ class WC_REST_Payments_Files_Controller_Test extends WCPAY_UnitTestCase {
 		$this->assertSame( 'test_file_content', $second_response->get_data() );
 		$this->assertSame( 200, $second_response->status );
 
-		delete_transient( WC_Payments_File_Service::CACHE_KEY_PREFIX_PURPOSE . 'file_mock_ID_0' );
+		delete_transient( FileService::CACHE_KEY_PREFIX_PURPOSE . 'file_mock_ID_0' );
 	}
 
 	public function test_get_file_no_file() {
@@ -103,7 +110,7 @@ class WC_REST_Payments_Files_Controller_Test extends WCPAY_UnitTestCase {
 			->expects( $this->once() )
 			->method( 'get_file_contents' )
 			->with( 'file_mock_ID' )
-			->willThrowException( new API_Exception( "Error: No such file upload: 'file_mock_ID'", 'resource_missing', 500 ) );
+			->willThrowException( new ApiException( "Error: No such file upload: 'file_mock_ID'", 'resource_missing', 500 ) );
 
 		$request = new WP_REST_Request( 'GET' );
 		$request->set_param( 'file_id', 'file_mock_ID' );
@@ -114,7 +121,7 @@ class WC_REST_Payments_Files_Controller_Test extends WCPAY_UnitTestCase {
 		$this->assertArrayHasKey( 'status', $data );
 		$this->assertSame( 404, $data['status'] );
 
-		delete_transient( WC_Payments_File_Service::CACHE_KEY_PREFIX_PURPOSE . 'file_mock_ID_0' );
+		delete_transient( FileService::CACHE_KEY_PREFIX_PURPOSE . 'file_mock_ID_0' );
 	}
 
 	public function test_get_file_content_exception() {
@@ -128,7 +135,7 @@ class WC_REST_Payments_Files_Controller_Test extends WCPAY_UnitTestCase {
 			->expects( $this->once() )
 			->method( 'get_file_contents' )
 			->with( 'file_mock_ID' )
-			->willThrowException( new API_Exception( 'Error: test', 'wcpay_bad_request', 400 ) );
+			->willThrowException( new ApiException( 'Error: test', 'wcpay_bad_request', 400 ) );
 
 		$request = new WP_REST_Request( 'GET' );
 		$request->set_param( 'file_id', 'file_mock_ID' );
@@ -139,7 +146,7 @@ class WC_REST_Payments_Files_Controller_Test extends WCPAY_UnitTestCase {
 		$this->assertArrayHasKey( 'status', $data );
 		$this->assertSame( 500, $data['status'] );
 
-		delete_transient( WC_Payments_File_Service::CACHE_KEY_PREFIX_PURPOSE . 'file_mock_ID_0' );
+		delete_transient( FileService::CACHE_KEY_PREFIX_PURPOSE . 'file_mock_ID_0' );
 	}
 
 	public function test_get_file_no_permission() {
@@ -156,7 +163,7 @@ class WC_REST_Payments_Files_Controller_Test extends WCPAY_UnitTestCase {
 		$data = $response->get_error_data();
 		$this->assertSame( $data['status'], 401 );
 
-		delete_transient( WC_Payments_File_Service::CACHE_KEY_PREFIX_PURPOSE . 'file_mock_ID_0' );
+		delete_transient( FileService::CACHE_KEY_PREFIX_PURPOSE . 'file_mock_ID_0' );
 	}
 
 	public function test_get_file_exception() {
@@ -164,7 +171,7 @@ class WC_REST_Payments_Files_Controller_Test extends WCPAY_UnitTestCase {
 			->expects( $this->once() )
 			->method( 'get_file' )
 			->with( 'file_mock_ID' )
-			->willThrowException( new API_Exception( 'Error: test', 'wcpay_bad_request', 400 ) );
+			->willThrowException( new ApiException( 'Error: test', 'wcpay_bad_request', 400 ) );
 
 		$request = new WP_REST_Request( 'GET' );
 		$request->set_param( 'file_id', 'file_mock_ID' );

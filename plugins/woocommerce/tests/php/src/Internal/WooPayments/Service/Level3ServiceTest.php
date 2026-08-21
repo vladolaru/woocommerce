@@ -5,25 +5,25 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Tests\Internal\Service;
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Service;
 
 use ReflectionClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use WC_Order;
 use WC_Order_Item_Product;
 use WC_Order_Item_Fee;
-use WCPay\Constants\Country_Code;
-use WCPay\Constants\Currency_Code;
-use WCPAY_UnitTestCase;
-use WC_Payments_Account;
-use WCPay\Internal\Service\Level3Service;
-use WCPay\Internal\Service\OrderService;
-use WCPay\Internal\Proxy\LegacyProxy;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CountryCode;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CurrencyCode;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\Service\Level3Service;
+use Automattic\WooCommerce\Internal\WooPayments\Service\OrderService;
+use Automattic\WooCommerce\Internal\WooPayments\Proxy\LegacyProxy;
 
 /**
  * Level3 data service unit tests.
  */
-class Level3ServiceTest extends WCPAY_UnitTestCase {
+class Level3ServiceTest extends WooPaymentsUnitTestCase {
 	/**
 	 * Service under test.
 	 *
@@ -37,7 +37,7 @@ class Level3ServiceTest extends WCPAY_UnitTestCase {
 	private $mock_order_service;
 
 	/**
-	 * @var WC_Payments_Account|MockObject
+	 * @var Account|MockObject
 	 */
 	private $mock_account;
 
@@ -56,11 +56,11 @@ class Level3ServiceTest extends WCPAY_UnitTestCase {
 	/**
 	 * Set up the test.
 	 */
-	protected function setUp(): void {
+	public function setUp(): void {
 		parent::setUp();
 
 		$this->mock_order_service = $this->createMock( OrderService::class );
-		$this->mock_account       = $this->createMock( WC_Payments_Account::class );
+		$this->mock_account       = $this->createMock( Account::class );
 		$this->legacy_proxy       = $this->createMock( LegacyProxy::class );
 
 		// Main service under test: Level3Service.
@@ -199,7 +199,7 @@ class Level3ServiceTest extends WCPAY_UnitTestCase {
 
 		$mock_order
 			->method( 'get_currency' )
-			->will( $this->returnValue( Currency_Code::UNITED_STATES_DOLLAR ) );
+			->will( $this->returnValue( CurrencyCode::UNITED_STATES_DOLLAR ) );
 
 		$mock_order
 			->method( 'get_shipping_total' )
@@ -243,7 +243,7 @@ class Level3ServiceTest extends WCPAY_UnitTestCase {
 			->with( 'get_option', 'woocommerce_store_postcode' )
 			->willReturn( '94110' );
 
-		$this->mock_account->method( 'get_account_country' )->willReturn( Country_Code::UNITED_STATES );
+		$this->mock_account->method( 'get_account_country' )->willReturn( CountryCode::UNITED_STATES );
 		$this->mock_level_3_order( '98012', false, false, 1, 1, 30, true );
 		$level_3_data = $this->sut->get_data_from_order( $this->order_id );
 
@@ -274,7 +274,7 @@ class Level3ServiceTest extends WCPAY_UnitTestCase {
 			->with( 'get_option', 'woocommerce_store_postcode' )
 			->willReturn( '94110' );
 
-		$this->mock_account->method( 'get_account_country' )->willReturn( Country_Code::UNITED_STATES );
+		$this->mock_account->method( 'get_account_country' )->willReturn( CountryCode::UNITED_STATES );
 		$this->mock_level_3_order( '98012', false, false, 1, 1, 123456789123456 );
 		$level_3_data = $this->sut->get_data_from_order( $this->order_id );
 
@@ -313,7 +313,7 @@ class Level3ServiceTest extends WCPAY_UnitTestCase {
 			->with( 'get_option', 'woocommerce_store_postcode' )
 			->willReturn( '94110' );
 
-		$this->mock_account->method( 'get_account_country' )->willReturn( Country_Code::UNITED_STATES );
+		$this->mock_account->method( 'get_account_country' )->willReturn( CountryCode::UNITED_STATES );
 		$this->mock_level_3_order( '98012', true );
 		$level_3_data = $this->sut->get_data_from_order( $this->order_id );
 
@@ -360,7 +360,7 @@ class Level3ServiceTest extends WCPAY_UnitTestCase {
 			->with( 'get_option', 'woocommerce_store_postcode' )
 			->willReturn( '94110' );
 
-		$this->mock_account->method( 'get_account_country' )->willReturn( Country_Code::UNITED_STATES );
+		$this->mock_account->method( 'get_account_country' )->willReturn( CountryCode::UNITED_STATES );
 		$this->mock_level_3_order( '98012', false, true, 1, 1 );
 		$level_3_data = $this->sut->get_data_from_order( $this->order_id );
 
@@ -369,7 +369,7 @@ class Level3ServiceTest extends WCPAY_UnitTestCase {
 
 	public function test_us_store_level_3_data() {
 		// Use a non-us customer postcode to ensure it's not included in the level3 data.
-		$this->mock_account->method( 'get_account_country' )->willReturn( Country_Code::UNITED_STATES );
+		$this->mock_account->method( 'get_account_country' )->willReturn( CountryCode::UNITED_STATES );
 		$this->mock_level_3_order( '9000' );
 		$level_3_data = $this->sut->get_data_from_order( $this->order_id );
 
@@ -400,7 +400,7 @@ class Level3ServiceTest extends WCPAY_UnitTestCase {
 			->with( 'get_option', 'woocommerce_store_postcode' )
 			->willReturn( '9000' );
 
-		$this->mock_account->method( 'get_account_country' )->willReturn( Country_Code::UNITED_STATES );
+		$this->mock_account->method( 'get_account_country' )->willReturn( CountryCode::UNITED_STATES );
 		$this->mock_level_3_order( '98012' );
 		$level_3_data = $this->sut->get_data_from_order( $this->order_id );
 
@@ -410,7 +410,7 @@ class Level3ServiceTest extends WCPAY_UnitTestCase {
 	public function test_non_us_customer_level_3_data() {
 		$expected_data = [];
 
-		$this->mock_account->method( 'get_account_country' )->willReturn( Country_Code::CANADA );
+		$this->mock_account->method( 'get_account_country' )->willReturn( CountryCode::CANADA );
 		$this->mock_level_3_order( 'K0A' );
 		$level_3_data = $this->sut->get_data_from_order( $this->order_id );
 
@@ -441,7 +441,7 @@ class Level3ServiceTest extends WCPAY_UnitTestCase {
 			->with( 'get_option', 'woocommerce_store_postcode' )
 			->willReturn( '94110' );
 
-		$this->mock_account->method( 'get_account_country' )->willReturn( Country_Code::UNITED_STATES );
+		$this->mock_account->method( 'get_account_country' )->willReturn( CountryCode::UNITED_STATES );
 		$this->mock_level_3_order( '98012', false, false, 3.7 );
 		$level_3_data = $this->sut->get_data_from_order( $this->order_id );
 
@@ -449,7 +449,7 @@ class Level3ServiceTest extends WCPAY_UnitTestCase {
 	}
 
 	public function test_rounding_in_edge_cases() {
-		$this->mock_account->method( 'get_account_country' )->willReturn( Country_Code::UNITED_STATES );
+		$this->mock_account->method( 'get_account_country' )->willReturn( CountryCode::UNITED_STATES );
 
 		$mock_items   = [];
 		$mock_items[] = $this->create_mock_item( 'Beanie with Addon', 3, 73, 0, 30 );
@@ -491,7 +491,7 @@ class Level3ServiceTest extends WCPAY_UnitTestCase {
 			->with( 'get_option', 'woocommerce_store_postcode' )
 			->willReturn( '94110' );
 
-		$this->mock_account->method( 'get_account_country' )->willReturn( Country_Code::UNITED_STATES );
+		$this->mock_account->method( 'get_account_country' )->willReturn( CountryCode::UNITED_STATES );
 		$this->mock_level_3_order( '98012', false, false, 0.4 );
 		$level_3_data = $this->sut->get_data_from_order( $this->order_id );
 
@@ -540,7 +540,7 @@ class Level3ServiceTest extends WCPAY_UnitTestCase {
 	}
 
 	public function test_level3_data_bundle_for_orders_with_more_than_200_items() {
-		$this->mock_account->method( 'get_account_country' )->willReturn( Country_Code::UNITED_STATES );
+		$this->mock_account->method( 'get_account_country' )->willReturn( CountryCode::UNITED_STATES );
 		$this->mock_level_3_order( '98012', true, false, 1, 500 );
 		$level_3_data = $this->sut->get_data_from_order( $this->order_id );
 

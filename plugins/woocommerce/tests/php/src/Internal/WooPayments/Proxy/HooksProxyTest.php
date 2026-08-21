@@ -5,10 +5,10 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Tests\Internal\Proxy;
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Proxy;
 
-use WCPAY_UnitTestCase;
-use WCPay\Internal\Proxy\HooksProxy;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+use Automattic\WooCommerce\Internal\WooPayments\Proxy\HooksProxy;
 use PHPUnit\Framework\MockObject\MockObject;
 
 // We'll have a helper here, which is not used outside of this file.
@@ -33,7 +33,7 @@ class HooksHelper {
 /**
  * Hooks proxy unit tests.
  */
-class HooksProxyTest extends WCPAY_UnitTestCase {
+class HooksProxyTest extends WooPaymentsUnitTestCase {
 	/**
 	 * Service under test.
 	 *
@@ -51,7 +51,7 @@ class HooksProxyTest extends WCPAY_UnitTestCase {
 	/**
 	 * Test setup.
 	 */
-	protected function setUp(): void {
+	public function setUp(): void {
 		$this->sut    = new HooksProxy();
 		$this->helper = $this->createMock( HooksHelper::class );
 	}

@@ -5,27 +5,27 @@
  * @package WooCommerce\Payments\Tests
  */
 
-namespace unit\migrations;
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Migrations;
 
-use WCPay\Migrations\Add_Amazon_Pay_To_Express_Checkout_Locations;
-use WCPAY_UnitTestCase;
+use Automattic\WooCommerce\Internal\WooPayments\Migrations\AddAmazonPayToExpressCheckoutLocations;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
 
 /**
  * WCPay\Migrations\Add_Amazon_Pay_To_Express_Checkout_Locations unit tests.
  */
-class Add_Amazon_Pay_To_Express_Checkout_Locations_Test extends WCPAY_UnitTestCase {
+class AddAmazonPayToExpressCheckoutLocationsTest extends WooPaymentsUnitTestCase {
 
 	const CARD_SETTINGS_OPTION_KEY = 'woocommerce_woocommerce_payments_settings';
 
 	/**
-	 * @var Add_Amazon_Pay_To_Express_Checkout_Locations
+	 * @var AddAmazonPayToExpressCheckoutLocations
 	 */
 	private $migration;
 
 	public function set_up() {
 		parent::set_up();
 
-		$this->migration = new Add_Amazon_Pay_To_Express_Checkout_Locations();
+		$this->migration = new AddAmazonPayToExpressCheckoutLocations();
 
 		update_option( 'woocommerce_woocommerce_payments_version', '10.4.0' );
 	}

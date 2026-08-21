@@ -5,12 +5,14 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Exceptions;
+namespace Automattic\WooCommerce\Internal\WooPayments\Exceptions;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * Exception for throwing an error when payment processing is not possible or fails.
  */
-class Order_ID_Mismatch_Exception extends Base_Exception {
+class OrderIdMismatchException extends BaseException {
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Exceptions\\Order_ID_Mismatch_Exception', false ) || \class_alias( OrderIdMismatchException::class, 'WCPay\\Exceptions\\Order_ID_Mismatch_Exception', false );

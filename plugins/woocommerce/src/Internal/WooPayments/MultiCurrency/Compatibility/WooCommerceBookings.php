@@ -5,11 +5,11 @@
  * @package WCPay\MultiCurrency\Compatibility
  */
 
-namespace WCPay\MultiCurrency\Compatibility;
+namespace Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Compatibility;
 
-use WCPay\MultiCurrency\FrontendCurrencies;
-use WCPay\MultiCurrency\MultiCurrency;
-use WCPay\MultiCurrency\Utils;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\FrontendCurrencies;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Utils;
 use WC_Product;
 
 /**
@@ -175,3 +175,5 @@ class WooCommerceBookings extends BaseCompatibility {
 		);
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\MultiCurrency\\Compatibility\\WooCommerceBookings', false ) || \class_alias( WooCommerceBookings::class, 'WCPay\\MultiCurrency\\Compatibility\\WooCommerceBookings', false );

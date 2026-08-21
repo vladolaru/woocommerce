@@ -5,12 +5,12 @@
  * @package WooCommerce Payments
  */
 
-namespace WCPay\Core\Server\Request;
+namespace Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
 
 /**
  * Request class for creating intents.
  */
-class WooPay_Create_And_Confirm_Intention extends Create_And_Confirm_Intention {
+class WooPayCreateAndConfirmIntention extends CreateAndConfirmIntention {
 	const DEFAULT_PARAMS = [
 		'is_platform_payment_method'      => false,
 		'woopay_has_subscription'         => false,
@@ -44,3 +44,5 @@ class WooPay_Create_And_Confirm_Intention extends Create_And_Confirm_Intention {
 		$this->set_param( 'save_payment_method_to_platform', $save );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Core\\Server\\Request\\WooPay_Create_And_Confirm_Intention', false ) || \class_alias( WooPayCreateAndConfirmIntention::class, 'WCPay\\Core\\Server\\Request\\WooPay_Create_And_Confirm_Intention', false );

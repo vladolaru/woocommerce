@@ -5,43 +5,50 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\MultiCurrency\Compatibility\WooCommerceNameYourPrice;
-use WCPay\MultiCurrency\MultiCurrency;
-use WCPay\MultiCurrency\Utils;
-use WCPay\MultiCurrency\Currency;
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\MultiCurrency\Compatibility;
+
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Compatibility\WooCommerceNameYourPrice;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Utils;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Currency;
+use Automattic\WooCommerce\Internal\WooPayments\LocalizationService;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\ProductHelper;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+use PHPUnit_Framework_MockObject_MockObject;
+use WC_Name_Your_Price_Helpers;
 
 /**
  * WCPay\MultiCurrency\Compatibility\WooCommerceNameYourPrice unit tests.
  */
-class WCPay_Multi_Currency_WooCommerceNameYourPrice_Tests extends WCPAY_UnitTestCase {
+class WooCommerceNameYourPriceTest extends WooPaymentsUnitTestCase {
 
 	const NYP_CURRENCY = '_wcpay_multi_currency_nyp_currency';
 
 	/**
 	 * Mock WCPay\MultiCurrency\MultiCurrency.
 	 *
-	 * @var WCPay\MultiCurrency\MultiCurrency|PHPUnit_Framework_MockObject_MockObject
+	 * @var \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency|PHPUnit_Framework_MockObject_MockObject
 	 */
 	private $mock_multi_currency;
 
 	/**
 	 * Mock WCPay\MultiCurrency\Utils.
 	 *
-	 * @var WCPay\MultiCurrency\Utils|PHPUnit_Framework_MockObject_MockObject
+	 * @var \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Utils|PHPUnit_Framework_MockObject_MockObject
 	 */
 	private $mock_utils;
 
 	/**
 	 * WCPay\MultiCurrency\Compatibility\WooCommerceNameYourPrice instance.
 	 *
-	 * @var WCPay\MultiCurrency\Compatibility\WooCommerceNameYourPrice
+	 * @var \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Compatibility\WooCommerceNameYourPrice
 	 */
 	private $woocommerce_nyp;
 
 	/**
 	 * WC_Payments_Localization_Service.
 	 *
-	 * @var WC_Payments_Localization_Service
+	 * @var LocalizationService
 	 */
 	private $localization_service;
 
@@ -55,7 +62,7 @@ class WCPay_Multi_Currency_WooCommerceNameYourPrice_Tests extends WCPAY_UnitTest
 		$this->mock_multi_currency  = $this->createMock( MultiCurrency::class );
 		$this->mock_utils           = $this->createMock( Utils::class );
 		$this->woocommerce_nyp      = new WooCommerceNameYourPrice( $this->mock_multi_currency, $this->mock_utils );
-		$this->localization_service = new WC_Payments_Localization_Service();
+		$this->localization_service = new LocalizationService();
 
 		// Set is_nyp to return false by default.
 		$this->set_is_nyp( false );
@@ -160,7 +167,7 @@ class WCPay_Multi_Currency_WooCommerceNameYourPrice_Tests extends WCPAY_UnitTest
 			'nyp'          => $nyp_value * 2,
 			'nyp_currency' => $currency->get_code(),
 			'nyp_original' => $nyp_value,
-			'data'         => WC_Helper_Product::create_simple_product(),
+			'data'         => ProductHelper::create_simple_product(),
 		];
 
 		// Arrange: Set up the get_selected_currency method mock.
@@ -191,7 +198,7 @@ class WCPay_Multi_Currency_WooCommerceNameYourPrice_Tests extends WCPAY_UnitTest
 			'nyp'          => $nyp_value * 2,
 			'nyp_currency' => $item_currency->get_code(),
 			'nyp_original' => $nyp_value,
-			'data'         => WC_Helper_Product::create_simple_product(),
+			'data'         => ProductHelper::create_simple_product(),
 		];
 
 		// Arrange: Calculated the expected_value.
@@ -231,7 +238,7 @@ class WCPay_Multi_Currency_WooCommerceNameYourPrice_Tests extends WCPAY_UnitTest
 			'nyp'          => $nyp_value * 2,
 			'nyp_currency' => $item_currency->get_code(),
 			'nyp_original' => $nyp_value,
-			'data'         => WC_Helper_Product::create_simple_product(),
+			'data'         => ProductHelper::create_simple_product(),
 		];
 
 		// Arrange: Calculated the expected_value.
@@ -271,7 +278,7 @@ class WCPay_Multi_Currency_WooCommerceNameYourPrice_Tests extends WCPAY_UnitTest
 		$selected_currency = new Currency( $this->localization_service, 'EUR', 2.0 );
 
 		// Arrange: Set up the product, and add the meta data to it.
-		$product = WC_Helper_Product::create_simple_product();
+		$product = ProductHelper::create_simple_product();
 		$product->update_meta_data( WooCommerceNameYourPrice::NYP_CURRENCY, $selected_currency->get_code() );
 
 		// Arrange: Set up the mock_multi_currency method mock.
@@ -291,7 +298,7 @@ class WCPay_Multi_Currency_WooCommerceNameYourPrice_Tests extends WCPAY_UnitTest
 	public function test_should_convert_product_price_returns_false_when_product_is_a_nyp_product() {
 		// Arrange: Set up the currency and product used for the test.
 		$selected_currency = new Currency( $this->localization_service, 'EUR', 2.0 );
-		$product           = WC_Helper_Product::create_simple_product();
+		$product           = ProductHelper::create_simple_product();
 
 		// Arrange: Set up the mock_multi_currency method mock.
 		$this->mock_multi_currency
@@ -310,7 +317,7 @@ class WCPay_Multi_Currency_WooCommerceNameYourPrice_Tests extends WCPAY_UnitTest
 	public function test_should_convert_product_price_returns_true_when_no_matches() {
 		// Arrange: Set up the currency and product used for the test.
 		$selected_currency = new Currency( $this->localization_service, 'EUR', 2.0 );
-		$product           = WC_Helper_Product::create_simple_product();
+		$product           = ProductHelper::create_simple_product();
 
 		// Arrange: Set up the mock_multi_currency method mock.
 		$this->mock_multi_currency

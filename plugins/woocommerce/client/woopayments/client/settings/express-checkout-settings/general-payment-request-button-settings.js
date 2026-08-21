@@ -45,7 +45,7 @@ const buttonSizeOptions = [
 		label: makeButtonSizeText(
 			__(
 				'Small {{helpText}}(40 px){{/helpText}}',
-				'woocommerce-payments'
+				'woocommerce'
 			)
 		),
 		value: 'small',
@@ -54,7 +54,7 @@ const buttonSizeOptions = [
 		label: makeButtonSizeText(
 			__(
 				'Medium {{helpText}}(48 px){{/helpText}}',
-				'woocommerce-payments'
+				'woocommerce'
 			)
 		),
 		value: 'medium',
@@ -63,7 +63,7 @@ const buttonSizeOptions = [
 		label: makeButtonSizeText(
 			__(
 				'Large {{helpText}}(55 px){{/helpText}}',
-				'woocommerce-payments'
+				'woocommerce'
 			)
 		),
 		value: 'large',
@@ -72,46 +72,46 @@ const buttonSizeOptions = [
 
 const buttonActionOptions = [
 	{
-		label: __( 'Only icon', 'woocommerce-payments' ),
+		label: __( 'Only icon', 'woocommerce' ),
 		value: 'default',
 	},
 	{
-		label: __( 'Buy with', 'woocommerce-payments' ),
+		label: __( 'Buy with', 'woocommerce' ),
 		value: 'buy',
 	},
 	{
-		label: __( 'Donate with', 'woocommerce-payments' ),
+		label: __( 'Donate with', 'woocommerce' ),
 		value: 'donate',
 	},
 	{
-		label: __( 'Book with', 'woocommerce-payments' ),
+		label: __( 'Book with', 'woocommerce' ),
 		value: 'book',
 	},
 ];
 
 const buttonThemeOptions = [
 	{
-		label: __( 'Dark', 'woocommerce-payments' ),
+		label: __( 'Dark', 'woocommerce' ),
 		value: 'dark',
 		description: __(
 			'Recommended for white or light-colored backgrounds with high contrast.',
-			'woocommerce-payments'
+			'woocommerce'
 		),
 	},
 	{
-		label: __( 'Light', 'woocommerce-payments' ),
+		label: __( 'Light', 'woocommerce' ),
 		value: 'light',
 		description: __(
 			'Recommended for dark or colored backgrounds with high contrast.',
-			'woocommerce-payments'
+			'woocommerce'
 		),
 	},
 	{
-		label: __( 'Outline', 'woocommerce-payments' ),
+		label: __( 'Outline', 'woocommerce' ),
 		value: 'light-outline',
 		description: __(
 			'Recommended for white or light-colored backgrounds with insufficient contrast.',
-			'woocommerce-payments'
+			'woocommerce'
 		),
 	},
 ];
@@ -135,10 +135,10 @@ const GeneralPaymentRequestButtonSettings = ( { type } ) => {
 			<ExpressCheckoutSettingsNotices currentMethod={ type } />
 			<SelectControl
 				className="payment-method-settings__cta-selection"
-				label={ __( 'Call to action', 'woocommerce-payments' ) }
+				label={ __( 'Call to action', 'woocommerce' ) }
 				help={ __(
 					'Select a button label that fits best with the flow of purchase or payment experience on your store.',
-					'woocommerce-payments'
+					'woocommerce'
 				) }
 				value={ buttonType }
 				options={ buttonActionOptions }
@@ -147,23 +147,23 @@ const GeneralPaymentRequestButtonSettings = ( { type } ) => {
 				__next40pxDefaultSize
 			/>
 			<RadioControl
-				label={ __( 'Button size', 'woocommerce-payments' ) }
+				label={ __( 'Button size', 'woocommerce' ) }
 				selected={ size }
 				options={ buttonSizeOptions }
 				onChange={ setSize }
 			/>
 			<RadioControl
-				label={ __( 'Theme', 'woocommerce-payments' ) }
+				label={ __( 'Theme', 'woocommerce' ) }
 				selected={ theme }
 				options={ buttonThemeOptions }
 				onChange={ setTheme }
 			/>
 			<BaseControl
 				id="wcpay-payment-request-settings-border-radius"
-				label={ __( 'Border radius', 'woocommerce-payments' ) }
+				label={ __( 'Border radius', 'woocommerce' ) }
 				help={ __(
 					'Controls the corner roundness of express payment buttons.',
-					'woocommerce-payments'
+					'woocommerce'
 				) }
 				__next40pxDefaultSize
 				__nextHasNoMarginBottom
@@ -173,7 +173,7 @@ const GeneralPaymentRequestButtonSettings = ( { type } ) => {
 						label={ __(
 							/* translators: Label for a number input, hidden from view. Intended for accessibility. */
 							'Border radius, number input',
-							'woocommerce-payments'
+							'woocommerce'
 						) }
 						id="wcpay-payment-request-settings-border-radius"
 						hideLabelFromVision
@@ -200,7 +200,7 @@ const GeneralPaymentRequestButtonSettings = ( { type } ) => {
 						label={ __(
 							/* translators: Label for an input slider, hidden from view. Intended for accessibility. */
 							'Border radius, slider',
-							'woocommerce-payments'
+							'woocommerce'
 						) }
 						hideLabelFromVision
 						className="payment-method-settings__border-radius__slider"
@@ -216,14 +216,14 @@ const GeneralPaymentRequestButtonSettings = ( { type } ) => {
 			</BaseControl>
 			{ /* eslint-disable-next-line @wordpress/no-base-control-with-label-without-id */ }
 			<BaseControl
-				label={ __( 'Preview', 'woocommerce-payments' ) }
+				label={ __( 'Preview', 'woocommerce' ) }
 				__next40pxDefaultSize
 				__nextHasNoMarginBottom
 			>
 				<div className="payment-method-settings__option-help-text">
 					{ __(
 						'See the preview of enabled express payment buttons.',
-						'woocommerce-payments'
+						'woocommerce'
 					) }
 				</div>
 				<Elements stripe={ stripePromise }>

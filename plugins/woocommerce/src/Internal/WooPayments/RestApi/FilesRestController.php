@@ -5,12 +5,21 @@
  * @package WooCommerce\Payments\Admin
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments\RestApi;
+
+use Automattic\WooCommerce\Internal\WooPayments\FileService;
+use WP_Error;
+use WP_Http;
+use WP_HTTP_Response;
+use WP_REST_Request;
+use WP_REST_Server;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
  * REST controller for files.
  */
-class WC_REST_Payments_Files_Controller extends WC_Payments_REST_Controller {
+class FilesRestController extends BaseRestController {
 
 	/**
 	 * Endpoint path.
@@ -89,8 +98,8 @@ class WC_REST_Payments_Files_Controller extends WC_Payments_REST_Controller {
 		$file_id    = $request->get_param( 'file_id' );
 		$as_account = (bool) $request->get_param( 'as_account' );
 
-		$file_service = new WC_Payments_File_Service();
-		$cache_key    = WC_Payments_File_Service::CACHE_KEY_PREFIX_PURPOSE . $file_id . '_' . ( $as_account ? '1' : '0' );
+		$file_service = new FileService();
+		$cache_key    = FileService::CACHE_KEY_PREFIX_PURPOSE . $file_id . '_' . ( $as_account ? '1' : '0' );
 		$purpose      = get_transient( $cache_key );
 
 		if ( ! $purpose ) {
@@ -100,13 +109,13 @@ class WC_REST_Payments_Files_Controller extends WC_Payments_REST_Controller {
 				return $this->file_error_response( $file );
 			}
 			$purpose = $file->get_data()['purpose'];
-			set_transient( $cache_key, $purpose, WC_Payments_File_Service::CACHE_PERIOD );
+			set_transient( $cache_key, $purpose, FileService::CACHE_PERIOD );
 		}
 
 		if ( ! $file_service->is_file_public( $purpose ) && ! $this->check_permission() ) {
 			return new WP_Error(
 				'rest_forbidden',
-				__( 'Sorry, you are not allowed to do that.', 'woocommerce-payments' ),
+				__( 'Sorry, you are not allowed to do that.', 'woocommerce' ),
 				[ 'status' => rest_authorization_required_code() ]
 			);
 		}
@@ -204,3 +213,5 @@ class WC_REST_Payments_Files_Controller extends WC_Payments_REST_Controller {
 		);
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_REST_Payments_Files_Controller', false ) || \class_alias( FilesRestController::class, 'WC_REST_Payments_Files_Controller', false );

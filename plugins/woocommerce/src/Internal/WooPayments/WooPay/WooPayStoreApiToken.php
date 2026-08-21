@@ -5,7 +5,7 @@
  * @package WCPay\Platform_Checkout
  */
 
-namespace WCPay\Platform_Checkout;
+namespace Automattic\WooCommerce\Internal\WooPayments\WooPay;
 
 use Automattic\WooCommerce\StoreApi\Routes\V1\AbstractCartRoute;
 
@@ -15,12 +15,12 @@ if ( class_exists( AbstractCartRoute::class ) ) {
 	/**
 	 * This class is used to get the cart token from the cart route.
 	 */
-	class WooPay_Store_Api_Token extends AbstractCartRoute {
+	class WooPayStoreApiToken extends AbstractCartRoute {
 
 		/**
 		 * Helper method to get the instance of the class.
 		 *
-		 * @return WooPay_Store_Api_Token The instance of the class.
+		 * @return WooPayStoreApiToken The instance of the class.
 		 */
 		public static function init() {
 			$formatters        = new \Automattic\WooCommerce\StoreApi\Formatters();
@@ -58,3 +58,5 @@ if ( class_exists( AbstractCartRoute::class ) ) {
 		}
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Platform_Checkout\\WooPay_Store_Api_Token', false ) || ! \class_exists( WooPayStoreApiToken::class, false ) || \class_alias( WooPayStoreApiToken::class, 'WCPay\\Platform_Checkout\\WooPay_Store_Api_Token', false );

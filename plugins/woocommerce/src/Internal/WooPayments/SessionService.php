@@ -5,33 +5,36 @@
  * @package WooCommerce\Payments
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
 
-use WCPay\Exceptions\API_Exception;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
 
 /**
  * Handles sessions and session details.
  */
-class WC_Payments_Session_Service {
+class SessionService {
 
 	const SESSION_STORE_ID_OPTION = 'wcpay_session_store_id';
 
 	/**
 	 * Client for making requests to the WooCommerce Payments API
 	 *
-	 * @var WC_Payments_API_Client
+	 * @var ApiClient
 	 */
 	private $payments_api_client;
 
 	/**
 	 * Constructor for WC_Payments_Session_Service.
 	 *
-	 * @param WC_Payments_API_Client $payments_api_client - WooCommerce Payments API client.
+	 * @param ApiClient $payments_api_client - WooCommerce Payments API client.
 	 */
 	public function __construct(
-		WC_Payments_API_Client $payments_api_client
+		ApiClient $payments_api_client
 	) {
 		$this->payments_api_client = $payments_api_client;
 	}
@@ -87,7 +90,7 @@ class WC_Payments_Session_Service {
 	 *
 	 * @return array An array, containing a `success` flag.
 	 *
-	 * @throws API_Exception If an error occurs.
+	 * @throws ApiException If an error occurs.
 	 */
 	public function link_current_session_to_customer( string $customer_id ): array {
 		return $this->payments_api_client->link_session_to_customer( $this->get_sift_session_id(), $customer_id );
@@ -183,3 +186,5 @@ class WC_Payments_Session_Service {
 		return $store_id . '_' . $user_id;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Session_Service', false ) || \class_alias( SessionService::class, 'WC_Payments_Session_Service', false );

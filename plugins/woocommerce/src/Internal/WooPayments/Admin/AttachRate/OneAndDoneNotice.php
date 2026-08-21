@@ -5,7 +5,11 @@
  * @package WooCommerce\Payments\Admin
  */
 
-use WCPay\Constants\Order_Mode;
+namespace Automattic\WooCommerce\Internal\WooPayments\Admin\AttachRate;
+
+use Automattic\WooCommerce\Internal\WooPayments\Constants\OrderMode;
+use Automattic\WooCommerce\Internal\WooPayments\OrderService;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -14,7 +18,7 @@ defined( 'ABSPATH' ) || exit;
  * zero non-WooPayments orders) toward the WC Marketing Hub once that sale is
  * at least 7 days old. Surfaces inside WC admin / WC settings pages.
  */
-class WC_Payments_One_And_Done_Notice extends WC_Payments_Abstract_Admin_Notice {
+class OneAndDoneNotice extends AbstractAdminNotice {
 
 	/**
 	 * Sticky option set the first time the store hits an irreversible
@@ -101,7 +105,7 @@ class WC_Payments_One_And_Done_Notice extends WC_Payments_Abstract_Admin_Notice 
 		}
 
 		if ( 'woocommerce_payments' === $order->get_payment_method()
-			&& Order_Mode::TEST === $order->get_meta( WC_Payments_Order_Service::WCPAY_MODE_META_KEY ) ) {
+			&& OrderMode::TEST === $order->get_meta( OrderService::WCPAY_MODE_META_KEY ) ) {
 			return;
 		}
 
@@ -155,11 +159,11 @@ class WC_Payments_One_And_Done_Notice extends WC_Payments_Abstract_Admin_Notice 
 			return false;
 		}
 
-		if ( WC_Payments::mode()->is_test() ) {
+		if ( WooPayments::mode()->is_test() ) {
 			return false;
 		}
 
-		if ( WC_Payments::mode()->is_dev() ) {
+		if ( WooPayments::mode()->is_dev() ) {
 			return false;
 		}
 
@@ -174,9 +178,9 @@ class WC_Payments_One_And_Done_Notice extends WC_Payments_Abstract_Admin_Notice 
 				'orderby'        => 'none',
 				'status'         => [ 'wc-completed', 'wc-processing' ],
 				// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
-				'meta_key'       => WC_Payments_Order_Service::WCPAY_MODE_META_KEY,
+				'meta_key'       => OrderService::WCPAY_MODE_META_KEY,
 				// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
-				'meta_value'     => Order_Mode::PRODUCTION,
+				'meta_value'     => OrderMode::PRODUCTION,
 			]
 		);
 
@@ -248,3 +252,5 @@ class WC_Payments_One_And_Done_Notice extends WC_Payments_Abstract_Admin_Notice 
 		];
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_One_And_Done_Notice', false ) || \class_alias( OneAndDoneNotice::class, 'WC_Payments_One_And_Done_Notice', false );

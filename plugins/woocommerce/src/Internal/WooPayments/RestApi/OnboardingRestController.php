@@ -5,22 +5,33 @@
  * @package WooCommerce\Payments\Admin
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments\RestApi;
+
 defined( 'ABSPATH' ) || exit;
 
-use WCPay\Exceptions\API_Exception;
-use WCPay\Logger;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
+use Automattic\WooCommerce\Internal\WooPayments\Logger;
+use Automattic\WooCommerce\Internal\WooPayments\OnboardingService;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\Utils;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use Exception;
+use WP_Error;
+use WP_REST_Request;
+use WP_REST_Response;
+use WP_REST_Server;
 
 /**
  * REST controller for account details and status.
  */
-class WC_REST_Payments_Onboarding_Controller extends WC_Payments_REST_Controller {
+class OnboardingRestController extends BaseRestController {
 
 	const RESULT_BAD_REQUEST = 'bad_request';
 
 	/**
 	 * Onboarding Service.
 	 *
-	 * @var WC_Payments_Onboarding_Service
+	 * @var OnboardingService
 	 */
 	protected $onboarding_service;
 
@@ -34,12 +45,12 @@ class WC_REST_Payments_Onboarding_Controller extends WC_Payments_REST_Controller
 	/**
 	 * Constructor.
 	 *
-	 * @param WC_Payments_API_Client         $api_client         WooCommerce Payments API client.
-	 * @param WC_Payments_Onboarding_Service $onboarding_service Onboarding Service class instance.
+	 * @param ApiClient         $api_client         WooCommerce Payments API client.
+	 * @param OnboardingService $onboarding_service Onboarding Service class instance.
 	 */
 	public function __construct(
-		WC_Payments_API_Client $api_client,
-		WC_Payments_Onboarding_Service $onboarding_service
+		ApiClient $api_client,
+		OnboardingService $onboarding_service
 	) {
 		parent::__construct( $api_client );
 		$this->onboarding_service = $onboarding_service;
@@ -250,9 +261,9 @@ class WC_REST_Payments_Onboarding_Controller extends WC_Payments_REST_Controller
 		}
 
 		if ( empty( $account_session ) ) {
-			WC_Payments_Utils::log_to_wc( 'Failed to create embedded KYC session: Empty response from onboarding service.' );
+			Utils::log_to_wc( 'Failed to create embedded KYC session: Empty response from onboarding service.' );
 		} elseif ( empty( $account_session['publishableKey'] ) ) {
-			WC_Payments_Utils::log_to_wc(
+			Utils::log_to_wc(
 				sprintf( 'Embedded KYC session missing publishableKey. Session keys: %s.', implode( ', ', array_keys( $account_session ) ) ),
 				'warning'
 			);
@@ -275,7 +286,7 @@ class WC_REST_Payments_Onboarding_Controller extends WC_Payments_REST_Controller
 	public function finalize_embedded_kyc( WP_REST_Request $request ) {
 		$source         = $request->get_param( 'source' ) ?? '';
 		$from           = $request->get_param( 'from' ) ?? '';
-		$actioned_notes = WC_Payments_Onboarding_Service::get_actioned_notes();
+		$actioned_notes = OnboardingService::get_actioned_notes();
 
 		// Call the API to finalize the onboarding.
 		try {
@@ -289,7 +300,7 @@ class WC_REST_Payments_Onboarding_Controller extends WC_Payments_REST_Controller
 		}
 
 		// Handle some post-onboarding tasks and get the redirect params.
-		$finalize = WC_Payments::get_account_service()->finalize_embedded_connection(
+		$finalize = WooPayments::get_account_service()->finalize_embedded_connection(
 			$response['mode'],
 			[
 				'promo'  => $response['promotion_id'] ?? '',
@@ -369,7 +380,7 @@ class WC_REST_Payments_Onboarding_Controller extends WC_Payments_REST_Controller
 
 		try {
 			$success = $this->onboarding_service->init_test_drive_account( $country, $request->get_param( 'capabilities' ) ?? [], $request->get_param( 'account_data' ) ?? [] );
-		} catch ( API_Exception $e ) {
+		} catch ( ApiException $e ) {
 			// Forward the structured error details so consumers (e.g. the WooCommerce NOX onboarding)
 			// can distinguish non-recoverable errors from transient ones.
 			$http_code = $e->get_http_code();
@@ -415,3 +426,5 @@ class WC_REST_Payments_Onboarding_Controller extends WC_Payments_REST_Controller
 		return rest_ensure_response( [ 'success' => $result ] );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_REST_Payments_Onboarding_Controller', false ) || \class_alias( OnboardingRestController::class, 'WC_REST_Payments_Onboarding_Controller', false );

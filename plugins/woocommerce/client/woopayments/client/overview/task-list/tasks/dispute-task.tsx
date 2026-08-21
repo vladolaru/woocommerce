@@ -102,7 +102,7 @@ export const getDisputeResolutionTask = (
 		expandable: true,
 		isDismissable: false,
 		showActionButton: true,
-		actionLabel: __( 'Respond now', 'woocommerce-payments' ),
+		actionLabel: __( 'Respond now', 'woocommerce' ),
 		action: handleClick,
 		onClick: () => {
 			// Only handle clicks on the action button.
@@ -125,14 +125,14 @@ export const getDisputeResolutionTask = (
 				? sprintf(
 						__(
 							'Respond to a dispute for %s – Last day',
-							'woocommerce-payments'
+							'woocommerce'
 						),
 						amountFormatted
 				  )
 				: sprintf(
 						__(
 							'Respond to a dispute for %s',
-							'woocommerce-payments'
+							'woocommerce'
 						),
 						amountFormatted
 				  );
@@ -140,7 +140,7 @@ export const getDisputeResolutionTask = (
 		disputeTask.content =
 			numDisputesDueWithin24h >= 1
 				? sprintf(
-						__( 'Respond today by %s', 'woocommerce-payments' ),
+						__( 'Respond today by %s', 'woocommerce' ),
 						// Show due_by time in local timezone: e.g. "11:59 PM".
 						formatDateTimeFromString( dispute.due_by, {
 							customFormat: 'g:i A',
@@ -149,7 +149,7 @@ export const getDisputeResolutionTask = (
 				: sprintf(
 						__(
 							'By %s – %s left to respond',
-							'woocommerce-payments'
+							'woocommerce'
 						),
 						// Show due_by date in local timezone: e.g. "Jan 1, 2021".
 						formatDateTimeFromString( dispute.due_by ),
@@ -173,7 +173,7 @@ export const getDisputeResolutionTask = (
 	if ( disputeCurrencies.length > 1 ) {
 		// If multiple currencies, use simple title without total amounts.
 		disputeTask.title = sprintf(
-			__( 'Respond to %d active disputes', 'woocommerce-payments' ),
+			__( 'Respond to %d active disputes', 'woocommerce' ),
 			activeDisputeCount
 		);
 	} else {
@@ -185,7 +185,7 @@ export const getDisputeResolutionTask = (
 		disputeTask.title = sprintf(
 			__(
 				'Respond to %d active disputes for a total of %s',
-				'woocommerce-payments'
+				'woocommerce'
 			),
 			activeDisputeCount,
 			formatCurrency( disputeTotal, disputeCurrencies[ 0 ] )
@@ -203,19 +203,19 @@ export const getDisputeResolutionTask = (
 			? sprintf(
 					__(
 						'Final day to respond to %d of the disputes',
-						'woocommerce-payments'
+						'woocommerce'
 					),
 					numDisputesDueWithin24h
 			  )
 			: sprintf(
 					__(
 						'Last week to respond to %d of the disputes',
-						'woocommerce-payments'
+						'woocommerce'
 					),
 					numDisputesDueWithin7Days
 			  );
 
-	disputeTask.actionLabel = __( 'See disputes', 'woocommerce-payments' );
+	disputeTask.actionLabel = __( 'See disputes', 'woocommerce' );
 
 	return disputeTask;
 };

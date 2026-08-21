@@ -5,23 +5,23 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\WooPay;
+namespace Automattic\WooCommerce\Internal\WooPayments\WooPay;
 
 use Automattic\Jetpack\Connection\Rest_Authentication;
 use Automattic\WooCommerce\StoreApi\RoutesController;
 use Automattic\WooCommerce\StoreApi\StoreApi;
 use Automattic\WooCommerce\StoreApi\Utilities\JsonWebToken;
 use Jetpack_Options;
-use WCPay\Blocks_Data_Extractor;
-use WCPay\Logger;
-use WCPay\Platform_Checkout\SessionHandler;
-use WCPay\Platform_Checkout\WooPay_Store_Api_Token;
-use WCPay\WooPay\WooPay_Scheduler;
+use Automattic\WooCommerce\Internal\WooPayments\BlocksDataExtractor;
+use Automattic\WooCommerce\Internal\WooPayments\Logger;
+use Automattic\WooCommerce\Internal\WooPayments\WooPay\SessionHandler;
+use Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPayStoreApiToken;
+use Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPayScheduler;
 use WC_Customer;
-use WC_Payments;
-use WC_Payments_Customer_Service;
-use WC_Payments_Features;
-use WCPay\MultiCurrency\MultiCurrency;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use Automattic\WooCommerce\Internal\WooPayments\CustomerService;
+use Automattic\WooCommerce\Internal\WooPayments\Features;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency;
 use WP_REST_Request;
 
 /**
@@ -29,7 +29,7 @@ use WP_REST_Request;
  * This class should be loaded as soon as possible so the correct session is loaded.
  * So don't load it in the WC_Payments::init() function.
  */
-class WooPay_Session {
+class WooPaySession {
 
 	const STORE_API_NAMESPACE_PATTERN = '@^(wc/store(/v[\d]+)?|store-api)$@';
 
@@ -55,17 +55,17 @@ class WooPay_Session {
 	 * @return void
 	 */
 	public static function init() {
-		add_filter( 'determine_current_user', [ __CLASS__, 'determine_current_user_for_woopay' ], 20 );
-		add_filter( 'woocommerce_session_handler', [ __CLASS__, 'add_woopay_store_api_session_handler' ], 20 );
-		add_action( 'woocommerce_order_payment_status_changed', [ __CLASS__, 'woopay_order_payment_status_changed' ] );
-		add_action( 'woopay_restore_order_customer_id', [ __CLASS__, 'restore_order_customer_id_from_requests_with_verified_email' ] );
-		add_filter( 'woocommerce_order_needs_payment', [ __CLASS__, 'woopay_trial_subscriptions_handler' ], 20, 3 );
-		add_action( 'woocommerce_store_api_checkout_order_processed', [ __CLASS__, 'catch_woopay_checkout_errors' ], 1, 1 );
-		add_action( 'woocommerce_store_api_checkout_update_order_from_request', [ __CLASS__, 'set_woopay_order_customer_ip' ], 10, 2 );
+		add_filter( 'determine_current_user', [ 'WCPay\\WooPay\\WooPay_Session', 'determine_current_user_for_woopay' ], 20 );
+		add_filter( 'woocommerce_session_handler', [ 'WCPay\\WooPay\\WooPay_Session', 'add_woopay_store_api_session_handler' ], 20 );
+		add_action( 'woocommerce_order_payment_status_changed', [ 'WCPay\\WooPay\\WooPay_Session', 'woopay_order_payment_status_changed' ] );
+		add_action( 'woopay_restore_order_customer_id', [ 'WCPay\\WooPay\\WooPay_Session', 'restore_order_customer_id_from_requests_with_verified_email' ] );
+		add_filter( 'woocommerce_order_needs_payment', [ 'WCPay\\WooPay\\WooPay_Session', 'woopay_trial_subscriptions_handler' ], 20, 3 );
+		add_action( 'woocommerce_store_api_checkout_order_processed', [ 'WCPay\\WooPay\\WooPay_Session', 'catch_woopay_checkout_errors' ], 1, 1 );
+		add_action( 'woocommerce_store_api_checkout_update_order_from_request', [ 'WCPay\\WooPay\\WooPay_Session', 'set_woopay_order_customer_ip' ], 10, 2 );
 
-		register_deactivation_hook( WCPAY_PLUGIN_FILE, [ __CLASS__, 'run_and_remove_woopay_restore_order_customer_id_schedules' ] );
+		register_deactivation_hook( WCPAY_PLUGIN_FILE, [ 'WCPay\\WooPay\\WooPay_Session', 'run_and_remove_woopay_restore_order_customer_id_schedules' ] );
 
-		add_filter( 'automatewoo/referrals/referred_order_advocate', [ __CLASS__, 'automatewoo_refer_a_friend_referral_from_parameter' ] );
+		add_filter( 'automatewoo/referrals/referred_order_advocate', [ 'WCPay\\WooPay\\WooPay_Session', 'automatewoo_refer_a_friend_referral_from_parameter' ] );
 	}
 
 	/**
@@ -82,7 +82,7 @@ class WooPay_Session {
 		if (
 		$cart_token &&
 		self::is_request_from_woopay() &&
-		\WC_Payments_Utils::is_store_api_request() &&
+		\Automattic\WooCommerce\Internal\WooPayments\Utils::is_store_api_request() &&
 		class_exists( JsonWebToken::class ) &&
 		JsonWebToken::validate( $cart_token, '@' . wp_salt() )
 		) {
@@ -100,7 +100,7 @@ class WooPay_Session {
 	 * @return \WP_User|null|int
 	 */
 	public static function determine_current_user_for_woopay( $user ) {
-		if ( ! self::is_request_from_woopay() || ! \WC_Payments_Utils::is_store_api_request() ) {
+		if ( ! self::is_request_from_woopay() || ! \Automattic\WooCommerce\Internal\WooPayments\Utils::is_store_api_request() ) {
 			return $user;
 		}
 
@@ -110,8 +110,8 @@ class WooPay_Session {
 
 		// Validate that the request is signed properly.
 		if ( ! self::has_valid_request_signature() ) {
-			Logger::log( __( 'WooPay request is not signed correctly.', 'woocommerce-payments' ) );
-			wp_die( esc_html__( 'WooPay request is not signed correctly.', 'woocommerce-payments' ), 401 );
+			Logger::log( __( 'WooPay request is not signed correctly.', 'woocommerce' ) );
+			wp_die( esc_html__( 'WooPay request is not signed correctly.', 'woocommerce' ), 401 );
 		}
 
 		add_filter( 'wcpay_is_woopay_store_api_request', '__return_true' );
@@ -146,7 +146,7 @@ class WooPay_Session {
 		}
 
 		$woopay_verified_email_address = self::get_woopay_verified_email_address();
-		$enabled_adapted_extensions    = get_option( WooPay_Scheduler::ENABLED_ADAPTED_EXTENSIONS_OPTION_NAME, [] );
+		$enabled_adapted_extensions    = get_option( WooPayScheduler::ENABLED_ADAPTED_EXTENSIONS_OPTION_NAME, [] );
 
 		// If the email is verified on WooPay, matches session email (set during the redirection),
 		// and the store has an adapted extension installed,
@@ -189,7 +189,7 @@ class WooPay_Session {
 			return;
 		}
 
-		if ( ! self::is_request_from_woopay() || ! \WC_Payments_Utils::is_store_api_request() ) {
+		if ( ! self::is_request_from_woopay() || ! \Automattic\WooCommerce\Internal\WooPayments\Utils::is_store_api_request() ) {
 			return;
 		}
 
@@ -270,11 +270,11 @@ class WooPay_Session {
 			return;
 		}
 
-		if ( ! self::is_request_from_woopay() || ! \WC_Payments_Utils::is_store_api_request() ) {
+		if ( ! self::is_request_from_woopay() || ! \Automattic\WooCommerce\Internal\WooPayments\Utils::is_store_api_request() ) {
 			return;
 		}
 
-		$woopay_adapted_extensions = new WooPay_Adapted_Extensions();
+		$woopay_adapted_extensions = new WooPayAdaptedExtensions();
 		$woopay_adapted_extensions->update_order_extension_data( $order_id );
 
 		$woopay_verified_email_address = self::get_woopay_verified_email_address();
@@ -283,7 +283,7 @@ class WooPay_Session {
 			return;
 		}
 
-		$enabled_adapted_extensions = get_option( WooPay_Scheduler::ENABLED_ADAPTED_EXTENSIONS_OPTION_NAME, [] );
+		$enabled_adapted_extensions = get_option( WooPayScheduler::ENABLED_ADAPTED_EXTENSIONS_OPTION_NAME, [] );
 
 		if ( ( is_countable( $enabled_adapted_extensions ) ? count( $enabled_adapted_extensions ) : 0 ) === 0 ) {
 			return;
@@ -363,7 +363,7 @@ class WooPay_Session {
 	 * @return false|int|mixed The advocate ID or false if the request is not from WooPay.
 	 */
 	public static function automatewoo_refer_a_friend_referral_from_parameter( $advocate_id ) {
-		if ( ! self::is_request_from_woopay() || ! \WC_Payments_Utils::is_store_api_request() ) {
+		if ( ! self::is_request_from_woopay() || ! \Automattic\WooCommerce\Internal\WooPayments\Utils::is_store_api_request() ) {
 			return $advocate_id;
 		}
 
@@ -388,7 +388,7 @@ class WooPay_Session {
 	 * @param array     $_unused_valid_order_statuses The valid order statuses.
 	 */
 	public static function woopay_trial_subscriptions_handler( $needs_payment, $order, $_unused_valid_order_statuses ) {
-		if ( ! self::is_request_from_woopay() || ! \WC_Payments_Utils::is_store_api_request() ) {
+		if ( ! self::is_request_from_woopay() || ! \Automattic\WooCommerce\Internal\WooPayments\Utils::is_store_api_request() ) {
 			return $needs_payment;
 		}
 
@@ -461,7 +461,7 @@ class WooPay_Session {
 
 		$session = self::get_init_session_request( $order_id, $key, $billing_email, null, $appearance );
 
-		return WooPay_Utilities::encrypt_and_sign_data( $session );
+		return WooPayUtilities::encrypt_and_sign_data( $session );
 	}
 
 	/**
@@ -533,7 +533,7 @@ class WooPay_Session {
 
 		if ( ! empty( $_POST['encrypted_data'] ) && is_array( $_POST['encrypted_data'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
 			// phpcs:ignore WordPress.Security.NonceVerification, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash
-			$decrypted_data = WooPay_Utilities::decrypt_signed_data( $_POST['encrypted_data'] );
+			$decrypted_data = WooPayUtilities::decrypt_signed_data( $_POST['encrypted_data'] );
 
 			if ( ! empty( $decrypted_data['user_email'] ) ) {
 				return sanitize_email( wp_unslash( $decrypted_data['user_email'] ) );
@@ -577,27 +577,27 @@ class WooPay_Session {
 	public static function get_init_session_request( $order_id = null, $key = null, $billing_email = null, $woopay_request = null, $appearance = null, $font_rules = [] ) {
 		// Fall back to server-stored appearance when no appearance was provided,
 		// but only if global theme support is enabled.
-		if ( null === $appearance && WC_Payments::get_gateway()->is_woopay_global_theme_support_enabled() ) {
-			$appearance = \WC_Payments_Styles_Cache::get_woopay_appearance();
-			$font_rules = \WC_Payments_Styles_Cache::get_woopay_font_rules();
+		if ( null === $appearance && WooPayments::get_gateway()->is_woopay_global_theme_support_enabled() ) {
+			$appearance = \Automattic\WooCommerce\Internal\WooPayments\StylesCache::get_woopay_appearance();
+			$font_rules = \Automattic\WooCommerce\Internal\WooPayments\StylesCache::get_woopay_font_rules();
 		}
 
 		// Fall back to server-extracted font rules when none were provided by the client.
-		if ( empty( $font_rules ) && WC_Payments::get_gateway()->is_woopay_global_theme_support_enabled() ) {
-			$font_rules = \WC_Payments_Styles_Cache::get_woopay_font_rules();
+		if ( empty( $font_rules ) && WooPayments::get_gateway()->is_woopay_global_theme_support_enabled() ) {
+			$font_rules = \Automattic\WooCommerce\Internal\WooPayments\StylesCache::get_woopay_font_rules();
 		}
 
 		$user             = wp_get_current_user();
 		$is_pay_for_order = null !== $order_id;
 		$order            = wc_get_order( $order_id );
-		$customer_id      = WC_Payments::get_customer_service()->get_customer_id_by_user_id( $user->ID );
+		$customer_id      = WooPayments::get_customer_service()->get_customer_id_by_user_id( $user->ID );
 		if ( null === $customer_id ) {
 			// create customer.
-			$customer_data = WC_Payments_Customer_Service::map_customer_data( null, new WC_Customer( $user->ID ) );
-			$customer_id   = WC_Payments::get_customer_service()->create_customer_for_user( $user, $customer_data );
+			$customer_data = CustomerService::map_customer_data( null, new WC_Customer( $user->ID ) );
+			$customer_id   = WooPayments::get_customer_service()->create_customer_for_user( $user, $customer_data );
 		}
 
-		if ( WC_Payments_Features::is_customer_multi_currency_enabled() && 0 !== $user->ID ) {
+		if ( Features::is_customer_multi_currency_enabled() && 0 !== $user->ID ) {
 			// Multicurrency selection is stored on user meta when logged in and WC session when logged out.
 			// This code just makes sure that currency selection is available on WC session for WooPay.
 			$currency      = get_user_meta( $user->ID, MultiCurrency::CURRENCY_META_KEY, true );
@@ -608,19 +608,18 @@ class WooPay_Session {
 			}
 		}
 
-		$account_id = WC_Payments::get_account_service()->get_stripe_account_id();
+		$account_id = WooPayments::get_account_service()->get_stripe_account_id();
 
 		$site_logo_id      = get_theme_mod( 'custom_logo' );
 		$site_logo_url     = $site_logo_id ? ( wp_get_attachment_image_src( $site_logo_id, 'full' )[0] ?? '' ) : '';
-		$woopay_store_logo = WC_Payments::get_gateway()->get_option( 'platform_checkout_store_logo' );
+		$woopay_store_logo = WooPayments::get_gateway()->get_option( 'platform_checkout_store_logo' );
 
 		$store_logo = $site_logo_url;
 		if ( ! empty( $woopay_store_logo ) ) {
 			$store_logo = get_rest_url( null, 'wc/v3/payments/file/' . $woopay_store_logo );
 		}
 
-		include_once WCPAY_ABSPATH . 'includes/compat/blocks/class-blocks-data-extractor.php';
-		$blocks_data_extractor = new Blocks_Data_Extractor();
+		$blocks_data_extractor = new BlocksDataExtractor();
 
 		$cart_data     = self::get_cart_data( $is_pay_for_order, $order_id, $key, $billing_email, $woopay_request );
 		$checkout_data = self::get_checkout_data( $woopay_request );
@@ -648,9 +647,9 @@ class WooPay_Session {
 				'blog_timezone'                  => wp_timezone_string(),
 				'store_api_url'                  => self::get_store_api_url(),
 				'account_id'                     => $account_id,
-				'test_mode'                      => WC_Payments::mode()->is_test(),
-				'capture_method'                 => empty( WC_Payments::get_gateway()->get_option( 'manual_capture' ) ) || 'no' === WC_Payments::get_gateway()->get_option( 'manual_capture' ) ? 'automatic' : 'manual',
-				'is_subscriptions_plugin_active' => WC_Payments::get_gateway()->is_subscriptions_plugin_active(),
+				'test_mode'                      => WooPayments::mode()->is_test(),
+				'capture_method'                 => empty( WooPayments::get_gateway()->get_option( 'manual_capture' ) ) || 'no' === WooPayments::get_gateway()->get_option( 'manual_capture' ) ? 'automatic' : 'manual',
+				'is_subscriptions_plugin_active' => WooPayments::get_gateway()->is_subscriptions_plugin_active(),
 				'woocommerce_tax_display_cart'   => get_option( 'woocommerce_tax_display_cart' ),
 				'ship_to_billing_address_only'   => wc_ship_to_billing_address_only(),
 				'return_url'                     => ! $is_pay_for_order ? wc_get_cart_url() : $order->get_checkout_payment_url(),
@@ -668,12 +667,12 @@ class WooPay_Session {
 					'order_id' => $order_id, // This is a workaround for the checkout order error. https://github.com/woocommerce/woocommerce-blocks/blob/04f36065b34977f02079e6c2c8cb955200a783ff/assets/js/blocks/checkout/block.tsx#L81-L83.
 				],
 			],
-			'tracks_user_identity' => WC_Payments::woopay_tracker()->tracks_get_identity(),
+			'tracks_user_identity' => WooPayments::woopay_tracker()->tracks_get_identity(),
 			'appearance'           => $appearance,
 			'font_rules'           => $font_rules,
 		];
 
-		$woopay_adapted_extensions = new WooPay_Adapted_Extensions();
+		$woopay_adapted_extensions = new WooPayAdaptedExtensions();
 		$request['extension_data'] = $woopay_adapted_extensions->get_extension_data();
 
 		if ( ! empty( $email ) ) {
@@ -753,7 +752,7 @@ class WooPay_Session {
 			}
 			$url  = esc_url_raw( $rule['cssSrc'], [ 'https' ] );
 			$host = wp_parse_url( $url, PHP_URL_HOST );
-			if ( $host && in_array( $host, \WC_Payments_Styles_Cache::ALLOWED_FONT_DOMAINS, true ) ) {
+			if ( $host && in_array( $host, \Automattic\WooCommerce\Internal\WooPayments\StylesCache::ALLOWED_FONT_DOMAINS, true ) ) {
 				$sanitized[] = [ 'cssSrc' => $url ];
 			}
 		}
@@ -770,7 +769,7 @@ class WooPay_Session {
 
 		if ( ! $is_nonce_valid ) {
 			wp_send_json_error(
-				__( 'You aren’t authorized to do that.', 'woocommerce-payments' ),
+				__( 'You aren’t authorized to do that.', 'woocommerce' ),
 				403
 			);
 		}
@@ -785,7 +784,7 @@ class WooPay_Session {
 		$body['user_session'] = isset( $_REQUEST['user_session'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['user_session'] ) ) : null;
 
 		$args = [
-			'url'     => WooPay_Utilities::get_woopay_rest_url( 'init' ),
+			'url'     => WooPayUtilities::get_woopay_rest_url( 'init' ),
 			'method'  => 'POST',
 			'timeout' => 30,
 			'body'    => wp_json_encode( $body ),
@@ -818,7 +817,7 @@ class WooPay_Session {
 
 		if ( ! $is_nonce_valid ) {
 			wp_send_json_error(
-				__( 'You aren’t authorized to do that.', 'woocommerce-payments' ),
+				__( 'You aren’t authorized to do that.', 'woocommerce' ),
 				403
 			);
 		}
@@ -826,7 +825,7 @@ class WooPay_Session {
 		$blog_id = Jetpack_Options::get_option( 'id' );
 		if ( empty( $blog_id ) ) {
 			wp_send_json_error(
-				__( 'Could not determine the blog ID.', 'woocommerce-payments' ),
+				__( 'Could not determine the blog ID.', 'woocommerce' ),
 				503
 			);
 		}
@@ -844,7 +843,7 @@ class WooPay_Session {
 
 		if ( ! $is_nonce_valid ) {
 			wp_send_json_error(
-				__( 'You aren’t authorized to do that.', 'woocommerce-payments' ),
+				__( 'You aren’t authorized to do that.', 'woocommerce' ),
 				403
 			);
 		}
@@ -887,7 +886,7 @@ class WooPay_Session {
 
 		if ( ! $is_nonce_valid ) {
 			wp_send_json_error(
-				__( 'You aren’t authorized to do that.', 'woocommerce-payments' ),
+				__( 'You aren’t authorized to do that.', 'woocommerce' ),
 				403
 			);
 		}
@@ -895,7 +894,7 @@ class WooPay_Session {
 		$blog_id = Jetpack_Options::get_option( 'id' );
 		if ( empty( $blog_id ) ) {
 			wp_send_json_error(
-				__( 'Could not determine the blog ID.', 'woocommerce-payments' ),
+				__( 'Could not determine the blog ID.', 'woocommerce' ),
 				503
 			);
 		}
@@ -927,7 +926,7 @@ class WooPay_Session {
 			'store_api_token'   => self::init_store_api_token(),
 		];
 
-		return WooPay_Utilities::encrypt_and_sign_data( $data );
+		return WooPayUtilities::encrypt_and_sign_data( $data );
 	}
 
 	/**
@@ -974,11 +973,11 @@ class WooPay_Session {
 	 */
 	private static function is_woopay_enabled(): bool {
 		// There were previously instances of this function being called too early. While those should be resolved, adding this defensive check as well.
-		if ( ! class_exists( WC_Payments_Features::class ) || ! class_exists( WC_Payments::class ) || is_null( WC_Payments::get_gateway() ) ) {
+		if ( ! class_exists( Features::class ) || ! class_exists( WooPayments::class ) || is_null( WooPayments::get_gateway() ) ) {
 			return false;
 		}
 
-		return WC_Payments_Features::is_woopay_eligible() && 'yes' === WC_Payments::get_gateway()->get_option( 'platform_checkout', 'no' );
+		return Features::is_woopay_eligible() && 'yes' === WooPayments::get_gateway()->get_option( 'platform_checkout', 'no' );
 	}
 
 	/**
@@ -987,7 +986,7 @@ class WooPay_Session {
 	 * @return string The Cart Token.
 	 */
 	private static function init_store_api_token() {
-		$cart_route = WooPay_Store_Api_Token::init();
+		$cart_route = WooPayStoreApiToken::init();
 
 		return $cart_route->get_cart_token();
 	}
@@ -1032,14 +1031,14 @@ class WooPay_Session {
 	 * @return string The custom message with the placeholders replaced.
 	 */
 	private static function get_formatted_custom_terms() {
-		$custom_message = WC_Payments::get_gateway()->get_option( 'platform_checkout_custom_message' );
+		$custom_message = WooPayments::get_gateway()->get_option( 'platform_checkout_custom_message' );
 
 		$terms_value          = wc_terms_and_conditions_page_id() ?
-			'<a href="' . get_permalink( wc_terms_and_conditions_page_id() ) . '">' . __( 'Terms of Service', 'woocommerce-payments' ) . '</a>' :
-			__( 'Terms of Service', 'woocommerce-payments' );
+			'<a href="' . get_permalink( wc_terms_and_conditions_page_id() ) . '">' . __( 'Terms of Service', 'woocommerce' ) . '</a>' :
+			__( 'Terms of Service', 'woocommerce' );
 		$privacy_policy_value = wc_privacy_policy_page_id() ?
-			'<a href="' . get_permalink( wc_privacy_policy_page_id() ) . '">' . __( 'Privacy Policy', 'woocommerce-payments' ) . '</a>' :
-			__( 'Privacy Policy', 'woocommerce-payments' );
+			'<a href="' . get_permalink( wc_privacy_policy_page_id() ) . '">' . __( 'Privacy Policy', 'woocommerce' ) . '</a>' :
+			__( 'Privacy Policy', 'woocommerce' );
 
 		$replacement_map = [
 			'[terms_of_service_link]' => $terms_value,
@@ -1168,7 +1167,7 @@ class WooPay_Session {
 		}
 
 		$privacy_page_link = get_privacy_policy_url();
-		$privacy_page_link = $privacy_page_link ? '<a href="' . $privacy_page_link . '" target="_blank">' . __( 'Privacy Policy', 'woocommerce-payments' ) . '</a>' : __( 'Privacy Policy', 'woocommerce-payments' );
+		$privacy_page_link = $privacy_page_link ? '<a href="' . $privacy_page_link . '" target="_blank">' . __( 'Privacy Policy', 'woocommerce' ) . '</a>' : __( 'Privacy Policy', 'woocommerce' );
 
 		$terms_page_id   = wc_terms_and_conditions_page_id();
 		$terms_page_link = '';
@@ -1176,12 +1175,12 @@ class WooPay_Session {
 			$terms_page_link = get_permalink( $terms_page_id );
 		}
 
-		$terms_page_link = $terms_page_link ? '<a href="' . $terms_page_link . '" target="_blank">' . __( 'Terms and Conditions', 'woocommerce-payments' ) . '</a>' : __( 'Terms and Conditions', 'woocommerce-payments' );
+		$terms_page_link = $terms_page_link ? '<a href="' . $terms_page_link . '" target="_blank">' . __( 'Terms and Conditions', 'woocommerce' ) . '</a>' : __( 'Terms and Conditions', 'woocommerce' );
 
 		if ( $show_terms_checkbox ) {
 			return sprintf(
 			/* translators: %1$s terms page link, %2$s privacy page link. */
-				__( 'You must accept our %1$s and %2$s to continue with your purchase.', 'woocommerce-payments' ),
+				__( 'You must accept our %1$s and %2$s to continue with your purchase.', 'woocommerce' ),
 				$terms_page_link,
 				$privacy_page_link
 			);
@@ -1189,7 +1188,7 @@ class WooPay_Session {
 
 		return sprintf(
 			/* translators: %1$s terms page link, %2$s privacy page link. */
-			__( 'By proceeding with your purchase you agree to our %1$s and %2$s', 'woocommerce-payments' ),
+			__( 'By proceeding with your purchase you agree to our %1$s and %2$s', 'woocommerce' ),
 			$terms_page_link,
 			$privacy_page_link
 		);
@@ -1278,7 +1277,7 @@ class WooPay_Session {
 						$error_first_line = strtok( $error['message'], "\n" );
 						$note             = sprintf(
 							/* translators: %s: error message */
-							__( 'WooPay checkout encountered a fatal error: %s', 'woocommerce-payments' ),
+							__( 'WooPay checkout encountered a fatal error: %s', 'woocommerce' ),
 							esc_html( $error_first_line )
 						);
 						$woopay_order->add_order_note( $note );
@@ -1303,30 +1302,30 @@ class WooPay_Session {
 
 		if ( ! current_user_can( 'manage_woocommerce' ) ) {
 			wp_send_json_error(
-				__( 'You aren\'t authorized to do that.', 'woocommerce-payments' ),
+				__( 'You aren\'t authorized to do that.', 'woocommerce' ),
 				403
 			);
 		}
 
-		if ( ! \WC_Payments::get_gateway()->is_woopay_global_theme_support_enabled() ) {
+		if ( ! \Automattic\WooCommerce\Internal\WooPayments\WooPayments::get_gateway()->is_woopay_global_theme_support_enabled() ) {
 			wp_send_json_error(
-				__( 'This action is not available.', 'woocommerce-payments' ),
+				__( 'This action is not available.', 'woocommerce' ),
 				403
 			);
 		}
 
 		if ( empty( $_POST['appearance'] ) || ! is_array( $_POST['appearance'] ) ) {
 			wp_send_json_error(
-				__( 'Missing or invalid appearance data.', 'woocommerce-payments' ),
+				__( 'Missing or invalid appearance data.', 'woocommerce' ),
 				400
 			);
 		}
 
 		$appearance = self::array_map_recursive( [ __CLASS__, 'sanitize_string' ], $_POST['appearance'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 
-		if ( ! \WC_Payments_Styles_Cache::validate_appearance_schema( $appearance ) ) {
+		if ( ! \Automattic\WooCommerce\Internal\WooPayments\StylesCache::validate_appearance_schema( $appearance ) ) {
 			wp_send_json_error(
-				__( 'Invalid appearance schema.', 'woocommerce-payments' ),
+				__( 'Invalid appearance schema.', 'woocommerce' ),
 				400
 			);
 		}
@@ -1337,7 +1336,7 @@ class WooPay_Session {
 			$font_rules     = is_array( $raw_font_rules ) ? self::sanitize_font_rules( $raw_font_rules ) : [];
 		}
 
-		\WC_Payments_Styles_Cache::set_woopay_appearance( $appearance, $font_rules );
+		\Automattic\WooCommerce\Internal\WooPayments\StylesCache::set_woopay_appearance( $appearance, $font_rules );
 
 		wp_send_json_success();
 	}
@@ -1356,30 +1355,30 @@ class WooPay_Session {
 
 		if ( ! $is_nonce_valid ) {
 			wp_send_json_error(
-				__( 'You aren\'t authorized to do that.', 'woocommerce-payments' ),
+				__( 'You aren\'t authorized to do that.', 'woocommerce' ),
 				403
 			);
 		}
 
-		if ( ! \WC_Payments::get_gateway()->is_woopay_global_theme_support_enabled() ) {
+		if ( ! \Automattic\WooCommerce\Internal\WooPayments\WooPayments::get_gateway()->is_woopay_global_theme_support_enabled() ) {
 			wp_send_json_error(
-				__( 'This action is not available.', 'woocommerce-payments' ),
+				__( 'This action is not available.', 'woocommerce' ),
 				403
 			);
 		}
 
 		if ( empty( $_POST['appearance'] ) || ! is_array( $_POST['appearance'] ) ) {
 			wp_send_json_error(
-				__( 'Missing or invalid appearance data.', 'woocommerce-payments' ),
+				__( 'Missing or invalid appearance data.', 'woocommerce' ),
 				400
 			);
 		}
 
 		$appearance = self::array_map_recursive( [ __CLASS__, 'sanitize_string' ], $_POST['appearance'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 
-		if ( ! \WC_Payments_Styles_Cache::validate_appearance_schema( $appearance ) ) {
+		if ( ! \Automattic\WooCommerce\Internal\WooPayments\StylesCache::validate_appearance_schema( $appearance ) ) {
 			wp_send_json_error(
-				__( 'Invalid appearance schema.', 'woocommerce-payments' ),
+				__( 'Invalid appearance schema.', 'woocommerce' ),
 				400
 			);
 		}
@@ -1390,7 +1389,7 @@ class WooPay_Session {
 			$font_rules     = is_array( $raw_font_rules ) ? self::sanitize_font_rules( $raw_font_rules ) : [];
 		}
 
-		$stored = \WC_Payments_Styles_Cache::maybe_set_woopay_appearance( $appearance, $font_rules );
+		$stored = \Automattic\WooCommerce\Internal\WooPayments\StylesCache::maybe_set_woopay_appearance( $appearance, $font_rules );
 
 		if ( ! $stored ) {
 			wp_send_json_success( [ 'stored' => false ] );
@@ -1400,3 +1399,5 @@ class WooPay_Session {
 		wp_send_json_success( [ 'stored' => true ] );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\WooPay\\WooPay_Session', false ) || \class_alias( WooPaySession::class, 'WCPay\\WooPay\\WooPay_Session', false );

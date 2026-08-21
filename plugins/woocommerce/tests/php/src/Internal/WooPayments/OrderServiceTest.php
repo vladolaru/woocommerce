@@ -5,24 +5,37 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\Constants\Fraud_Meta_Box_Type;
-use WCPay\Constants\Order_Status;
-use WCPay\Constants\Intent_Status;
-use WCPay\Constants\Order_Mode;
-use WCPay\Constants\Payment_Method;
-use WCPay\Fraud_Prevention\Models\Rule;
-use WCPay\Constants\Refund_Status;
-use WCPay\Constants\Refund_Failure_Reason;
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments;
+
+use Automattic\WooCommerce\Internal\WooPayments\Constants\FraudMetaBoxType;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\OrderStatus;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\IntentStatus;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\OrderMode;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentMethod;
+use Automattic\WooCommerce\Internal\WooPayments\FraudPrevention\Models\Rule;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\RefundStatus;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\RefundFailureReason;
+use Automattic\WooCommerce\Internal\WooPayments\Admin\AttachRate\PostKycActivationNotice;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\OrderService;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\Models\ApiCharge;
+use Automattic\WooCommerce\Internal\WooPayments\Utils;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\IntentionHelper;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\OrderHelper;
+use DateTime;
+use Exception;
+use WC_Order;
 
 /**
  * WC_Payments_Order_Service unit tests.
  */
-class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
+class OrderServiceTest extends WooPaymentsUnitTestCase {
 
 	/**
 	 * System under test.
 	 *
-	 * @var WC_Payments_Order_Service
+	 * @var OrderService
 	 */
 	private $order_service;
 
@@ -39,11 +52,11 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 	public function set_up() {
 		parent::set_up();
 
-		$this->order_service = new WC_Payments_Order_Service( $this->createMock( WC_Payments_API_Client::class ) );
-		$this->order         = WC_Helper_Order::create_order();
+		$this->order_service = new OrderService( $this->createMock( ApiClient::class ) );
+		$this->order         = OrderHelper::create_order();
 
 		$gateways = WC()->payment_gateways->payment_gateways();
-		$this->order->set_payment_method( $gateways[ WC_Payment_Gateway_WCPay::GATEWAY_ID ] );
+		$this->order->set_payment_method( $gateways[ Gateway::GATEWAY_ID ] );
 		$this->order->save();
 	}
 
@@ -52,7 +65,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_order_status_not_updated_if_order_is_invalid() {
 		// Arrange: Create intent, get expected notes.
-		$intent         = WC_Helper_Intention::create_intention();
+		$intent         = IntentionHelper::create_intention();
 		$expected_notes = wc_get_order_notes( [ 'order_id' => $this->order->get_id() ] );
 
 		// Act: Attempt to mark the payment/order complete. Get updated notes.
@@ -72,8 +85,8 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_order_status_not_updated_if_order_paid() {
 		// Arrange: Create intent. Set the order status to processing, default is pending. Get expected notes.
-		$intent = WC_Helper_Intention::create_intention();
-		$this->order->set_status( Order_Status::PROCESSING );
+		$intent = IntentionHelper::create_intention();
+		$this->order->set_status( OrderStatus::PROCESSING );
 		$expected_notes = wc_get_order_notes( [ 'order_id' => $this->order->get_id() ] );
 
 		// Act: Attempt to mark the payment/order complete.
@@ -93,7 +106,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_order_status_not_updated_if_order_locked() {
 		// Arrange: Create intent. Lock the order. Get expected notes.
-		$intent         = WC_Helper_Intention::create_intention();
+		$intent         = IntentionHelper::create_intention();
 		$transient_name = 'wcpay_processing_intent_' . $this->order->get_id();
 		set_transient( $transient_name, $intent->get_id(), 5 * MINUTE_IN_SECONDS );
 		$expected_notes = wc_get_order_notes( [ 'order_id' => $this->order->get_id() ] );
@@ -118,7 +131,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_mark_payment_completed( $order_status, $intent_args, $expected_note_old, $expected_note_new, $expected_fraud_outcome, $expected_fraud_meta_box ) {
 		// Arrange: Create intention with proper outcome status, update order status if needed.
-		$intent = WC_Helper_Intention::create_intention( $intent_args );
+		$intent = IntentionHelper::create_intention( $intent_args );
 		if ( $order_status ) {
 			$this->order->set_status( $order_status );
 			$this->order->save();
@@ -162,7 +175,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 				'expected_note_old'       => 'Pending payment to Processing',
 				'expected_note_new'       => 'Payment via Card (pi_mock)',
 				'expected_fraud_outcome'  => false,
-				'expected_fraud_meta_box' => Fraud_Meta_Box_Type::NOT_CARD,
+				'expected_fraud_meta_box' => FraudMetaBoxType::NOT_CARD,
 			],
 			'mark_complete_no_fraud_outcome_pmtype_card' => [
 				'order_status'            => false,
@@ -185,10 +198,10 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 				'expected_note_old'       => 'Pending payment to Processing',
 				'expected_note_new'       => 'Payment via Card (pi_mock)',
 				'expected_fraud_outcome'  => Rule::FRAUD_OUTCOME_ALLOW,
-				'expected_fraud_meta_box' => Fraud_Meta_Box_Type::ALLOW,
+				'expected_fraud_meta_box' => FraudMetaBoxType::ALLOW,
 			],
 			'mark_complete_fraud_outcome_review'         => [
-				'order_status'            => Order_Status::ON_HOLD,
+				'order_status'            => OrderStatus::ON_HOLD,
 				'intent_args'             => [
 					'metadata'               => [
 						'fraud_outcome' => Rule::FRAUD_OUTCOME_ALLOW,
@@ -198,7 +211,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 				'expected_note_old'       => 'On hold to Processing',
 				'expected_note_new'       => 'Payment via Card (pi_mock)',
 				'expected_fraud_outcome'  => Rule::FRAUD_OUTCOME_ALLOW,
-				'expected_fraud_meta_box' => Fraud_Meta_Box_Type::REVIEW_ALLOWED,
+				'expected_fraud_meta_box' => FraudMetaBoxType::REVIEW_ALLOWED,
 			],
 		];
 	}
@@ -209,9 +222,9 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_mark_payment_completed_adds_test_mode_note_when_order_in_test_mode() {
 		// Arrange: Mark the order as having been paid in test mode (as the gateway does at process time).
-		$this->order->update_meta_data( WC_Payments_Order_Service::WCPAY_MODE_META_KEY, Order_Mode::TEST );
+		$this->order->update_meta_data( OrderService::WCPAY_MODE_META_KEY, OrderMode::TEST );
 		$this->order->save();
-		$intent = WC_Helper_Intention::create_intention();
+		$intent = IntentionHelper::create_intention();
 
 		// Act: Mark the payment/order complete.
 		$this->order_service->update_order_status_from_intent( $this->order, $intent );
@@ -237,9 +250,9 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_mark_payment_completed_keeps_standard_note_in_production_mode() {
 		// Arrange: Mark the order as paid in production mode.
-		$this->order->update_meta_data( WC_Payments_Order_Service::WCPAY_MODE_META_KEY, Order_Mode::PRODUCTION );
+		$this->order->update_meta_data( OrderService::WCPAY_MODE_META_KEY, OrderMode::PRODUCTION );
 		$this->order->save();
-		$intent = WC_Helper_Intention::create_intention();
+		$intent = IntentionHelper::create_intention();
 
 		// Act.
 		$this->order_service->update_order_status_from_intent( $this->order, $intent );
@@ -255,7 +268,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 	 * The email subject filter callback prepends a test-mode marker for orders paid in test mode.
 	 */
 	public function test_email_subject_gets_test_marker_for_test_mode_order() {
-		$this->order->update_meta_data( WC_Payments_Order_Service::WCPAY_MODE_META_KEY, Order_Mode::TEST );
+		$this->order->update_meta_data( OrderService::WCPAY_MODE_META_KEY, OrderMode::TEST );
 		$this->order->save();
 
 		$subject = $this->order_service->maybe_add_test_mode_to_email_subject( '[Apparel Clothing]: New order #1811', $this->order );
@@ -268,7 +281,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 	 * The email subject filter callback leaves production-mode order subjects untouched.
 	 */
 	public function test_email_subject_unchanged_for_production_order() {
-		$this->order->update_meta_data( WC_Payments_Order_Service::WCPAY_MODE_META_KEY, Order_Mode::PRODUCTION );
+		$this->order->update_meta_data( OrderService::WCPAY_MODE_META_KEY, OrderMode::PRODUCTION );
 		$this->order->save();
 		$original = '[Apparel Clothing]: New order #1811';
 
@@ -279,7 +292,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 	 * The email heading filter callback prepends a test-mode marker for orders paid in test mode.
 	 */
 	public function test_email_heading_gets_test_marker_for_test_mode_order() {
-		$this->order->update_meta_data( WC_Payments_Order_Service::WCPAY_MODE_META_KEY, Order_Mode::TEST );
+		$this->order->update_meta_data( OrderService::WCPAY_MODE_META_KEY, OrderMode::TEST );
 		$this->order->save();
 
 		$heading = $this->order_service->maybe_add_test_mode_to_email_heading( 'New order: #1811', $this->order );
@@ -292,7 +305,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 	 * The email heading filter callback leaves production-mode order headings untouched.
 	 */
 	public function test_email_heading_unchanged_for_production_order() {
-		$this->order->update_meta_data( WC_Payments_Order_Service::WCPAY_MODE_META_KEY, Order_Mode::PRODUCTION );
+		$this->order->update_meta_data( OrderService::WCPAY_MODE_META_KEY, OrderMode::PRODUCTION );
 		$this->order->save();
 		$original = 'New order: #1811';
 
@@ -332,7 +345,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 	public function test_init_hooks_registers_test_mode_email_filters() {
 		$this->order_service->init_hooks();
 
-		foreach ( WC_Payments_Order_Service::TEST_MODE_INDICATOR_EMAIL_IDS as $email_id ) {
+		foreach ( OrderService::TEST_MODE_INDICATOR_EMAIL_IDS as $email_id ) {
 			$this->assertNotFalse(
 				has_filter( "woocommerce_email_subject_{$email_id}", [ $this->order_service, 'maybe_add_test_mode_to_email_subject' ] ),
 				"Missing subject filter for {$email_id}"
@@ -345,13 +358,13 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 
 		// Paid invoices route through the *_paid filter variant (WC_Email_Customer_Invoice swaps
 		// the suffix for processing/completed orders), so it must be covered explicitly.
-		$this->assertContains( 'customer_invoice_paid', WC_Payments_Order_Service::TEST_MODE_INDICATOR_EMAIL_IDS );
+		$this->assertContains( 'customer_invoice_paid', OrderService::TEST_MODE_INDICATOR_EMAIL_IDS );
 
 		// The admin failure/cancellation notifications carry the marker too: a test-mode decline
 		// reaches process_payment (which persists the mode) before failing, so the order keeps its
 		// test-mode meta and the email would otherwise read as a real failed/cancelled payment.
-		$this->assertContains( 'failed_order', WC_Payments_Order_Service::TEST_MODE_INDICATOR_EMAIL_IDS );
-		$this->assertContains( 'cancelled_order', WC_Payments_Order_Service::TEST_MODE_INDICATOR_EMAIL_IDS );
+		$this->assertContains( 'failed_order', OrderService::TEST_MODE_INDICATOR_EMAIL_IDS );
+		$this->assertContains( 'cancelled_order', OrderService::TEST_MODE_INDICATOR_EMAIL_IDS );
 	}
 
 	/**
@@ -360,7 +373,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 	 * silently drop the marker on every real email.
 	 */
 	public function test_test_mode_marker_applied_through_registered_filters() {
-		$this->order->update_meta_data( WC_Payments_Order_Service::WCPAY_MODE_META_KEY, Order_Mode::TEST );
+		$this->order->update_meta_data( OrderService::WCPAY_MODE_META_KEY, OrderMode::TEST );
 		$this->order->save();
 		$this->order_service->init_hooks();
 
@@ -387,9 +400,9 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_mark_payment_capture_completed( $intent_args, $order_fraud_outcome_meta, $expected_fraud_outcome, $expected_fraud_meta_box ) {
 		// Arrange: Create intention with proper outcome status, update order status to On Hold.
-		$intent = WC_Helper_Intention::create_intention( $intent_args );
-		$this->order_service->set_intention_status_for_order( $this->order, Intent_Status::REQUIRES_CAPTURE );
-		$this->order->set_status( Order_Status::ON_HOLD );
+		$intent = IntentionHelper::create_intention( $intent_args );
+		$this->order_service->set_intention_status_for_order( $this->order, IntentStatus::REQUIRES_CAPTURE );
+		$this->order->set_status( OrderStatus::ON_HOLD );
 		$this->order->save();
 		if ( $order_fraud_outcome_meta ) {
 			$this->order_service->set_fraud_outcome_status_for_order( $this->order, $order_fraud_outcome_meta );
@@ -443,7 +456,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 				],
 				'order_fraud_outcome_meta' => false,
 				'expected_fraud_outcome'   => Rule::FRAUD_OUTCOME_ALLOW,
-				'expected_fraud_meta_box'  => Fraud_Meta_Box_Type::ALLOW,
+				'expected_fraud_meta_box'  => FraudMetaBoxType::ALLOW,
 			],
 			'mark_capture_complete_fraud_outcome_review' => [
 				'intent_args'              => [
@@ -453,7 +466,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 				],
 				'order_fraud_outcome_meta' => Rule::FRAUD_OUTCOME_REVIEW,
 				'expected_fraud_outcome'   => Rule::FRAUD_OUTCOME_ALLOW,
-				'expected_fraud_meta_box'  => Fraud_Meta_Box_Type::REVIEW_ALLOWED,
+				'expected_fraud_meta_box'  => FraudMetaBoxType::REVIEW_ALLOWED,
 			],
 		];
 	}
@@ -466,21 +479,21 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_mark_payment_completed_skips_when_capture_note_exists() {
 		// Arrange: Create a succeeded intent (simulating what webhook receives).
-		$intent = WC_Helper_Intention::create_intention( [ 'status' => Intent_Status::SUCCEEDED ] );
+		$intent = IntentionHelper::create_intention( [ 'status' => IntentStatus::SUCCEEDED ] );
 
 		// Simulate the scenario where capture flow already completed:
 		// 1. Order status is already "processing" (paid status)
 		// 2. A "captured" note already exists
 		// 3. _intention_status is already "succeeded".
-		$this->order->set_status( Order_Status::PROCESSING );
+		$this->order->set_status( OrderStatus::PROCESSING );
 		$this->order->save();
-		$this->order_service->set_intention_status_for_order( $this->order, Intent_Status::SUCCEEDED );
+		$this->order_service->set_intention_status_for_order( $this->order, IntentStatus::SUCCEEDED );
 
 		// Add the capture note that would have been added by process_captured_payment().
 		$capture_note = sprintf(
 			'A payment of %s was <strong>successfully captured</strong> using WooPayments (<a href="%s" target="_blank" rel="noopener noreferrer">%s</a>).',
 			wp_strip_all_tags( html_entity_decode( wc_price( $this->order->get_total(), [ 'currency' => $this->order->get_currency() ] ) ) ),
-			WC_Payments_Utils::compose_transaction_url( $intent->get_id(), $intent->get_charge()->get_id() ),
+			Utils::compose_transaction_url( $intent->get_id(), $intent->get_charge()->get_id() ),
 			$intent->get_id()
 		);
 		$this->order->add_order_note( $capture_note );
@@ -510,7 +523,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_mark_payment_authorized( $intent_args, $expected_fraud_outcome, $expected_fraud_meta_box ) {
 		// Arrange: Create intention with provided args.
-		$intent = WC_Helper_Intention::create_intention( $intent_args );
+		$intent = IntentionHelper::create_intention( $intent_args );
 
 		// Act: Attempt to mark the payment authorized.
 		$this->order_service->update_order_status_from_intent( $this->order, $intent );
@@ -523,7 +536,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 		$this->assertEquals( $expected_fraud_meta_box, $this->order_service->get_fraud_meta_box_type_for_order( $this->order ) );
 
 		// Assert: Check that the order status was updated to on hold.
-		$this->assertTrue( $this->order->has_status( Order_Status::ON_HOLD ) );
+		$this->assertTrue( $this->order->has_status( OrderStatus::ON_HOLD ) );
 
 		// Assert: Check that the notes were updated.
 		$notes = wc_get_order_notes( [ 'order_id' => $this->order->get_id() ] );
@@ -544,27 +557,27 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 		return [
 			'mark_authorized_no_fraud_outcome_intent_status_requires_capture' => [
 				'intent_args'             => [
-					'status' => Intent_Status::REQUIRES_CAPTURE,
+					'status' => IntentStatus::REQUIRES_CAPTURE,
 				],
 				'expected_fraud_outcome'  => false,
 				'expected_fraud_meta_box' => false,
 			],
 			'mark_authorized_no_fraud_outcome_intent_status_processing' => [
 				'intent_args'             => [
-					'status' => Intent_Status::PROCESSING,
+					'status' => IntentStatus::PROCESSING,
 				],
 				'expected_fraud_outcome'  => false,
 				'expected_fraud_meta_box' => false,
 			],
 			'mark_authorized_fraud_outcome_allow' => [
 				'intent_args'             => [
-					'status'   => Intent_Status::REQUIRES_CAPTURE,
+					'status'   => IntentStatus::REQUIRES_CAPTURE,
 					'metadata' => [
 						'fraud_outcome' => Rule::FRAUD_OUTCOME_ALLOW,
 					],
 				],
 				'expected_fraud_outcome'  => Rule::FRAUD_OUTCOME_ALLOW,
-				'expected_fraud_meta_box' => Fraud_Meta_Box_Type::ALLOW,
+				'expected_fraud_meta_box' => FraudMetaBoxType::ALLOW,
 			],
 		];
 	}
@@ -574,8 +587,8 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_mark_payment_authorized_exits_on_existing_order_status_on_hold() {
 		// Arrange: Create intention, set order status, and get the expected notes.
-		$intent = WC_Helper_Intention::create_intention( [ 'status' => Intent_Status::REQUIRES_CAPTURE ] );
-		$this->order->set_status( Order_Status::ON_HOLD );
+		$intent = IntentionHelper::create_intention( [ 'status' => IntentStatus::REQUIRES_CAPTURE ] );
+		$this->order->set_status( OrderStatus::ON_HOLD );
 		$this->order->save();
 		$expected_notes = wc_get_order_notes( [ 'order_id' => $this->order->get_id() ] );
 
@@ -598,7 +611,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_mark_order_held_for_review_for_fraud( $intent_args ) {
 		// Arrange: Create intention with provided args.
-		$intent = WC_Helper_Intention::create_intention( $intent_args );
+		$intent = IntentionHelper::create_intention( $intent_args );
 
 		// Act: Attempt to mark the payment authorized.
 		$this->order_service->update_order_status_from_intent( $this->order, $intent );
@@ -608,10 +621,10 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 
 		// Assert: Confirm that the fraud outcome status and meta box type were set correctly.
 		$this->assertEquals( Rule::FRAUD_OUTCOME_REVIEW, $this->order_service->get_fraud_outcome_status_for_order( $this->order ) );
-		$this->assertEquals( Fraud_Meta_Box_Type::REVIEW, $this->order_service->get_fraud_meta_box_type_for_order( $this->order ) );
+		$this->assertEquals( FraudMetaBoxType::REVIEW, $this->order_service->get_fraud_meta_box_type_for_order( $this->order ) );
 
 		// Assert: Check that the order status was updated to on hold.
-		$this->assertTrue( $this->order->has_status( Order_Status::ON_HOLD ) );
+		$this->assertTrue( $this->order->has_status( OrderStatus::ON_HOLD ) );
 
 		// Assert: Check that the notes were updated.
 		$notes = wc_get_order_notes( [ 'order_id' => $this->order->get_id() ] );
@@ -632,7 +645,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 		return [
 			'mark_held_for_review_no_fraud_outcome_intent_status_requires_capture' => [
 				'intent_args' => [
-					'status'   => Intent_Status::REQUIRES_CAPTURE,
+					'status'   => IntentStatus::REQUIRES_CAPTURE,
 					'metadata' => [
 						'fraud_outcome' => Rule::FRAUD_OUTCOME_REVIEW,
 					],
@@ -640,7 +653,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 			],
 			'mark_held_for_review_no_fraud_outcome_intent_status_processing' => [
 				'intent_args' => [
-					'status'   => Intent_Status::PROCESSING,
+					'status'   => IntentStatus::PROCESSING,
 					'metadata' => [
 						'fraud_outcome' => Rule::FRAUD_OUTCOME_REVIEW,
 					],
@@ -657,7 +670,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_mark_payment_started( $intent_args, $expected_fraud_meta_box ) {
 		// Arrange: Create intention with provided args.
-		$intent = WC_Helper_Intention::create_intention( $intent_args );
+		$intent = IntentionHelper::create_intention( $intent_args );
 
 		// Act: Attempt to mark the payment started.
 		$this->order_service->update_order_status_from_intent( $this->order, $intent );
@@ -670,7 +683,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 		$this->assertEquals( $expected_fraud_meta_box, $this->order_service->get_fraud_meta_box_type_for_order( $this->order ) );
 
 		// Assert: Check that the order status was not updated.
-		$this->assertTrue( $this->order->has_status( Order_Status::PENDING ) );
+		$this->assertTrue( $this->order->has_status( OrderStatus::PENDING ) );
 
 		// Assert: Check that the notes were updated.
 		$notes = wc_get_order_notes( [ 'order_id' => $this->order->get_id() ] );
@@ -690,24 +703,24 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 		return [
 			'mark_payment_started_intent_status_requires_action' => [
 				'intent_args'             => [
-					'status'                 => Intent_Status::REQUIRES_ACTION,
+					'status'                 => IntentStatus::REQUIRES_ACTION,
 					'payment_method_options' => [ 'card' => [ 'request_three_d_secure' => 'automatic' ] ],
 				],
-				'expected_fraud_meta_box' => Fraud_Meta_Box_Type::PAYMENT_STARTED,
+				'expected_fraud_meta_box' => FraudMetaBoxType::PAYMENT_STARTED,
 			],
 			'mark_payment_started_intent_status_requires_payment_method' => [
 				'intent_args'             => [
-					'status'                 => Intent_Status::REQUIRES_PAYMENT_METHOD,
+					'status'                 => IntentStatus::REQUIRES_PAYMENT_METHOD,
 					'payment_method_options' => [ 'card' => [ 'request_three_d_secure' => 'automatic' ] ],
 				],
-				'expected_fraud_meta_box' => Fraud_Meta_Box_Type::PAYMENT_STARTED,
+				'expected_fraud_meta_box' => FraudMetaBoxType::PAYMENT_STARTED,
 			],
 			'mark_payment_started_intent_status_requires_action_not_card' => [
 				'intent_args'             => [
-					'status'               => Intent_Status::REQUIRES_ACTION,
+					'status'               => IntentStatus::REQUIRES_ACTION,
 					'payment_method_types' => [ 'bancontact' ],
 				],
-				'expected_fraud_meta_box' => Fraud_Meta_Box_Type::NOT_CARD,
+				'expected_fraud_meta_box' => FraudMetaBoxType::NOT_CARD,
 			],
 		];
 	}
@@ -718,11 +731,11 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_mark_payment_on_hold() {
 		// Arrange: Create intention with provided args.
-		$intent = WC_Helper_Intention::create_intention(
+		$intent = IntentionHelper::create_intention(
 			[
-				'status'                 => Intent_Status::REQUIRES_ACTION,
+				'status'                 => IntentStatus::REQUIRES_ACTION,
 				'payment_method_types'   => [ 'offline_test_payment_method' ],
-				'payment_method_options' => [ Payment_Method::OFFLINE_PAYMENT_METHODS[0] => [] ],
+				'payment_method_options' => [ PaymentMethod::OFFLINE_PAYMENT_METHODS[0] => [] ],
 			]
 		);
 
@@ -734,10 +747,10 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 
 		// Assert: Confirm that the fraud outcome status and fraud meta box type meta were not set/set correctly.
 		$this->assertEquals( false, $this->order_service->get_fraud_outcome_status_for_order( $this->order ) );
-		$this->assertEquals( Fraud_Meta_Box_Type::NOT_CARD, $this->order_service->get_fraud_meta_box_type_for_order( $this->order ) );
+		$this->assertEquals( FraudMetaBoxType::NOT_CARD, $this->order_service->get_fraud_meta_box_type_for_order( $this->order ) );
 
 		// Assert: Check that the order status was updated to on hold.
-		$this->assertTrue( $this->order->has_status( Order_Status::ON_HOLD ) );
+		$this->assertTrue( $this->order->has_status( OrderStatus::ON_HOLD ) );
 
 		// Assert: Check that the notes were updated.
 		$notes = wc_get_order_notes( [ 'order_id' => $this->order->get_id() ] );
@@ -759,8 +772,8 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_mark_payment_started_exits_on_existing_order_status_not_pending() {
 		// Arrange: Create intention with provided args, update order status.
-		$intent = WC_Helper_Intention::create_intention( [ 'status' => Intent_Status::REQUIRES_ACTION ] );
-		$this->order->set_status( Order_Status::ON_HOLD );
+		$intent = IntentionHelper::create_intention( [ 'status' => IntentStatus::REQUIRES_ACTION ] );
+		$this->order->set_status( OrderStatus::ON_HOLD );
 		$this->order->save();
 		$expected_notes = wc_get_order_notes( [ 'order_id' => $this->order->get_id() ] );
 
@@ -775,7 +788,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 		$this->assertEquals( false, $this->order_service->get_fraud_meta_box_type_for_order( $this->order ) );
 
 		// Assert: Check that the order status was not updated.
-		$this->assertTrue( $this->order->has_status( Order_Status::ON_HOLD ) );
+		$this->assertTrue( $this->order->has_status( OrderStatus::ON_HOLD ) );
 
 		// Assert: Check that the notes were not updated.
 		$updated_notes = wc_get_order_notes( [ 'order_id' => $this->order->get_id() ] );
@@ -791,20 +804,20 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_mark_payment_started_does_not_add_fraud_meta_box_type_if_fraud_settings_disabled() {
 		// Arrange: Create intention with provided args, turn off fraud settings.
-		$intent = WC_Helper_Intention::create_intention( [ 'status' => Intent_Status::REQUIRES_ACTION ] );
+		$intent = IntentionHelper::create_intention( [ 'status' => IntentStatus::REQUIRES_ACTION ] );
 
 		// Act: Attempt to mark the payment started.
 		$this->order_service->update_order_status_from_intent( $this->order, $intent );
 
 		// Assert: Check to make sure the intent_status meta was not set.
-		$this->assertEquals( Intent_Status::REQUIRES_ACTION, $this->order_service->get_intention_status_for_order( $this->order ) );
+		$this->assertEquals( IntentStatus::REQUIRES_ACTION, $this->order_service->get_intention_status_for_order( $this->order ) );
 
 		// Assert: Confirm that the fraud outcome status was set and the fraud meta box type was not set.
 		$this->assertEquals( false, $this->order_service->get_fraud_outcome_status_for_order( $this->order ) );
-		$this->assertEquals( Fraud_Meta_Box_Type::NOT_CARD, $this->order_service->get_fraud_meta_box_type_for_order( $this->order ) );
+		$this->assertEquals( FraudMetaBoxType::NOT_CARD, $this->order_service->get_fraud_meta_box_type_for_order( $this->order ) );
 
 		// Assert: Check that the order status was not updated.
-		$this->assertTrue( $this->order->has_status( Order_Status::PENDING ) );
+		$this->assertTrue( $this->order->has_status( OrderStatus::PENDING ) );
 
 		// Assert: Check that the notes were updated.
 		$notes = wc_get_order_notes( [ 'order_id' => $this->order->get_id() ] );
@@ -828,7 +841,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_mark_payment_failed() {
 		// Arrange: Create the intent, get the charge, and set additional failed message.
-		$intent  = WC_Helper_Intention::create_intention( [ 'status' => Intent_Status::REQUIRES_ACTION ] );
+		$intent  = IntentionHelper::create_intention( [ 'status' => IntentStatus::REQUIRES_ACTION ] );
 		$charge  = $intent->get_charge();
 		$message = 'This is the test failed message.';
 
@@ -836,10 +849,10 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 		$this->order_service->mark_payment_failed( $this->order, $intent->get_id(), $intent->get_status(), $charge->get_id(), $message );
 
 		// Assert: Check to make sure the intent_status meta was set.
-		$this->assertEquals( Intent_Status::REQUIRES_ACTION, $this->order_service->get_intention_status_for_order( $this->order ) );
+		$this->assertEquals( IntentStatus::REQUIRES_ACTION, $this->order_service->get_intention_status_for_order( $this->order ) );
 
 		// Assert: Check that the order status was updated to failed status.
-		$this->assertTrue( $this->order->has_status( Order_Status::FAILED ) );
+		$this->assertTrue( $this->order->has_status( OrderStatus::FAILED ) );
 
 		// Assert: Check that the notes were updated.
 		$notes = wc_get_order_notes( [ 'order_id' => $this->order->get_id() ] );
@@ -862,8 +875,8 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_mark_payment_failed_exits_on_existing_order_status_failed() {
 		// Arrange: Create the intent, get the charge, set additional failed message, and get expected notes.
-		$intent = WC_Helper_Intention::create_intention( [ 'status' => Intent_Status::REQUIRES_ACTION ] );
-		$this->order->set_status( Order_Status::FAILED );
+		$intent = IntentionHelper::create_intention( [ 'status' => IntentStatus::REQUIRES_ACTION ] );
+		$this->order->set_status( OrderStatus::FAILED );
 		$this->order->save();
 		$expected_notes = wc_get_order_notes( [ 'order_id' => $this->order->get_id() ] );
 
@@ -885,7 +898,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_mark_payment_capture_failed_with_provider( $fraud_outcome, $expected_fraud_outcome, $expected_fraud_meta_box ) {
 		// Arrange: Create the intent and get the charge. Set the fraud outcome status.
-		$intent = WC_Helper_Intention::create_intention( [ 'status' => Intent_Status::REQUIRES_ACTION ] );
+		$intent = IntentionHelper::create_intention( [ 'status' => IntentStatus::REQUIRES_ACTION ] );
 		$charge = $intent->get_charge();
 		if ( $fraud_outcome ) {
 			$this->order_service->set_fraud_outcome_status_for_order( $this->order, $fraud_outcome );
@@ -895,14 +908,14 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 		$this->order_service->mark_payment_capture_failed( $this->order, $intent->get_id(), $intent->get_status(), $charge->get_id() );
 
 		// Assert: Check to make sure the intent_status meta was set.
-		$this->assertEquals( Intent_Status::REQUIRES_ACTION, $this->order_service->get_intention_status_for_order( $this->order ) );
+		$this->assertEquals( IntentStatus::REQUIRES_ACTION, $this->order_service->get_intention_status_for_order( $this->order ) );
 
 		// Assert: Confirm that the fraud outcome status has not been changed, and that the fraud meta box type meta was set correctly.
 		$this->assertEquals( $expected_fraud_outcome, $this->order_service->get_fraud_outcome_status_for_order( $this->order ) );
 		$this->assertEquals( $expected_fraud_meta_box, $this->order_service->get_fraud_meta_box_type_for_order( $this->order ) );
 
 		// Assert: Check that the order status was not updated.
-		$this->assertTrue( $this->order->has_status( [ Order_Status::PENDING ] ) );
+		$this->assertTrue( $this->order->has_status( [ OrderStatus::PENDING ] ) );
 
 		// Assert: Check that the notes were updated.
 		$notes = wc_get_order_notes( [ 'order_id' => $this->order->get_id() ] );
@@ -923,7 +936,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 			'fraud_outcome_review'  => [
 				'fraud_outcome'           => Rule::FRAUD_OUTCOME_REVIEW,
 				'expected_fraud_outcome'  => Rule::FRAUD_OUTCOME_REVIEW,
-				'expected_fraud_meta_box' => Fraud_Meta_Box_Type::REVIEW_FAILED,
+				'expected_fraud_meta_box' => FraudMetaBoxType::REVIEW_FAILED,
 			],
 		];
 	}
@@ -933,7 +946,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_mark_payment_capture_failed_null_intent_status() {
 		// Arrange: Create the intent and get the charge.
-		$intent = WC_Helper_Intention::create_intention( [ 'status' => null ] );
+		$intent = IntentionHelper::create_intention( [ 'status' => null ] );
 		$charge = $intent->get_charge();
 
 		// Act: Attempt to mark the payment capture failed.
@@ -943,7 +956,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 		$this->assertEquals( '', $this->order_service->get_intention_status_for_order( $this->order ) );
 
 		// Assert: Check that the order status was not updated.
-		$this->assertTrue( $this->order->has_status( [ Order_Status::PENDING ] ) );
+		$this->assertTrue( $this->order->has_status( [ OrderStatus::PENDING ] ) );
 
 		// Assert: Check that the notes were updated.
 		$notes = wc_get_order_notes( [ 'order_id' => $this->order->get_id() ] );
@@ -961,8 +974,8 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_mark_payment_capture_expired_with_provider( $fraud_outcome, $expected_fraud_outcome, $expected_fraud_meta_box ) {
 		// Arrange: Create the intent, get the proper order status variations, and get the charge. Set the fraud outcome status.
-		$intent            = WC_Helper_Intention::create_intention( [ 'status' => Intent_Status::CANCELED ] );
-		$order_status      = Order_Status::FAILED;
+		$intent            = IntentionHelper::create_intention( [ 'status' => IntentStatus::CANCELED ] );
+		$order_status      = OrderStatus::FAILED;
 		$wc_order_statuses = wc_get_order_statuses();
 		$charge            = $intent->get_charge();
 		if ( $fraud_outcome ) {
@@ -973,7 +986,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 		$this->order_service->mark_payment_capture_expired( $this->order, $intent->get_id(), $intent->get_status(), $charge->get_id() );
 
 		// Assert: Check to make sure the intent_status meta was set.
-		$this->assertEquals( Intent_Status::CANCELED, $this->order_service->get_intention_status_for_order( $this->order ) );
+		$this->assertEquals( IntentStatus::CANCELED, $this->order_service->get_intention_status_for_order( $this->order ) );
 
 		// Assert: Confirm that the fraud outcome status has not been changed, and that the fraud meta box type meta was set correctly.
 		$this->assertEquals( $expected_fraud_outcome, $this->order_service->get_fraud_outcome_status_for_order( $this->order ) );
@@ -1007,7 +1020,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 			'fraud_outcome_review'  => [
 				'fraud_outcome'           => Rule::FRAUD_OUTCOME_REVIEW,
 				'expected_fraud_outcome'  => Rule::FRAUD_OUTCOME_REVIEW,
-				'expected_fraud_meta_box' => Fraud_Meta_Box_Type::REVIEW_EXPIRED,
+				'expected_fraud_meta_box' => FraudMetaBoxType::REVIEW_EXPIRED,
 			],
 		];
 	}
@@ -1020,8 +1033,8 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_mark_payment_capture_cancelled( $intent_args, $order_fraud_outcome, $expected_fraud_outcome, $expected_fraud_meta_box ) {
 		// Arrange: Create the intent, get the proper order status variations. Set the fraud outcome status.
-		$intent            = WC_Helper_Intention::create_intention( $intent_args ); // Stripe uses single 'l'.
-		$order_status      = Order_Status::CANCELLED; // WCPay uses double 'l'.
+		$intent            = IntentionHelper::create_intention( $intent_args ); // Stripe uses single 'l'.
+		$order_status      = OrderStatus::CANCELLED; // WCPay uses double 'l'.
 		$wc_order_statuses = wc_get_order_statuses(); // WooCommerce uses single 'l' for US English.
 		if ( $order_fraud_outcome ) {
 			$this->order_service->set_fraud_outcome_status_for_order( $this->order, Rule::FRAUD_OUTCOME_REVIEW );
@@ -1031,7 +1044,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 		$this->order_service->update_order_status_from_intent( $this->order, $intent );
 
 		// Assert: Check to make sure the intent_status meta was set.
-		$this->assertEquals( Intent_Status::CANCELED, $this->order_service->get_intention_status_for_order( $this->order ) );
+		$this->assertEquals( IntentStatus::CANCELED, $this->order_service->get_intention_status_for_order( $this->order ) );
 
 		// Assert: Confirm that the fraud outcome status has not been changed, and that the fraud meta box type meta was set correctly.
 		$this->assertEquals( $expected_fraud_outcome, $this->order_service->get_fraud_outcome_status_for_order( $this->order ) );
@@ -1058,7 +1071,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 		return [
 			'mark_payment_cancelled_no_fraud_outcome' => [
 				'intent_args'             => [
-					'status' => Intent_Status::CANCELED,
+					'status' => IntentStatus::CANCELED,
 				],
 				'order_fraud_outcome'     => false,
 				'expected_fraud_outcome'  => '',
@@ -1066,14 +1079,14 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 			],
 			'mark_payment_cancelled_outcome_review_meta_box_blocked' => [
 				'intent_args'             => [
-					'status'   => Intent_Status::CANCELED,
+					'status'   => IntentStatus::CANCELED,
 					'metadata' => [
 						'fraud_outcome' => Rule::FRAUD_OUTCOME_REVIEW,
 					],
 				],
 				'order_fraud_outcome'     => Rule::FRAUD_OUTCOME_REVIEW,
 				'expected_fraud_outcome'  => Rule::FRAUD_OUTCOME_REVIEW,
-				'expected_fraud_meta_box' => Fraud_Meta_Box_Type::REVIEW_BLOCKED,
+				'expected_fraud_meta_box' => FraudMetaBoxType::REVIEW_BLOCKED,
 			],
 		];
 	}
@@ -1083,17 +1096,17 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_mark_order_blocked_for_fraud() {
 		// Act: Attempt to mark the payment/order expired/cancelled.
-		$this->order_service->mark_order_blocked_for_fraud( $this->order, 'pi_mock', Intent_Status::CANCELED );
+		$this->order_service->mark_order_blocked_for_fraud( $this->order, 'pi_mock', IntentStatus::CANCELED );
 
 		// Assert: Check to make sure the intent_status meta was set.
-		$this->assertEquals( Intent_Status::CANCELED, $this->order_service->get_intention_status_for_order( $this->order ) );
+		$this->assertEquals( IntentStatus::CANCELED, $this->order_service->get_intention_status_for_order( $this->order ) );
 
 		// Assert: Confirm that the fraud outcome status and fraud meta box type meta were not set.
 		$this->assertEquals( Rule::FRAUD_OUTCOME_BLOCK, $this->order_service->get_fraud_outcome_status_for_order( $this->order ) );
-		$this->assertEquals( Fraud_Meta_Box_Type::BLOCK, $this->order_service->get_fraud_meta_box_type_for_order( $this->order ) );
+		$this->assertEquals( FraudMetaBoxType::BLOCK, $this->order_service->get_fraud_meta_box_type_for_order( $this->order ) );
 
 		// Assert: Check that the order status was has not been updated.
-		$this->assertTrue( $this->order->has_status( Order_Status::PENDING ) );
+		$this->assertTrue( $this->order->has_status( OrderStatus::PENDING ) );
 
 		// Assert: Check that the notes were updated.
 		$notes = wc_get_order_notes( [ 'order_id' => $this->order->get_id() ] );
@@ -1104,7 +1117,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 		$this->assertFalse( get_transient( 'wcpay_processing_intent_' . $this->order->get_id() ) );
 
 		// Assert: Applying the same data multiple times does not cause duplicate actions.
-		$this->order_service->mark_order_blocked_for_fraud( $this->order, 'pi_mock', Intent_Status::CANCELED );
+		$this->order_service->mark_order_blocked_for_fraud( $this->order, 'pi_mock', IntentStatus::CANCELED );
 		$notes_2 = wc_get_order_notes( [ 'order_id' => $this->order->get_id() ] );
 		$this->assertCount( 1, $notes_2 );
 	}
@@ -1114,7 +1127,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_mark_order_blocked_for_fraud_without_intent_links_to_order() {
 		// Act: Block the order with no intent id, as happens for rule engine blocks.
-		$this->order_service->mark_order_blocked_for_fraud( $this->order, '', Intent_Status::CANCELED );
+		$this->order_service->mark_order_blocked_for_fraud( $this->order, '', IntentStatus::CANCELED );
 
 		// Assert: With no intent to link to, the note falls back to the order id.
 		$notes = wc_get_order_notes( [ 'order_id' => $this->order->get_id() ] );
@@ -1129,7 +1142,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 		$this->order_service->mark_order_blocked_for_fraud(
 			$this->order,
 			'pi_mock',
-			Intent_Status::CANCELED,
+			IntentStatus::CANCELED,
 			[
 				'international_ip_address' => 'block',
 				'some_unknown_rule'        => 'block',
@@ -1156,7 +1169,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 		$this->order_service->mark_order_blocked_for_fraud(
 			$this->order,
 			'pi_mock',
-			Intent_Status::CANCELED,
+			IntentStatus::CANCELED,
 			[
 				'international_ip_address' => 'block',
 				'some_unknown_rule'        => 'block',
@@ -1172,9 +1185,9 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_mark_order_held_for_review_for_fraud_with_ruleset_results() {
 		// Arrange: Create intention with the fraud outcome and ruleset results in the metadata.
-		$intent = WC_Helper_Intention::create_intention(
+		$intent = IntentionHelper::create_intention(
 			[
-				'status'   => Intent_Status::REQUIRES_CAPTURE,
+				'status'   => IntentStatus::REQUIRES_CAPTURE,
 				'metadata' => [
 					'fraud_outcome'         => Rule::FRAUD_OUTCOME_REVIEW,
 					'fraud_ruleset_results' => wp_json_encode( [ 'order_items_threshold' => 'review' ] ),
@@ -1212,7 +1225,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 		$amount       = '$123.45';
 		$reason       = 'product_not_received';
 		$deadline     = 'June 7, 2023';
-		$order_status = Order_Status::ON_HOLD;
+		$order_status = OrderStatus::ON_HOLD;
 
 		// Act: Attempt to mark payment dispute created.
 		$this->order_service->mark_payment_dispute_created( $this->order, $charge_id, $amount, $reason, $deadline );
@@ -1287,7 +1300,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 		$amount         = '$123.45';
 		$reason         = 'product_not_received';
 		$deadline       = 'June 7, 2023';
-		$order_status   = Order_Status::ON_HOLD;
+		$order_status   = OrderStatus::ON_HOLD;
 		$dispute_status = 'warning_needs_response';
 
 		// Act: Attempt to mark payment dispute created.
@@ -1346,7 +1359,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 		// Arrange: Set the charge_id and status, and the order status.
 		$charge_id    = 'ch_123';
 		$status       = 'won';
-		$order_status = Order_Status::COMPLETED;
+		$order_status = OrderStatus::COMPLETED;
 
 		// Act: Attempt to mark payment dispute created.
 		$this->order_service->mark_payment_dispute_closed( $this->order, $charge_id, $status );
@@ -1373,7 +1386,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 		// Arrange: Set the charge_id, dispute status, the order status, and update the order status.
 		$charge_id    = 'ch_123';
 		$status       = 'lost';
-		$order_status = Order_Status::ON_HOLD;
+		$order_status = OrderStatus::ON_HOLD;
 		$this->order->update_status( $order_status ); // When a dispute is created, the order status is changed to On Hold.
 
 		// Act: Attempt to mark payment dispute created.
@@ -1407,8 +1420,8 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 		// Arrange: Set the charge_id, dispute status, the order status, and update the order status.
 		$charge_id    = 'ch_123';
 		$status       = 'warning_closed';
-		$order_status = Order_Status::COMPLETED;
-		$this->order->update_status( Order_Status::ON_HOLD ); // When a dispute is created, the order status is changed to On Hold.
+		$order_status = OrderStatus::COMPLETED;
+		$this->order->update_status( OrderStatus::ON_HOLD ); // When a dispute is created, the order status is changed to On Hold.
 
 		// Act: Attempt to mark payment dispute created.
 		$this->order_service->mark_payment_dispute_closed( $this->order, $charge_id, $status );
@@ -1437,7 +1450,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 		// Arrange: Put the order on hold as a dispute would, then refund it in full, which WooCommerce core moves to refunded.
 		$charge_id = 'ch_123';
 		$status    = 'won';
-		$this->order->update_status( Order_Status::ON_HOLD );
+		$this->order->update_status( OrderStatus::ON_HOLD );
 		wc_create_refund(
 			[
 				'amount'   => $this->order->get_total(),
@@ -1473,7 +1486,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 		// Arrange: Put the order on hold as an inquiry would, then refund it in full.
 		$charge_id = 'ch_123';
 		$status    = 'warning_closed';
-		$this->order->update_status( Order_Status::ON_HOLD );
+		$this->order->update_status( OrderStatus::ON_HOLD );
 		wc_create_refund(
 			[
 				'amount'   => $this->order->get_total(),
@@ -1512,7 +1525,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 			]
 		);
 		$order = wc_get_order( $this->order->get_id() );
-		$order->update_status( Order_Status::ON_HOLD );
+		$order->update_status( OrderStatus::ON_HOLD );
 
 		// Act: Attempt to mark payment dispute closed.
 		$this->order_service->mark_payment_dispute_closed( $order, $charge_id, $status );
@@ -1541,7 +1554,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 			]
 		);
 		$order = wc_get_order( $this->order->get_id() );
-		$order->update_status( Order_Status::ON_HOLD );
+		$order->update_status( OrderStatus::ON_HOLD );
 
 		// Act: Attempt to mark payment dispute closed.
 		$this->order_service->mark_payment_dispute_closed( $order, $charge_id, $status );
@@ -1563,7 +1576,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 		// Arrange: Put the order on hold as a dispute would, then refund half of it.
 		$charge_id = 'ch_123';
 		$status    = 'won';
-		$this->order->update_status( Order_Status::ON_HOLD );
+		$this->order->update_status( OrderStatus::ON_HOLD );
 		wc_create_refund(
 			[
 				'amount'   => (float) $this->order->get_total() / 2,
@@ -1594,8 +1607,8 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 		// Arrange: Create a zero total order and put it on hold as a dispute would.
 		$charge_id = 'ch_123';
 		$status    = 'won';
-		$order     = WC_Helper_Order::create_order( 1, 0 );
-		$order->update_status( Order_Status::ON_HOLD );
+		$order     = OrderHelper::create_order( 1, 0 );
+		$order->update_status( OrderStatus::ON_HOLD );
 
 		// Act: Attempt to mark payment dispute closed.
 		$this->order_service->mark_payment_dispute_closed( $order, $charge_id, $status );
@@ -1619,8 +1632,8 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 		// Arrange: Create a zero total order that has already been marked refunded.
 		$charge_id = 'ch_123';
 		$status    = 'won';
-		$order     = WC_Helper_Order::create_order( 1, 0 );
-		$order->update_status( Order_Status::REFUNDED );
+		$order     = OrderHelper::create_order( 1, 0 );
+		$order->update_status( OrderStatus::REFUNDED );
 
 		// Act: Attempt to mark payment dispute closed.
 		$this->order_service->mark_payment_dispute_closed( $order, $charge_id, $status );
@@ -1787,7 +1800,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 	public function test_mark_payment_dispute_closed_completes_order_without_recorded_disputes() {
 		// Arrange: Put the order on hold as a dispute would, without recording the dispute ID.
 		$charge_id = 'ch_123';
-		$this->order->update_status( Order_Status::ON_HOLD );
+		$this->order->update_status( OrderStatus::ON_HOLD );
 
 		// Act: Close a dispute the order has no record of.
 		$this->order_service->mark_payment_dispute_closed( $this->order, $charge_id, 'won', [], 'dp_unknown' );
@@ -1915,8 +1928,8 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_mark_terminal_payment_completed() {
 		// Arrange: Create the intent and set the order status.
-		$intent       = WC_Helper_Intention::create_intention( [ 'status' => Intent_Status::SUCCEEDED ] );
-		$order_status = Order_Status::COMPLETED;
+		$intent       = IntentionHelper::create_intention( [ 'status' => IntentStatus::SUCCEEDED ] );
+		$order_status = OrderStatus::COMPLETED;
 
 		// Act: Attempt to mark the payment/order complete.
 		$this->order_service->mark_terminal_payment_completed( $this->order, $intent->get_id(), $intent->get_status() );
@@ -1925,7 +1938,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 		$this->assertEquals( $intent->get_status(), $this->order_service->get_intention_status_for_order( $this->order ) );
 
 		// Assert: Check the proper fraud meta box was set.
-		$this->assertEquals( Fraud_Meta_Box_Type::TERMINAL_PAYMENT, $this->order_service->get_fraud_meta_box_type_for_order( $this->order ) );
+		$this->assertEquals( FraudMetaBoxType::TERMINAL_PAYMENT, $this->order_service->get_fraud_meta_box_type_for_order( $this->order ) );
 
 		// Assert: Check that the order status was updated to completed status.
 		$this->assertTrue( $this->order->has_status( [ $order_status ] ) );
@@ -1943,13 +1956,13 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_mark_terminal_payment_order_completed_status() {
 		// Create the intent.
-		$intent = WC_Helper_Intention::create_intention( [ 'status' => Intent_Status::SUCCEEDED ] );
+		$intent = IntentionHelper::create_intention( [ 'status' => IntentStatus::SUCCEEDED ] );
 
 		// Filter the order status to processing.
 		add_filter(
 			'wcpay_terminal_payment_completed_order_status',
 			function () {
-				return Order_Status::PROCESSING;
+				return OrderStatus::PROCESSING;
 			}
 		);
 
@@ -1957,15 +1970,15 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 		$this->order_service->mark_terminal_payment_completed( $this->order, $intent->get_id(), $intent->get_status() );
 
 		// Assert: Check that the order status was updated to processing status.
-		$this->assertTrue( $this->order->has_status( [ Order_Status::PROCESSING ] ) );
+		$this->assertTrue( $this->order->has_status( [ OrderStatus::PROCESSING ] ) );
 
 		remove_all_filters( 'wcpay_terminal_payment_completed_order_status' );
 	}
 
 	public function test_mark_terminal_payment_failed_triggers_status_transition_on_first_failure() {
 		// Arrange: Create the intent and ensure order is in pending status.
-		$intent = WC_Helper_Intention::create_intention( [ 'status' => Intent_Status::REQUIRES_PAYMENT_METHOD ] );
-		$this->order->set_status( Order_Status::PENDING );
+		$intent = IntentionHelper::create_intention( [ 'status' => IntentStatus::REQUIRES_PAYMENT_METHOD ] );
+		$this->order->set_status( OrderStatus::PENDING );
 		$this->order->save();
 
 		$action_count_before = did_action( 'woocommerce_order_status_pending_to_failed' );
@@ -1980,8 +1993,8 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 
 	public function test_mark_terminal_payment_failed_fires_notification_manually_on_repeated_failure() {
 		// Arrange: Create the intent and set order to already failed.
-		$intent = WC_Helper_Intention::create_intention( [ 'status' => Intent_Status::REQUIRES_PAYMENT_METHOD ] );
-		$this->order->set_status( Order_Status::FAILED );
+		$intent = IntentionHelper::create_intention( [ 'status' => IntentStatus::REQUIRES_PAYMENT_METHOD ] );
+		$this->order->set_status( OrderStatus::FAILED );
 		$this->order->save();
 
 		$action_count_before = did_action( 'woocommerce_order_status_failed_notification' );
@@ -2103,7 +2116,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 	public function set_wcpay_refund_transaction_id_for_order() {
 		$wcpay_refund_transaction_id = 'txn_mock';
 		$this->order_service->set_wcpay_refund_transaction_id_for_order( $this->order, $wcpay_refund_transaction_id );
-		$this->assertSame( $this->order->get_meta( WC_Payments_Order_Service::WCPAY_REFUND_TRANSACTION_ID_META_KEY, true ), $wcpay_refund_transaction_id );
+		$this->assertSame( $this->order->get_meta( OrderService::WCPAY_REFUND_TRANSACTION_ID_META_KEY, true ), $wcpay_refund_transaction_id );
 	}
 
 	public function test_get_wcpay_refund_id() {
@@ -2143,13 +2156,13 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_set_fraud_meta_box_type_status() {
-		$fraud_meta_box_type = Fraud_Meta_Box_Type::ALLOW;
+		$fraud_meta_box_type = FraudMetaBoxType::ALLOW;
 		$this->order_service->set_fraud_meta_box_type_for_order( $this->order, $fraud_meta_box_type );
 		$this->assertEquals( $this->order->get_meta( '_wcpay_fraud_meta_box_type', true ), $fraud_meta_box_type );
 	}
 
 	public function test_get_fraud_meta_box_type() {
-		$fraud_meta_box_type = Fraud_Meta_Box_Type::ALLOW;
+		$fraud_meta_box_type = FraudMetaBoxType::ALLOW;
 		$this->order->update_meta_data( '_wcpay_fraud_meta_box_type', $fraud_meta_box_type );
 		$this->order->save_meta_data();
 		$fraud_meta_box_type_from_service = $this->order_service->get_fraud_meta_box_type_for_order( $this->order->get_id() );
@@ -2192,50 +2205,50 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 
 	public function test_attach_intent_info_to_order() {
 		$intent_id = 'pi_mock';
-		$intent    = WC_Helper_Intention::create_intention( [ 'id' => $intent_id ] );
+		$intent    = IntentionHelper::create_intention( [ 'id' => $intent_id ] );
 		$this->order_service->attach_intent_info_to_order( $this->order, $intent );
 
 		$this->assertEquals( $intent_id, $this->order->get_meta( '_intent_id', true ) );
 	}
 
 	public function test_attach_intent_order_with_allow_update_on_success() {
-		$intent = WC_Helper_Intention::create_intention(
+		$intent = IntentionHelper::create_intention(
 			[
 				'id'     => 'pi_mock',
-				'status' => Intent_Status::SUCCEEDED,
+				'status' => IntentStatus::SUCCEEDED,
 			]
 		);
 		$this->order_service->attach_intent_info_to_order( $this->order, $intent );
 
-		$another_intent = WC_Helper_Intention::create_intention(
+		$another_intent = IntentionHelper::create_intention(
 			[
 				'id'     => 'pi_mock_2',
-				'status' => Intent_Status::CANCELED,
+				'status' => IntentStatus::CANCELED,
 			]
 		);
 		$this->order_service->attach_intent_info_to_order( $this->order, $another_intent, true );
 
-		$this->assertEquals( Intent_Status::CANCELED, $this->order->get_meta( '_intention_status', true ) );
+		$this->assertEquals( IntentStatus::CANCELED, $this->order->get_meta( '_intention_status', true ) );
 	}
 
 	public function test_attach_intent_info_to_order_after_successful_payment() {
-		$intent = WC_Helper_Intention::create_intention(
+		$intent = IntentionHelper::create_intention(
 			[
 				'id'     => 'pi_mock',
-				'status' => Intent_Status::SUCCEEDED,
+				'status' => IntentStatus::SUCCEEDED,
 			]
 		);
 		$this->order_service->attach_intent_info_to_order( $this->order, $intent );
 
-		$another_intent = WC_Helper_Intention::create_intention(
+		$another_intent = IntentionHelper::create_intention(
 			[
 				'id'     => 'pi_mock_2',
-				'status' => Intent_Status::CANCELED,
+				'status' => IntentStatus::CANCELED,
 			]
 		);
 		$this->order_service->attach_intent_info_to_order( $this->order, $another_intent );
 
-		$this->assertEquals( Intent_Status::SUCCEEDED, $this->order->get_meta( '_intention_status', true ) );
+		$this->assertEquals( IntentStatus::SUCCEEDED, $this->order->get_meta( '_intention_status', true ) );
 	}
 
 	/**
@@ -2249,24 +2262,24 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_attach_transaction_fee_to_order() {
-		$order  = WC_Helper_Order::create_order();
-		$charge = new WC_Payments_API_Charge( 'ch_mock', 1500, new DateTime(), null, null, null, null, 113, [], [], 'usd' );
+		$order  = OrderHelper::create_order();
+		$charge = new ApiCharge( 'ch_mock', 1500, new DateTime(), null, null, null, null, 113, [], [], 'usd' );
 		$charge->set_captured( true );
 		$this->order_service->attach_transaction_fee_to_order( $order, $charge );
 		$this->assertEquals( 1.13, $order->get_meta( '_wcpay_transaction_fee', true ) );
 	}
 
 	public function test_attach_transaction_fee_to_order_zero_fee() {
-		$order  = WC_Helper_Order::create_order();
-		$charge = new WC_Payments_API_Charge( 'ch_mock', 1500, new DateTime(), null, null, null, null, 0, [], [], 'eur' );
+		$order  = OrderHelper::create_order();
+		$charge = new ApiCharge( 'ch_mock', 1500, new DateTime(), null, null, null, null, 0, [], [], 'eur' );
 		$charge->set_captured( true );
 		$this->order_service->attach_transaction_fee_to_order( $order, $charge );
 		$this->assertEquals( 0, $order->get_meta( '_wcpay_transaction_fee', true ) );
 	}
 
 	public function test_attach_transaction_fee_to_order_zero_decimal_fee() {
-		$order  = WC_Helper_Order::create_order();
-		$charge = new WC_Payments_API_Charge( 'ch_mock', 1500, new DateTime(), null, null, null, null, 30000, [], [], 'jpy' );
+		$order  = OrderHelper::create_order();
+		$charge = new ApiCharge( 'ch_mock', 1500, new DateTime(), null, null, null, null, 30000, [], [], 'jpy' );
 		$charge->set_captured( true );
 		$this->order_service->attach_transaction_fee_to_order( $order, $charge );
 		$this->assertEquals( 30000, $order->get_meta( '_wcpay_transaction_fee', true ) );
@@ -2277,7 +2290,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 		$mock_order
 			->expects( $this->never() )
 			->method( 'update_meta_data' );
-		$this->order_service->attach_transaction_fee_to_order( $mock_order, new WC_Payments_API_Charge( 'ch_mock', 1500, new DateTime(), null, null, null, null, null, [], [], 'eur' ) );
+		$this->order_service->attach_transaction_fee_to_order( $mock_order, new ApiCharge( 'ch_mock', 1500, new DateTime(), null, null, null, null, null, [], [], 'eur' ) );
 	}
 
 	public function test_attach_transaction_fee_to_order_uncaptured_charge() {
@@ -2286,7 +2299,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 			->expects( $this->never() )
 			->method( 'update_meta_data' );
 
-		$charge = new WC_Payments_API_Charge( 'ch_mock', 1500, new DateTime(), null, null, null, null, 113, [], [], 'usd' );
+		$charge = new ApiCharge( 'ch_mock', 1500, new DateTime(), null, null, null, null, 113, [], [], 'usd' );
 		$charge->set_captured( false );
 
 		// Fee should not be set for uncaptured charges.
@@ -2294,7 +2307,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_add_note_and_metadata_for_created_refund_successful_fully_refunded(): void {
-		$order = WC_Helper_Order::create_order();
+		$order = OrderHelper::create_order();
 		$order->save();
 
 		$refunded_amount               = 50;
@@ -2312,15 +2325,15 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 		$this->assertStringContainsString( $refund_reason, $order_note, 'Order note does not contain expected refund reason' );
 		$this->assertStringContainsString( 'was successfully processed', $order_note, 'Order note should indicate successful processing' );
 
-		$this->assertSame( 'successful', $order->get_meta( WC_Payments_Order_Service::WCPAY_REFUND_STATUS_META_KEY, true ) );
-		$this->assertSame( $refund_id, $wc_refund->get_meta( WC_Payments_Order_Service::WCPAY_REFUND_ID_META_KEY, true ) );
-		$this->assertSame( $refund_balance_transaction_id, $order->get_refunds()[0]->get_meta( WC_Payments_Order_Service::WCPAY_REFUND_TRANSACTION_ID_META_KEY, true ) );
+		$this->assertSame( 'successful', $order->get_meta( OrderService::WCPAY_REFUND_STATUS_META_KEY, true ) );
+		$this->assertSame( $refund_id, $wc_refund->get_meta( OrderService::WCPAY_REFUND_ID_META_KEY, true ) );
+		$this->assertSame( $refund_balance_transaction_id, $order->get_refunds()[0]->get_meta( OrderService::WCPAY_REFUND_TRANSACTION_ID_META_KEY, true ) );
 
-		WC_Helper_Order::delete_order( $order->get_id() );
+		OrderHelper::delete_order( $order->get_id() );
 	}
 
 	public function test_add_note_and_metadata_for_created_refund_successful_partially_refunded(): void {
-		$order = WC_Helper_Order::create_order();
+		$order = OrderHelper::create_order();
 		$order->save();
 
 		$refunded_amount               = 10;
@@ -2331,7 +2344,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 
 		$this->order_service->add_note_and_metadata_for_created_refund( $order, $wc_refund, $refund_id, $refund_balance_transaction_id );
 
-		$this->assertSame( Order_Status::PENDING, $order->get_status() );
+		$this->assertSame( OrderStatus::PENDING, $order->get_status() );
 
 		$order_note = wc_get_order_notes( [ 'order_id' => $order->get_id() ] )[0]->content;
 		$this->assertStringContainsString( $refunded_amount, $order_note, 'Order note does not contain expected refund amount' );
@@ -2339,15 +2352,15 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 		$this->assertStringContainsString( $refund_reason, $order_note, 'Order note does not contain expected refund reason' );
 		$this->assertStringContainsString( 'was successfully processed', $order_note, 'Order note should indicate successful processing' );
 
-		$this->assertSame( 'successful', $order->get_meta( WC_Payments_Order_Service::WCPAY_REFUND_STATUS_META_KEY, true ) );
-		$this->assertSame( $refund_id, $wc_refund->get_meta( WC_Payments_Order_Service::WCPAY_REFUND_ID_META_KEY, true ) );
-		$this->assertSame( $refund_balance_transaction_id, $order->get_refunds()[0]->get_meta( WC_Payments_Order_Service::WCPAY_REFUND_TRANSACTION_ID_META_KEY, true ) );
+		$this->assertSame( 'successful', $order->get_meta( OrderService::WCPAY_REFUND_STATUS_META_KEY, true ) );
+		$this->assertSame( $refund_id, $wc_refund->get_meta( OrderService::WCPAY_REFUND_ID_META_KEY, true ) );
+		$this->assertSame( $refund_balance_transaction_id, $order->get_refunds()[0]->get_meta( OrderService::WCPAY_REFUND_TRANSACTION_ID_META_KEY, true ) );
 
-		WC_Helper_Order::delete_order( $order->get_id() );
+		OrderHelper::delete_order( $order->get_id() );
 	}
 
 	public function test_add_note_and_metadata_for_created_refund_pending(): void {
-		$order = WC_Helper_Order::create_order();
+		$order = OrderHelper::create_order();
 		$order->save();
 
 		$refunded_amount               = 50;
@@ -2366,15 +2379,15 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 		$this->assertStringContainsString( 'is pending', $order_note, 'Order note should indicate pending status' );
 		$this->assertStringContainsString( 'https://woocommerce.com/document/woopayments/managing-money/#pending-refunds', $order_note, 'Order note should contain link to pending refunds documentation' );
 
-		$this->assertSame( Refund_Status::PENDING, $order->get_meta( WC_Payments_Order_Service::WCPAY_REFUND_STATUS_META_KEY, true ) );
-		$this->assertSame( $refund_id, $wc_refund->get_meta( WC_Payments_Order_Service::WCPAY_REFUND_ID_META_KEY, true ) );
-		$this->assertSame( $refund_balance_transaction_id, $order->get_refunds()[0]->get_meta( WC_Payments_Order_Service::WCPAY_REFUND_TRANSACTION_ID_META_KEY, true ) );
+		$this->assertSame( RefundStatus::PENDING, $order->get_meta( OrderService::WCPAY_REFUND_STATUS_META_KEY, true ) );
+		$this->assertSame( $refund_id, $wc_refund->get_meta( OrderService::WCPAY_REFUND_ID_META_KEY, true ) );
+		$this->assertSame( $refund_balance_transaction_id, $order->get_refunds()[0]->get_meta( OrderService::WCPAY_REFUND_TRANSACTION_ID_META_KEY, true ) );
 
-		WC_Helper_Order::delete_order( $order->get_id() );
+		OrderHelper::delete_order( $order->get_id() );
 	}
 
 	public function test_add_note_and_metadata_for_created_refund_no_duplicate_notes(): void {
-		$order = WC_Helper_Order::create_order();
+		$order = OrderHelper::create_order();
 		$order->save();
 
 		$refunded_amount               = 50;
@@ -2394,17 +2407,17 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 
 		$this->assertSame( $initial_notes_count, $final_notes_count, 'Duplicate notes should not be added' );
 
-		WC_Helper_Order::delete_order( $order->get_id() );
+		OrderHelper::delete_order( $order->get_id() );
 	}
 
 	public function test_process_captured_payment() {
-		$order = WC_Helper_Order::create_order();
+		$order = OrderHelper::create_order();
 		$order->save();
 
-		$intent = WC_Helper_Intention::create_intention( [ 'status' => Intent_Status::SUCCEEDED ] );
-		$this->order_service->set_intention_status_for_order( $this->order, Intent_Status::REQUIRES_CAPTURE );
+		$intent = IntentionHelper::create_intention( [ 'status' => IntentStatus::SUCCEEDED ] );
+		$this->order_service->set_intention_status_for_order( $this->order, IntentStatus::REQUIRES_CAPTURE );
 		$this->order_service->set_intent_id_for_order( $order, $intent->get_id() );
-		$order->set_status( Order_Status::PROCESSING ); // Let's simulate that order is set to processing, so order status should not interfere with the process.
+		$order->set_status( OrderStatus::PROCESSING ); // Let's simulate that order is set to processing, so order status should not interfere with the process.
 		$order->save();
 
 		$this->order_service->process_captured_payment( $order, $intent );
@@ -2433,7 +2446,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_handle_failed_refund( string $initial_order_status, bool $has_refund, bool $expect_status_change ): void {
 		// Arrange: Create order and optionally add a refund.
-		$order     = WC_Helper_Order::create_order();
+		$order     = OrderHelper::create_order();
 		$wc_refund = null;
 		if ( $has_refund ) {
 			$wc_refund = $this->order_service->create_refund_for_order( $order, $order->get_total(), 'Test refund reason', $order->get_items() );
@@ -2450,13 +2463,13 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 
 		// Assert: Check order status was updated if needed.
 		if ( $expect_status_change ) {
-			$this->assertTrue( $order->has_status( Order_Status::FAILED ) );
+			$this->assertTrue( $order->has_status( OrderStatus::FAILED ) );
 		} else {
 			$this->assertTrue( $order->has_status( $initial_order_status ) );
 		}
 
 		// Assert: Check refund status was set to failed.
-		$this->assertSame( Refund_Status::FAILED, $this->order_service->get_wcpay_refund_status_for_order( $order ) );
+		$this->assertSame( RefundStatus::FAILED, $this->order_service->get_wcpay_refund_status_for_order( $order ) );
 
 		// Assert: Check order note was added.
 		$notes = wc_get_order_notes( [ 'order_id' => $order->get_id() ] );
@@ -2480,23 +2493,23 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 			$this->assertEmpty( $order->get_refunds() );
 		}
 
-		WC_Helper_Order::delete_order( $order->get_id() );
+		OrderHelper::delete_order( $order->get_id() );
 	}
 
 	public function provider_handle_failed_refund(): array {
 		return [
 			'Order not refunded - no status change'       => [
-				'initial_order_status' => Order_Status::PROCESSING,
+				'initial_order_status' => OrderStatus::PROCESSING,
 				'has_refund'           => false,
 				'expect_status_change' => false,
 			],
 			'Order fully refunded - status changes to failed' => [
-				'initial_order_status' => Order_Status::REFUNDED,
+				'initial_order_status' => OrderStatus::REFUNDED,
 				'has_refund'           => true,
 				'expect_status_change' => true,
 			],
 			'Order partially refunded - no status change' => [
-				'initial_order_status' => Order_Status::PROCESSING,
+				'initial_order_status' => OrderStatus::PROCESSING,
 				'has_refund'           => true,
 				'expect_status_change' => false,
 			],
@@ -2508,7 +2521,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_handle_failed_refund_no_duplicate_notes(): void {
 		// Arrange: Create order and handle failed refund twice.
-		$order = WC_Helper_Order::create_order();
+		$order = OrderHelper::create_order();
 		$order->save();
 
 		$refund_id = 're_123456789';
@@ -2524,7 +2537,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 		// Assert: No duplicate notes were added.
 		$this->assertSame( $initial_notes_count, $final_notes_count );
 
-		WC_Helper_Order::delete_order( $order->get_id() );
+		OrderHelper::delete_order( $order->get_id() );
 	}
 
 	/**
@@ -2532,7 +2545,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_handle_failed_refund_cancelled(): void {
 		// Arrange: Create order and handle cancelled refund.
-		$order = WC_Helper_Order::create_order();
+		$order = OrderHelper::create_order();
 		$order->save();
 
 		$refund_id = 're_123456789';
@@ -2548,9 +2561,9 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 		$this->assertStringContainsString( $refund_id, $notes[0]->content );
 
 		// Assert: Check refund status was set to failed.
-		$this->assertSame( Refund_Status::FAILED, $this->order_service->get_wcpay_refund_status_for_order( $order ) );
+		$this->assertSame( RefundStatus::FAILED, $this->order_service->get_wcpay_refund_status_for_order( $order ) );
 
-		WC_Helper_Order::delete_order( $order->get_id() );
+		OrderHelper::delete_order( $order->get_id() );
 	}
 
 	/**
@@ -2558,7 +2571,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_handle_failed_refund_cancelled_no_duplicate_notes(): void {
 		// Arrange: Create order and handle cancelled refund twice.
-		$order = WC_Helper_Order::create_order();
+		$order = OrderHelper::create_order();
 		$order->save();
 
 		$refund_id = 're_123456789';
@@ -2574,7 +2587,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 		// Assert: No duplicate notes were added.
 		$this->assertSame( $initial_notes_count, $final_notes_count );
 
-		WC_Helper_Order::delete_order( $order->get_id() );
+		OrderHelper::delete_order( $order->get_id() );
 	}
 
 	/**
@@ -2582,8 +2595,8 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_handle_failed_refund_cancelled_updates_order_status(): void {
 		// Arrange: Create order and set it to refunded status.
-		$order = WC_Helper_Order::create_order();
-		$order->set_status( Order_Status::REFUNDED );
+		$order = OrderHelper::create_order();
+		$order->set_status( OrderStatus::REFUNDED );
 		$order->save();
 
 		$refund_id = 're_123456789';
@@ -2594,14 +2607,14 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 		$this->order_service->handle_failed_refund( $order, $refund_id, $amount, $currency, null, true );
 
 		// Assert: Order status was updated to failed.
-		$this->assertTrue( $order->has_status( Order_Status::FAILED ) );
+		$this->assertTrue( $order->has_status( OrderStatus::FAILED ) );
 
-		WC_Helper_Order::delete_order( $order->get_id() );
+		OrderHelper::delete_order( $order->get_id() );
 	}
 
 	public function test_handle_insufficient_balance_for_refund() {
 		// Create a test order and refund.
-		$order = WC_Helper_Order::create_order();
+		$order = OrderHelper::create_order();
 		$order->save();
 
 		$refund_amount = 10;
@@ -2626,7 +2639,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 		$this->assertCount( 1, $notes );
 
 		// Clean up.
-		WC_Helper_Order::delete_order( $order->get_id() );
+		OrderHelper::delete_order( $order->get_id() );
 	}
 
 	/**
@@ -2634,7 +2647,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_handle_failed_refund_with_insufficient_funds() {
 		// Create a test order.
-		$order = WC_Helper_Order::create_order();
+		$order = OrderHelper::create_order();
 		$order->save();
 
 		$refund_id = 're_123456789';
@@ -2642,7 +2655,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 		$currency  = 'usd';
 
 		// Test handling failed refund with insufficient funds.
-		$this->order_service->handle_failed_refund( $order, $refund_id, $amount, $currency, null, false, Refund_Failure_Reason::INSUFFICIENT_FUNDS );
+		$this->order_service->handle_failed_refund( $order, $refund_id, $amount, $currency, null, false, RefundFailureReason::INSUFFICIENT_FUNDS );
 
 		// Check that only one note was added for insufficient funds.
 		$notes = array_filter(
@@ -2654,10 +2667,10 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 		$this->assertCount( 1, $notes );
 
 		// Check that the refund status was set to failed.
-		$this->assertSame( Refund_Status::FAILED, $this->order_service->get_wcpay_refund_status_for_order( $order ) );
+		$this->assertSame( RefundStatus::FAILED, $this->order_service->get_wcpay_refund_status_for_order( $order ) );
 
 		// Clean up.
-		WC_Helper_Order::delete_order( $order->get_id() );
+		OrderHelper::delete_order( $order->get_id() );
 	}
 
 	/**
@@ -2665,8 +2678,8 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_mark_payment_dispute_closed_with_dispute_summary(): void {
 		// Create a test order and set it to on-hold status (as dispute would).
-		$order = WC_Helper_Order::create_order();
-		$order->set_status( Order_Status::ON_HOLD );
+		$order = OrderHelper::create_order();
+		$order->set_status( OrderStatus::ON_HOLD );
 		$order->save();
 
 		$charge_id = 'ch_123';
@@ -2685,7 +2698,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 		$this->order_service->mark_payment_dispute_closed( $order, $charge_id, $status, $dispute_summary );
 
 		// Assert: Check that the order status was left in on-hold status.
-		$this->assertTrue( $order->has_status( [ Order_Status::ON_HOLD ] ) );
+		$this->assertTrue( $order->has_status( [ OrderStatus::ON_HOLD ] ) );
 
 		// Assert: Check that a refund was created with the correct amount.
 		$refunds = $order->get_refunds();
@@ -2700,7 +2713,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 		$this->assertStringContainsString( 'Dispute has been closed with status lost', $notes[0]->content );
 
 		// Clean up.
-		WC_Helper_Order::delete_order( $order->get_id() );
+		OrderHelper::delete_order( $order->get_id() );
 	}
 
 	/**
@@ -2708,9 +2721,9 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_mark_payment_dispute_closed_with_partial_refund(): void {
 		// Create a test order with a total of $100.
-		$order = WC_Helper_Order::create_order();
+		$order = OrderHelper::create_order();
 		$order->set_total( 100.00 );
-		$order->set_status( Order_Status::ON_HOLD );
+		$order->set_status( OrderStatus::ON_HOLD );
 		$order->save();
 
 		$charge_id = 'ch_123';
@@ -2737,7 +2750,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 		$this->assertEmpty( $refunds[0]->get_items(), 'Partial dispute refund should have empty line items.' );
 
 		// Clean up.
-		WC_Helper_Order::delete_order( $order->get_id() );
+		OrderHelper::delete_order( $order->get_id() );
 	}
 
 	/**
@@ -2745,9 +2758,9 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 	 * on charge + status, so the second was skipped — refund and all.
 	 */
 	public function test_mark_payment_dispute_closed_records_a_refund_per_lost_dispute(): void {
-		$order = WC_Helper_Order::create_order();
+		$order = OrderHelper::create_order();
 		$order->set_total( 100.00 );
-		$order->set_status( Order_Status::ON_HOLD );
+		$order->set_status( OrderStatus::ON_HOLD );
 		$order->save();
 
 		$charge_id = 'ch_123';
@@ -2804,7 +2817,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 		);
 		$this->assertCount( 2, $order->get_refunds() );
 
-		WC_Helper_Order::delete_order( $order->get_id() );
+		OrderHelper::delete_order( $order->get_id() );
 	}
 
 	/**
@@ -2812,9 +2825,9 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_mark_payment_dispute_closed_with_missing_amount_in_summary(): void {
 		// Create a test order with a total of $100.
-		$order = WC_Helper_Order::create_order();
+		$order = OrderHelper::create_order();
 		$order->set_total( 100.00 );
-		$order->set_status( Order_Status::ON_HOLD );
+		$order->set_status( OrderStatus::ON_HOLD );
 		$order->save();
 
 		$charge_id = 'ch_123';
@@ -2837,7 +2850,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 		$this->assertEquals( -100.00, $refunds[0]->get_total(), 'Refund is created with order total if dispute summary amount is missing.' );
 
 		// Clean up.
-		WC_Helper_Order::delete_order( $order->get_id() );
+		OrderHelper::delete_order( $order->get_id() );
 	}
 
 
@@ -2846,9 +2859,9 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_mark_payment_dispute_closed_with_excessive_disputed_amount(): void {
 		// Create a test order with a total of $50.
-		$order = WC_Helper_Order::create_order();
+		$order = OrderHelper::create_order();
 		$order->set_total( 50.00 );
-		$order->set_status( Order_Status::ON_HOLD );
+		$order->set_status( OrderStatus::ON_HOLD );
 		$order->save();
 
 		$charge_id = 'ch_123';
@@ -2875,7 +2888,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 		$this->assertNotEmpty( $refunds[0]->get_items(), 'Full dispute refund should include line items.' );
 
 		// Clean up.
-		WC_Helper_Order::delete_order( $order->get_id() );
+		OrderHelper::delete_order( $order->get_id() );
 	}
 
 	/**
@@ -2883,8 +2896,8 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_mark_payment_dispute_closed_without_dispute_summary(): void {
 		// Create a test order and set it to on-hold status.
-		$order = WC_Helper_Order::create_order();
-		$order->set_status( Order_Status::ON_HOLD );
+		$order = OrderHelper::create_order();
+		$order->set_status( OrderStatus::ON_HOLD );
 		$order->save();
 
 		$charge_id = 'ch_123';
@@ -2894,7 +2907,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 		$this->order_service->mark_payment_dispute_closed( $order, $charge_id, $status );
 
 		// Assert: Check that the order status was left in on-hold status.
-		$this->assertTrue( $order->has_status( [ Order_Status::ON_HOLD ] ) );
+		$this->assertTrue( $order->has_status( [ OrderStatus::ON_HOLD ] ) );
 
 		// Assert: Check that a refund was created with the full order amount.
 		$refunds = $order->get_refunds();
@@ -2902,19 +2915,19 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 		$this->assertEquals( -$order->get_total(), $refunds[0]->get_total() );
 
 		// Clean up.
-		WC_Helper_Order::delete_order( $order->get_id() );
+		OrderHelper::delete_order( $order->get_id() );
 	}
 
 	/**
 	 * Test that add_fee_breakdown_to_order_notes returns early when timeline data is missing.
 	 */
 	public function test_add_fee_breakdown_returns_early_when_timeline_data_missing() {
-		$mock_api_client = $this->createMock( WC_Payments_API_Client::class );
+		$mock_api_client = $this->createMock( ApiClient::class );
 		$mock_api_client->expects( $this->once() )
 			->method( 'get_timeline' )
 			->willReturn( [] ); // No 'data' key.
 
-		$order_service = new WC_Payments_Order_Service( $mock_api_client );
+		$order_service = new OrderService( $mock_api_client );
 
 		$notes_before = wc_get_order_notes( [ 'order_id' => $this->order->get_id() ] );
 
@@ -2928,12 +2941,12 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 	 * Test that add_fee_breakdown_to_order_notes returns early when timeline data is not an array.
 	 */
 	public function test_add_fee_breakdown_returns_early_when_timeline_data_not_array() {
-		$mock_api_client = $this->createMock( WC_Payments_API_Client::class );
+		$mock_api_client = $this->createMock( ApiClient::class );
 		$mock_api_client->expects( $this->once() )
 			->method( 'get_timeline' )
 			->willReturn( [ 'data' => null ] );
 
-		$order_service = new WC_Payments_Order_Service( $mock_api_client );
+		$order_service = new OrderService( $mock_api_client );
 
 		$notes_before = wc_get_order_notes( [ 'order_id' => $this->order->get_id() ] );
 
@@ -2947,7 +2960,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 	 * Test that add_fee_breakdown_to_order_notes returns early when no captured event is found.
 	 */
 	public function test_add_fee_breakdown_returns_early_when_no_captured_event() {
-		$mock_api_client = $this->createMock( WC_Payments_API_Client::class );
+		$mock_api_client = $this->createMock( ApiClient::class );
 		$mock_api_client->expects( $this->once() )
 			->method( 'get_timeline' )
 			->willReturn(
@@ -2958,7 +2971,7 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 				]
 			);
 
-		$order_service = new WC_Payments_Order_Service( $mock_api_client );
+		$order_service = new OrderService( $mock_api_client );
 
 		$notes_before = wc_get_order_notes( [ 'order_id' => $this->order->get_id() ] );
 
@@ -2969,58 +2982,58 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_maybe_record_first_live_sale_short_circuits_when_option_already_set(): void {
-		update_option( WC_Payments_Order_Service::HAS_LIVE_SALE_OPTION, '1', true );
-		set_transient( WC_Payments_Post_Kyc_Activation_Notice::TRANSIENT_ELIGIBLE, '1', HOUR_IN_SECONDS );
+		update_option( OrderService::HAS_LIVE_SALE_OPTION, '1', true );
+		set_transient( PostKycActivationNotice::TRANSIENT_ELIGIBLE, '1', HOUR_IN_SECONDS );
 
-		$this->order->update_meta_data( WC_Payments_Order_Service::WCPAY_MODE_META_KEY, Order_Mode::PRODUCTION );
+		$this->order->update_meta_data( OrderService::WCPAY_MODE_META_KEY, OrderMode::PRODUCTION );
 		$this->order->save();
 
 		$this->order_service->maybe_record_first_live_sale( $this->order->get_id() );
 
-		$this->assertSame( '1', get_transient( WC_Payments_Post_Kyc_Activation_Notice::TRANSIENT_ELIGIBLE ) );
+		$this->assertSame( '1', get_transient( PostKycActivationNotice::TRANSIENT_ELIGIBLE ) );
 
-		delete_option( WC_Payments_Order_Service::HAS_LIVE_SALE_OPTION );
-		delete_transient( WC_Payments_Post_Kyc_Activation_Notice::TRANSIENT_ELIGIBLE );
+		delete_option( OrderService::HAS_LIVE_SALE_OPTION );
+		delete_transient( PostKycActivationNotice::TRANSIENT_ELIGIBLE );
 	}
 
 	public function test_maybe_record_first_live_sale_short_circuits_when_order_id_invalid(): void {
-		delete_option( WC_Payments_Order_Service::HAS_LIVE_SALE_OPTION );
-		set_transient( WC_Payments_Post_Kyc_Activation_Notice::TRANSIENT_ELIGIBLE, '1', HOUR_IN_SECONDS );
+		delete_option( OrderService::HAS_LIVE_SALE_OPTION );
+		set_transient( PostKycActivationNotice::TRANSIENT_ELIGIBLE, '1', HOUR_IN_SECONDS );
 
 		$this->order_service->maybe_record_first_live_sale( 99999999 );
 
-		$this->assertFalse( get_option( WC_Payments_Order_Service::HAS_LIVE_SALE_OPTION ) );
-		$this->assertSame( '1', get_transient( WC_Payments_Post_Kyc_Activation_Notice::TRANSIENT_ELIGIBLE ) );
+		$this->assertFalse( get_option( OrderService::HAS_LIVE_SALE_OPTION ) );
+		$this->assertSame( '1', get_transient( PostKycActivationNotice::TRANSIENT_ELIGIBLE ) );
 
-		delete_transient( WC_Payments_Post_Kyc_Activation_Notice::TRANSIENT_ELIGIBLE );
+		delete_transient( PostKycActivationNotice::TRANSIENT_ELIGIBLE );
 	}
 
 	public function test_maybe_record_first_live_sale_skips_test_mode_order(): void {
-		delete_option( WC_Payments_Order_Service::HAS_LIVE_SALE_OPTION );
-		set_transient( WC_Payments_Post_Kyc_Activation_Notice::TRANSIENT_ELIGIBLE, '1', HOUR_IN_SECONDS );
+		delete_option( OrderService::HAS_LIVE_SALE_OPTION );
+		set_transient( PostKycActivationNotice::TRANSIENT_ELIGIBLE, '1', HOUR_IN_SECONDS );
 
-		$this->order->update_meta_data( WC_Payments_Order_Service::WCPAY_MODE_META_KEY, Order_Mode::TEST );
+		$this->order->update_meta_data( OrderService::WCPAY_MODE_META_KEY, OrderMode::TEST );
 		$this->order->save();
 
 		$this->order_service->maybe_record_first_live_sale( $this->order->get_id() );
 
-		$this->assertFalse( get_option( WC_Payments_Order_Service::HAS_LIVE_SALE_OPTION ) );
-		$this->assertSame( '1', get_transient( WC_Payments_Post_Kyc_Activation_Notice::TRANSIENT_ELIGIBLE ) );
+		$this->assertFalse( get_option( OrderService::HAS_LIVE_SALE_OPTION ) );
+		$this->assertSame( '1', get_transient( PostKycActivationNotice::TRANSIENT_ELIGIBLE ) );
 
-		delete_transient( WC_Payments_Post_Kyc_Activation_Notice::TRANSIENT_ELIGIBLE );
+		delete_transient( PostKycActivationNotice::TRANSIENT_ELIGIBLE );
 	}
 
 	public function test_maybe_record_first_live_sale_records_for_production_order(): void {
-		delete_option( WC_Payments_Order_Service::HAS_LIVE_SALE_OPTION );
+		delete_option( OrderService::HAS_LIVE_SALE_OPTION );
 
-		$this->order->update_meta_data( WC_Payments_Order_Service::WCPAY_MODE_META_KEY, Order_Mode::PRODUCTION );
+		$this->order->update_meta_data( OrderService::WCPAY_MODE_META_KEY, OrderMode::PRODUCTION );
 		$this->order->save();
 
 		$this->order_service->maybe_record_first_live_sale( $this->order->get_id() );
 
-		$this->assertSame( '1', get_option( WC_Payments_Order_Service::HAS_LIVE_SALE_OPTION ) );
+		$this->assertSame( '1', get_option( OrderService::HAS_LIVE_SALE_OPTION ) );
 
-		delete_option( WC_Payments_Order_Service::HAS_LIVE_SALE_OPTION );
+		delete_option( OrderService::HAS_LIVE_SALE_OPTION );
 	}
 
 	// -------------------------------------------------------------------------
@@ -3028,54 +3041,54 @@ class WC_Payments_Order_Service_Test extends WCPAY_UnitTestCase {
 	// -------------------------------------------------------------------------
 
 	public function test_has_live_sale_returns_true_when_option_is_set(): void {
-		update_option( WC_Payments_Order_Service::HAS_LIVE_SALE_OPTION, '1', true );
+		update_option( OrderService::HAS_LIVE_SALE_OPTION, '1', true );
 
 		$this->assertTrue( $this->order_service->has_live_sale() );
 
-		delete_option( WC_Payments_Order_Service::HAS_LIVE_SALE_OPTION );
+		delete_option( OrderService::HAS_LIVE_SALE_OPTION );
 	}
 
 	public function test_has_live_sale_returns_false_when_no_orders_exist(): void {
-		delete_option( WC_Payments_Order_Service::HAS_LIVE_SALE_OPTION );
+		delete_option( OrderService::HAS_LIVE_SALE_OPTION );
 
 		$this->assertFalse( $this->order_service->has_live_sale() );
 	}
 
 	public function test_has_live_sale_falls_back_to_query_and_writes_option_for_production_order(): void {
-		delete_option( WC_Payments_Order_Service::HAS_LIVE_SALE_OPTION );
+		delete_option( OrderService::HAS_LIVE_SALE_OPTION );
 
-		$order = WC_Helper_Order::create_order();
+		$order = OrderHelper::create_order();
 		$order->set_payment_method( 'woocommerce_payments' );
 		$order->set_status( 'completed' );
-		$order->update_meta_data( WC_Payments_Order_Service::WCPAY_MODE_META_KEY, Order_Mode::PRODUCTION );
+		$order->update_meta_data( OrderService::WCPAY_MODE_META_KEY, OrderMode::PRODUCTION );
 		$order->save();
 
 		$this->assertTrue( $this->order_service->has_live_sale() );
-		$this->assertSame( '1', get_option( WC_Payments_Order_Service::HAS_LIVE_SALE_OPTION ) );
+		$this->assertSame( '1', get_option( OrderService::HAS_LIVE_SALE_OPTION ) );
 
 		$order->delete( true );
-		delete_option( WC_Payments_Order_Service::HAS_LIVE_SALE_OPTION );
+		delete_option( OrderService::HAS_LIVE_SALE_OPTION );
 	}
 
 	public function test_has_live_sale_ignores_test_mode_wcpay_orders(): void {
-		delete_option( WC_Payments_Order_Service::HAS_LIVE_SALE_OPTION );
+		delete_option( OrderService::HAS_LIVE_SALE_OPTION );
 
-		$order = WC_Helper_Order::create_order();
+		$order = OrderHelper::create_order();
 		$order->set_payment_method( 'woocommerce_payments' );
 		$order->set_status( 'completed' );
-		$order->update_meta_data( WC_Payments_Order_Service::WCPAY_MODE_META_KEY, Order_Mode::TEST );
+		$order->update_meta_data( OrderService::WCPAY_MODE_META_KEY, OrderMode::TEST );
 		$order->save();
 
 		$this->assertFalse( $this->order_service->has_live_sale() );
-		$this->assertFalse( get_option( WC_Payments_Order_Service::HAS_LIVE_SALE_OPTION ) );
+		$this->assertFalse( get_option( OrderService::HAS_LIVE_SALE_OPTION ) );
 
 		$order->delete( true );
 	}
 
 	public function test_has_live_sale_ignores_non_wcpay_orders(): void {
-		delete_option( WC_Payments_Order_Service::HAS_LIVE_SALE_OPTION );
+		delete_option( OrderService::HAS_LIVE_SALE_OPTION );
 
-		$order = WC_Helper_Order::create_order();
+		$order = OrderHelper::create_order();
 		$order->set_payment_method( 'cheque' );
 		$order->set_status( 'completed' );
 		$order->save();

@@ -5,12 +5,20 @@
  * @package WooCommerce\Payments\Admin
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments\RestApi;
+
+use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use WP_Error;
+use WP_REST_Response;
+use WP_REST_Server;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
  * REST controller for account details and status.
  */
-class WC_REST_Payments_Accounts_Controller extends WC_Payments_REST_Controller {
+class AccountsRestController extends BaseRestController {
 
 	/**
 	 * Endpoint path.
@@ -47,15 +55,15 @@ class WC_REST_Payments_Accounts_Controller extends WC_Payments_REST_Controller {
 	/**
 	 * Get account details via API.
 	 *
-	 * @see \WCPay\Internal\Abilities\Domain\GetAccount
+	 * @see \Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\GetAccount
 	 *
 	 * @return WP_REST_Response|WP_Error
 	 */
 	public function get_account_data() {
-		$account = WC_Payments::get_account_service()->get_cached_account_data();
+		$account = WooPayments::get_account_service()->get_cached_account_data();
 		if ( [] === $account ) {
 			$default_currency = get_woocommerce_currency();
-			$status           = WC_Payments_Account::is_on_boarding_disabled() ? 'ONBOARDING_DISABLED' : 'NOACCOUNT';
+			$status           = Account::is_on_boarding_disabled() ? 'ONBOARDING_DISABLED' : 'NOACCOUNT';
 			$account          = [
 				'card_present_eligible'    => false,
 				'country'                  => WC()->countries->get_base_country(),
@@ -81,8 +89,8 @@ class WC_REST_Payments_Accounts_Controller extends WC_Payments_REST_Controller {
 		if ( false !== $account ) {
 			// Add extra properties to account if necessary.
 			$account['card_present_eligible'] = false;
-			$account['test_mode']             = WC_Payments::mode()->is_test();
-			$account['test_mode_onboarding']  = WC_Payments::mode()->is_test_mode_onboarding();
+			$account['test_mode']             = WooPayments::mode()->is_test();
+			$account['test_mode_onboarding']  = WooPayments::mode()->is_test_mode_onboarding();
 		}
 
 		return rest_ensure_response( $account );
@@ -94,7 +102,7 @@ class WC_REST_Payments_Accounts_Controller extends WC_Payments_REST_Controller {
 	 * @return WP_Error|WP_REST_Response
 	 */
 	public function create_embedded_account_session() {
-		$account_session = WC_Payments::get_account_service()->create_embedded_account_session();
+		$account_session = WooPayments::get_account_service()->create_embedded_account_session();
 
 		if ( $account_session ) {
 			$account_session['locale'] = get_user_locale();
@@ -103,3 +111,5 @@ class WC_REST_Payments_Accounts_Controller extends WC_Payments_REST_Controller {
 		return rest_ensure_response( $account_session );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_REST_Payments_Accounts_Controller', false ) || \class_alias( AccountsRestController::class, 'WC_REST_Payments_Accounts_Controller', false );

@@ -5,7 +5,7 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Internal\Abilities;
+namespace Automattic\WooCommerce\Internal\WooPayments\Abilities;
 
 use Automattic\WooCommerce\Abilities\AbilityDefinition;
 
@@ -52,28 +52,28 @@ class AbilitiesRegistrar {
 	 * @var class-string<AbilityDefinition>[]
 	 */
 	private const ABILITY_CLASSES = [
-		\WCPay\Internal\Abilities\Domain\GetAccount::class,
-		\WCPay\Internal\Abilities\Domain\GetDepositsOverview::class,
-		\WCPay\Internal\Abilities\Domain\GetActiveLoanSummary::class,
-		\WCPay\Internal\Abilities\Domain\GetTransactionsSummary::class,
-		\WCPay\Internal\Abilities\Domain\GetDisputesSummary::class,
-		\WCPay\Internal\Abilities\Domain\GetAuthorizationsSummary::class,
-		\WCPay\Internal\Abilities\Domain\GetDepositsSummary::class,
-		\WCPay\Internal\Abilities\Domain\GetDispute::class,
-		\WCPay\Internal\Abilities\Domain\GetPaymentIntent::class,
-		\WCPay\Internal\Abilities\Domain\GetCharge::class,
-		\WCPay\Internal\Abilities\Domain\GetTimeline::class,
-		\WCPay\Internal\Abilities\Domain\GetTransactions::class,
-		\WCPay\Internal\Abilities\Domain\GetDisputes::class,
-		\WCPay\Internal\Abilities\Domain\GetAuthorizations::class,
-		\WCPay\Internal\Abilities\Domain\GetDeposits::class,
-		\WCPay\Internal\Abilities\Domain\RefundCharge::class,
-		\WCPay\Internal\Abilities\Domain\SubmitDisputeEvidence::class,
-		\WCPay\Internal\Abilities\Domain\AcceptDispute::class,
-		\WCPay\Internal\Abilities\Domain\UploadDisputeEvidenceFile::class,
-		\WCPay\Internal\Abilities\Domain\GetBalance::class,
-		\WCPay\Internal\Abilities\Domain\GetFraudOutcomes::class,
-		\WCPay\Internal\Abilities\Domain\GetFeesSummary::class,
+		\Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\GetAccount::class,
+		\Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\GetDepositsOverview::class,
+		\Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\GetActiveLoanSummary::class,
+		\Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\GetTransactionsSummary::class,
+		\Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\GetDisputesSummary::class,
+		\Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\GetAuthorizationsSummary::class,
+		\Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\GetDepositsSummary::class,
+		\Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\GetDispute::class,
+		\Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\GetPaymentIntent::class,
+		\Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\GetCharge::class,
+		\Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\GetTimeline::class,
+		\Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\GetTransactions::class,
+		\Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\GetDisputes::class,
+		\Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\GetAuthorizations::class,
+		\Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\GetDeposits::class,
+		\Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\RefundCharge::class,
+		\Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\SubmitDisputeEvidence::class,
+		\Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\AcceptDispute::class,
+		\Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\UploadDisputeEvidenceFile::class,
+		\Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\GetBalance::class,
+		\Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\GetFraudOutcomes::class,
+		\Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\GetFeesSummary::class,
 	];
 
 	/**
@@ -95,7 +95,7 @@ class AbilitiesRegistrar {
 		}
 
 		if ( self::woo_abilities_loader_available() ) {
-			add_filter( 'woocommerce_ability_definition_classes', [ __CLASS__, 'append_classes' ] );
+			add_filter( 'woocommerce_ability_definition_classes', [ 'WCPay\\Internal\\Abilities\\AbilitiesRegistrar', 'append_classes' ] );
 		}
 	}
 
@@ -182,3 +182,5 @@ class AbilitiesRegistrar {
 		return class_exists( '\\Automattic\\WooCommerce\\Internal\\Abilities\\AbilitiesLoader' );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Internal\\Abilities\\AbilitiesRegistrar', false ) || \class_alias( AbilitiesRegistrar::class, 'WCPay\\Internal\\Abilities\\AbilitiesRegistrar', false );

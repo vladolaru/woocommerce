@@ -62,13 +62,13 @@ const OrderItemsThresholdCustomForm: React.FC<
 
 	return (
 		<div className="fraud-protection-rule-toggle-children-container">
-			<strong>{ __( 'Limits', 'woocommerce-payments' ) }</strong>
+			<strong>{ __( 'Limits', 'woocommerce' ) }</strong>
 			<div className="fraud-protection-rule-toggle-children-horizontal-form">
 				<div className="fraud-protection-rule-toggle-children-vertical-form">
 					<TextControl
 						label={ __(
 							'Minimum items per order',
-							'woocommerce-payments'
+							'woocommerce'
 						) }
 						id="fraud-protection-order-items-minimum"
 						placeholder="0"
@@ -80,7 +80,7 @@ const OrderItemsThresholdCustomForm: React.FC<
 						}
 						help={ __(
 							'Leave blank for no limit',
-							'woocommerce-payments'
+							'woocommerce'
 						) }
 						min="1"
 						step="1"
@@ -92,7 +92,7 @@ const OrderItemsThresholdCustomForm: React.FC<
 					<TextControl
 						label={ __(
 							'Maximum items per order',
-							'woocommerce-payments'
+							'woocommerce'
 						) }
 						id="fraud-protection-order-items-maximum"
 						placeholder="0"
@@ -104,7 +104,7 @@ const OrderItemsThresholdCustomForm: React.FC<
 						}
 						help={ __(
 							'Leave blank for no limit',
-							'woocommerce-payments'
+							'woocommerce'
 						) }
 						min="1"
 						step="1"
@@ -118,7 +118,7 @@ const OrderItemsThresholdCustomForm: React.FC<
 					<FraudProtectionRuleCardNotice type="warning">
 						{ __(
 							'An item range must be set for this filter to take effect.',
-							'woocommerce-payments'
+							'woocommerce'
 						) }
 					</FraudProtectionRuleCardNotice>
 				</div>
@@ -128,7 +128,7 @@ const OrderItemsThresholdCustomForm: React.FC<
 					<FraudProtectionRuleCardNotice type="error">
 						{ __(
 							'Maximum item count must be greater than the minimum item count.',
-							'woocommerce-payments'
+							'woocommerce'
 						) }
 					</FraudProtectionRuleCardNotice>
 				</div>
@@ -138,19 +138,19 @@ const OrderItemsThresholdCustomForm: React.FC<
 };
 const OrderItemsThresholdRuleCard: React.FC = () => (
 	<FraudProtectionRuleCard
-		title={ __( 'Order Items Threshold', 'woocommerce-payments' ) }
+		title={ __( 'Order Items Threshold', 'woocommerce' ) }
 		id="order-items-threshold-card"
 	>
 		<FraudProtectionRuleToggle
 			setting="order_items_threshold"
 			label={ __(
 				'Enable Order Items Threshold filter',
-				'woocommerce-payments'
+				'woocommerce'
 			) }
 			description={ __(
 				'This filter compares the amount of items in an order to the minimum and maximum counts that you specify. ' +
 					'When enabled the payment will be blocked.',
-				'woocommerce-payments'
+				'woocommerce'
 			) }
 		>
 			<OrderItemsThresholdCustomForm setting="order_items_threshold" />
@@ -159,7 +159,7 @@ const OrderItemsThresholdRuleCard: React.FC = () => (
 		<FraudProtectionRuleDescription>
 			{ __(
 				'An unusually high item count, compared to the average for your business, can indicate potential fraudulent activity.',
-				'woocommerce-payments'
+				'woocommerce'
 			) }
 		</FraudProtectionRuleDescription>
 	</FraudProtectionRuleCard>
@@ -179,7 +179,7 @@ export const OrderItemsThresholdValidation = (
 			setValidationError(
 				__(
 					'An item range must be set for the "Order Item Threshold" filter.',
-					'woocommerce-payments'
+					'woocommerce'
 				)
 			);
 			return false;
@@ -188,7 +188,7 @@ export const OrderItemsThresholdValidation = (
 			setValidationError(
 				__(
 					'Maximum item count must be greater than the minimum item count on the "Order Item Threshold" rule.',
-					'woocommerce-payments'
+					'woocommerce'
 				)
 			);
 			return false;

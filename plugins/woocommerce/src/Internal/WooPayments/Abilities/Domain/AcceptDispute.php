@@ -5,11 +5,11 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Internal\Abilities\Domain;
+namespace Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain;
 
 use Automattic\WooCommerce\Abilities\AbilityDefinition;
-use WCPay\Internal\Abilities\AbilitiesRegistrar;
-use WCPay\Internal\Service\DisputeService;
+use Automattic\WooCommerce\Internal\WooPayments\Abilities\AbilitiesRegistrar;
+use Automattic\WooCommerce\Internal\WooPayments\Service\DisputeService;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -23,7 +23,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * @internal Only loaded when WooCommerce 10.9+ is active.
  *
- * @see \WCPay\Internal\Service\DisputeService::accept()
+ * @see \Automattic\WooCommerce\Internal\WooPayments\Service\DisputeService::accept()
  */
 class AcceptDispute extends AbstractWCPayAbility implements AbilityDefinition {
 
@@ -43,8 +43,8 @@ class AcceptDispute extends AbstractWCPayAbility implements AbilityDefinition {
 	 */
 	public static function get_registration_args(): array {
 		return [
-			'label'               => __( 'Accept a dispute', 'woocommerce-payments' ),
-			'description'         => __( 'Accept (concede) a dispute. The disputed funds are forfeited to the cardholder permanently. This cannot be undone.', 'woocommerce-payments' ),
+			'label'               => __( 'Accept a dispute', 'woocommerce' ),
+			'description'         => __( 'Accept (concede) a dispute. The disputed funds are forfeited to the cardholder permanently. This cannot be undone.', 'woocommerce' ),
 			'category'            => AbilitiesRegistrar::CATEGORY_SLUG,
 			'input_schema'        => [
 				'type'                 => 'object',
@@ -52,7 +52,7 @@ class AcceptDispute extends AbstractWCPayAbility implements AbilityDefinition {
 				'properties'           => [
 					'dispute_id' => [
 						'type'        => 'string',
-						'description' => __( 'Stripe dispute ID (typically `du_…` or legacy `dp_…`). Stripe ID prefixes are not contractually stable, so this field is not pattern-validated.', 'woocommerce-payments' ),
+						'description' => __( 'Stripe dispute ID (typically `du_…` or legacy `dp_…`). Stripe ID prefixes are not contractually stable, so this field is not pattern-validated.', 'woocommerce' ),
 					],
 				],
 				'additionalProperties' => false,
@@ -83,7 +83,7 @@ class AcceptDispute extends AbstractWCPayAbility implements AbilityDefinition {
 		if ( ! is_array( $input ) || ! isset( $input['dispute_id'] ) || ! is_string( $input['dispute_id'] ) || '' === $input['dispute_id'] ) {
 			return new \WP_Error(
 				'wcpay_missing_dispute_id',
-				__( 'A dispute_id is required to accept a dispute.', 'woocommerce-payments' )
+				__( 'A dispute_id is required to accept a dispute.', 'woocommerce' )
 			);
 		}
 
@@ -99,3 +99,5 @@ class AcceptDispute extends AbstractWCPayAbility implements AbilityDefinition {
 		return \wcpay_get_container()->get( DisputeService::class );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Internal\\Abilities\\Domain\\AcceptDispute', false ) || \class_alias( AcceptDispute::class, 'WCPay\\Internal\\Abilities\\Domain\\AcceptDispute', false );

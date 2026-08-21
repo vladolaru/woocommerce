@@ -5,7 +5,7 @@
  * @package WCPay\PaymentMethods\Configs\Interfaces
  */
 
-namespace WCPay\PaymentMethods\Configs\Interfaces;
+namespace Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Interfaces;
 
 /**
  * Interface for defining payment method configurations.
@@ -176,3 +176,5 @@ interface PaymentMethodDefinitionInterface {
 	 */
 	public static function get_maximum_amount( string $currency, string $country ): ?int;
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \interface_exists( 'WCPay\\PaymentMethods\\Configs\\Interfaces\\PaymentMethodDefinitionInterface', false ) || \class_alias( PaymentMethodDefinitionInterface::class, 'WCPay\\PaymentMethods\\Configs\\Interfaces\\PaymentMethodDefinitionInterface', false );

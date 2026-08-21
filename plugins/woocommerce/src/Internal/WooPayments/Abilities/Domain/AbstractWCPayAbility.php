@@ -5,7 +5,7 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Internal\Abilities\Domain;
+namespace Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -33,22 +33,22 @@ abstract class AbstractWCPayAbility {
 					'type'        => 'array',
 					'description' => sprintf(
 						/* translators: %s: Collection key, such as transactions or disputes. */
-						__( 'Returned %s for the current page.', 'woocommerce-payments' ),
+						__( 'Returned %s for the current page.', 'woocommerce' ),
 						$collection_key
 					),
 					'items'       => $item_schema,
 				],
 				'total_pages'   => [
 					'type'        => 'integer',
-					'description' => __( 'Total number of result pages available for the current query.', 'woocommerce-payments' ),
+					'description' => __( 'Total number of result pages available for the current query.', 'woocommerce' ),
 				],
 				'page'          => [
 					'type'        => 'integer',
-					'description' => __( 'Current result page.', 'woocommerce-payments' ),
+					'description' => __( 'Current result page.', 'woocommerce' ),
 				],
 				'per_page'      => [
 					'type'        => 'integer',
-					'description' => __( 'Maximum number of items requested per page.', 'woocommerce-payments' ),
+					'description' => __( 'Maximum number of items requested per page.', 'woocommerce' ),
 				],
 			],
 			'additionalProperties' => false,
@@ -69,14 +69,14 @@ abstract class AbstractWCPayAbility {
 				'type'        => 'integer',
 				'minimum'     => 1,
 				'default'     => 1,
-				'description' => __( 'Page number to return (1-indexed).', 'woocommerce-payments' ),
+				'description' => __( 'Page number to return (1-indexed).', 'woocommerce' ),
 			],
 			'per_page' => [
 				'type'        => 'integer',
 				'minimum'     => 1,
 				'maximum'     => $max_per_page,
 				'default'     => $default_per_page,
-				'description' => __( 'Maximum number of items per page.', 'woocommerce-payments' ),
+				'description' => __( 'Maximum number of items per page.', 'woocommerce' ),
 			],
 		];
 	}
@@ -166,3 +166,5 @@ abstract class AbstractWCPayAbility {
 		return array_keys( $value ) === range( 0, count( $value ) - 1 );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Internal\\Abilities\\Domain\\AbstractWCPayAbility', false ) || \class_alias( AbstractWCPayAbility::class, 'WCPay\\Internal\\Abilities\\Domain\\AbstractWCPayAbility', false );

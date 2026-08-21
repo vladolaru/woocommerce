@@ -5,20 +5,20 @@
  * @package WCPay\WooPay
  */
 
-namespace WCPay\WooPay;
+namespace Automattic\WooCommerce\Internal\WooPayments\WooPay;
 
-use WC_Payments_Features;
-use WC_Payments_Subscriptions_Utilities;
-use WCPay\Logger;
+use Automattic\WooCommerce\Internal\WooPayments\Features;
+use Automattic\WooCommerce\Internal\WooPayments\Compatibility\Subscriptions\SubscriptionsUtilities;
+use Automattic\WooCommerce\Internal\WooPayments\Logger;
 use WC_Geolocation;
-use WC_Payments;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 use Jetpack_Options;
 
 /**
  * WooPay
  */
-class WooPay_Utilities {
-	use WC_Payments_Subscriptions_Utilities;
+class WooPayUtilities {
+	use SubscriptionsUtilities;
 
 	const AVAILABLE_COUNTRIES_OPTION_NAME = 'woocommerce_woocommerce_payments_woopay_available_countries';
 	const AVAILABLE_COUNTRIES_DEFAULT     = '["US"]';
@@ -28,11 +28,11 @@ class WooPay_Utilities {
 	/**
 	 * Check various conditions to determine if we should enable woopay.
 	 *
-	 * @param \WC_Payment_Gateway_WCPay $gateway Gateway instance.
+	 * @param \Automattic\WooCommerce\Internal\WooPayments\Gateway $gateway Gateway instance.
 	 * @return boolean
 	 */
 	public function should_enable_woopay( $gateway ) {
-		$is_woopay_eligible = WC_Payments_Features::is_woopay_eligible(); // Feature flag.
+		$is_woopay_eligible = Features::is_woopay_eligible(); // Feature flag.
 		$is_woopay_enabled  = 'yes' === $gateway->get_option( 'platform_checkout', 'no' );
 
 		return $is_woopay_eligible && $is_woopay_enabled;
@@ -69,7 +69,7 @@ class WooPay_Utilities {
 	 * @return boolean
 	 */
 	public function is_woopay_express_checkout_enabled() {
-		return WC_Payments_Features::is_woopay_express_checkout_enabled() && $this->is_country_available( WC_Payments::get_gateway() ); // Feature flag.
+		return Features::is_woopay_express_checkout_enabled() && $this->is_country_available( WooPayments::get_gateway() ); // Feature flag.
 	}
 
 	/**
@@ -78,7 +78,7 @@ class WooPay_Utilities {
 	 * @return bool
 	 */
 	public function is_woopay_first_party_auth_enabled() {
-		return WC_Payments_Features::is_woopay_express_checkout_enabled() && $this->is_country_available( WC_Payments::get_gateway() ); // Feature flag.
+		return Features::is_woopay_express_checkout_enabled() && $this->is_country_available( WooPayments::get_gateway() ); // Feature flag.
 	}
 
 	/**
@@ -121,7 +121,7 @@ class WooPay_Utilities {
 		$session_data = [];
 
 		if ( isset( WC()->session ) && method_exists( WC()->session, 'has_session' ) && WC()->session->has_session() ) {
-			$session_data = WC()->session->get( WooPay_Session::WOOPAY_SESSION_KEY );
+			$session_data = WC()->session->get( WooPaySession::WOOPAY_SESSION_KEY );
 		}
 
 		$save_user_in_woopay_post    = isset( $_POST['save_user_in_woopay'] ) && filter_var( wp_unslash( $_POST['save_user_in_woopay'] ), FILTER_VALIDATE_BOOLEAN ); // phpcs:ignore WordPress.Security.NonceVerification
@@ -136,7 +136,7 @@ class WooPay_Utilities {
 	 * @return boolean
 	 */
 	public function is_country_available() {
-		if ( WC_Payments::mode()->is_test() ) {
+		if ( WooPayments::mode()->is_test() ) {
 			return true;
 		}
 
@@ -180,7 +180,7 @@ class WooPay_Utilities {
 	 * @return mixed|string
 	 */
 	public function get_woopay_phone() {
-		$session_data = WC()->session->get( WooPay_Session::WOOPAY_SESSION_KEY );
+		$session_data = WC()->session->get( WooPaySession::WOOPAY_SESSION_KEY );
 
 		if ( ! empty( $_POST['woopay_user_phone_field']['full'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
 			return wc_clean( wp_unslash( $_POST['woopay_user_phone_field']['full'] ) ); // phpcs:ignore WordPress.Security.NonceVerification
@@ -197,7 +197,7 @@ class WooPay_Utilities {
 	 * @return mixed|string
 	 */
 	public function get_woopay_source_url() {
-		$session_data = WC()->session->get( WooPay_Session::WOOPAY_SESSION_KEY );
+		$session_data = WC()->session->get( WooPaySession::WOOPAY_SESSION_KEY );
 
 		if ( ! empty( $_POST['woopay_source_url'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
 			return wc_clean( wp_unslash( $_POST['woopay_source_url'] ) ); // phpcs:ignore WordPress.Security.NonceVerification
@@ -214,7 +214,7 @@ class WooPay_Utilities {
 	 * @return boolean
 	 */
 	public function get_woopay_is_blocks() {
-		$session_data = WC()->session->get( WooPay_Session::WOOPAY_SESSION_KEY );
+		$session_data = WC()->session->get( WooPaySession::WOOPAY_SESSION_KEY );
 
 		$woopay_is_blocks_post    = isset( $_POST['woopay_is_blocks'] ) && filter_var( wp_unslash( $_POST['woopay_is_blocks'] ), FILTER_VALIDATE_BOOLEAN ); // phpcs:ignore WordPress.Security.NonceVerification
 		$woopay_is_blocks_session = isset( $session_data['woopay_is_blocks'] ) && filter_var( $session_data['woopay_is_blocks'], FILTER_VALIDATE_BOOLEAN );
@@ -228,7 +228,7 @@ class WooPay_Utilities {
 	 * @return mixed|string
 	 */
 	public function get_woopay_viewport() {
-		$session_data = WC()->session->get( WooPay_Session::WOOPAY_SESSION_KEY );
+		$session_data = WC()->session->get( WooPaySession::WOOPAY_SESSION_KEY );
 
 		if ( ! empty( $_POST['woopay_viewport'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
 			return wc_clean( wp_unslash( $_POST['woopay_viewport'] ) ); // phpcs:ignore WordPress.Security.NonceVerification
@@ -294,7 +294,7 @@ class WooPay_Utilities {
 			// Has a defined dev blog token secret: Use it.
 			return DEV_BLOG_TOKEN_SECRET;
 		} else {
-			Logger::log( __( 'WooPay blog_token is currently misconfigured.', 'woocommerce-payments' ) );
+			Logger::log( __( 'WooPay blog_token is currently misconfigured.', 'woocommerce' ) );
 			return '';
 		}
 	}
@@ -386,3 +386,5 @@ class WooPay_Utilities {
 		return $available_countries;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\WooPay\\WooPay_Utilities', false ) || \class_alias( WooPayUtilities::class, 'WCPay\\WooPay\\WooPay_Utilities', false );

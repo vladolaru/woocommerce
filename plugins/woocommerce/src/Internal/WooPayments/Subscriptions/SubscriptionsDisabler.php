@@ -8,6 +8,15 @@
  * @package WooCommerce\Payments
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments\Subscriptions;
+
+use WC_Order;
+use WC_Product;
+use WP_Error;
+use WP_Post;
+use WP_Query;
+use WP_Screen;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
@@ -43,7 +52,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * This ensures merchants and customers cannot create or manage subscriptions
  * through the UI while Stripe Billing continues to process renewals automatically.
  */
-class WC_Payments_Subscriptions_Disabler {
+class SubscriptionsDisabler {
 
 	/**
 	 * Initiates hooks that hide bundled subscriptions management entry points.
@@ -415,7 +424,7 @@ class WC_Payments_Subscriptions_Disabler {
 		// Return a customer-friendly message that matches WooCommerce's standard format.
 		return sprintf(
 			/* translators: %s: product name */
-			__( '%s has been removed from your cart because it can no longer be purchased. Please contact us if you need assistance.', 'woocommerce-payments' ),
+			__( '%s has been removed from your cart because it can no longer be purchased. Please contact us if you need assistance.', 'woocommerce' ),
 			$product->get_name()
 		);
 	}
@@ -475,7 +484,7 @@ class WC_Payments_Subscriptions_Disabler {
 		if ( $product->is_type( [ 'subscription', 'variable-subscription', 'subscription_variation' ] ) ) {
 			return new WP_Error(
 				'subscription_not_allowed_in_admin_order',
-				__( 'Subscription products cannot be added to orders. Please install WooCommerce Subscriptions to manage subscriptions.', 'woocommerce-payments' )
+				__( 'Subscription products cannot be added to orders. Please install WooCommerce Subscriptions to manage subscriptions.', 'woocommerce' )
 			);
 		}
 
@@ -572,12 +581,12 @@ class WC_Payments_Subscriptions_Disabler {
 
 		$message = sprintf(
 			/* translators: %1$s: WooCommerce Subscriptions link */
-			__( 'To access your subscriptions data and keep managing recurring payments, please install <a target="_blank" href="%1$s">WooCommerce Subscriptions</a>. Built-in support for subscriptions is no longer available in WooPayments.', 'woocommerce-payments' ),
+			__( 'To access your subscriptions data and keep managing recurring payments, please install <a target="_blank" href="%1$s">WooCommerce Subscriptions</a>. Built-in support for subscriptions is no longer available in WooPayments.', 'woocommerce' ),
 			'https://woocommerce.com/products/woocommerce-subscriptions/'
 		);
 		?>
 		<div class="notice notice-info wcpay-notice">
-			<p><strong><?php esc_html_e( 'WooPayments', 'woocommerce-payments' ); ?></strong></p>
+			<p><strong><?php esc_html_e( 'WooPayments', 'woocommerce' ); ?></strong></p>
 			<p>
 			<?php
 			echo wp_kses(
@@ -672,3 +681,5 @@ class WC_Payments_Subscriptions_Disabler {
 		return is_wc_endpoint_url( $endpoint );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Subscriptions_Disabler', false ) || \class_alias( SubscriptionsDisabler::class, 'WC_Payments_Subscriptions_Disabler', false );

@@ -111,13 +111,13 @@ export const CompanyDataTask = ( {
 			index={ 2 }
 			title={ __(
 				'Confirm your business details',
-				'woocommerce-payments'
+				'woocommerce'
 			) }
 		>
 			<CollapsibleBody>
 				<TextControl
 					className="wcpay-company-data-task__text-control"
-					label={ __( 'Business name', 'woocommerce-payments' ) }
+					label={ __( 'Business name', 'woocommerce' ) }
 					value={ companyName }
 					onChange={ setCompanyName }
 					__nextHasNoMarginBottom
@@ -126,7 +126,7 @@ export const CompanyDataTask = ( {
 
 				<TextareaControl
 					className="wcpay-company-data-task__textarea-control"
-					label={ __( 'Address', 'woocommerce-payments' ) }
+					label={ __( 'Address', 'woocommerce' ) }
 					value={ companyAddress }
 					onChange={ setCompanyAddress }
 					__nextHasNoMarginBottom
@@ -139,7 +139,7 @@ export const CompanyDataTask = ( {
 					onClick={ submit }
 					__next40pxDefaultSize
 				>
-					{ __( 'Confirm', 'woocommerce-payments' ) }
+					{ __( 'Confirm', 'woocommerce' ) }
 				</Button>
 
 				{ saveDetailsError && (

@@ -5,11 +5,11 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Internal\DependencyManagement\DelegateContainer;
+namespace Automattic\WooCommerce\Internal\WooPayments\DependencyManagement\DelegateContainer;
 
-use WC_Payments;
-use WCPay\Vendor\Psr\Container\ContainerInterface;
-use WCPay\Vendor\League\Container\Exception\ContainerException;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use Automattic\WooCommerce\Internal\WooPayments\Vendor\Psr\Container\ContainerInterface;
+use Automattic\WooCommerce\Internal\WooPayments\Vendor\League\Container\Exception\ContainerException;
 
 /**
  * WooPayments Legacy Container Delegate.
@@ -61,108 +61,110 @@ class LegacyContainer implements ContainerInterface {
 	/**
 	 * Returns an instance of the mode class.
 	 *
-	 * @return \WCPay\Core\Mode
+	 * @return \Automattic\WooCommerce\Internal\WooPayments\Core\Mode
 	 */
 	private function get_wcpay_core_mode_instance() {
-		return WC_Payments::mode();
+		return WooPayments::mode();
 	}
 
 	/**
 	 * Returns main CC gateway registered for WCPay.
 	 *
-	 * @return \WC_Payment_Gateway_WCPay
+	 * @return \Automattic\WooCommerce\Internal\WooPayments\Gateway
 	 */
 	private function get_wc_payment_gateway_wcpay_instance() {
-		return WC_Payments::get_gateway();
+		return WooPayments::get_gateway();
 	}
 
 	/**
 	 * Returns the WooPay_Tracker instance.
 	 *
-	 * @return \WCPay\WooPay_Tracker
+	 * @return \Automattic\WooCommerce\Internal\WooPayments\WooPayTracker
 	 */
 	private function get_wcpay_woopay_tracker_instance() {
-		return WC_Payments::woopay_tracker();
+		return WooPayments::woopay_tracker();
 	}
 
 	/**
 	 * Returns the WC_Payments_Checkout instance.
 	 *
-	 * @return \WCPay\WC_Payments_Checkout
+	 * @return \Automattic\WooCommerce\Internal\WooPayments\Checkout
 	 */
 	private function get_wcpay_wc_payments_checkout_instance() {
-		return WC_Payments::get_wc_payments_checkout();
+		return WooPayments::get_wc_payments_checkout();
 	}
 
 	/**
 	 * Returns the Database_Cache instance.
 	 *
-	 * @return \WCPay\Database_Cache
+	 * @return \Automattic\WooCommerce\Internal\WooPayments\DatabaseCache
 	 */
 	private function get_wcpay_database_cache_instance() {
-		return WC_Payments::get_database_cache();
+		return WooPayments::get_database_cache();
 	}
 
 	/**
 	 * Returns the WC_Payments_Account instance.
 	 *
-	 * @return \WC_Payments_Account
+	 * @return \Automattic\WooCommerce\Internal\WooPayments\Account
 	 */
 	private function get_wc_payments_account_instance() {
-		return WC_Payments::get_account_service();
+		return WooPayments::get_account_service();
 	}
 
 	/**
 	 * Returns the WC_Payments_API_Client.
 	 *
-	 * @return \WC_Payments_API_Client
+	 * @return \Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient
 	 */
 	private function get_wc_payments_api_client_instance() {
-		return WC_Payments::get_payments_api_client();
+		return WooPayments::get_payments_api_client();
 	}
 
 	/**
 	 * Returns the WC_Payments_Localization_Service.
 	 *
-	 * @return \WC_Payments_Localization_Service
+	 * @return \Automattic\WooCommerce\Internal\WooPayments\LocalizationService
 	 */
 	private function get_wc_payments_localization_service_instance() {
-		return WC_Payments::get_localization_service();
+		return WooPayments::get_localization_service();
 	}
 
 	/**
 	 * Returns the WC_Payments_Action_Scheduler_Service.
 	 *
-	 * @return \WC_Payments_Action_Scheduler_Service
+	 * @return \Automattic\WooCommerce\Internal\WooPayments\ActionSchedulerService
 	 */
 	private function get_wc_payments_action_scheduler_service_instance() {
-		return WC_Payments::get_action_scheduler_service();
+		return WooPayments::get_action_scheduler_service();
 	}
 
 	/**
 	 * Returns the WC_Payments_Fraud_Service instance.
 	 *
-	 * @return \WC_Payments_Fraud_Service
+	 * @return \Automattic\WooCommerce\Internal\WooPayments\FraudService
 	 */
 	private function get_wc_payments_fraud_service_instance() {
-		return WC_Payments::get_fraud_service();
+		return WooPayments::get_fraud_service();
 	}
 
 	/**
 	 * Returns the WC_Payments_Customer_Service instance.
 	 *
-	 * @return \WC_Payments_Customer_Service
+	 * @return \Automattic\WooCommerce\Internal\WooPayments\CustomerService
 	 */
 	private function get_wc_payments_customer_service_instance() {
-		return WC_Payments::get_customer_service();
+		return WooPayments::get_customer_service();
 	}
 
 	/**
 	 * Returns the WC_Payments_Order_Service instance.
 	 *
-	 * @return \WC_Payments_Order_Service
+	 * @return \Automattic\WooCommerce\Internal\WooPayments\OrderService
 	 */
 	private function get_wc_payments_order_service_instance() {
-		return WC_Payments::get_order_service();
+		return WooPayments::get_order_service();
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Internal\\DependencyManagement\\DelegateContainer\\LegacyContainer', false ) || \class_alias( LegacyContainer::class, 'WCPay\\Internal\\DependencyManagement\\DelegateContainer\\LegacyContainer', false );

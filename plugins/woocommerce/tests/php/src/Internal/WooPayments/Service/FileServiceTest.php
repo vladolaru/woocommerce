@@ -5,18 +5,18 @@
  * @package WooCommerce\Payments\Tests
  */
 
-namespace WCPay\Tests\Internal\Service;
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Service;
 
-use WC_Payments_API_Client;
-use WCPay\Exceptions\API_Exception;
-use WCPay\Internal\Service\FileService;
-use WCPAY_UnitTestCase;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
+use Automattic\WooCommerce\Internal\WooPayments\Service\FileService;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
 use PHPUnit\Framework\MockObject\MockObject;
 
 /**
- * @covers \WCPay\Internal\Service\FileService
+ * @covers \Automattic\WooCommerce\Internal\WooPayments\Service\FileService
  */
-class FileServiceTest extends WCPAY_UnitTestCase {
+class FileServiceTest extends WooPaymentsUnitTestCase {
 
 	/**
 	 * @var FileService
@@ -24,13 +24,13 @@ class FileServiceTest extends WCPAY_UnitTestCase {
 	private $sut;
 
 	/**
-	 * @var WC_Payments_API_Client|MockObject
+	 * @var ApiClient|MockObject
 	 */
 	private $mock_api_client;
 
-	protected function setUp(): void {
+	public function setUp(): void {
 		parent::setUp();
-		$this->mock_api_client = $this->createMock( WC_Payments_API_Client::class );
+		$this->mock_api_client = $this->createMock( ApiClient::class );
 		$this->sut             = new FileService( $this->mock_api_client );
 	}
 
@@ -50,7 +50,7 @@ class FileServiceTest extends WCPAY_UnitTestCase {
 		$this->mock_api_client
 			->expects( $this->once() )
 			->method( 'upload_evidence_file_contents' )
-			->willThrowException( new API_Exception( 'boom', 'test_err', 500 ) );
+			->willThrowException( new ApiException( 'boom', 'test_err', 500 ) );
 
 		$result = $this->sut->upload_evidence_file( 'YmFzZTY0', 'receipt.pdf', 'application/pdf' );
 

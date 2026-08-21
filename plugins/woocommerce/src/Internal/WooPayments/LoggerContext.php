@@ -5,16 +5,16 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay;
+namespace Automattic\WooCommerce\Internal\WooPayments;
 
-use WCPay\Internal\LoggerContext as InternalLoggerContext;
+use Automattic\WooCommerce\Internal\WooPayments\Logging\LoggerContext as InternalLoggerContext;
 
 defined( 'ABSPATH' ) || exit; // block direct access.
 
 /**
  * A wrapper class for accessing LoggerContext as a singletone.
  */
-class Logger_Context {
+class LoggerContext {
 	/**
 	 * Sets a context value.
 	 *
@@ -36,3 +36,5 @@ class Logger_Context {
 		return wcpay_get_container()->get( InternalLoggerContext::class )->get_context();
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Logger_Context', false ) || \class_alias( LoggerContext::class, 'WCPay\\Logger_Context', false );

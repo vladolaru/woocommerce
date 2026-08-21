@@ -5,14 +5,14 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Internal;
+namespace Automattic\WooCommerce\Internal\WooPayments\Logging;
 
 use Exception;
 use WC_Log_Levels;
 use WC_Logger_Interface;
-use WC_Payment_Gateway_WCPay;
-use WCPay\Core\Mode;
-use WCPay\Logger_Context;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Mode;
+use Automattic\WooCommerce\Internal\WooPayments\LoggerContext;
 
 /**
  * A wrapper class for interacting with WC_Logger.
@@ -65,7 +65,7 @@ class Logger {
 		if ( ! $this->can_log() ) {
 			return;
 		}
-		$context = array_merge( Logger_Context::get_context(), $context, [ 'source' => self::LOG_FILENAME ] );
+		$context = array_merge( LoggerContext::get_context(), $context, [ 'source' => self::LOG_FILENAME ] );
 		$this->wc_logger->log( $level, $message, $context );
 	}
 
@@ -84,7 +84,7 @@ class Logger {
 		}
 
 		// Getting the gateway settings directly from the database so the gateway doesn't need to be initialized.
-		$settings_option_name = 'woocommerce_' . WC_Payment_Gateway_WCPay::GATEWAY_ID . '_settings';
+		$settings_option_name = 'woocommerce_' . Gateway::GATEWAY_ID . '_settings';
 		$wcpay_settings       = get_option( $settings_option_name );
 
 		return 'yes' === ( $wcpay_settings['enable_logging'] ?? false );
@@ -170,3 +170,5 @@ class Logger {
 		$this->log( $message, WC_Log_Levels::DEBUG, $context );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Internal\\Logger', false ) || \class_alias( Logger::class, 'WCPay\\Internal\\Logger', false );

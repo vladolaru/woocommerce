@@ -5,7 +5,7 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Migrations;
+namespace Automattic\WooCommerce\Internal\WooPayments\Migrations;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -18,7 +18,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * @since 10.6.0
  */
-class Delete_Appearance_Transients {
+class DeleteAppearanceTransients {
 	/**
 	 * Checks whether it's worth doing the migration.
 	 */
@@ -53,3 +53,5 @@ class Delete_Appearance_Transients {
 		}
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Migrations\\Delete_Appearance_Transients', false ) || \class_alias( DeleteAppearanceTransients::class, 'WCPay\\Migrations\\Delete_Appearance_Transients', false );

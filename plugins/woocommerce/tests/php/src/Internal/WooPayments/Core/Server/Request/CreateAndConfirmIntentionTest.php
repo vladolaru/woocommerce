@@ -5,27 +5,32 @@
  * @package WooCommerce\Payments\Tests
  */
 
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Core\Server\Request;
+
 use PHPUnit\Framework\MockObject\MockObject;
-use WCPay\Core\Exceptions\Server\Request\Immutable_Parameter_Exception;
-use WCPay\Core\Exceptions\Server\Request\Invalid_Request_Parameter_Exception;
-use WCPay\Core\Server\Request\Create_And_Confirm_Intention;
-use WCPay\Core\Server\Request\WooPay_Create_And_Confirm_Intention;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Exceptions\Server\Request\ImmutableParameterException;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Exceptions\Server\Request\InvalidRequestParameterException;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\CreateAndConfirmIntention;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\WooPayCreateAndConfirmIntention;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\HttpInterface;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
 
 /**
  * WCPay\Core\Server\Create_And_Confirm_Intention_Test unit tests.
  */
-class Create_And_Confirm_Intention_Test extends WCPAY_UnitTestCase {
+class CreateAndConfirmIntentionTest extends WooPaymentsUnitTestCase {
 
 	/**
 	 * Mock WC_Payments_API_Client.
 	 *
-	 * @var WC_Payments_API_Client|MockObject
+	 * @var ApiClient|MockObject
 	 */
 	private $mock_api_client;
 	/**
 	 * Mock WC_Payments_API_Client.
 	 *
-	 * @var WC_Payments_Http_Interface|MockObject
+	 * @var HttpInterface|MockObject
 	 */
 	private $mock_wc_payments_http_client;
 
@@ -38,18 +43,18 @@ class Create_And_Confirm_Intention_Test extends WCPAY_UnitTestCase {
 	public function set_up() {
 		parent::set_up();
 
-		$this->mock_api_client              = $this->createMock( WC_Payments_API_Client::class );
-		$this->mock_wc_payments_http_client = $this->createMock( WC_Payments_Http_Interface::class );
+		$this->mock_api_client              = $this->createMock( ApiClient::class );
+		$this->mock_wc_payments_http_client = $this->createMock( HttpInterface::class );
 	}
 
 	public function test_exception_will_throw_if_amount_is_negative_number() {
-		$request = new Create_And_Confirm_Intention( $this->mock_api_client, $this->mock_wc_payments_http_client );
-		$this->expectException( Invalid_Request_Parameter_Exception::class );
+		$request = new CreateAndConfirmIntention( $this->mock_api_client, $this->mock_wc_payments_http_client );
+		$this->expectException( InvalidRequestParameterException::class );
 		$request->set_amount( -1 );
 	}
 	public function test_exception_will_throw_if_amount_is_not_set() {
-		$request = new Create_And_Confirm_Intention( $this->mock_api_client, $this->mock_wc_payments_http_client );
-		$this->expectException( Invalid_Request_Parameter_Exception::class );
+		$request = new CreateAndConfirmIntention( $this->mock_api_client, $this->mock_wc_payments_http_client );
+		$this->expectException( InvalidRequestParameterException::class );
 		$request->set_payment_method( 'pm_1' );
 		$request->set_customer( 'cus_1' );
 		$request->set_metadata( [ 'order_number' => 1 ] );
@@ -57,8 +62,8 @@ class Create_And_Confirm_Intention_Test extends WCPAY_UnitTestCase {
 		$request->get_params();
 	}
 	public function test_exception_will_throw_if_currency_is_not_set() {
-		$request = new Create_And_Confirm_Intention( $this->mock_api_client, $this->mock_wc_payments_http_client );
-		$this->expectException( Invalid_Request_Parameter_Exception::class );
+		$request = new CreateAndConfirmIntention( $this->mock_api_client, $this->mock_wc_payments_http_client );
+		$this->expectException( InvalidRequestParameterException::class );
 		$request->set_amount( 1 );
 		$request->set_customer( 'cus_1' );
 		$request->set_metadata( [ 'order_number' => 1 ] );
@@ -67,7 +72,7 @@ class Create_And_Confirm_Intention_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_request_is_valid_with_payment_method() {
-		$request = new Create_And_Confirm_Intention( $this->mock_api_client, $this->mock_wc_payments_http_client );
+		$request = new CreateAndConfirmIntention( $this->mock_api_client, $this->mock_wc_payments_http_client );
 		$request->set_amount( 1 );
 		$request->set_customer( 'cus_1' );
 		$request->set_metadata( [ 'order_number' => 1 ] );
@@ -87,7 +92,7 @@ class Create_And_Confirm_Intention_Test extends WCPAY_UnitTestCase {
 		$confirmation_token = 'ctoken_123';
 		$customer           = 'cus_1';
 
-		$request = new Create_And_Confirm_Intention( $this->mock_api_client, $this->mock_wc_payments_http_client );
+		$request = new CreateAndConfirmIntention( $this->mock_api_client, $this->mock_wc_payments_http_client );
 		$request->set_amount( $amount );
 		$request->set_currency_code( $currency );
 		$request->set_confirmation_token( $confirmation_token );
@@ -103,14 +108,14 @@ class Create_And_Confirm_Intention_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_exception_will_throw_if_payment_method_is_invalid() {
-		$request = new Create_And_Confirm_Intention( $this->mock_api_client, $this->mock_wc_payments_http_client );
-		$this->expectException( Invalid_Request_Parameter_Exception::class );
+		$request = new CreateAndConfirmIntention( $this->mock_api_client, $this->mock_wc_payments_http_client );
+		$this->expectException( InvalidRequestParameterException::class );
 		$request->set_payment_method( '1' );
 	}
 
 	public function test_exception_will_throw_if_customer_is_not_set() {
-		$request = new Create_And_Confirm_Intention( $this->mock_api_client, $this->mock_wc_payments_http_client );
-		$this->expectException( Invalid_Request_Parameter_Exception::class );
+		$request = new CreateAndConfirmIntention( $this->mock_api_client, $this->mock_wc_payments_http_client );
+		$this->expectException( InvalidRequestParameterException::class );
 		$request->set_amount( 1 );
 		$request->set_payment_method( 'pm_1' );
 		$request->set_metadata( [ 'order_number' => 1 ] );
@@ -118,14 +123,14 @@ class Create_And_Confirm_Intention_Test extends WCPAY_UnitTestCase {
 		$request->get_params();
 	}
 	public function test_exception_will_throw_if_customer_is_invalid() {
-		$request = new Create_And_Confirm_Intention( $this->mock_api_client, $this->mock_wc_payments_http_client );
-		$this->expectException( Invalid_Request_Parameter_Exception::class );
+		$request = new CreateAndConfirmIntention( $this->mock_api_client, $this->mock_wc_payments_http_client );
+		$this->expectException( InvalidRequestParameterException::class );
 		$request->set_customer( '1' );
 	}
 
 	public function test_exception_will_throw_if_amount_parameter_is_changed_when_filter_is_applied() {
-		$request = new Create_And_Confirm_Intention( $this->mock_api_client, $this->mock_wc_payments_http_client );
-		$this->expectException( Immutable_Parameter_Exception::class );
+		$request = new CreateAndConfirmIntention( $this->mock_api_client, $this->mock_wc_payments_http_client );
+		$this->expectException( ImmutableParameterException::class );
 		$request->set_amount( 2 );
 		$request->set_customer( 'cus_1' );
 		$request->set_metadata( [ 'order_number' => 1 ] );
@@ -134,7 +139,7 @@ class Create_And_Confirm_Intention_Test extends WCPAY_UnitTestCase {
 		add_filter(
 			'cac_test_exception_will_throw_if_immutable_parameter_is_changed_when_filter_is_applied',
 			function () {
-				$new_class = new class( $this->mock_api_client, $this->mock_wc_payments_http_client) extends Create_And_Confirm_Intention {
+				$new_class = new class( $this->mock_api_client, $this->mock_wc_payments_http_client) extends CreateAndConfirmIntention {
 
 				};
 				$new_class->set_amount( 3 );
@@ -157,7 +162,7 @@ class Create_And_Confirm_Intention_Test extends WCPAY_UnitTestCase {
 		$cvc        = 'cvc';
 		$return_url = 'localhost/order-received/';
 
-		$request = new Create_And_Confirm_Intention( $this->mock_api_client, $this->mock_wc_payments_http_client );
+		$request = new CreateAndConfirmIntention( $this->mock_api_client, $this->mock_wc_payments_http_client );
 		$request->set_amount( $amount );
 		$request->set_currency_code( $currency );
 		$request->set_payment_method( $pm );
@@ -170,7 +175,7 @@ class Create_And_Confirm_Intention_Test extends WCPAY_UnitTestCase {
 		$request->set_payment_methods( [ 'pm' => '1' ] );
 		$request->set_cvc_confirmation( $cvc );
 		$request->set_return_url( $return_url );
-		$this->assertInstanceOf( Create_And_Confirm_Intention::class, $request );
+		$this->assertInstanceOf( CreateAndConfirmIntention::class, $request );
 		$params = $request->get_params();
 
 		$this->assertIsArray( $params );
@@ -189,7 +194,7 @@ class Create_And_Confirm_Intention_Test extends WCPAY_UnitTestCase {
 		$this->assertSame( $cvc, $params['cvc_confirmation'] );
 		$this->assertSame( $return_url, $params['return_url'] );
 		$this->assertSame( 'POST', $request->get_method() );
-		$this->assertSame( WC_Payments_API_Client::INTENTIONS_API, $request->get_api() );
+		$this->assertSame( ApiClient::INTENTIONS_API, $request->get_api() );
 	}
 
 	public function create_intent_request_provider() {
@@ -208,7 +213,7 @@ class Create_And_Confirm_Intention_Test extends WCPAY_UnitTestCase {
 		$currency   = 'usd';
 		$cvc        = 'cvc';
 		$return_url = 'localhost/order-received/';
-		$request    = new WooPay_Create_And_Confirm_Intention( $this->mock_api_client, $this->mock_wc_payments_http_client );
+		$request    = new WooPayCreateAndConfirmIntention( $this->mock_api_client, $this->mock_wc_payments_http_client );
 		$request->set_amount( 1 );
 		$request->set_currency_code( 'usd' );
 		$request->set_payment_method( $payment_method );
@@ -243,6 +248,6 @@ class Create_And_Confirm_Intention_Test extends WCPAY_UnitTestCase {
 		$this->assertSame( $cvc, $params['cvc_confirmation'] );
 		$this->assertSame( $return_url, $params['return_url'] );
 		$this->assertSame( 'POST', $request->get_method() );
-		$this->assertSame( WC_Payments_API_Client::INTENTIONS_API, $request->get_api() );
+		$this->assertSame( ApiClient::INTENTIONS_API, $request->get_api() );
 	}
 }

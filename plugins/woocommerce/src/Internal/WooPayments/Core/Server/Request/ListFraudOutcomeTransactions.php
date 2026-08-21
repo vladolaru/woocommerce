@@ -5,18 +5,18 @@
  * @package WooCommerce Payments
  */
 
-namespace WCPay\Core\Server\Request;
+namespace Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
 
-use WCPay\Core\Exceptions\Server\Request\Invalid_Request_Parameter_Exception;
-use WC_Payments_Utils;
-use WC_Payments_API_Client;
-use WCPay\Constants\Fraud_Meta_Box_Type;
-use WCPay\Fraud_Prevention\Models\Rule;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Exceptions\Server\Request\InvalidRequestParameterException;
+use Automattic\WooCommerce\Internal\WooPayments\Utils;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\FraudMetaBoxType;
+use Automattic\WooCommerce\Internal\WooPayments\FraudPrevention\Models\Rule;
 
 /**
  * Request class for getting intents.
  */
-class List_Fraud_Outcome_Transactions extends Paginated {
+class ListFraudOutcomeTransactions extends Paginated {
 	const DEFAULT_PARAMS = [
 		'page'      => 1,
 		'pagesize'  => 25,
@@ -35,14 +35,14 @@ class List_Fraud_Outcome_Transactions extends Paginated {
 	 * Returns the request's API.
 	 *
 	 * @return string
-	 * @throws Invalid_Request_Parameter_Exception
+	 * @throws InvalidRequestParameterException
 	 */
 	public function get_api(): string {
 		$status = $this->status ?? 'null';
 		if ( ! Rule::is_valid_fraud_outcome_status( $status ) ) {
-			throw new Invalid_Request_Parameter_Exception( "Invalid fraud outcome status provided: $status", 'invalid_fraud_outcome_status' );
+			throw new InvalidRequestParameterException( "Invalid fraud outcome status provided: $status", 'invalid_fraud_outcome_status' );
 		}
-		return WC_Payments_API_Client::FRAUD_OUTCOMES_API . '/status/' . $this->status;
+		return ApiClient::FRAUD_OUTCOMES_API . '/status/' . $this->status;
 	}
 
 	/**
@@ -141,13 +141,13 @@ class List_Fraud_Outcome_Transactions extends Paginated {
 				}
 
 				// Removes the outcome that is not pending review.
-				$is_review_pending = 'requires_capture' === $outcome['payment_intent']['status'] && empty( $outcome['manual_review'] ) && Fraud_Meta_Box_Type::REVIEW === $outcome['fraud_meta_box_type'];
+				$is_review_pending = 'requires_capture' === $outcome['payment_intent']['status'] && empty( $outcome['manual_review'] ) && FraudMetaBoxType::REVIEW === $outcome['fraud_meta_box_type'];
 				if ( 'review' === $this->status && ! $is_review_pending ) {
 					return $result;
 				}
 
 				// Removes the outcome that is not blocked.
-				$block_statuses   = [ Fraud_Meta_Box_Type::BLOCK, Fraud_Meta_Box_Type::REVIEW_BLOCKED ];
+				$block_statuses   = [ FraudMetaBoxType::BLOCK, FraudMetaBoxType::REVIEW_BLOCKED ];
 				$has_block_status = in_array( $outcome['fraud_meta_box_type'], $block_statuses, true );
 				if ( 'block' === $this->status && ! $has_block_status ) {
 					return $result;
@@ -209,7 +209,7 @@ class List_Fraud_Outcome_Transactions extends Paginated {
 		$outcome['payment_intent']['id']     = $outcome['payment_intent_id'] ?? $order->get_meta( '_intent_id' ) ?? $order->get_transaction_id();
 		$outcome['payment_intent']['status'] = $order->get_meta( '_intention_status' );
 
-		$outcome['amount']              = WC_Payments_Utils::prepare_amount( $order->get_total(), $order->get_currency() );
+		$outcome['amount']              = Utils::prepare_amount( $order->get_total(), $order->get_currency() );
 		$outcome['currency']            = $order->get_currency();
 		$outcome['customer_name']       = wc_clean( $order->get_formatted_billing_full_name() );
 		$outcome['manual_review']       = $order->get_meta( '_wcpay_fraud_outcome_manual_entry' );
@@ -274,3 +274,5 @@ class List_Fraud_Outcome_Transactions extends Paginated {
 		return $a < $b ? -1 : 1;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Core\\Server\\Request\\List_Fraud_Outcome_Transactions', false ) || \class_alias( ListFraudOutcomeTransactions::class, 'WCPay\\Core\\Server\\Request\\List_Fraud_Outcome_Transactions', false );

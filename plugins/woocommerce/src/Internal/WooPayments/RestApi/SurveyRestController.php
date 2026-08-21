@@ -5,12 +5,20 @@
  * @package WooCommerce\Payments\Admin
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments\RestApi;
+
+use Automattic\WooCommerce\Internal\WooPayments\Features;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\HttpInterface;
+use WP_REST_Request;
+use WP_REST_Response;
+use WP_REST_Server;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
  * REST controller for Payments survey feedback.
  */
-class WC_REST_Payments_Survey_Controller extends WC_Payments_REST_Controller {
+class SurveyRestController extends BaseRestController {
 
 	/**
 	 * Endpoint path.
@@ -22,16 +30,16 @@ class WC_REST_Payments_Survey_Controller extends WC_Payments_REST_Controller {
 	/**
 	 * The HTTP client used to forward the request.
 	 *
-	 * @var WC_Payments_Http_Interface
+	 * @var HttpInterface
 	 */
 	protected $http_client;
 
 	/**
 	 * The constructor.
 	 *
-	 * @param WC_Payments_Http_Interface $http_client The HTTP client used to forward the request.
+	 * @param HttpInterface $http_client The HTTP client used to forward the request.
 	 */
-	public function __construct( WC_Payments_Http_Interface $http_client ) {
+	public function __construct( HttpInterface $http_client ) {
 		// This endpoint forwards to WPCOM, so it uses the HTTP client instead of the base API client.
 		$this->http_client = $http_client;
 	}
@@ -40,7 +48,7 @@ class WC_REST_Payments_Survey_Controller extends WC_Payments_REST_Controller {
 	 * Configure REST API routes.
 	 */
 	public function register_routes() {
-		if ( ! WC_Payments_Features::is_reports_area_enabled() ) {
+		if ( ! Features::is_reports_area_enabled() ) {
 			return;
 		}
 
@@ -130,3 +138,5 @@ class WC_REST_Payments_Survey_Controller extends WC_Payments_REST_Controller {
 		);
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_REST_Payments_Survey_Controller', false ) || \class_alias( SurveyRestController::class, 'WC_REST_Payments_Survey_Controller', false );

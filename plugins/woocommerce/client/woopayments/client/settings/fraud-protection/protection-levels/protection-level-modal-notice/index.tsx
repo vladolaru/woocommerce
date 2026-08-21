@@ -21,15 +21,15 @@ const ProtectionLevelModalNotice: React.FC<
 	const modalTexts = {
 		[ ProtectionLevel.BASIC ]: __(
 			'Provides basic anti-fraud protection only.',
-			'woocommerce-payments'
+			'woocommerce'
 		),
 		[ ProtectionLevel.STANDARD ]: __(
 			"Provides a standard level of filtering that's suitable for most business.",
-			'woocommerce-payments'
+			'woocommerce'
 		),
 		[ ProtectionLevel.HIGH ]: __(
 			'Offers the highest level of filtering for stores, but may catch some legitimate transactions.',
-			'woocommerce-payments'
+			'woocommerce'
 		),
 	};
 

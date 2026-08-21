@@ -5,10 +5,10 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Internal\Abilities\Domain;
+namespace Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain;
 
 use Automattic\WooCommerce\Abilities\AbilityDefinition;
-use WCPay\Internal\Abilities\AbilitiesRegistrar;
+use Automattic\WooCommerce\Internal\WooPayments\Abilities\AbilitiesRegistrar;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -21,7 +21,7 @@ defined( 'ABSPATH' ) || exit;
  * `/payments/timeline/(?P<intention_id>\w+)` — the same identifier
  * `get-payment-intent` accepts as `payment_intent_id`.
  *
- * @see \WC_REST_Payments_Timeline_Controller::get_timeline()
+ * @see \Automattic\WooCommerce\Internal\WooPayments\RestApi\TimelineRestController::get_timeline()
  */
 class GetTimeline implements AbilityDefinition {
 
@@ -41,8 +41,8 @@ class GetTimeline implements AbilityDefinition {
 	 */
 	public static function get_registration_args(): array {
 		return [
-			'label'               => __( 'Get timeline for payment intent', 'woocommerce-payments' ),
-			'description'         => __( 'Return the chronological event timeline for a payment intent (created → succeeded → refunded → disputed). Helps reconstruct what happened to one transaction. Takes `intention_id` (the same Stripe `pi_…` identifier accepted by `get-payment-intent` as `payment_intent_id` — both names exist because they mirror the underlying REST route parameters).', 'woocommerce-payments' ),
+			'label'               => __( 'Get timeline for payment intent', 'woocommerce' ),
+			'description'         => __( 'Return the chronological event timeline for a payment intent (created → succeeded → refunded → disputed). Helps reconstruct what happened to one transaction. Takes `intention_id` (the same Stripe `pi_…` identifier accepted by `get-payment-intent` as `payment_intent_id` — both names exist because they mirror the underlying REST route parameters).', 'woocommerce' ),
 			'category'            => AbilitiesRegistrar::CATEGORY_SLUG,
 			'input_schema'        => [
 				'type'                 => 'object',
@@ -75,7 +75,7 @@ class GetTimeline implements AbilityDefinition {
 	/**
 	 * Execute the get-timeline ability.
 	 *
-	 * @see \WC_REST_Payments_Timeline_Controller::get_timeline()
+	 * @see \Automattic\WooCommerce\Internal\WooPayments\RestApi\TimelineRestController::get_timeline()
 	 *
 	 * @param array{intention_id: string} $input Ability input.
 	 * @return array|\WP_Error
@@ -84,10 +84,12 @@ class GetTimeline implements AbilityDefinition {
 		if ( ! is_array( $input ) || empty( $input['intention_id'] ) || ! is_string( $input['intention_id'] ) ) {
 			return new \WP_Error(
 				'wcpay_missing_intention_id',
-				__( 'A non-empty `intention_id` is required.', 'woocommerce-payments' )
+				__( 'A non-empty `intention_id` is required.', 'woocommerce' )
 			);
 		}
 		$intent_id = $input['intention_id'];
 		return AbilitiesRegistrar::delegate_to_rest_controller( 'GET', '/wc/v3/payments/timeline/' . rawurlencode( $intent_id ) );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Internal\\Abilities\\Domain\\GetTimeline', false ) || \class_alias( GetTimeline::class, 'WCPay\\Internal\\Abilities\\Domain\\GetTimeline', false );

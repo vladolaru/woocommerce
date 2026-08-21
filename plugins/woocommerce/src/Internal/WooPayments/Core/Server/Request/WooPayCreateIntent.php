@@ -5,12 +5,12 @@
  * @package WooCommerce Payments
  */
 
-namespace WCPay\Core\Server\Request;
+namespace Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
 
 /**
  * Extended create intent request for WooPay.
  */
-class WooPay_Create_Intent extends Create_Intention {
+class WooPayCreateIntent extends CreateIntention {
 	const IMMUTABLE_PARAMS = [ 'save_payment_method_to_platform' ];
 
 	/**
@@ -22,3 +22,5 @@ class WooPay_Create_Intent extends Create_Intention {
 		$this->set_param( 'save_payment_method_to_platform', $toggle );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Core\\Server\\Request\\WooPay_Create_Intent', false ) || \class_alias( WooPayCreateIntent::class, 'WCPay\\Core\\Server\\Request\\WooPay_Create_Intent', false );

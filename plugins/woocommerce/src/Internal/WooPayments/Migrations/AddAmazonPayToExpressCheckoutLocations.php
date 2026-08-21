@@ -5,7 +5,7 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Migrations;
+namespace Automattic\WooCommerce\Internal\WooPayments\Migrations;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -21,7 +21,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * @since 10.5.0
  */
-class Add_Amazon_Pay_To_Express_Checkout_Locations {
+class AddAmazonPayToExpressCheckoutLocations {
 
 	/**
 	 * Version in which this migration was introduced.
@@ -81,3 +81,5 @@ class Add_Amazon_Pay_To_Express_Checkout_Locations {
 		}
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Migrations\\Add_Amazon_Pay_To_Express_Checkout_Locations', false ) || \class_alias( AddAmazonPayToExpressCheckoutLocations::class, 'WCPay\\Migrations\\Add_Amazon_Pay_To_Express_Checkout_Locations', false );

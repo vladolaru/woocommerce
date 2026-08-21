@@ -48,7 +48,7 @@ const getErrorMessage = ( apiError: WCPayError ): string => {
 		) {
 			return __(
 				'The payment amount is too small to be processed.',
-				'woocommerce-payments'
+				'woocommerce'
 			);
 		}
 
@@ -62,7 +62,7 @@ const getErrorMessage = ( apiError: WCPayError ): string => {
 			/* translators: %1$s: minimum amount, %2$s: currency code */
 			__(
 				'The minimum amount that can be processed is %1$s %2$s.',
-				'woocommerce-payments'
+				'woocommerce'
 			),
 			amount,
 			currency.toUpperCase()
@@ -75,19 +75,19 @@ const getErrorMessage = ( apiError: WCPayError ): string => {
 	> = {
 		wcpay_missing_order: __(
 			'The order could not be found.',
-			'woocommerce-payments'
+			'woocommerce'
 		),
 		wcpay_refunded_order_uncapturable: __(
 			'Payment cannot be processed for partially or fully refunded orders.',
-			'woocommerce-payments'
+			'woocommerce'
 		),
 		wcpay_intent_order_mismatch: __(
 			'The payment cannot be processed due to a mismatch with order details.',
-			'woocommerce-payments'
+			'woocommerce'
 		),
 		wcpay_payment_uncapturable: __(
 			'This payment cannot be processed in its current state.',
-			'woocommerce-payments'
+			'woocommerce'
 		),
 		// eslint-disable-next-line @typescript-eslint/naming-convention
 		wcpay_capture_error: ( error: WCPayError ): string => {
@@ -96,16 +96,16 @@ const getErrorMessage = ( apiError: WCPayError ): string => {
 			}
 			return __(
 				'The payment capture failed to complete.',
-				'woocommerce-payments'
+				'woocommerce'
 			);
 		},
 		wcpay_cancel_error: __(
 			'The payment cancellation failed to complete.',
-			'woocommerce-payments'
+			'woocommerce'
 		),
 		wcpay_server_error: __(
 			'An unexpected error occurred. Please try again later.',
-			'woocommerce-payments'
+			'woocommerce'
 		),
 	};
 
@@ -117,7 +117,7 @@ const getErrorMessage = ( apiError: WCPayError ): string => {
 		errorHandler ??
 		__(
 			'Unable to process the payment. Please try again later.',
-			'woocommerce-payments'
+			'woocommerce'
 		)
 	);
 };
@@ -271,7 +271,7 @@ export function* submitCaptureAuthorization(
 				// translators: %s Order id
 				__(
 					'Payment for order #%s captured successfully.',
-					'woocommerce-payments'
+					'woocommerce'
 				),
 				orderId
 			)
@@ -281,7 +281,7 @@ export function* submitCaptureAuthorization(
 			// translators: %s Order id
 			__(
 				'There has been an error capturing the payment for order #%s.',
-				'woocommerce-payments'
+				'woocommerce'
 			),
 			orderId
 		);
@@ -401,7 +401,7 @@ export function* submitCancelAuthorization(
 				// translators: %s Order id
 				__(
 					'Payment for order #%s canceled successfully.',
-					'woocommerce-payments'
+					'woocommerce'
 				),
 				orderId
 			)
@@ -411,7 +411,7 @@ export function* submitCancelAuthorization(
 			// translators: %s Order id
 			__(
 				'There has been an error canceling the payment for order #%s.',
-				'woocommerce-payments'
+				'woocommerce'
 			),
 			orderId
 		);

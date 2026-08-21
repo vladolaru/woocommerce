@@ -5,12 +5,14 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Exceptions;
+namespace Automattic\WooCommerce\Internal\WooPayments\Exceptions;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * Exception for throwing an error when rate limiter is enabled.
  */
-class Rate_Limiter_Enabled_Exception extends Process_Payment_Exception {
+class RateLimiterEnabledException extends ProcessPaymentException {
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Exceptions\\Rate_Limiter_Enabled_Exception', false ) || \class_alias( RateLimiterEnabledException::class, 'WCPay\\Exceptions\\Rate_Limiter_Enabled_Exception', false );

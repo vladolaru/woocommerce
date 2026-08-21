@@ -58,7 +58,7 @@ const PaymentMethodIcon = memo( function PaymentMethodIcon( {
 
 	const testModeBadge = isTestMode && (
 		<span className="test-mode badge">
-			{ __( 'Test Mode', 'woocommerce-payments' ) }
+			{ __( 'Test Mode', 'woocommerce' ) }
 		</span>
 	);
 

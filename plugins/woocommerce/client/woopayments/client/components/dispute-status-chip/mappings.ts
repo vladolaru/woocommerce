@@ -14,35 +14,35 @@ const status: {
 } = {
 	warning_needs_response: {
 		type: 'warning',
-		message: __( 'Inquiry: Response needed', 'woocommerce-payments' ),
+		message: __( 'Inquiry: Response needed', 'woocommerce' ),
 	},
 	warning_under_review: {
 		type: 'primary',
-		message: __( 'Inquiry: Under review', 'woocommerce-payments' ),
+		message: __( 'Inquiry: Under review', 'woocommerce' ),
 	},
 	warning_closed: {
 		type: 'light',
-		message: __( 'Inquiry: Closed', 'woocommerce-payments' ),
+		message: __( 'Inquiry: Closed', 'woocommerce' ),
 	},
 	needs_response: {
 		type: 'warning',
-		message: __( 'Response needed', 'woocommerce-payments' ),
+		message: __( 'Response needed', 'woocommerce' ),
 	},
 	under_review: {
 		type: 'primary',
-		message: __( 'Under review', 'woocommerce-payments' ),
+		message: __( 'Under review', 'woocommerce' ),
 	},
 	charge_refunded: {
 		type: 'light',
-		message: __( 'Charge refunded', 'woocommerce-payments' ),
+		message: __( 'Charge refunded', 'woocommerce' ),
 	},
 	won: {
 		type: 'success',
-		message: __( 'Won', 'woocommerce-payments' ),
+		message: __( 'Won', 'woocommerce' ),
 	},
 	lost: {
 		type: 'light',
-		message: __( 'Lost', 'woocommerce-payments' ),
+		message: __( 'Lost', 'woocommerce' ),
 	},
 };
 

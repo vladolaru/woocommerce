@@ -5,12 +5,18 @@
  * @package WooCommerce\Payments
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments\InPersonPayments;
+
+use Automattic\WooCommerce\Internal\WooPayments\Emails\EmailIppReceipt;
+use Automattic\WooCommerce\Internal\WooPayments\Utils;
+use WC_Order;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
  * Class handling in person payments receipts.
  */
-class WC_Payments_In_Person_Payments_Receipts_Service {
+class InPersonPaymentsReceiptsService {
 
 	/**
 	 * Renders the receipt template.
@@ -25,7 +31,7 @@ class WC_Payments_In_Person_Payments_Receipts_Service {
 		$this->validate_settings( $settings );
 		$this->validate_charge( $charge );
 
-		if ( $order instanceof WC_Payments_Printed_Receipt_Sample_Order ) {
+		if ( $order instanceof PrintedReceiptSampleOrder ) {
 			$order_data      = $order->get_data();
 			$line_items_data = $order_data['line_items'];
 		} else {
@@ -57,7 +63,7 @@ class WC_Payments_In_Person_Payments_Receipts_Service {
 				'line_items'                  => $line_items_data,
 				'order'                       => $order_data,
 				'payment_method_details'      => $payment_method_details,
-				'payment_method_display_name' => WC_Payments_Utils::get_terminal_card_display_name( $payment_method_details ),
+				'payment_method_display_name' => Utils::get_terminal_card_display_name( $payment_method_details ),
 				'receipt'                     => $payment_method_details['receipt'],
 				'support_address'             => $settings['support_info']['address'],
 				'support_email'               => $settings['support_info']['email'],
@@ -65,7 +71,7 @@ class WC_Payments_In_Person_Payments_Receipts_Service {
 				'tax_lines'                   => $order_data['tax_lines'] ?? [],
 			],
 			'',
-			__DIR__ . '/templates/'
+			__DIR__ . '/../../../../includes/woopayments/in-person-payments/templates/'
 		);
 
 		return ob_get_clean();
@@ -82,7 +88,7 @@ class WC_Payments_In_Person_Payments_Receipts_Service {
 	 */
 	public function send_customer_ipp_receipt_email( WC_Order $order, array $merchant_settings, array $charge ) {
 		$email_receipt = WC()->mailer()->get_emails()['WC_Payments_Email_IPP_Receipt'];
-		if ( $email_receipt instanceof WC_Payments_Email_IPP_Receipt ) {
+		if ( $email_receipt instanceof EmailIppReceipt ) {
 			$email_receipt->trigger( $order, $merchant_settings, $charge );
 		}
 	}
@@ -174,3 +180,5 @@ class WC_Payments_In_Person_Payments_Receipts_Service {
 		}
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_In_Person_Payments_Receipts_Service', false ) || \class_alias( InPersonPaymentsReceiptsService::class, 'WC_Payments_In_Person_Payments_Receipts_Service', false );

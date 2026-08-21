@@ -5,9 +5,9 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Migrations;
+namespace Automattic\WooCommerce\Internal\WooPayments\Migrations;
 
-use WC_Payment_Gateway_WCPay;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -16,7 +16,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * Aligns settings object for every gateway to support new approach of settings handling without the need of using the settings controller.
  */
-class Gateway_Settings_Sync {
+class GatewaySettingsSync {
 
 
 	/**
@@ -29,7 +29,7 @@ class Gateway_Settings_Sync {
 	/**
 	 * WCPay gateway.
 	 *
-	 * @var WC_Payment_Gateway_WCPay
+	 * @var Gateway
 	 */
 	private $main_gateway;
 
@@ -43,10 +43,10 @@ class Gateway_Settings_Sync {
 	/**
 	 * Gateway_Settings_Sync constructor.
 	 *
-	 * @param WC_Payment_Gateway_WCPay $main_gateway WCPay gateway.
+	 * @param Gateway $main_gateway WCPay gateway.
 	 * @param array                    $all_registered_gateways All registered gateways.
 	 */
-	public function __construct( WC_Payment_Gateway_WCPay $main_gateway, $all_registered_gateways ) {
+	public function __construct( Gateway $main_gateway, $all_registered_gateways ) {
 		$this->main_gateway            = $main_gateway;
 		$this->all_registered_gateways = $all_registered_gateways;
 	}
@@ -80,3 +80,5 @@ class Gateway_Settings_Sync {
 		}
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Migrations\\Gateway_Settings_Sync', false ) || \class_alias( GatewaySettingsSync::class, 'WCPay\\Migrations\\Gateway_Settings_Sync', false );

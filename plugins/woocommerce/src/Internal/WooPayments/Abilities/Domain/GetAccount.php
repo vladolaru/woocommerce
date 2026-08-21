@@ -5,10 +5,10 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Internal\Abilities\Domain;
+namespace Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain;
 
 use Automattic\WooCommerce\Abilities\AbilityDefinition;
-use WCPay\Internal\Abilities\AbilitiesRegistrar;
+use Automattic\WooCommerce\Internal\WooPayments\Abilities\AbilitiesRegistrar;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -19,7 +19,7 @@ defined( 'ABSPATH' ) || exit;
  * `WP_Error( 'wcpay_not_initialized' )` when WooPayments has not finished
  * initializing (delegate returns the unwrapped `false` as `[]`).
  *
- * @see \WC_REST_Payments_Accounts_Controller::get_account_data()
+ * @see \Automattic\WooCommerce\Internal\WooPayments\RestApi\AccountsRestController::get_account_data()
  */
 class GetAccount implements AbilityDefinition {
 
@@ -39,8 +39,8 @@ class GetAccount implements AbilityDefinition {
 	 */
 	public static function get_registration_args(): array {
 		return [
-			'label'               => __( 'Get WooPayments account state', 'woocommerce-payments' ),
-			'description'         => __( 'Return the merchant\'s WooPayments account state: onboarding status, country, store and customer currencies, KYC requirements, deadlines, and test/live mode flags.', 'woocommerce-payments' ),
+			'label'               => __( 'Get WooPayments account state', 'woocommerce' ),
+			'description'         => __( 'Return the merchant\'s WooPayments account state: onboarding status, country, store and customer currencies, KYC requirements, deadlines, and test/live mode flags.', 'woocommerce' ),
 			'category'            => AbilitiesRegistrar::CATEGORY_SLUG,
 			'input_schema'        => [
 				'type'                 => 'object',
@@ -70,7 +70,7 @@ class GetAccount implements AbilityDefinition {
 	/**
 	 * Execute the get-account ability.
 	 *
-	 * @see \WC_REST_Payments_Accounts_Controller::get_account_data()
+	 * @see \Automattic\WooCommerce\Internal\WooPayments\RestApi\AccountsRestController::get_account_data()
 	 *
 	 * @param mixed $_unused_input Unused (zero-arg ability).
 	 * @return array|\WP_Error Account data, or `wcpay_not_initialized` WP_Error
@@ -89,10 +89,12 @@ class GetAccount implements AbilityDefinition {
 			);
 			return new \WP_Error(
 				'wcpay_not_initialized',
-				__( 'WooPayments is not initialized.', 'woocommerce-payments' )
+				__( 'WooPayments is not initialized.', 'woocommerce' )
 			);
 		}
 
 		return $result;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Internal\\Abilities\\Domain\\GetAccount', false ) || \class_alias( GetAccount::class, 'WCPay\\Internal\\Abilities\\Domain\\GetAccount', false );

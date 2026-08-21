@@ -200,12 +200,12 @@ export function* saveSettings() {
 		} );
 
 		yield dispatch( 'core/notices' ).createSuccessNotice(
-			__( 'Settings saved.', 'woocommerce-payments' )
+			__( 'Settings saved.', 'woocommerce' )
 		);
 	} catch ( e ) {
 		error = e;
 		yield dispatch( 'core/notices' ).createErrorNotice(
-			__( 'Error saving settings.', 'woocommerce-payments' )
+			__( 'Error saving settings.', 'woocommerce' )
 		);
 
 		// Surface the raw server error as a second notice only when we can't show it
@@ -294,7 +294,7 @@ export function* submitStripeBillingSubscriptionMigration() {
 		yield dispatch( 'core/notices' ).createErrorNotice(
 			__(
 				'Error starting the Stripe Billing migration.',
-				'woocommerce-payments'
+				'woocommerce'
 			)
 		);
 	}
@@ -311,7 +311,7 @@ export function saveOption( optionName, value ) {
 		data: { value },
 	} ).catch( () => {
 		dispatch( 'core/notices' ).createErrorNotice(
-			__( 'Error saving option', 'woocommerce-payments' )
+			__( 'Error saving option', 'woocommerce' )
 		);
 	} );
 }

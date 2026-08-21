@@ -5,31 +5,39 @@
  * @package WooCommerce\Payments\Tests
  */
 
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\RestApi;
+
 use PHPUnit\Framework\MockObject\MockObject;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethodPromotionsService;
+use Automattic\WooCommerce\Internal\WooPayments\RestApi\PaymentMethodPromotionsRestController;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+use WP_REST_Request;
 
 /**
  * WC_REST_Payments_Promotions_Controller unit tests.
  */
-class WC_REST_Payments_Promotions_Controller_Test extends WCPAY_UnitTestCase {
+class PaymentMethodPromotionsRestControllerTest extends WooPaymentsUnitTestCase {
 	/**
 	 * Controller under test.
 	 *
-	 * @var WC_REST_Payments_PM_Promotions_Controller
+	 * @var PaymentMethodPromotionsRestController
 	 */
 	private $controller;
 
 	/**
-	 * @var WC_Payments_API_Client|MockObject
+	 * @var ApiClient|MockObject
 	 */
 	private $mock_api_client;
 
 	/**
-	 * @var WC_Payment_Gateway_WCPay|MockObject
+	 * @var Gateway|MockObject
 	 */
 	private $mock_gateway;
 
 	/**
-	 * @var WC_Payments_PM_Promotions_Service
+	 * @var PaymentMethodPromotionsService
 	 */
 	private $promotions_service;
 
@@ -40,24 +48,24 @@ class WC_REST_Payments_Promotions_Controller_Test extends WCPAY_UnitTestCase {
 		$admin_user = self::factory()->user->create( [ 'role' => 'administrator' ] );
 		wp_set_current_user( $admin_user );
 
-		$this->mock_api_client = $this->createMock( WC_Payments_API_Client::class );
+		$this->mock_api_client = $this->createMock( ApiClient::class );
 
 		// Create mock gateway with available payment methods.
-		$this->mock_gateway = $this->createMock( WC_Payment_Gateway_WCPay::class );
+		$this->mock_gateway = $this->createMock( Gateway::class );
 		$this->mock_gateway->method( 'get_upe_available_payment_methods' )
 			->willReturn( [ 'card', 'klarna', 'affirm', 'afterpay_clearpay' ] );
 		$this->mock_gateway->method( 'get_upe_enabled_payment_method_ids' )
 			->willReturn( [] );
 
-		$this->promotions_service = new WC_Payments_PM_Promotions_Service( $this->mock_gateway );
+		$this->promotions_service = new PaymentMethodPromotionsService( $this->mock_gateway );
 
-		$this->controller = new WC_REST_Payments_PM_Promotions_Controller( $this->mock_api_client, $this->promotions_service );
+		$this->controller = new PaymentMethodPromotionsRestController( $this->mock_api_client, $this->promotions_service );
 	}
 
 	public function tear_down() {
 		parent::tear_down();
-		delete_transient( WC_Payments_PM_Promotions_Service::PROMOTIONS_CACHE_KEY );
-		delete_option( WC_Payments_PM_Promotions_Service::PROMOTION_DISMISSALS_OPTION );
+		delete_transient( PaymentMethodPromotionsService::PROMOTIONS_CACHE_KEY );
+		delete_option( PaymentMethodPromotionsService::PROMOTION_DISMISSALS_OPTION );
 		$this->promotions_service->reset_memo();
 	}
 
@@ -78,12 +86,12 @@ class WC_REST_Payments_Promotions_Controller_Test extends WCPAY_UnitTestCase {
 		];
 
 		// Create a mock service that returns the promotions directly.
-		$mock_service = $this->createMock( WC_Payments_PM_Promotions_Service::class );
+		$mock_service = $this->createMock( PaymentMethodPromotionsService::class );
 		$mock_service->method( 'get_visible_promotions' )
 			->willReturn( $mock_promotions );
 
 		// Create controller with mock service.
-		$controller = new WC_REST_Payments_PM_Promotions_Controller( $this->mock_api_client, $mock_service );
+		$controller = new PaymentMethodPromotionsRestController( $this->mock_api_client, $mock_service );
 
 		$request  = new WP_REST_Request( 'GET' );
 		$response = $controller->get_promotions( $request );
@@ -99,12 +107,12 @@ class WC_REST_Payments_Promotions_Controller_Test extends WCPAY_UnitTestCase {
 
 	public function test_get_promotions_returns_empty_array_when_no_promotions() {
 		// Create a mock service that returns null (no promotions).
-		$mock_service = $this->createMock( WC_Payments_PM_Promotions_Service::class );
+		$mock_service = $this->createMock( PaymentMethodPromotionsService::class );
 		$mock_service->method( 'get_visible_promotions' )
 			->willReturn( null );
 
 		// Create controller with mock service.
-		$controller = new WC_REST_Payments_PM_Promotions_Controller( $this->mock_api_client, $mock_service );
+		$controller = new PaymentMethodPromotionsRestController( $this->mock_api_client, $mock_service );
 
 		$request  = new WP_REST_Request( 'GET' );
 		$response = $controller->get_promotions( $request );

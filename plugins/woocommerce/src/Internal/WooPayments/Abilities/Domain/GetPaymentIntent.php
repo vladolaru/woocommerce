@@ -5,10 +5,10 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Internal\Abilities\Domain;
+namespace Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain;
 
 use Automattic\WooCommerce\Abilities\AbilityDefinition;
-use WCPay\Internal\Abilities\AbilitiesRegistrar;
+use Automattic\WooCommerce\Internal\WooPayments\Abilities\AbilitiesRegistrar;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -25,7 +25,7 @@ defined( 'ABSPATH' ) || exit;
  * exposure over the existing admin REST surface — the ability requires
  * `manage_woocommerce`.
  *
- * @see \WC_REST_Payments_Payment_Intents_Controller::get_payment_intent()
+ * @see \Automattic\WooCommerce\Internal\WooPayments\RestApi\PaymentIntentsRestController::get_payment_intent()
  */
 class GetPaymentIntent implements AbilityDefinition {
 
@@ -45,8 +45,8 @@ class GetPaymentIntent implements AbilityDefinition {
 	 */
 	public static function get_registration_args(): array {
 		return [
-			'label'               => __( 'Get payment intent by ID', 'woocommerce-payments' ),
-			'description'         => __( 'Look up a single payment intent by Stripe ID (pi_…). Answers \'what is the state of intent pi_X?\' during incident response.', 'woocommerce-payments' ),
+			'label'               => __( 'Get payment intent by ID', 'woocommerce' ),
+			'description'         => __( 'Look up a single payment intent by Stripe ID (pi_…). Answers \'what is the state of intent pi_X?\' during incident response.', 'woocommerce' ),
 			'category'            => AbilitiesRegistrar::CATEGORY_SLUG,
 			'input_schema'        => [
 				'type'                 => 'object',
@@ -79,7 +79,7 @@ class GetPaymentIntent implements AbilityDefinition {
 	/**
 	 * Execute the get-payment-intent ability.
 	 *
-	 * @see \WC_REST_Payments_Payment_Intents_Controller::get_payment_intent()
+	 * @see \Automattic\WooCommerce\Internal\WooPayments\RestApi\PaymentIntentsRestController::get_payment_intent()
 	 *
 	 * @param array{payment_intent_id: string} $input Ability input.
 	 * @return array|\WP_Error
@@ -88,10 +88,12 @@ class GetPaymentIntent implements AbilityDefinition {
 		if ( ! is_array( $input ) || empty( $input['payment_intent_id'] ) || ! is_string( $input['payment_intent_id'] ) ) {
 			return new \WP_Error(
 				'wcpay_missing_payment_intent_id',
-				__( 'A non-empty `payment_intent_id` is required.', 'woocommerce-payments' )
+				__( 'A non-empty `payment_intent_id` is required.', 'woocommerce' )
 			);
 		}
 		$intent_id = $input['payment_intent_id'];
 		return AbilitiesRegistrar::delegate_to_rest_controller( 'GET', '/wc/v3/payments/payment_intents/' . rawurlencode( $intent_id ) );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Internal\\Abilities\\Domain\\GetPaymentIntent', false ) || \class_alias( GetPaymentIntent::class, 'WCPay\\Internal\\Abilities\\Domain\\GetPaymentIntent', false );

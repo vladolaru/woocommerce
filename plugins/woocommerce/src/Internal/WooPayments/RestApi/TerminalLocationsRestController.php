@@ -5,14 +5,21 @@
  * @package WooCommerce\Payments\Admin
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments\RestApi;
+
 defined( 'ABSPATH' ) || exit;
 
-use WCPay\Core\Server\Request;
-use WCPay\Exceptions\API_Exception;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use WP_Error;
+use WP_REST_Request;
+use WP_REST_Response;
+use WP_REST_Server;
 /**
  * REST controller for account details and status.
  */
-class WC_REST_Payments_Terminal_Locations_Controller extends WC_Payments_REST_Controller {
+class TerminalLocationsRestController extends BaseRestController {
 
 	const STORE_LOCATIONS_TRANSIENT_KEY = 'wcpay_store_terminal_locations';
 
@@ -168,7 +175,7 @@ class WC_REST_Payments_Terminal_Locations_Controller extends WC_Payments_REST_Co
 			$this->reload_locations();
 
 			return rest_ensure_response( $this->extract_location_fields( $location ) );
-		} catch ( API_Exception $e ) {
+		} catch ( ApiException $e ) {
 			$error = new WP_Error( $e->get_error_code(), $e->getMessage() );
 			// Stripe will return a 400 for incorrect city, state, or country. Ideally, we should return
 			// a more appropriate error code like 'store_address_is_incorrect', but that will break older mobile app clients.
@@ -204,7 +211,7 @@ class WC_REST_Payments_Terminal_Locations_Controller extends WC_Payments_REST_Co
 			$this->reload_locations();
 
 			return rest_ensure_response( $location );
-		} catch ( API_Exception $e ) {
+		} catch ( ApiException $e ) {
 			return rest_ensure_response( new WP_Error( $e->get_error_code(), $e->getMessage() ) );
 		}
 	}
@@ -222,7 +229,7 @@ class WC_REST_Payments_Terminal_Locations_Controller extends WC_Payments_REST_Co
 			$this->reload_locations();
 
 			return rest_ensure_response( $this->extract_location_fields( $location ) );
-		} catch ( API_Exception $e ) {
+		} catch ( ApiException $e ) {
 			return rest_ensure_response( new WP_Error( $e->get_error_code(), $e->getMessage() ) );
 		}
 	}
@@ -243,13 +250,13 @@ class WC_REST_Payments_Terminal_Locations_Controller extends WC_Payments_REST_Co
 				}
 			}
 			// If the location is missing, fetch it individually and reload the transient.
-			$request = Request::get( WC_Payments_API_Client::TERMINAL_LOCATIONS_API, $location_id );
+			$request = Request::get( ApiClient::TERMINAL_LOCATIONS_API, $location_id );
 			$request->assign_hook( 'wcpay_get_terminal_location' );
 			$location = $request->send();
 			$this->reload_locations();
 
 			return rest_ensure_response( $this->extract_location_fields( $location ) );
-		} catch ( API_Exception $e ) {
+		} catch ( ApiException $e ) {
 			return rest_ensure_response( new WP_Error( $e->get_error_code(), $e->getMessage() ) );
 		}
 	}
@@ -267,7 +274,7 @@ class WC_REST_Payments_Terminal_Locations_Controller extends WC_Payments_REST_Co
 			$this->reload_locations();
 
 			return rest_ensure_response( $this->extract_location_fields( $location ) );
-		} catch ( API_Exception $e ) {
+		} catch ( ApiException $e ) {
 			return rest_ensure_response( new WP_Error( $e->get_error_code(), $e->getMessage() ) );
 		}
 	}
@@ -281,7 +288,7 @@ class WC_REST_Payments_Terminal_Locations_Controller extends WC_Payments_REST_Co
 	public function get_all_locations( $_unused_request ) {
 		try {
 			return rest_ensure_response( array_map( [ $this, 'extract_location_fields' ], $this->fetch_locations() ) );
-		} catch ( API_Exception $e ) {
+		} catch ( ApiException $e ) {
 			return rest_ensure_response( new WP_Error( $e->get_error_code(), $e->getMessage() ) );
 		}
 	}
@@ -305,12 +312,12 @@ class WC_REST_Payments_Terminal_Locations_Controller extends WC_Payments_REST_Co
 	 * Attempts to read locations from transient and re-populates it if needed.
 	 *
 	 * @return array         Terminal locations.
-	 * @throws API_Exception If request to server fails.
+	 * @throws ApiException If request to server fails.
 	 */
 	private function fetch_locations(): array {
 		$locations = get_transient( static::STORE_LOCATIONS_TRANSIENT_KEY );
 		if ( ! $locations ) {
-			$request = Request::get( WC_Payments_API_Client::TERMINAL_LOCATIONS_API );
+			$request = Request::get( ApiClient::TERMINAL_LOCATIONS_API );
 			$request->assign_hook( 'wcpay_get_terminal_locations' );
 			$locations = $request->send();
 			set_transient( static::STORE_LOCATIONS_TRANSIENT_KEY, $locations, DAY_IN_SECONDS );
@@ -323,13 +330,15 @@ class WC_REST_Payments_Terminal_Locations_Controller extends WC_Payments_REST_Co
 	 * Refreshes the locations stored in transient.
 	 *
 	 * @return void
-	 * @throws API_Exception If request to server fails.
+	 * @throws ApiException If request to server fails.
 	 */
 	private function reload_locations() {
-		$request = Request::get( WC_Payments_API_Client::TERMINAL_LOCATIONS_API );
+		$request = Request::get( ApiClient::TERMINAL_LOCATIONS_API );
 		$request->assign_hook( 'wcpay_get_terminal_locations' );
 
 		$locations = $request->send();
 		set_transient( static::STORE_LOCATIONS_TRANSIENT_KEY, $locations, DAY_IN_SECONDS );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_REST_Payments_Terminal_Locations_Controller', false ) || \class_alias( TerminalLocationsRestController::class, 'WC_REST_Payments_Terminal_Locations_Controller', false );

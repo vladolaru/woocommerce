@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace WCPay\Vendor\Psr\Container;
+namespace Automattic\WooCommerce\Internal\WooPayments\Vendor\Psr\Container;
 
 /**
  * Describes the interface of a container that exposes methods to read its entries.
@@ -34,3 +34,5 @@ interface ContainerInterface
      */
     public function has(string $id);
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \interface_exists( 'WCPay\\Vendor\\Psr\\Container\\ContainerInterface', false ) || \class_alias( ContainerInterface::class, 'WCPay\\Vendor\\Psr\\Container\\ContainerInterface', false );

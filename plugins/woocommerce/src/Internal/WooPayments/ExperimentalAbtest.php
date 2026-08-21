@@ -13,14 +13,14 @@
  * @link https://packagist.org/packages/automattic/jetpack-abtest
  */
 
-namespace WCPay;
+namespace Automattic\WooCommerce\Internal\WooPayments;
 
 /**
  * This class provides an interface to the Explat A/B tests.
  *
  * @internal This class is experimental and should not be used externally due to planned breaking changes.
  */
-class Experimental_Abtest {
+class ExperimentalAbtest {
 	/**
 	 * Marks a cached no-assignment. Truthy so the `! empty()` cache read hits.
 	 *
@@ -268,3 +268,5 @@ class Experimental_Abtest {
 		return new \WP_Error( 'failed_to_fetch_data', 'Unable to fetch the requested data.' );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Experimental_Abtest', false ) || \class_alias( ExperimentalAbtest::class, 'WCPay\\Experimental_Abtest', false );

@@ -5,10 +5,13 @@
  * @package WooCommerce\Payments\Admin
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments\Notes;
+
 use Automattic\WooCommerce\Admin\Notes\Note;
 use Automattic\WooCommerce\Admin\Notes\NoteTraits;
-use WCPay\PaymentMethods\Configs\Definitions\CardDefinition;
-use WCPay\PaymentMethods\Configs\Definitions\LinkDefinition;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\CardDefinition;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\LinkDefinition;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
 
 
 defined( 'ABSPATH' ) || exit;
@@ -16,7 +19,7 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Class WC_Payments_Notes_Setup_StripeLink
  */
-class WC_Payments_Notes_Set_Up_StripeLink {
+class NoteSetUpStripeLink {
 	use NoteTraits;
 
 	/**
@@ -32,7 +35,7 @@ class WC_Payments_Notes_Set_Up_StripeLink {
 	/**
 	 * The account service instance.
 	 *
-	 * @var WC_Payment_Gateway_WCPay
+	 * @var Gateway
 	 */
 	private static $gateway;
 
@@ -69,15 +72,15 @@ class WC_Payments_Notes_Set_Up_StripeLink {
 
 		$note = new Note();
 
-		$note->set_title( __( 'Increase conversion at checkout', 'woocommerce-payments' ) );
-		$note->set_content( __( 'Reduce cart abandonment and create a frictionless checkout experience with Link by Stripe. Link autofills your customer’s payment and shipping details, so they can check out in just six seconds with the Link optimized experience.', 'woocommerce-payments' ) );
+		$note->set_title( __( 'Increase conversion at checkout', 'woocommerce' ) );
+		$note->set_content( __( 'Reduce cart abandonment and create a frictionless checkout experience with Link by Stripe. Link autofills your customer’s payment and shipping details, so they can check out in just six seconds with the Link optimized experience.', 'woocommerce' ) );
 		$note->set_content_data( (object) [] );
 		$note->set_type( Note::E_WC_ADMIN_NOTE_INFORMATIONAL );
 		$note->set_name( self::NOTE_NAME );
 		$note->set_source( 'woocommerce-payments' );
 		$note->add_action(
 			self::NOTE_NAME,
-			__( 'Set up now', 'woocommerce-payments' ),
+			__( 'Set up now', 'woocommerce' ),
 			self::NOTE_DOCUMENTATION_URL,
 			'unactioned',
 			true
@@ -89,9 +92,11 @@ class WC_Payments_Notes_Set_Up_StripeLink {
 	/**
 	 * Sets the WCPay gateway instance reference on the class.
 	 *
-	 * @param WC_Payment_Gateway_WCPay $gateway WCPay gateway instance.
+	 * @param Gateway $gateway WCPay gateway instance.
 	 */
-	public static function set_gateway( WC_Payment_Gateway_WCPay $gateway ) {
+	public static function set_gateway( Gateway $gateway ) {
 		self::$gateway = $gateway;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Notes_Set_Up_StripeLink', false ) || \class_alias( NoteSetUpStripeLink::class, 'WC_Payments_Notes_Set_Up_StripeLink', false );

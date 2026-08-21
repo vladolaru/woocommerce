@@ -5,12 +5,15 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\MultiCurrency\CountryFlags;
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\MultiCurrency;
+
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\CountryFlags;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
 
 /**
  * Class CountryFlags tests.
  */
-class Country_Flags_Test extends WCPAY_UnitTestCase {
+class CountryFlagsTest extends WooPaymentsUnitTestCase {
 	public function test_get_by_country_returns_emoji_flag() {
 		$this->assertEquals( CountryFlags::get_by_country( 'US' ), '🇺🇸' );
 	}

@@ -25,14 +25,14 @@ import BannerNotice from 'wcpay/components/banner-notice';
 const PaymentMethodsDescription = () => (
 	<>
 		<h2>
-			{ __( 'Payments accepted on checkout', 'woocommerce-payments' ) }
+			{ __( 'Payments accepted on checkout', 'woocommerce' ) }
 		</h2>
 		<p>
 			{ __(
 				'Add and edit payments available to customers at checkout. ' +
 					'Based on their device type, location, and purchase history, ' +
 					'your customers will only see the most relevant payment methods.',
-				'woocommerce-payments'
+				'woocommerce'
 			) }
 		</p>
 	</>
@@ -76,7 +76,7 @@ const PaymentMethodsSection = () => {
 								<h3 className="payment-methods__heading">
 									{ __(
 										'Payment methods',
-										'woocommerce-payments'
+										'woocommerce'
 									) }
 								</h3>
 							</div>
@@ -93,7 +93,7 @@ const PaymentMethodsSection = () => {
 									{ __(
 										'Manual capture is enabled, so any payment methods that ' +
 											"don't support it have been automatically disabled.",
-										'woocommerce-payments'
+										'woocommerce'
 									) }
 								</BannerNotice>
 							) }

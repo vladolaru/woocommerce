@@ -5,7 +5,7 @@
  * @package WooCommerce\Payments\MultiCurrency\Interfaces
  */
 
-namespace WCPay\MultiCurrency\Interfaces;
+namespace Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Interfaces;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -59,3 +59,5 @@ interface MultiCurrencyAccountInterface {
 	 */
 	public function get_provider_onboarding_page_url(): string;
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \interface_exists( 'WCPay\\MultiCurrency\\Interfaces\\MultiCurrencyAccountInterface', false ) || \class_alias( MultiCurrencyAccountInterface::class, 'WCPay\\MultiCurrency\\Interfaces\\MultiCurrencyAccountInterface', false );

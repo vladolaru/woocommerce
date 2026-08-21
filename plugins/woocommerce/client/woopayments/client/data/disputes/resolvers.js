@@ -92,7 +92,7 @@ export function* getDisputes( query ) {
 		yield controls.dispatch(
 			'core/notices',
 			'createErrorNotice',
-			__( 'Error retrieving disputes.', 'woocommerce-payments' )
+			__( 'Error retrieving disputes.', 'woocommerce' )
 		);
 	}
 }
@@ -113,7 +113,7 @@ export function* getDisputesSummary( query ) {
 			'createErrorNotice',
 			__(
 				'Error retrieving the summary of disputes.',
-				'woocommerce-payments'
+				'woocommerce'
 			)
 		);
 	}

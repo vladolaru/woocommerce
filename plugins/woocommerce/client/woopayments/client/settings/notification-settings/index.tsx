@@ -20,15 +20,15 @@ interface NotificationSettingsProps {
 
 export const NotificationSettingsDescription: React.FC = () => (
 	<>
-		<h2>{ __( 'Account notifications', 'woocommerce-payments' ) }</h2>
+		<h2>{ __( 'Account notifications', 'woocommerce' ) }</h2>
 		<p>
 			{ __(
 				'Receive important notifications about your WooPayments account.',
-				'woocommerce-payments'
+				'woocommerce'
 			) }
 		</p>
 		<ExternalLink href="https://woocommerce.com/document/woopayments/settings-guide/#account-notifications">
-			{ __( 'Learn more', 'woocommerce-payments' ) }
+			{ __( 'Learn more', 'woocommerce' ) }
 		</ExternalLink>
 	</>
 );

@@ -5,26 +5,28 @@
  * @package WooCommerce\Payments
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments;
+
 use Automattic\WooCommerce\Blocks\Payments\Integrations\AbstractPaymentMethodType;
-use WCPay\Fraud_Prevention\Fraud_Prevention_Service;
-use WCPay\WC_Payments_Checkout;
-use WCPay\WooPay\WooPay_Utilities;
+use Automattic\WooCommerce\Internal\WooPayments\FraudPrevention\FraudPreventionService;
+use Automattic\WooCommerce\Internal\WooPayments\Checkout;
+use Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPayUtilities;
 
 /**
  * The payment method, which allows the gateway to work with WooCommerce Blocks.
  */
-class WC_Payments_Blocks_Payment_Method extends AbstractPaymentMethodType {
+class BlocksPaymentMethod extends AbstractPaymentMethodType {
 	/**
 	 * The gateway instance.
 	 *
-	 * @var WC_Payment_Gateway_WCPay
+	 * @var Gateway
 	 */
 	private $gateway;
 
 	/**
 	 * WC Payments Checkout
 	 *
-	 * @var WC_Payments_Checkout
+	 * @var Checkout
 	 */
 	private $wc_payments_checkout;
 
@@ -32,9 +34,9 @@ class WC_Payments_Blocks_Payment_Method extends AbstractPaymentMethodType {
 	 * Initializes the class.
 	 */
 	public function initialize() {
-		$this->name                 = WC_Payment_Gateway_WCPay::GATEWAY_ID;
-		$this->gateway              = WC_Payments::get_gateway();
-		$this->wc_payments_checkout = WC_Payments::get_wc_payments_checkout();
+		$this->name                 = Gateway::GATEWAY_ID;
+		$this->gateway              = WooPayments::get_gateway();
+		$this->wc_payments_checkout = WooPayments::get_wc_payments_checkout();
 	}
 
 	/**
@@ -53,11 +55,11 @@ class WC_Payments_Blocks_Payment_Method extends AbstractPaymentMethodType {
 	 */
 	public function get_payment_method_script_handles() {
 		if ( ( is_cart() || is_checkout() || is_product() || has_block( 'woocommerce/checkout' ) || has_block( 'woocommerce/cart' ) || is_admin() ) ) {
-			WC_Payments_Utils::enqueue_style(
+			Utils::enqueue_style(
 				'wc-blocks-checkout-style',
 				plugins_url( 'dist/blocks-checkout.css', WCPAY_PLUGIN_FILE ),
 				[],
-				WC_Payments::get_file_version( 'dist/checkout.css' ),
+				WooPayments::get_file_version( 'dist/checkout.css' ),
 				'all'
 			);
 		}
@@ -70,11 +72,11 @@ class WC_Payments_Blocks_Payment_Method extends AbstractPaymentMethodType {
 			true
 		);
 
-		WC_Payments::register_script_with_dependencies( 'WCPAY_BLOCKS_CHECKOUT', 'dist/blocks-checkout', [ 'stripe' ] );
+		WooPayments::register_script_with_dependencies( 'WCPAY_BLOCKS_CHECKOUT', 'dist/blocks-checkout', [ 'stripe' ] );
 
-		wp_set_script_translations( 'WCPAY_BLOCKS_CHECKOUT', 'woocommerce-payments' );
+		wp_set_script_translations( 'WCPAY_BLOCKS_CHECKOUT', 'woocommerce' );
 
-		Fraud_Prevention_Service::maybe_append_fraud_prevention_token();
+		FraudPreventionService::maybe_append_fraud_prevention_token();
 
 		return [ 'WCPAY_BLOCKS_CHECKOUT' ];
 	}
@@ -85,13 +87,13 @@ class WC_Payments_Blocks_Payment_Method extends AbstractPaymentMethodType {
 	 * @return array An associative array, containing all necessary values.
 	 */
 	public function get_payment_method_data() {
-		$is_woopay_eligible = WC_Payments_Features::is_woopay_eligible(); // Feature flag.
+		$is_woopay_eligible = Features::is_woopay_eligible(); // Feature flag.
 		$is_woopay_enabled  = 'yes' === $this->gateway->get_option( 'platform_checkout', 'no' );
 		$woopay_config      = [];
 
 		if ( $is_woopay_eligible && $is_woopay_enabled ) {
 			$woopay_config = [
-				'woopayHost' => WooPay_Utilities::get_woopay_url(),
+				'woopayHost' => WooPayUtilities::get_woopay_url(),
 			];
 		}
 
@@ -106,3 +108,5 @@ class WC_Payments_Blocks_Payment_Method extends AbstractPaymentMethodType {
 		);
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Blocks_Payment_Method', false ) || \class_alias( BlocksPaymentMethod::class, 'WC_Payments_Blocks_Payment_Method', false );

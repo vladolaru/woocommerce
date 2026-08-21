@@ -29,7 +29,7 @@ const ConversionIndicator = ( {
 		<Tooltip
 			text={ sprintf(
 				/* translators: %s is a monetary amount */
-				__( 'Converted from %s', 'woocommerce-payments' ),
+				__( 'Converted from %s', 'woocommerce' ),
 				formatExplicitCurrency( amount, currency, false, baseCurrency )
 			) }
 			placement="bottom"

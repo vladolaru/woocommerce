@@ -5,11 +5,11 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Internal\Abilities\Domain;
+namespace Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain;
 
 use Automattic\WooCommerce\Abilities\AbilityDefinition;
-use WCPay\Internal\Abilities\AbilitiesRegistrar;
-use WCPay\Internal\Service\FileService;
+use Automattic\WooCommerce\Internal\WooPayments\Abilities\AbilitiesRegistrar;
+use Automattic\WooCommerce\Internal\WooPayments\Service\FileService;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -26,7 +26,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * @internal Only loaded when WooCommerce 10.9+ is active.
  *
- * @see \WCPay\Internal\Service\FileService::upload_evidence_file()
+ * @see \Automattic\WooCommerce\Internal\WooPayments\Service\FileService::upload_evidence_file()
  */
 class UploadDisputeEvidenceFile extends AbstractWCPayAbility implements AbilityDefinition {
 
@@ -66,8 +66,8 @@ class UploadDisputeEvidenceFile extends AbstractWCPayAbility implements AbilityD
 	 */
 	public static function get_registration_args(): array {
 		return [
-			'label'               => __( 'Upload dispute evidence file', 'woocommerce-payments' ),
-			'description'         => __( 'Upload a document (PDF, PNG, or JPEG) to use as dispute evidence. Returns a file object whose id can be passed to the document fields of woocommerce-payments/submit-dispute-evidence.', 'woocommerce-payments' ),
+			'label'               => __( 'Upload dispute evidence file', 'woocommerce' ),
+			'description'         => __( 'Upload a document (PDF, PNG, or JPEG) to use as dispute evidence. Returns a file object whose id can be passed to the document fields of woocommerce-payments/submit-dispute-evidence.', 'woocommerce' ),
 			'category'            => AbilitiesRegistrar::CATEGORY_SLUG,
 			'input_schema'        => [
 				'type'                 => 'object',
@@ -75,16 +75,16 @@ class UploadDisputeEvidenceFile extends AbstractWCPayAbility implements AbilityD
 				'properties'           => [
 					'file_name'     => [
 						'type'        => 'string',
-						'description' => __( 'File name including extension (e.g. receipt.pdf).', 'woocommerce-payments' ),
+						'description' => __( 'File name including extension (e.g. receipt.pdf).', 'woocommerce' ),
 					],
 					'file_type'     => [
 						'type'        => 'string',
 						'enum'        => self::ACCEPTED_FILE_TYPES,
-						'description' => __( 'File MIME type. One of application/pdf, image/jpeg, or image/png.', 'woocommerce-payments' ),
+						'description' => __( 'File MIME type. One of application/pdf, image/jpeg, or image/png.', 'woocommerce' ),
 					],
 					'file_contents' => [
 						'type'        => 'string',
-						'description' => __( 'Base64-encoded file contents. The decoded size must not exceed the dispute-evidence size limit.', 'woocommerce-payments' ),
+						'description' => __( 'Base64-encoded file contents. The decoded size must not exceed the dispute-evidence size limit.', 'woocommerce' ),
 					],
 				],
 				'additionalProperties' => false,
@@ -123,14 +123,14 @@ class UploadDisputeEvidenceFile extends AbstractWCPayAbility implements AbilityD
 		if ( '' === $file_name || '' === $file_type || '' === $file_contents ) {
 			return new \WP_Error(
 				'wcpay_missing_file_input',
-				__( 'file_name, file_type, and file_contents are all required to upload a file.', 'woocommerce-payments' )
+				__( 'file_name, file_type, and file_contents are all required to upload a file.', 'woocommerce' )
 			);
 		}
 
 		if ( ! in_array( $file_type, self::ACCEPTED_FILE_TYPES, true ) ) {
 			return new \WP_Error(
 				'wcpay_unsupported_file_type',
-				__( 'file_type must be one of application/pdf, image/jpeg, or image/png.', 'woocommerce-payments' )
+				__( 'file_type must be one of application/pdf, image/jpeg, or image/png.', 'woocommerce' )
 			);
 		}
 
@@ -141,7 +141,7 @@ class UploadDisputeEvidenceFile extends AbstractWCPayAbility implements AbilityD
 		if ( false === $decoded ) {
 			return new \WP_Error(
 				'wcpay_invalid_file_contents',
-				__( 'file_contents must be base64-encoded.', 'woocommerce-payments' )
+				__( 'file_contents must be base64-encoded.', 'woocommerce' )
 			);
 		}
 
@@ -150,7 +150,7 @@ class UploadDisputeEvidenceFile extends AbstractWCPayAbility implements AbilityD
 				'wcpay_file_too_large',
 				sprintf(
 					/* translators: %d: maximum file size in bytes. */
-					__( 'The file exceeds the %d-byte dispute-evidence size limit.', 'woocommerce-payments' ),
+					__( 'The file exceeds the %d-byte dispute-evidence size limit.', 'woocommerce' ),
 					self::MAX_FILE_SIZE_BYTES
 				)
 			);
@@ -168,3 +168,5 @@ class UploadDisputeEvidenceFile extends AbstractWCPayAbility implements AbilityD
 		return \wcpay_get_container()->get( FileService::class );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Internal\\Abilities\\Domain\\UploadDisputeEvidenceFile', false ) || \class_alias( UploadDisputeEvidenceFile::class, 'WCPay\\Internal\\Abilities\\Domain\\UploadDisputeEvidenceFile', false );

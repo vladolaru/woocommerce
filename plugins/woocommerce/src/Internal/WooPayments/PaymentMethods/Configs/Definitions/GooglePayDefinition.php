@@ -5,11 +5,11 @@
  * @package WCPay\PaymentMethods\Configs\Definitions
  */
 
-namespace WCPay\PaymentMethods\Configs\Definitions;
+namespace Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions;
 
-use WCPay\PaymentMethods\Configs\Interfaces\PaymentMethodDefinitionInterface;
-use WCPay\PaymentMethods\Configs\Constants\PaymentMethodCapability;
-use WCPay\PaymentMethods\Configs\Utils\PaymentMethodUtils;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Interfaces\PaymentMethodDefinitionInterface;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Constants\PaymentMethodCapability;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Utils\PaymentMethodUtils;
 
 /**
  * Class implementing the Google Pay payment method definition.
@@ -61,7 +61,7 @@ class GooglePayDefinition implements PaymentMethodDefinitionInterface {
 	 * @return string
 	 */
 	public static function get_title( ?string $_unused_account_country = null ): string {
-		return __( 'Google Pay', 'woocommerce-payments' );
+		return __( 'Google Pay', 'woocommerce' );
 	}
 
 	/**
@@ -94,7 +94,7 @@ class GooglePayDefinition implements PaymentMethodDefinitionInterface {
 	 * @return string
 	 */
 	public static function get_description( ?string $_unused_account_country = null ): string {
-		return __( 'Offer customers a fast, secure checkout experience with Google Pay.', 'woocommerce-payments' );
+		return __( 'Offer customers a fast, secure checkout experience with Google Pay.', 'woocommerce' );
 	}
 
 	/**
@@ -225,3 +225,5 @@ class GooglePayDefinition implements PaymentMethodDefinitionInterface {
 		return null;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\PaymentMethods\\Configs\\Definitions\\GooglePayDefinition', false ) || \class_alias( GooglePayDefinition::class, 'WCPay\\PaymentMethods\\Configs\\Definitions\\GooglePayDefinition', false );

@@ -44,7 +44,7 @@ const DownloadButton: React.FunctionComponent<
 			/>
 		</svg>
 		<span className="woocommerce-table__download-button__label">
-			{ __( 'Export', 'woocommerce-payments' ) }
+			{ __( 'Export', 'woocommerce' ) }
 		</span>
 	</Button>
 );

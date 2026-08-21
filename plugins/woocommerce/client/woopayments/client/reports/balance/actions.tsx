@@ -92,25 +92,25 @@ export const BalanceActions = (): JSX.Element => {
 		if ( ! hasDateFilterValue ) {
 			return __(
 				'Select a date range to enable Print and Export.',
-				'woocommerce-payments'
+				'woocommerce'
 			);
 		}
 		if ( isLoading ) {
 			return __(
 				'Print and Export are available once the Balance report finishes loading.',
-				'woocommerce-payments'
+				'woocommerce'
 			);
 		}
 		if ( hasStoreError || hasMalformedSummary ) {
 			return __(
 				'Print and Export are unavailable while the Balance report is unavailable.',
-				'woocommerce-payments'
+				'woocommerce'
 			);
 		}
 		if ( ! hasActivity ) {
 			return __(
 				'Print and Export are unavailable when the selected range has no Balance activity.',
-				'woocommerce-payments'
+				'woocommerce'
 			);
 		}
 		return '';
@@ -152,7 +152,7 @@ export const BalanceActions = (): JSX.Element => {
 				'error',
 				__(
 					'There was a problem generating your export.',
-					'woocommerce-payments'
+					'woocommerce'
 				)
 			);
 		}
@@ -188,7 +188,7 @@ export const BalanceActions = (): JSX.Element => {
 				}
 				__next40pxDefaultSize
 			>
-				{ __( 'Print', 'woocommerce-payments' ) }
+				{ __( 'Print', 'woocommerce' ) }
 			</Button>
 			<Button
 				variant="primary"
@@ -200,7 +200,7 @@ export const BalanceActions = (): JSX.Element => {
 				}
 				__next40pxDefaultSize
 			>
-				{ __( 'Export', 'woocommerce-payments' ) }
+				{ __( 'Export', 'woocommerce' ) }
 			</Button>
 		</div>
 	);

@@ -5,7 +5,7 @@
  * @package WCPay\Inline_Script_Payloads
  */
 
-namespace WCPay\Inline_Script_Payloads;
+namespace Automattic\WooCommerce\Internal\WooPayments\InlineScriptPayloads;
 
 /**
  * Class Woo_Payments_Payment_Method_Definitions.
@@ -15,16 +15,16 @@ namespace WCPay\Inline_Script_Payloads;
  * The advantage of this class with the `__toString` magic method is that the JS payload is lazily calculated
  * _only_ when the dependent script is actually loaded to the page.
  */
-class Woo_Payments_Payment_Method_Definitions {
+class WooPaymentsPaymentMethodDefinitions {
 	/**
 	 * Lazily calculates and returns the string that will be added to the page by the `wp_add_inline_script` function.
 	 *
 	 * @return string
 	 */
 	public function __toString() {
-		$account                           = \WC_Payments::get_account_service()->get_cached_account_data();
+		$account                           = \Automattic\WooCommerce\Internal\WooPayments\WooPayments::get_account_service()->get_cached_account_data();
 		$account_country                   = isset( $account['country'] ) ? strtoupper( $account['country'] ) : '';
-		$payment_method_map                = \WC_Payments::get_payment_method_map();
+		$payment_method_map                = \Automattic\WooCommerce\Internal\WooPayments\WooPayments::get_payment_method_map();
 		$payment_method_information_object = [];
 
 		foreach ( $payment_method_map as $id => $payment_method ) {
@@ -39,3 +39,5 @@ class Woo_Payments_Payment_Method_Definitions {
 			";
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Inline_Script_Payloads\\Woo_Payments_Payment_Method_Definitions', false ) || \class_alias( WooPaymentsPaymentMethodDefinitions::class, 'WCPay\\Inline_Script_Payloads\\Woo_Payments_Payment_Method_Definitions', false );

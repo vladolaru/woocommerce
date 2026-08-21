@@ -47,7 +47,7 @@ const WooPayExpressCheckoutItem = (): React.ReactElement | null => {
 			id="express-checkouts-woopay"
 		>
 			<PaymentMethodItem.Checkbox
-				label={ __( 'WooPay', 'woocommerce-payments' ) }
+				label={ __( 'WooPay', 'woocommerce' ) }
 				checked={ isWooPayEnabled }
 				disabled={ isStripeLinkEnabled }
 				onChange={ updateIsWooPayEnabled }
@@ -57,7 +57,7 @@ const WooPayExpressCheckoutItem = (): React.ReactElement | null => {
 				<div>
 					<PaymentMethodItem.Subgroup
 						Icon={ WooIcon }
-						label={ __( 'WooPay', 'woocommerce-payments' ) }
+						label={ __( 'WooPay', 'woocommerce' ) }
 					>
 						{
 							/* eslint-disable jsx-a11y/anchor-has-content */
@@ -65,7 +65,7 @@ const WooPayExpressCheckoutItem = (): React.ReactElement | null => {
 								? __(
 										'Boost conversion and customer loyalty by' +
 											' offering a single click, secure way to pay.',
-										'woocommerce-payments'
+										'woocommerce'
 								  )
 								: interpolateComponents( {
 										mixedString: __(
@@ -77,7 +77,7 @@ const WooPayExpressCheckoutItem = (): React.ReactElement | null => {
 												'and {{privacyLink}}Privacy Policy{{/privacyLink}}. ' +
 												'{{trackingLink}}Click here{{/trackingLink}} to learn more about the ' +
 												'data you will be sharing and opt-out options.',
-											'woocommerce-payments'
+											'woocommerce'
 										),
 										components: {
 											wooPayLink: (
@@ -120,7 +120,7 @@ const WooPayExpressCheckoutItem = (): React.ReactElement | null => {
 						href={ getPaymentMethodSettingsUrl( 'woopay' ) }
 						isSecondary
 					>
-						{ __( 'Customize', 'woocommerce-payments' ) }
+						{ __( 'Customize', 'woocommerce' ) }
 					</Button>
 				</PaymentMethodItem.Action>
 			</PaymentMethodItem.Body>
@@ -128,7 +128,7 @@ const WooPayExpressCheckoutItem = (): React.ReactElement | null => {
 				<InlineNotice status="warning" isDismissible={ false }>
 					{ __(
 						'To enable WooPay, you must first disable Link by Stripe.',
-						'woocommerce-payments'
+						'woocommerce'
 					) }
 				</InlineNotice>
 			) }

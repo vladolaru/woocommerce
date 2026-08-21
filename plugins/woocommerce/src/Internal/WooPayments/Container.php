@@ -5,16 +5,16 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay;
+namespace Automattic\WooCommerce\Internal\WooPayments;
 
-use WCPay\Vendor\Psr\Container\ContainerInterface;
-use WCPay\Vendor\League\Container\Exception\ContainerException;
-use WCPay\Internal\DependencyManagement\ExtendedContainer;
-use WCPay\Internal\DependencyManagement\ServiceProvider\PaymentsServiceProvider;
-use WCPay\Internal\DependencyManagement\DelegateContainer\LegacyContainer;
-use WCPay\Internal\DependencyManagement\DelegateContainer\WooContainer;
-use WCPay\Internal\DependencyManagement\ServiceProvider\GenericServiceProvider;
-use WCPay\Internal\DependencyManagement\ServiceProvider\ProxiesServiceProvider;
+use Automattic\WooCommerce\Internal\WooPayments\Vendor\Psr\Container\ContainerInterface;
+use Automattic\WooCommerce\Internal\WooPayments\Vendor\League\Container\Exception\ContainerException;
+use Automattic\WooCommerce\Internal\WooPayments\DependencyManagement\ExtendedContainer;
+use Automattic\WooCommerce\Internal\WooPayments\DependencyManagement\ServiceProvider\PaymentsServiceProvider;
+use Automattic\WooCommerce\Internal\WooPayments\DependencyManagement\DelegateContainer\LegacyContainer;
+use Automattic\WooCommerce\Internal\WooPayments\DependencyManagement\DelegateContainer\WooContainer;
+use Automattic\WooCommerce\Internal\WooPayments\DependencyManagement\ServiceProvider\GenericServiceProvider;
+use Automattic\WooCommerce\Internal\WooPayments\DependencyManagement\ServiceProvider\ProxiesServiceProvider;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -125,3 +125,5 @@ class Container implements ContainerInterface {
 		$this->container->addServiceProvider( new ProxiesServiceProvider() );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Container', false ) || \class_alias( Container::class, 'WCPay\\Container', false );

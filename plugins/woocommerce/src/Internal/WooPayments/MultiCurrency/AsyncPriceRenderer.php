@@ -5,7 +5,7 @@
  * @package WooCommerce\Payments\MultiCurrency
  */
 
-namespace WCPay\MultiCurrency;
+namespace Automattic\WooCommerce\Internal\WooPayments\MultiCurrency;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -222,3 +222,5 @@ class AsyncPriceRenderer {
 		);
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\MultiCurrency\\AsyncPriceRenderer', false ) || \class_alias( AsyncPriceRenderer::class, 'WCPay\\MultiCurrency\\AsyncPriceRenderer', false );

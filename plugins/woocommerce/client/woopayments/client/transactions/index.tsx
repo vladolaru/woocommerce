@@ -77,21 +77,21 @@ export const TransactionsPage: React.FC = () => {
 	const tabs = [
 		{
 			name: 'transactions-page',
-			title: __( 'Transactions', 'woocommerce-payments' ),
+			title: __( 'Transactions', 'woocommerce' ),
 			className: 'transactions-list',
 		},
 		{
 			name: 'uncaptured-page',
 			title: sprintf(
 				/* translators: %1: number of uncaptured authorizations */
-				__( 'Uncaptured (%1$s)', 'woocommerce-payments' ),
+				__( 'Uncaptured (%1$s)', 'woocommerce' ),
 				authorizationsSummary.count ?? '...'
 			),
 			className: 'authorizations-list',
 		},
 		{
 			name: 'blocked-page',
-			title: __( 'Blocked', 'woocommerce-payments' ),
+			title: __( 'Blocked', 'woocommerce' ),
 			className: 'blocked-list',
 		},
 	].filter( ( item ) => {

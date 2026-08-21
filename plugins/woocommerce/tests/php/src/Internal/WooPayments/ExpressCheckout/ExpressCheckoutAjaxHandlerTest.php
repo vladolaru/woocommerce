@@ -5,16 +5,24 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\Constants\Country_Code;
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\ExpressCheckout;
+
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CountryCode;
+use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\ExpressCheckout\ExpressCheckoutAjaxHandler;
+use Automattic\WooCommerce\Internal\WooPayments\ExpressCheckout\ExpressCheckoutButtonHelper;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+use WP_REST_Request;
 
 /**
  * WC_Payments_Express_Checkout_Ajax_Handler_Test class.
  */
-class WC_Payments_Express_Checkout_Ajax_Handler_Test extends WCPAY_UnitTestCase {
+class ExpressCheckoutAjaxHandlerTest extends WooPaymentsUnitTestCase {
 	/**
 	 * The test subject.
 	 *
-	 * @var WC_Payments_Express_Checkout_Ajax_Handler
+	 * @var ExpressCheckoutAjaxHandler
 	 */
 	private $ajax_handler;
 
@@ -24,20 +32,20 @@ class WC_Payments_Express_Checkout_Ajax_Handler_Test extends WCPAY_UnitTestCase 
 	public function set_up() {
 		parent::set_up();
 
-		$gateway_mock = $this->getMockBuilder( WC_Payment_Gateway_WCPay::class )
+		$gateway_mock = $this->getMockBuilder( Gateway::class )
 			->disableOriginalConstructor()
 			->getMock();
 
-		$account_mock = $this->getMockBuilder( WC_Payments_Account::class )
+		$account_mock = $this->getMockBuilder( Account::class )
 			->disableOriginalConstructor()
 			->getMock();
 
-		$express_checkout_button_helper_mock = new WC_Payments_Express_Checkout_Button_Helper(
+		$express_checkout_button_helper_mock = new ExpressCheckoutButtonHelper(
 			$gateway_mock,
 			$account_mock
 		);
 
-		$this->ajax_handler = new WC_Payments_Express_Checkout_Ajax_Handler(
+		$this->ajax_handler = new ExpressCheckoutAjaxHandler(
 			$express_checkout_button_helper_mock
 		);
 
@@ -311,14 +319,14 @@ class WC_Payments_Express_Checkout_Ajax_Handler_Test extends WCPAY_UnitTestCase 
 		$request->set_param(
 			'shipping_address',
 			[
-				'country' => Country_Code::HONG_KONG,
+				'country' => CountryCode::HONG_KONG,
 				'state'   => 'invalid-state',
 			]
 		);
 
 		$this->ajax_handler->tokenized_cart_store_api_address_normalization( null, null, $request );
 		$shipping_address = $request->get_param( 'shipping_address' );
-		$this->assertEquals( Country_Code::HONG_KONG, $shipping_address['country'] );
+		$this->assertEquals( CountryCode::HONG_KONG, $shipping_address['country'] );
 		$this->assertEquals( 'invalid-state', $shipping_address['state'] );
 	}
 
@@ -333,7 +341,7 @@ class WC_Payments_Express_Checkout_Ajax_Handler_Test extends WCPAY_UnitTestCase 
 		$request->set_param(
 			'shipping_address',
 			[
-				'country'  => Country_Code::HONG_KONG,
+				'country'  => CountryCode::HONG_KONG,
 				'state'    => 'invalid-state',
 				'postcode' => 'kowloon',
 			]
@@ -341,7 +349,7 @@ class WC_Payments_Express_Checkout_Ajax_Handler_Test extends WCPAY_UnitTestCase 
 
 		$this->ajax_handler->tokenized_cart_store_api_address_normalization( null, null, $request );
 		$shipping_address = $request->get_param( 'shipping_address' );
-		$this->assertEquals( Country_Code::HONG_KONG, $shipping_address['country'] );
+		$this->assertEquals( CountryCode::HONG_KONG, $shipping_address['country'] );
 		$this->assertEquals( 'KOWLOON', $shipping_address['state'] );
 	}
 
@@ -356,7 +364,7 @@ class WC_Payments_Express_Checkout_Ajax_Handler_Test extends WCPAY_UnitTestCase 
 		$request->set_param(
 			'shipping_address',
 			[
-				'country'  => Country_Code::HONG_KONG,
+				'country'  => CountryCode::HONG_KONG,
 				'state'    => 'invalid-state',
 				'postcode' => '九龍',
 			]
@@ -364,7 +372,7 @@ class WC_Payments_Express_Checkout_Ajax_Handler_Test extends WCPAY_UnitTestCase 
 
 		$this->ajax_handler->tokenized_cart_store_api_address_normalization( null, null, $request );
 		$shipping_address = $request->get_param( 'shipping_address' );
-		$this->assertEquals( Country_Code::HONG_KONG, $shipping_address['country'] );
+		$this->assertEquals( CountryCode::HONG_KONG, $shipping_address['country'] );
 		$this->assertEquals( 'KOWLOON', $shipping_address['state'] );
 	}
 
@@ -381,7 +389,7 @@ class WC_Payments_Express_Checkout_Ajax_Handler_Test extends WCPAY_UnitTestCase 
 		$request->set_param(
 			'shipping_address',
 			[
-				'country' => Country_Code::HONG_KONG,
+				'country' => CountryCode::HONG_KONG,
 				'state'   => 'Hong Kong',
 			]
 		);
@@ -402,7 +410,7 @@ class WC_Payments_Express_Checkout_Ajax_Handler_Test extends WCPAY_UnitTestCase 
 		$request->set_param(
 			'billing_address',
 			[
-				'country' => Country_Code::HONG_KONG,
+				'country' => CountryCode::HONG_KONG,
 				'state'   => 'Hong Kong',
 			]
 		);
@@ -424,7 +432,7 @@ class WC_Payments_Express_Checkout_Ajax_Handler_Test extends WCPAY_UnitTestCase 
 		$request->set_param(
 			'shipping_address',
 			[
-				'country'  => Country_Code::HONG_KONG,
+				'country'  => CountryCode::HONG_KONG,
 				'state'    => 'invalid-state',
 				'postcode' => 'New Territories',
 			]
@@ -446,7 +454,7 @@ class WC_Payments_Express_Checkout_Ajax_Handler_Test extends WCPAY_UnitTestCase 
 		$request->set_param(
 			'shipping_address',
 			[
-				'country'  => Country_Code::HONG_KONG,
+				'country'  => CountryCode::HONG_KONG,
 				'state'    => 'invalid-state',
 				'postcode' => '新界',
 			]
@@ -468,7 +476,7 @@ class WC_Payments_Express_Checkout_Ajax_Handler_Test extends WCPAY_UnitTestCase 
 		$request->set_param(
 			'billing_address',
 			[
-				'country'  => Country_Code::HONG_KONG,
+				'country'  => CountryCode::HONG_KONG,
 				'state'    => 'invalid-state',
 				'postcode' => 'New Territories',
 			]
@@ -490,7 +498,7 @@ class WC_Payments_Express_Checkout_Ajax_Handler_Test extends WCPAY_UnitTestCase 
 		$request->set_param(
 			'shipping_address',
 			[
-				'country'  => Country_Code::HONG_KONG,
+				'country'  => CountryCode::HONG_KONG,
 				'state'    => 'invalid-state',
 				'postcode' => 'Hong Kong Island',
 			]
@@ -514,7 +522,7 @@ class WC_Payments_Express_Checkout_Ajax_Handler_Test extends WCPAY_UnitTestCase 
 		$request->set_param(
 			'shipping_address',
 			[
-				'country'  => Country_Code::HONG_KONG,
+				'country'  => CountryCode::HONG_KONG,
 				'state'    => '',
 				'postcode' => '',
 				'city'     => 'Tai Po',
@@ -537,7 +545,7 @@ class WC_Payments_Express_Checkout_Ajax_Handler_Test extends WCPAY_UnitTestCase 
 		$request->set_param(
 			'billing_address',
 			[
-				'country'  => Country_Code::HONG_KONG,
+				'country'  => CountryCode::HONG_KONG,
 				'state'    => '',
 				'postcode' => '',
 				'city'     => 'Tai Po',
@@ -560,7 +568,7 @@ class WC_Payments_Express_Checkout_Ajax_Handler_Test extends WCPAY_UnitTestCase 
 		$request->set_param(
 			'billing_address',
 			[
-				'country'  => Country_Code::HONG_KONG,
+				'country'  => CountryCode::HONG_KONG,
 				'state'    => '',
 				'postcode' => '',
 				'city'     => 'Kowloon City',
@@ -583,7 +591,7 @@ class WC_Payments_Express_Checkout_Ajax_Handler_Test extends WCPAY_UnitTestCase 
 		$request->set_param(
 			'billing_address',
 			[
-				'country'  => Country_Code::HONG_KONG,
+				'country'  => CountryCode::HONG_KONG,
 				'state'    => '',
 				'postcode' => '',
 				'city'     => 'Central',
@@ -606,7 +614,7 @@ class WC_Payments_Express_Checkout_Ajax_Handler_Test extends WCPAY_UnitTestCase 
 		$request->set_param(
 			'billing_address',
 			[
-				'country'  => Country_Code::HONG_KONG,
+				'country'  => CountryCode::HONG_KONG,
 				'state'    => '',
 				'postcode' => '',
 				'city'     => '大埔',
@@ -629,7 +637,7 @@ class WC_Payments_Express_Checkout_Ajax_Handler_Test extends WCPAY_UnitTestCase 
 		$request->set_param(
 			'billing_address',
 			[
-				'country'  => Country_Code::HONG_KONG,
+				'country'  => CountryCode::HONG_KONG,
 				'state'    => '',
 				'postcode' => 'HongKong',
 			]

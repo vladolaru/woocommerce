@@ -5,10 +5,10 @@
  * @package WCPay\MultiCurrency\Compatibility
  */
 
-namespace WCPay\MultiCurrency\Compatibility;
+namespace Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Compatibility;
 
-use WCPay\MultiCurrency\MultiCurrency;
-use WCPay\MultiCurrency\Utils;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Utils;
 
 /**
  * Class that sets up base options for compatibility classes.
@@ -48,3 +48,5 @@ abstract class BaseCompatibility {
 	 */
 	abstract public function init();
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\MultiCurrency\\Compatibility\\BaseCompatibility', false ) || \class_alias( BaseCompatibility::class, 'WCPay\\MultiCurrency\\Compatibility\\BaseCompatibility', false );

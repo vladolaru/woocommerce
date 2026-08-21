@@ -5,10 +5,10 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Internal\Abilities\Domain;
+namespace Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain;
 
 use Automattic\WooCommerce\Abilities\AbilityDefinition;
-use WCPay\Internal\Abilities\AbilitiesRegistrar;
+use Automattic\WooCommerce\Internal\WooPayments\Abilities\AbilitiesRegistrar;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -19,7 +19,7 @@ defined( 'ABSPATH' ) || exit;
  * dispute du_X and by when?'. Returns `WP_Error( 'wcpay_missing_dispute_id' )`
  * when `dispute_id` is missing, empty, or non-string.
  *
- * @see \WC_REST_Payments_Disputes_Controller::get_dispute()
+ * @see \Automattic\WooCommerce\Internal\WooPayments\RestApi\DisputesRestController::get_dispute()
  */
 class GetDispute implements AbilityDefinition {
 
@@ -39,8 +39,8 @@ class GetDispute implements AbilityDefinition {
 	 */
 	public static function get_registration_args(): array {
 		return [
-			'label'               => __( 'Get dispute by ID', 'woocommerce-payments' ),
-			'description'         => __( 'Look up a single dispute by ID. Answers \'what evidence is needed for dispute du_X and by when?\'.', 'woocommerce-payments' ),
+			'label'               => __( 'Get dispute by ID', 'woocommerce' ),
+			'description'         => __( 'Look up a single dispute by ID. Answers \'what evidence is needed for dispute du_X and by when?\'.', 'woocommerce' ),
 			'category'            => AbilitiesRegistrar::CATEGORY_SLUG,
 			'input_schema'        => [
 				'type'                 => 'object',
@@ -73,7 +73,7 @@ class GetDispute implements AbilityDefinition {
 	/**
 	 * Execute the get-dispute ability.
 	 *
-	 * @see \WC_REST_Payments_Disputes_Controller::get_dispute()
+	 * @see \Automattic\WooCommerce\Internal\WooPayments\RestApi\DisputesRestController::get_dispute()
 	 *
 	 * @param array{dispute_id: string} $input Ability input.
 	 * @return array|\WP_Error
@@ -82,10 +82,12 @@ class GetDispute implements AbilityDefinition {
 		if ( ! is_array( $input ) || empty( $input['dispute_id'] ) || ! is_string( $input['dispute_id'] ) ) {
 			return new \WP_Error(
 				'wcpay_missing_dispute_id',
-				__( 'A non-empty `dispute_id` is required.', 'woocommerce-payments' )
+				__( 'A non-empty `dispute_id` is required.', 'woocommerce' )
 			);
 		}
 		$dispute_id = $input['dispute_id'];
 		return AbilitiesRegistrar::delegate_to_rest_controller( 'GET', '/wc/v3/payments/disputes/' . rawurlencode( $dispute_id ) );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Internal\\Abilities\\Domain\\GetDispute', false ) || \class_alias( GetDispute::class, 'WCPay\\Internal\\Abilities\\Domain\\GetDispute', false );

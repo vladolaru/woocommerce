@@ -5,8 +5,10 @@
  * @package WooCommerce\Payments\Tasks
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments;
+
 use Automattic\WooCommerce\Admin\Features\OnboardingTasks\TaskLists;
-use WooCommerce\Payments\Tasks\WC_Payments_Task_Disputes;
+use Automattic\WooCommerce\Internal\WooPayments\Tasks\TaskDisputes;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -15,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Hooks into WC TaskLists to display WCPay tasks.
  */
-class WC_Payments_Tasks {
+class Tasks {
 
 	/**
 	 * WC_Payments_Admin_Tasks constructor.
@@ -27,21 +29,22 @@ class WC_Payments_Tasks {
 			return;
 		}
 
-		add_action( 'init', [ __CLASS__, 'add_task_disputes_need_response' ] );
+		add_action( 'init', [ 'WC_Payments_Tasks', 'add_task_disputes_need_response' ] );
 	}
 
 	/**
 	 * Adds a task to the WC 'Things to do next' task list the if disputes awaiting response.
 	 */
 	public static function add_task_disputes_need_response() {
-		$account_service = WC_Payments::get_account_service();
+		$account_service = WooPayments::get_account_service();
 		// The task is not required if the account service is unavailable or the Stripe account is invalid.
 		if ( ! $account_service || ! $account_service->is_stripe_account_valid() ) {
 			return;
 		}
-		include_once WCPAY_ABSPATH . 'includes/admin/tasks/class-wc-payments-task-disputes.php';
 
 		// 'extended' = 'Things to do next' task list on WooCommerce > Home.
-		TaskLists::add_task( 'extended', new WC_Payments_Task_Disputes() );
+		TaskLists::add_task( 'extended', new TaskDisputes() );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Tasks', false ) || \class_alias( Tasks::class, 'WC_Payments_Tasks', false );

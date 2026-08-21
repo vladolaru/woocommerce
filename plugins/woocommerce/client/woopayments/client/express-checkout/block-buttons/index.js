@@ -66,7 +66,7 @@ export const expressCheckoutElementApplePay = ( api ) => ( {
 	title: 'WooPayments - Apple Pay',
 	description: __(
 		"An easy, secure way to pay that's accepted on millions of stores.",
-		'woocommerce-payments'
+		'woocommerce'
 	),
 	gatewayId: 'woocommerce_payments',
 	content: (
@@ -97,7 +97,7 @@ export const expressCheckoutElementGooglePay = ( api ) => ( {
 	title: 'WooPayments - Google Pay',
 	description: __(
 		'Simplify checkout with fewer steps to pay.',
-		'woocommerce-payments'
+		'woocommerce'
 	),
 	gatewayId: 'woocommerce_payments',
 	content: (
@@ -129,7 +129,7 @@ export const expressCheckoutElementAmazonPay = ( api ) => ( {
 	paymentMethodId: PAYMENT_METHOD_NAME_EXPRESS_CHECKOUT_ELEMENT,
 	name: PAYMENT_METHOD_NAME_EXPRESS_CHECKOUT_ELEMENT + '_amazonPay',
 	title: 'WooPayments - Amazon Pay',
-	description: __( 'Pay with your Amazon account.', 'woocommerce-payments' ),
+	description: __( 'Pay with your Amazon account.', 'woocommerce' ),
 	gatewayId: 'woocommerce_payments',
 	content: (
 		<ExpressCheckoutContainer

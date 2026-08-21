@@ -5,13 +5,16 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\Core\Exceptions\Server\Request\Invalid_Request_Parameter_Exception;
-use WCPay\Core\Server\Request\Update_Account;
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Core\Server\Request;
+
+use Automattic\WooCommerce\Internal\WooPayments\Core\Exceptions\Server\Request\InvalidRequestParameterException;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\UpdateAccount;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
 
 /**
  * WCPay\Core\Server\Update_Account_Test unit tests.
  */
-class Update_Account_Test extends WCPAY_UnitTestCase {
+class UpdateAccountTest extends WooPaymentsUnitTestCase {
 	public function test_update_account_request_will_be_created_with_from_account_settings() {
 		// Create request.
 		$account_setting = [
@@ -31,10 +34,10 @@ class Update_Account_Test extends WCPAY_UnitTestCase {
 			'locale'                          => 'test locale',
 		];
 
-		$request = Update_Account::from_account_settings( $account_setting );
+		$request = UpdateAccount::from_account_settings( $account_setting );
 
 		// Assert request class.
-		$this->assertInstanceOf( Update_Account::class, $request );
+		$this->assertInstanceOf( UpdateAccount::class, $request );
 
 		// Assert params.
 		$params = $request->get_params();
@@ -62,20 +65,20 @@ class Update_Account_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_from_account_settings_with_empty_input_will_throw_exception() {
-		$this->expectException( Invalid_Request_Parameter_Exception::class );
+		$this->expectException( InvalidRequestParameterException::class );
 		$this->expectExceptionMessage( 'No account settings provided' );
 
-		Update_Account::from_account_settings( [] );
+		UpdateAccount::from_account_settings( [] );
 	}
 
 	public function test_from_account_settings_with_non_existing_param_continue_to_run() {
 		$non_existing_param = 'non_existing_param';
 
 		// Do not throw any error at this point as the code continues to run even with a non-existing param.
-		$request = Update_Account::from_account_settings( [ $non_existing_param => 'test_value' ] );
+		$request = UpdateAccount::from_account_settings( [ $non_existing_param => 'test_value' ] );
 
 		// Check this non-existing param will throw exception.
-		$this->expectException( Invalid_Request_Parameter_Exception::class );
+		$this->expectException( InvalidRequestParameterException::class );
 		$this->expectExceptionMessage( "The passed key $non_existing_param does not exist in Request class" );
 		$request->get_param( $non_existing_param );
 	}

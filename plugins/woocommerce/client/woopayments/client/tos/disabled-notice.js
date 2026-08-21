@@ -28,13 +28,13 @@ const showTosNotice = ( settingsUrl ) => {
 	createInfoNotice(
 		sprintf(
 			/* translators: %s: WooPayments */
-			__( 'Disabled %s', 'woocommerce-payments' ),
+			__( 'Disabled %s', 'woocommerce' ),
 			'WooPayments'
 		),
 		{
 			actions: [
 				{
-					label: __( 'Undo', 'woocommerce-payments' ),
+					label: __( 'Undo', 'woocommerce' ),
 					onClick: enableGateway,
 				},
 			],

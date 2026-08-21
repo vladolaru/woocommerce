@@ -5,32 +5,46 @@
  * @package WooCommerce\Payments\Tests
  */
 
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments;
+
 use PHPUnit\Framework\MockObject\MockObject;
-use WCPay\Constants\Payment_Method;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentMethod;
+use Automattic\WooCommerce\Internal\WooPayments\CustomerService;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentTokens\AmazonPayToken;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentTokens\LinkToken;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentTokens\SepaToken;
+use Automattic\WooCommerce\Internal\WooPayments\TokenService;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use Database_Cache;
+use Exception;
+use ReflectionClass;
+use WC_Payment_Token_CC;
 
 /**
  * WC_Payments_Token_Service unit tests.
  */
-class WC_Payments_Token_Service_Test extends WCPAY_UnitTestCase {
+class TokenServiceTest extends WooPaymentsUnitTestCase {
 
 	/**
 	 * System under test.
 	 *
-	 * @var WC_Payments_Token_Service
+	 * @var TokenService
 	 */
 	private $token_service;
 
 	/**
 	 * Mock WC_Payments_API_Client.
 	 *
-	 * @var WC_Payments_API_Client|MockObject
+	 * @var ApiClient|MockObject
 	 */
 	private $mock_api_client;
 
 	/**
 	 * Mock WC_Payments_Customer_Service.
 	 *
-	 * @var WC_Payments_Customer_Service|MockObject
+	 * @var CustomerService|MockObject
 	 */
 	private $mock_customer_service;
 
@@ -45,7 +59,7 @@ class WC_Payments_Token_Service_Test extends WCPAY_UnitTestCase {
 	protected $mock_cache;
 
 	/**
-	 * @var WC_Payment_Gateway_WCPay
+	 * @var Gateway
 	 */
 	private $original_gateway;
 
@@ -55,19 +69,19 @@ class WC_Payments_Token_Service_Test extends WCPAY_UnitTestCase {
 	public function set_up() {
 		parent::set_up();
 
-		$this->original_gateway = WC_Payments::get_gateway();
+		$this->original_gateway = WooPayments::get_gateway();
 
 		$this->user_id = get_current_user_id();
 		wp_set_current_user( 1 );
 
-		$this->mock_api_client       = $this->createMock( WC_Payments_API_Client::class );
-		$this->mock_customer_service = $this->createMock( WC_Payments_Customer_Service::class );
+		$this->mock_api_client       = $this->createMock( ApiClient::class );
+		$this->mock_customer_service = $this->createMock( CustomerService::class );
 		// Mock the main class's cache service.
-		$this->_cache     = WC_Payments::get_database_cache();
-		$this->mock_cache = $this->createMock( WCPay\Database_Cache::class );
-		WC_Payments::set_database_cache( $this->mock_cache );
+		$this->_cache     = WooPayments::get_database_cache();
+		$this->mock_cache = $this->createMock( \Automattic\WooCommerce\Internal\WooPayments\DatabaseCache::class );
+		WooPayments::set_database_cache( $this->mock_cache );
 
-		$this->token_service = new WC_Payments_Token_Service( $this->mock_api_client, $this->mock_customer_service );
+		$this->token_service = new TokenService( $this->mock_api_client, $this->mock_customer_service );
 	}
 
 	/**
@@ -76,8 +90,8 @@ class WC_Payments_Token_Service_Test extends WCPAY_UnitTestCase {
 	public function tear_down() {
 		wp_set_current_user( $this->user_id );
 		// Restore the cache service in the main class.
-		WC_Payments::set_database_cache( $this->_cache );
-		WC_Payments::set_gateway( $this->original_gateway );
+		WooPayments::set_database_cache( $this->_cache );
+		WooPayments::set_gateway( $this->original_gateway );
 		parent::tear_down();
 	}
 
@@ -94,7 +108,7 @@ class WC_Payments_Token_Service_Test extends WCPAY_UnitTestCase {
 				'exp_month' => 6,
 				'exp_year'  => $expiry_year,
 			],
-			'type' => Payment_Method::CARD,
+			'type' => PaymentMethod::CARD,
 		];
 
 		$token = $this->token_service->add_token_to_user( $mock_payment_method, wp_get_current_user() );
@@ -119,7 +133,7 @@ class WC_Payments_Token_Service_Test extends WCPAY_UnitTestCase {
 				'exp_month' => 6,
 				'exp_year'  => $expiry_year,
 			],
-			'type' => Payment_Method::CARD,
+			'type' => PaymentMethod::CARD,
 		];
 
 		$token = $this->token_service->add_token_to_user( $mock_payment_method, wp_get_current_user() );
@@ -144,7 +158,7 @@ class WC_Payments_Token_Service_Test extends WCPAY_UnitTestCase {
 				'exp_month'     => 6,
 				'exp_year'      => $expiry_year,
 			],
-			'type' => Payment_Method::CARD,
+			'type' => PaymentMethod::CARD,
 		];
 
 		$token = $this->token_service->add_token_to_user( $mock_payment_method, wp_get_current_user() );
@@ -167,7 +181,7 @@ class WC_Payments_Token_Service_Test extends WCPAY_UnitTestCase {
 			'sepa_debit' => [
 				'last4' => '3000',
 			],
-			'type'       => Payment_Method::SEPA,
+			'type'       => PaymentMethod::SEPA,
 		];
 
 		$token = $this->token_service->add_token_to_user( $mock_payment_method, wp_get_current_user() );
@@ -176,7 +190,7 @@ class WC_Payments_Token_Service_Test extends WCPAY_UnitTestCase {
 		$this->assertEquals( 1, $token->get_user_id() );
 		$this->assertEquals( 'pm_mock', $token->get_token() );
 		$this->assertEquals( '3000', $token->get_last4() );
-		$this->assertInstanceOf( WC_Payment_Token_WCPay_SEPA::class, $token );
+		$this->assertInstanceOf( SepaToken::class, $token );
 	}
 
 	/**
@@ -188,7 +202,7 @@ class WC_Payments_Token_Service_Test extends WCPAY_UnitTestCase {
 			'sepa_debit' => [
 				'last4' => '3000',
 			],
-			'type'       => Payment_Method::SEPA,
+			'type'       => PaymentMethod::SEPA,
 		];
 
 		$token = $this->token_service->add_token_to_user( $mock_payment_method, wp_get_current_user() );
@@ -197,7 +211,7 @@ class WC_Payments_Token_Service_Test extends WCPAY_UnitTestCase {
 		$this->assertEquals( 1, $token->get_user_id() );
 		$this->assertEquals( 'pm_mock', $token->get_token() );
 		$this->assertEquals( '3000', $token->get_last4() );
-		$this->assertInstanceOf( WC_Payment_Token_WCPay_SEPA::class, $token );
+		$this->assertInstanceOf( SepaToken::class, $token );
 	}
 
 	/**
@@ -209,7 +223,7 @@ class WC_Payments_Token_Service_Test extends WCPAY_UnitTestCase {
 			'sepa_debit' => [
 				'last4' => '3000',
 			],
-			'type'       => Payment_Method::SEPA,
+			'type'       => PaymentMethod::SEPA,
 		];
 
 		$token = $this->token_service->add_token_to_user( $mock_payment_method, wp_get_current_user() );
@@ -218,7 +232,7 @@ class WC_Payments_Token_Service_Test extends WCPAY_UnitTestCase {
 		$this->assertEquals( 1, $token->get_user_id() );
 		$this->assertEquals( 'pm_mock', $token->get_token() );
 		$this->assertEquals( '3000', $token->get_last4() );
-		$this->assertInstanceOf( WC_Payment_Token_WCPay_SEPA::class, $token );
+		$this->assertInstanceOf( SepaToken::class, $token );
 	}
 
 	/**
@@ -230,7 +244,7 @@ class WC_Payments_Token_Service_Test extends WCPAY_UnitTestCase {
 			'link' => [
 				'email' => 'test@test.com',
 			],
-			'type' => Payment_Method::LINK,
+			'type' => PaymentMethod::LINK,
 		];
 
 		$token = $this->token_service->add_token_to_user( $mock_payment_method, wp_get_current_user() );
@@ -240,7 +254,7 @@ class WC_Payments_Token_Service_Test extends WCPAY_UnitTestCase {
 		$this->assertSame( 'pm_mock', $token->get_token() );
 		$this->assertSame( 'test@test.com', $token->get_email() );
 		$this->assertSame( '***test@test.com', $token->get_redacted_email() );
-		$this->assertInstanceOf( WC_Payment_Token_WCPay_Link::class, $token );
+		$this->assertInstanceOf( LinkToken::class, $token );
 	}
 
 	/**
@@ -252,7 +266,7 @@ class WC_Payments_Token_Service_Test extends WCPAY_UnitTestCase {
 			'link' => [
 				'email' => 'test@test.com',
 			],
-			'type' => Payment_Method::LINK,
+			'type' => PaymentMethod::LINK,
 		];
 
 		$token = $this->token_service->add_token_to_user( $mock_payment_method, wp_get_current_user() );
@@ -262,7 +276,7 @@ class WC_Payments_Token_Service_Test extends WCPAY_UnitTestCase {
 		$this->assertSame( 'pm_mock', $token->get_token() );
 		$this->assertSame( 'test@test.com', $token->get_email() );
 		$this->assertSame( '***test@test.com', $token->get_redacted_email() );
-		$this->assertInstanceOf( WC_Payment_Token_WCPay_Link::class, $token );
+		$this->assertInstanceOf( LinkToken::class, $token );
 	}
 
 	/**
@@ -274,7 +288,7 @@ class WC_Payments_Token_Service_Test extends WCPAY_UnitTestCase {
 			'link' => [
 				'email' => 'test@test.com',
 			],
-			'type' => Payment_Method::LINK,
+			'type' => PaymentMethod::LINK,
 		];
 
 		$token = $this->token_service->add_token_to_user( $mock_payment_method, wp_get_current_user() );
@@ -284,7 +298,7 @@ class WC_Payments_Token_Service_Test extends WCPAY_UnitTestCase {
 		$this->assertSame( 'pm_mock', $token->get_token() );
 		$this->assertSame( 'test@test.com', $token->get_email() );
 		$this->assertSame( '***test@test.com', $token->get_redacted_email() );
-		$this->assertInstanceOf( WC_Payment_Token_WCPay_Link::class, $token );
+		$this->assertInstanceOf( LinkToken::class, $token );
 	}
 
 	/**
@@ -297,7 +311,7 @@ class WC_Payments_Token_Service_Test extends WCPAY_UnitTestCase {
 			'billing_details' => [
 				'email' => 'test@amazon.com',
 			],
-			'type'            => \WCPay\PaymentMethods\Configs\Definitions\AmazonPayDefinition::get_id(),
+			'type'            => \Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\AmazonPayDefinition::get_id(),
 		];
 
 		$token = $this->token_service->add_token_to_user( $mock_payment_method, wp_get_current_user() );
@@ -307,7 +321,7 @@ class WC_Payments_Token_Service_Test extends WCPAY_UnitTestCase {
 		$this->assertEquals( 'pm_mock', $token->get_token() );
 		// Email is stored in redacted format for privacy.
 		$this->assertEquals( '***test@amazon.com', $token->get_email() );
-		$this->assertInstanceOf( WC_Payment_Token_WCPay_Amazon_Pay::class, $token );
+		$this->assertInstanceOf( AmazonPayToken::class, $token );
 	}
 
 	/**
@@ -317,7 +331,7 @@ class WC_Payments_Token_Service_Test extends WCPAY_UnitTestCase {
 		$mock_payment_method = [
 			'id'         => 'pm_mock',
 			'amazon_pay' => [],
-			'type'       => \WCPay\PaymentMethods\Configs\Definitions\AmazonPayDefinition::get_id(),
+			'type'       => \Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\AmazonPayDefinition::get_id(),
 		];
 
 		$token = $this->token_service->add_token_to_user( $mock_payment_method, wp_get_current_user() );
@@ -326,7 +340,7 @@ class WC_Payments_Token_Service_Test extends WCPAY_UnitTestCase {
 		$this->assertEquals( 1, $token->get_user_id() );
 		$this->assertEquals( 'pm_mock', $token->get_token() );
 		$this->assertEmpty( $token->get_email() );
-		$this->assertInstanceOf( WC_Payment_Token_WCPay_Amazon_Pay::class, $token );
+		$this->assertInstanceOf( AmazonPayToken::class, $token );
 	}
 
 	public function test_add_payment_method_to_user() {
@@ -339,7 +353,7 @@ class WC_Payments_Token_Service_Test extends WCPAY_UnitTestCase {
 				'exp_month' => 6,
 				'exp_year'  => $expiry_year,
 			],
-			'type' => Payment_Method::CARD,
+			'type' => PaymentMethod::CARD,
 		];
 
 		$this->mock_api_client
@@ -370,7 +384,7 @@ class WC_Payments_Token_Service_Test extends WCPAY_UnitTestCase {
 				'exp_month' => 6,
 				'exp_year'  => $expiry_year,
 			],
-			'type' => Payment_Method::CARD,
+			'type' => PaymentMethod::CARD,
 		];
 
 		$this->mock_api_client
@@ -401,7 +415,7 @@ class WC_Payments_Token_Service_Test extends WCPAY_UnitTestCase {
 				'exp_month'     => 6,
 				'exp_year'      => $expiry_year,
 			],
-			'type' => Payment_Method::CARD,
+			'type' => PaymentMethod::CARD,
 		];
 
 		$this->mock_api_client
@@ -531,9 +545,9 @@ class WC_Payments_Token_Service_Test extends WCPAY_UnitTestCase {
 
 	public function test_woocommerce_get_customer_payment_tokens_multiple_tokens_multiple_types() {
 		$customer_id     = 'cus_12345';
-		$payment_methods = [ Payment_Method::CARD, Payment_Method::SEPA, Payment_Method::LINK ];
+		$payment_methods = [ PaymentMethod::CARD, PaymentMethod::SEPA, PaymentMethod::LINK ];
 
-		$gateway = WC_Payments::get_gateway();
+		$gateway = WooPayments::get_gateway();
 		$gateway->settings['upe_enabled_payment_method_ids'] = $payment_methods;
 
 		// Array keys should match the database ID of the token.
@@ -562,8 +576,8 @@ class WC_Payments_Token_Service_Test extends WCPAY_UnitTestCase {
 			->expects( $this->exactly( 3 ) )
 			->method( 'get_payment_methods_for_customer' )
 			->withConsecutive(
-				[ $customer_id, Payment_Method::CARD ],
-				[ $customer_id, Payment_Method::LINK ]
+				[ $customer_id, PaymentMethod::CARD ],
+				[ $customer_id, PaymentMethod::LINK ]
 			)
 			->willReturnOnConsecutiveCalls(
 				[
@@ -580,8 +594,8 @@ class WC_Payments_Token_Service_Test extends WCPAY_UnitTestCase {
 				]
 			);
 
-		$card_and_link_result = $this->token_service->woocommerce_get_customer_payment_tokens( $all_saved_tokens, 1, WC_Payment_Gateway_WCPay::GATEWAY_ID );
-		$sepa_result          = $this->token_service->woocommerce_get_customer_payment_tokens( $all_saved_tokens, 1, WC_Payment_Gateway_WCPay::GATEWAY_ID . '_' . Payment_Method::SEPA );
+		$card_and_link_result = $this->token_service->woocommerce_get_customer_payment_tokens( $all_saved_tokens, 1, Gateway::GATEWAY_ID );
+		$sepa_result          = $this->token_service->woocommerce_get_customer_payment_tokens( $all_saved_tokens, 1, Gateway::GATEWAY_ID . '_' . PaymentMethod::SEPA );
 
 		$this->assertSame(
 			array_keys( $card_tokens + $stripe_link_tokens ),
@@ -646,9 +660,9 @@ class WC_Payments_Token_Service_Test extends WCPAY_UnitTestCase {
 		$gateway_id      = '';
 		$token           = $this->generate_card_token( 'pm_mock0' );
 		$tokens          = [ $token ];
-		$payment_methods = [ Payment_Method::CARD ];
+		$payment_methods = [ PaymentMethod::CARD ];
 
-		$gateway = WC_Payments::get_gateway();
+		$gateway = WooPayments::get_gateway();
 		$gateway->settings['upe_enabled_payment_method_ids'] = $payment_methods;
 
 		$mock_payment_methods = [
@@ -678,9 +692,9 @@ class WC_Payments_Token_Service_Test extends WCPAY_UnitTestCase {
 		$card_token      = $this->generate_card_token( 'pm_mock0' );
 		$sepa_token      = $this->generate_sepa_token( 'pm_mock1' );
 		$tokens          = [ $card_token, $sepa_token ];
-		$payment_methods = [ Payment_Method::CARD, Payment_Method::SEPA ];
+		$payment_methods = [ PaymentMethod::CARD, PaymentMethod::SEPA ];
 
-		$gateway = WC_Payments::get_gateway();
+		$gateway = WooPayments::get_gateway();
 		$gateway->settings['upe_enabled_payment_method_ids'] = $payment_methods;
 
 		$this->mock_customer_service
@@ -692,8 +706,8 @@ class WC_Payments_Token_Service_Test extends WCPAY_UnitTestCase {
 			->expects( $this->exactly( 2 ) )
 			->method( 'get_payment_methods_for_customer' )
 			->withConsecutive(
-				[ 'cus_12345', Payment_Method::CARD ],
-				[ 'cus_12345', Payment_Method::SEPA ]
+				[ 'cus_12345', PaymentMethod::CARD ],
+				[ 'cus_12345', PaymentMethod::SEPA ]
 			)
 			->willReturnOnConsecutiveCalls(
 				[
@@ -718,17 +732,17 @@ class WC_Payments_Token_Service_Test extends WCPAY_UnitTestCase {
 
 	public function test_woocommerce_get_customer_payment_tokens_payment_methods_only_for_retrievable_types() {
 		$enabled_upe_payment_methods = [
-			Payment_Method::CARD,
-			Payment_Method::SEPA,
-			Payment_Method::LINK,
-			Payment_Method::BECS,
-			Payment_Method::EPS,
-			Payment_Method::GIROPAY,
-			Payment_Method::IDEAL,
-			Payment_Method::P24,
-			Payment_Method::SOFORT,
+			PaymentMethod::CARD,
+			PaymentMethod::SEPA,
+			PaymentMethod::LINK,
+			PaymentMethod::BECS,
+			PaymentMethod::EPS,
+			PaymentMethod::GIROPAY,
+			PaymentMethod::IDEAL,
+			PaymentMethod::P24,
+			PaymentMethod::SOFORT,
 		];
-		$gateway                     = WC_Payments::get_gateway();
+		$gateway                     = WooPayments::get_gateway();
 		$gateway->settings['upe_enabled_payment_method_ids'] = $enabled_upe_payment_methods;
 		$tokens      = [];
 		$customer_id = 'cus_12345';
@@ -742,9 +756,9 @@ class WC_Payments_Token_Service_Test extends WCPAY_UnitTestCase {
 			->expects( $this->exactly( 3 ) )
 			->method( 'get_payment_methods_for_customer' )
 			->withConsecutive(
-				[ $customer_id, Payment_Method::CARD ],
-				[ $customer_id, Payment_Method::LINK ],
-				[ $customer_id, Payment_Method::SEPA ],
+				[ $customer_id, PaymentMethod::CARD ],
+				[ $customer_id, PaymentMethod::LINK ],
+				[ $customer_id, PaymentMethod::SEPA ],
 			)
 			->willReturnOnConsecutiveCalls(
 				[
@@ -758,8 +772,8 @@ class WC_Payments_Token_Service_Test extends WCPAY_UnitTestCase {
 				],
 			);
 
-		$this->token_service->woocommerce_get_customer_payment_tokens( $tokens, 1, WC_Payment_Gateway_WCPay::GATEWAY_ID );
-		$this->token_service->woocommerce_get_customer_payment_tokens( $tokens, 1, WC_Payment_Gateway_WCPay::GATEWAY_ID . '_' . Payment_Method::SEPA );
+		$this->token_service->woocommerce_get_customer_payment_tokens( $tokens, 1, Gateway::GATEWAY_ID );
+		$this->token_service->woocommerce_get_customer_payment_tokens( $tokens, 1, Gateway::GATEWAY_ID . '_' . PaymentMethod::SEPA );
 	}
 
 	/**
@@ -784,7 +798,7 @@ class WC_Payments_Token_Service_Test extends WCPAY_UnitTestCase {
 
 	private function generate_card_pm_response( $stripe_id ) {
 		return [
-			'type' => Payment_Method::CARD,
+			'type' => PaymentMethod::CARD,
 			'id'   => $stripe_id,
 			'card' => [
 				'brand'     => 'visa',
@@ -797,7 +811,7 @@ class WC_Payments_Token_Service_Test extends WCPAY_UnitTestCase {
 
 	private function generate_sepa_pm_response( $stripe_id ) {
 		return [
-			'type'       => Payment_Method::SEPA,
+			'type'       => PaymentMethod::SEPA,
 			'id'         => $stripe_id,
 			'sepa_debit' => [
 				'last4' => '1234',
@@ -807,7 +821,7 @@ class WC_Payments_Token_Service_Test extends WCPAY_UnitTestCase {
 
 	private function generate_link_pm_response( $stripe_id ) {
 		return [
-			'type' => Payment_Method::LINK,
+			'type' => PaymentMethod::LINK,
 			'id'   => $stripe_id,
 			'link' => [
 				'email' => 'test@test.com',
@@ -831,7 +845,7 @@ class WC_Payments_Token_Service_Test extends WCPAY_UnitTestCase {
 	}
 
 	private function generate_sepa_token( $stripe_id, $wp_id = 0 ) {
-		$token = new WC_Payment_Token_WCPay_SEPA();
+		$token = new SepaToken();
 		$token->set_id( $wp_id );
 		$token->set_gateway_id( 'woocommerce_payments' );
 		$token->set_token( $stripe_id );
@@ -841,7 +855,7 @@ class WC_Payments_Token_Service_Test extends WCPAY_UnitTestCase {
 	}
 
 	private function generate_link_token( $stripe_id, $wp_id = 0 ) {
-		$token = new WC_Payment_Token_WCPay_Link();
+		$token = new LinkToken();
 		$token->set_id( $wp_id );
 		$token->set_gateway_id( 'woocommerce_payments' );
 		$token->set_token( $stripe_id );
@@ -901,7 +915,7 @@ class WC_Payments_Token_Service_Test extends WCPAY_UnitTestCase {
 		];
 
 		// Add cached data to user meta.
-		update_user_meta( $user_id, WC_Payments_Token_Service::CACHED_PAYMENT_METHODS_META_KEY, $cached_data );
+		update_user_meta( $user_id, TokenService::CACHED_PAYMENT_METHODS_META_KEY, $cached_data );
 
 		// Mock network saved cards enabled using the filter.
 		add_filter( 'wcpay_force_network_saved_cards', '__return_true' );
@@ -915,7 +929,7 @@ class WC_Payments_Token_Service_Test extends WCPAY_UnitTestCase {
 		}
 
 		// Verify cached data still exists (should not be cleared when network saved cards is enabled).
-		$this->assertEquals( $cached_data, get_user_meta( $user_id, WC_Payments_Token_Service::CACHED_PAYMENT_METHODS_META_KEY, true ) );
+		$this->assertEquals( $cached_data, get_user_meta( $user_id, TokenService::CACHED_PAYMENT_METHODS_META_KEY, true ) );
 
 		// Clean up the filter.
 		remove_filter( 'wcpay_force_network_saved_cards', '__return_true' );
@@ -941,8 +955,8 @@ class WC_Payments_Token_Service_Test extends WCPAY_UnitTestCase {
 		];
 
 		// Add cached data to multiple users.
-		update_user_meta( $user_id_1, WC_Payments_Token_Service::CACHED_PAYMENT_METHODS_META_KEY, $cached_data_1 );
-		update_user_meta( $user_id_2, WC_Payments_Token_Service::CACHED_PAYMENT_METHODS_META_KEY, $cached_data_2 );
+		update_user_meta( $user_id_1, TokenService::CACHED_PAYMENT_METHODS_META_KEY, $cached_data_1 );
+		update_user_meta( $user_id_2, TokenService::CACHED_PAYMENT_METHODS_META_KEY, $cached_data_2 );
 
 		// Add some legacy cached data in options table.
 		update_option( 'wcpay_pm_legacy_1', 'legacy_data_1' );
@@ -956,8 +970,8 @@ class WC_Payments_Token_Service_Test extends WCPAY_UnitTestCase {
 		wp_cache_flush();
 
 		// Verify all cached data is cleared.
-		$this->assertEmpty( get_user_meta( $user_id_1, WC_Payments_Token_Service::CACHED_PAYMENT_METHODS_META_KEY, true ) );
-		$this->assertEmpty( get_user_meta( $user_id_2, WC_Payments_Token_Service::CACHED_PAYMENT_METHODS_META_KEY, true ) );
+		$this->assertEmpty( get_user_meta( $user_id_1, TokenService::CACHED_PAYMENT_METHODS_META_KEY, true ) );
+		$this->assertEmpty( get_user_meta( $user_id_2, TokenService::CACHED_PAYMENT_METHODS_META_KEY, true ) );
 		$this->assertFalse( get_option( 'wcpay_pm_legacy_1' ) );
 		$this->assertFalse( get_option( 'wcpay_pm_legacy_2' ) );
 		// Verify non-payment method options are not deleted.
@@ -981,12 +995,12 @@ class WC_Payments_Token_Service_Test extends WCPAY_UnitTestCase {
 		];
 
 		// Add cached data to user meta.
-		update_user_meta( $user_id, WC_Payments_Token_Service::CACHED_PAYMENT_METHODS_META_KEY, $cached_data );
+		update_user_meta( $user_id, TokenService::CACHED_PAYMENT_METHODS_META_KEY, $cached_data );
 
 		// Mock gateway to return only card payment methods.
-		$mock_gateway = $this->createMock( WC_Payment_Gateway_WCPay::class );
-		$mock_gateway->method( 'get_upe_enabled_payment_method_ids' )->willReturn( [ Payment_Method::CARD ] );
-		WC_Payments::set_gateway( $mock_gateway );
+		$mock_gateway = $this->createMock( Gateway::class );
+		$mock_gateway->method( 'get_upe_enabled_payment_method_ids' )->willReturn( [ PaymentMethod::CARD ] );
+		WooPayments::set_gateway( $mock_gateway );
 
 		// Verify customer service is not called (since we're using cached data).
 		$this->mock_customer_service
@@ -1016,7 +1030,7 @@ class WC_Payments_Token_Service_Test extends WCPAY_UnitTestCase {
 		];
 
 		// Add cached data with different customer ID.
-		update_user_meta( $user_id, WC_Payments_Token_Service::CACHED_PAYMENT_METHODS_META_KEY, $cached_data );
+		update_user_meta( $user_id, TokenService::CACHED_PAYMENT_METHODS_META_KEY, $cached_data );
 
 		$new_payment_methods = [
 			$this->generate_card_pm_response( 'pm_new1' ),
@@ -1024,15 +1038,15 @@ class WC_Payments_Token_Service_Test extends WCPAY_UnitTestCase {
 		];
 
 		// Mock gateway to return enabled payment methods.
-		$mock_gateway = $this->createMock( WC_Payment_Gateway_WCPay::class );
-		$mock_gateway->method( 'get_upe_enabled_payment_method_ids' )->willReturn( [ Payment_Method::CARD ] );
-		WC_Payments::set_gateway( $mock_gateway );
+		$mock_gateway = $this->createMock( Gateway::class );
+		$mock_gateway->method( 'get_upe_enabled_payment_method_ids' )->willReturn( [ PaymentMethod::CARD ] );
+		WooPayments::set_gateway( $mock_gateway );
 
 		// Mock customer service to return new payment methods.
 		$this->mock_customer_service
 			->expects( $this->once() )
 			->method( 'get_payment_methods_for_customer' )
-			->with( $new_customer_id, Payment_Method::CARD )
+			->with( $new_customer_id, PaymentMethod::CARD )
 			->willReturn( $new_payment_methods );
 
 		$result = $this->call_sut_method( 'get_payment_methods_from_stripe', $user_id, $new_customer_id, $gateway_id );
@@ -1041,7 +1055,7 @@ class WC_Payments_Token_Service_Test extends WCPAY_UnitTestCase {
 		$this->assertEquals( $new_payment_methods, $result );
 
 		// Verify cache is updated with new customer ID and payment methods.
-		$updated_cache = get_user_meta( $user_id, WC_Payments_Token_Service::CACHED_PAYMENT_METHODS_META_KEY, true );
+		$updated_cache = get_user_meta( $user_id, TokenService::CACHED_PAYMENT_METHODS_META_KEY, true );
 		$this->assertEquals( $new_customer_id, $updated_cache['customer_id'] );
 		$this->assertEquals( $new_payment_methods, $updated_cache['payment_method_card'] );
 	}
@@ -1057,17 +1071,17 @@ class WC_Payments_Token_Service_Test extends WCPAY_UnitTestCase {
 		$link_methods = [ $this->generate_link_pm_response( 'pm_new2' ) ];
 
 		// Mock gateway to return enabled payment methods.
-		$mock_gateway = $this->createMock( WC_Payment_Gateway_WCPay::class );
-		$mock_gateway->method( 'get_upe_enabled_payment_method_ids' )->willReturn( [ Payment_Method::CARD, Payment_Method::LINK ] );
-		WC_Payments::set_gateway( $mock_gateway );
+		$mock_gateway = $this->createMock( Gateway::class );
+		$mock_gateway->method( 'get_upe_enabled_payment_method_ids' )->willReturn( [ PaymentMethod::CARD, PaymentMethod::LINK ] );
+		WooPayments::set_gateway( $mock_gateway );
 
 		// Mock customer service to return payment methods.
 		$this->mock_customer_service
 			->expects( $this->exactly( 2 ) )
 			->method( 'get_payment_methods_for_customer' )
 			->withConsecutive(
-				[ $customer_id, Payment_Method::CARD ],
-				[ $customer_id, Payment_Method::LINK ]
+				[ $customer_id, PaymentMethod::CARD ],
+				[ $customer_id, PaymentMethod::LINK ]
 			)
 			->willReturnOnConsecutiveCalls(
 				$card_methods,
@@ -1080,7 +1094,7 @@ class WC_Payments_Token_Service_Test extends WCPAY_UnitTestCase {
 		$this->assertEquals( array_merge( $card_methods, $link_methods ), $result );
 
 		// Verify cache is created with payment methods by type.
-		$cached_data = get_user_meta( $user_id, WC_Payments_Token_Service::CACHED_PAYMENT_METHODS_META_KEY, true );
+		$cached_data = get_user_meta( $user_id, TokenService::CACHED_PAYMENT_METHODS_META_KEY, true );
 		$this->assertEquals( $customer_id, $cached_data['customer_id'] );
 		$this->assertEquals( $card_methods, $cached_data['payment_method_card'] );
 		$this->assertEquals( $link_methods, $cached_data['payment_method_link'] );
@@ -1098,15 +1112,15 @@ class WC_Payments_Token_Service_Test extends WCPAY_UnitTestCase {
 		];
 
 		// Mock gateway to return enabled payment methods.
-		$mock_gateway = $this->createMock( WC_Payment_Gateway_WCPay::class );
-		$mock_gateway->method( 'get_upe_enabled_payment_method_ids' )->willReturn( [ Payment_Method::SEPA ] );
-		WC_Payments::set_gateway( $mock_gateway );
+		$mock_gateway = $this->createMock( Gateway::class );
+		$mock_gateway->method( 'get_upe_enabled_payment_method_ids' )->willReturn( [ PaymentMethod::SEPA ] );
+		WooPayments::set_gateway( $mock_gateway );
 
 		// Mock customer service to return SEPA payment methods.
 		$this->mock_customer_service
 			->expects( $this->once() )
 			->method( 'get_payment_methods_for_customer' )
-			->with( $customer_id, Payment_Method::SEPA )
+			->with( $customer_id, PaymentMethod::SEPA )
 			->willReturn( $payment_methods );
 
 		$result = $this->call_sut_method( 'get_payment_methods_from_stripe', $user_id, $customer_id, $gateway_id );
@@ -1115,7 +1129,7 @@ class WC_Payments_Token_Service_Test extends WCPAY_UnitTestCase {
 		$this->assertEquals( $payment_methods, $result );
 
 		// Verify cache is created with correct payment method type key.
-		$cached_data = get_user_meta( $user_id, WC_Payments_Token_Service::CACHED_PAYMENT_METHODS_META_KEY, true );
+		$cached_data = get_user_meta( $user_id, TokenService::CACHED_PAYMENT_METHODS_META_KEY, true );
 		$this->assertEquals( $customer_id, $cached_data['customer_id'] );
 		$this->assertEquals( $payment_methods, $cached_data['payment_method_sepa_debit'] );
 	}
@@ -1146,7 +1160,7 @@ class WC_Payments_Token_Service_Test extends WCPAY_UnitTestCase {
 					'type' => 'google_pay',
 				],
 			],
-			'type' => Payment_Method::CARD,
+			'type' => PaymentMethod::CARD,
 		];
 
 		$token = $this->token_service->add_token_to_user( $mock_payment_method, wp_get_current_user() );
@@ -1174,7 +1188,7 @@ class WC_Payments_Token_Service_Test extends WCPAY_UnitTestCase {
 				'exp_month' => 6,
 				'exp_year'  => $expiry_year,
 			],
-			'type' => Payment_Method::CARD,
+			'type' => PaymentMethod::CARD,
 		];
 
 		$token = $this->token_service->add_token_to_user( $mock_payment_method, wp_get_current_user() );
@@ -1188,11 +1202,11 @@ class WC_Payments_Token_Service_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_get_account_saved_payment_methods_list_item_wallet_google_pay() {
 		// Create a mock payment method that returns the title.
-		$mock_payment_method = $this->createMock( WCPay\Payment_Methods\UPE_Payment_Method::class );
+		$mock_payment_method = $this->createMock( \Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\UpePaymentMethod::class );
 		$mock_payment_method->method( 'get_title' )->willReturn( 'Google Pay' );
 
 		// Use Reflection to inject the mock into WC_Payments' payment method map.
-		$reflection = new ReflectionClass( WC_Payments::class );
+		$reflection = new ReflectionClass( WooPayments::class );
 		$property   = $reflection->getProperty( 'payment_method_map' );
 		$property->setAccessible( true );
 		$original_map          = $property->getValue();
@@ -1231,11 +1245,11 @@ class WC_Payments_Token_Service_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_get_account_saved_payment_methods_list_item_wallet_apple_pay() {
 		// Create a mock payment method that returns the title.
-		$mock_payment_method = $this->createMock( WCPay\Payment_Methods\UPE_Payment_Method::class );
+		$mock_payment_method = $this->createMock( \Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\UpePaymentMethod::class );
 		$mock_payment_method->method( 'get_title' )->willReturn( 'Apple Pay' );
 
 		// Use Reflection to inject the mock into WC_Payments' payment method map.
-		$reflection = new ReflectionClass( WC_Payments::class );
+		$reflection = new ReflectionClass( WooPayments::class );
 		$property   = $reflection->getProperty( 'payment_method_map' );
 		$property->setAccessible( true );
 		$original_map         = $property->getValue();
@@ -1299,7 +1313,7 @@ class WC_Payments_Token_Service_Test extends WCPAY_UnitTestCase {
 	 * Ensures get_account_saved_payment_methods_list_item_wallet doesn't modify SEPA tokens.
 	 */
 	public function test_get_account_saved_payment_methods_list_item_wallet_ignores_sepa() {
-		$token = new WC_Payment_Token_WCPay_SEPA();
+		$token = new SepaToken();
 		$token->set_gateway_id( 'woocommerce_payments_sepa_debit' );
 		$token->set_token( 'pm_mock' );
 		$token->set_last4( '3000' );

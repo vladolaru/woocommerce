@@ -5,12 +5,15 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\MultiCurrency\CachingEnvironment;
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\MultiCurrency;
+
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\CachingEnvironment;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
 
 /**
  * CachingEnvironment unit tests.
  */
-class WCPay_Multi_Currency_Caching_Environment_Tests extends WCPAY_UnitTestCase {
+class CachingEnvironmentTest extends WooPaymentsUnitTestCase {
 
 	/**
 	 * Builds a CachingEnvironment with its detection seams stubbed.
@@ -19,7 +22,7 @@ class WCPay_Multi_Currency_Caching_Environment_Tests extends WCPAY_UnitTestCase 
 	 * @param string|null $plugin     Active cache plugin slug, or null.
 	 * @param string|null $host       Managed host slug, or null.
 	 *
-	 * @return CachingEnvironment|PHPUnit\Framework\MockObject\MockObject
+	 * @return CachingEnvironment|\PHPUnit\Framework\MockObject\MockObject
 	 */
 	private function get_detector_with_seams( bool $has_dropin, ?string $plugin, ?string $host ) {
 		$detector = $this->getMockBuilder( CachingEnvironment::class )

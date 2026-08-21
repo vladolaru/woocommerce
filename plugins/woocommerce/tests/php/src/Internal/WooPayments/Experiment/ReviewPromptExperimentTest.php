@@ -5,18 +5,18 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Tests\Internal\Experiment;
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Experiment;
 
-use WCPAY_UnitTestCase;
-use WCPay\Experimental_Abtest;
-use WCPay\Internal\Experiment\Experiment;
-use WCPay\Internal\Experiment\ReviewPromptExperiment;
-use WCPay\Internal\Proxy\LegacyProxy;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+use Automattic\WooCommerce\Internal\WooPayments\ExperimentalAbtest;
+use Automattic\WooCommerce\Internal\WooPayments\Experiment\Experiment;
+use Automattic\WooCommerce\Internal\WooPayments\Experiment\ReviewPromptExperiment;
+use Automattic\WooCommerce\Internal\WooPayments\Proxy\LegacyProxy;
 
 /**
  * Tests for ReviewPromptExperiment.
  */
-class ReviewPromptExperimentTest extends WCPAY_UnitTestCase {
+class ReviewPromptExperimentTest extends WooPaymentsUnitTestCase {
 	/**
 	 * Mocked LegacyProxy.
 	 *
@@ -78,7 +78,7 @@ class ReviewPromptExperimentTest extends WCPAY_UnitTestCase {
 		$method->setAccessible( true );
 
 		$this->assertInstanceOf(
-			Experimental_Abtest::class,
+			ExperimentalAbtest::class,
 			$method->invoke( $this->sut, 'woo:cJ8kL2mN' )
 		);
 	}

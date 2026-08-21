@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace WCPay\Vendor\League\Container;
+namespace Automattic\WooCommerce\Internal\WooPayments\Vendor\League\Container;
 
-use WCPay\Vendor\League\Container\Definition\{DefinitionAggregate, DefinitionInterface, DefinitionAggregateInterface};
-use WCPay\Vendor\League\Container\Exception\{NotFoundException, ContainerException};
-use WCPay\Vendor\League\Container\Inflector\{InflectorAggregate, InflectorInterface, InflectorAggregateInterface};
-use WCPay\Vendor\League\Container\ServiceProvider\{ServiceProviderAggregate,
+use Automattic\WooCommerce\Internal\WooPayments\Vendor\League\Container\Definition\{DefinitionAggregate, DefinitionInterface, DefinitionAggregateInterface};
+use Automattic\WooCommerce\Internal\WooPayments\Vendor\League\Container\Exception\{NotFoundException, ContainerException};
+use Automattic\WooCommerce\Internal\WooPayments\Vendor\League\Container\Inflector\{InflectorAggregate, InflectorInterface, InflectorAggregateInterface};
+use Automattic\WooCommerce\Internal\WooPayments\Vendor\League\Container\ServiceProvider\{ServiceProviderAggregate,
     ServiceProviderAggregateInterface,
     ServiceProviderInterface};
-use WCPay\Vendor\Psr\Container\ContainerInterface;
+use Automattic\WooCommerce\Internal\WooPayments\Vendor\Psr\Container\ContainerInterface;
 
 class Container implements DefinitionContainerInterface
 {
@@ -194,3 +194,5 @@ class Container implements DefinitionContainerInterface
         throw new NotFoundException(sprintf('Alias (%s) is not being managed by the container or delegates', $id));
     }
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Vendor\\League\\Container\\Container', false ) || \class_alias( Container::class, 'WCPay\\Vendor\\League\\Container\\Container', false );

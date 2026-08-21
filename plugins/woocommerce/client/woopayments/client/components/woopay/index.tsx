@@ -25,7 +25,7 @@ const WooPay = ( { isStatic, api }: woopayButtonProps ) => {
 			{ interpolateComponents( {
 				mixedString: __(
 					'Buy now with{{br/}}woopay',
-					'woocommerce-payments'
+					'woocommerce'
 				),
 				components: { br: <br /> },
 			} ) }

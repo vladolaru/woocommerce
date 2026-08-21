@@ -142,7 +142,7 @@ export const FeesExportButton: React.FC = () => {
 					/* translators: %d: number of fees to be exported. */
 					__(
 						"You are about to export %d fees. If you'd like to reduce the size of your export, you can use one or more filters. Would you like to continue?",
-						'woocommerce-payments'
+						'woocommerce'
 					),
 					exportTotalRows
 				)
@@ -191,7 +191,7 @@ export const FeesExportButton: React.FC = () => {
 				/* translators: %s: the user's email address */
 				__(
 					'We’re processing your export. 🎉 The file will download automatically and be emailed to %s.',
-					'woocommerce-payments'
+					'woocommerce'
 				),
 				userEmail
 			)
@@ -208,7 +208,7 @@ export const FeesExportButton: React.FC = () => {
 			isBusy={ isExportInProgress }
 			__next40pxDefaultSize
 		>
-			{ __( 'Export', 'woocommerce-payments' ) }
+			{ __( 'Export', 'woocommerce' ) }
 		</Button>
 	);
 };

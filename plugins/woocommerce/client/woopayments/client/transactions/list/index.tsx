@@ -117,12 +117,12 @@ const getSourceDeviceIcon = ( txn: Transaction ) => {
 	if ( txn.source_device === 'ios' ) {
 		tooltipDescription = __(
 			'Tap to Pay on iPhone',
-			'woocommerce-payments'
+			'woocommerce'
 		);
 	} else if ( txn.source_device === 'android' ) {
 		tooltipDescription = __(
 			'Tap to Pay on Android',
-			'woocommerce-payments'
+			'woocommerce'
 		);
 	}
 
@@ -140,14 +140,14 @@ const getColumns = (
 	[
 		{
 			key: 'transaction_id',
-			label: __( 'Transaction ID', 'woocommerce-payments' ),
+			label: __( 'Transaction ID', 'woocommerce' ),
 			visible: false,
 			isLeftAligned: true,
 		},
 		{
 			key: 'date',
-			label: __( 'Date / Time', 'woocommerce-payments' ),
-			screenReaderLabel: __( 'Date and time', 'woocommerce-payments' ),
+			label: __( 'Date / Time', 'woocommerce' ),
+			screenReaderLabel: __( 'Date and time', 'woocommerce' ),
 			required: true,
 			isLeftAligned: true,
 			defaultOrder: 'desc',
@@ -157,34 +157,34 @@ const getColumns = (
 		},
 		{
 			key: 'type',
-			label: __( 'Type', 'woocommerce-payments' ),
-			screenReaderLabel: __( 'Type', 'woocommerce-payments' ),
+			label: __( 'Type', 'woocommerce' ),
+			screenReaderLabel: __( 'Type', 'woocommerce' ),
 			required: true,
 			isLeftAligned: true,
 		},
 		{
 			key: 'channel',
-			label: __( 'Sales channel', 'woocommerce-payments' ),
-			screenReaderLabel: __( 'Sales channel', 'woocommerce-payments' ),
+			label: __( 'Sales channel', 'woocommerce' ),
+			screenReaderLabel: __( 'Sales channel', 'woocommerce' ),
 			required: true,
 			isLeftAligned: true,
 		},
 		{
 			key: 'customer_currency',
-			label: __( 'Paid Currency', 'woocommerce-payments' ),
+			label: __( 'Paid Currency', 'woocommerce' ),
 			screenReaderLabel: __(
 				'Customer Currency',
-				'woocommerce-payments'
+				'woocommerce'
 			),
 			isSortable: true,
 			visible: false,
 		},
 		{
 			key: 'customer_amount',
-			label: __( 'Amount Paid', 'woocommerce-payments' ),
+			label: __( 'Amount Paid', 'woocommerce' ),
 			screenReaderLabel: __(
 				'Amount in Customer Currency',
-				'woocommerce-payments'
+				'woocommerce'
 			),
 			isNumeric: true,
 			isSortable: true,
@@ -192,101 +192,101 @@ const getColumns = (
 		},
 		{
 			key: 'currency',
-			label: __( 'Payout Currency', 'woocommerce-payments' ),
-			screenReaderLabel: __( 'Payout Currency', 'woocommerce-payments' ),
+			label: __( 'Payout Currency', 'woocommerce' ),
+			screenReaderLabel: __( 'Payout Currency', 'woocommerce' ),
 			isSortable: true,
 			visible: false,
 		},
 		{
 			key: 'amount',
-			label: __( 'Amount', 'woocommerce-payments' ),
+			label: __( 'Amount', 'woocommerce' ),
 			screenReaderLabel: __(
 				'Amount in Payout Currency',
-				'woocommerce-payments'
+				'woocommerce'
 			),
 			isNumeric: true,
 			isSortable: true,
 		},
 		{
 			key: 'fees',
-			label: __( 'Fees', 'woocommerce-payments' ),
-			screenReaderLabel: __( 'Fees', 'woocommerce-payments' ),
+			label: __( 'Fees', 'woocommerce' ),
+			screenReaderLabel: __( 'Fees', 'woocommerce' ),
 			isNumeric: true,
 			isSortable: true,
 		},
 		{
 			key: 'net',
-			label: __( 'Net', 'woocommerce-payments' ),
-			screenReaderLabel: __( 'Net', 'woocommerce-payments' ),
+			label: __( 'Net', 'woocommerce' ),
+			screenReaderLabel: __( 'Net', 'woocommerce' ),
 			isNumeric: true,
 			required: true,
 			isSortable: true,
 		},
 		{
 			key: 'order',
-			label: __( 'Order #', 'woocommerce-payments' ),
-			screenReaderLabel: __( 'Order number', 'woocommerce-payments' ),
+			label: __( 'Order #', 'woocommerce' ),
+			screenReaderLabel: __( 'Order number', 'woocommerce' ),
 			required: true,
 		},
 		includeSubscription && {
 			key: 'subscriptions',
-			label: __( 'Subscription #', 'woocommerce-payments' ),
+			label: __( 'Subscription #', 'woocommerce' ),
 			screenReaderLabel: __(
 				'Subscription number',
-				'woocommerce-payments'
+				'woocommerce'
 			),
 		},
 		{
 			key: 'source',
-			label: __( 'Payment Method', 'woocommerce-payments' ),
-			screenReaderLabel: __( 'Payment Method', 'woocommerce-payments' ),
+			label: __( 'Payment Method', 'woocommerce' ),
+			screenReaderLabel: __( 'Payment Method', 'woocommerce' ),
 			cellClassName: 'is-center-aligned',
 		},
 		{
 			key: 'customer_name',
-			label: __( 'Customer', 'woocommerce-payments' ),
-			screenReaderLabel: __( 'Customer', 'woocommerce-payments' ),
+			label: __( 'Customer', 'woocommerce' ),
+			screenReaderLabel: __( 'Customer', 'woocommerce' ),
 			isLeftAligned: true,
 		},
 		{
 			key: 'customer_email',
-			label: __( 'Email', 'woocommerce-payments' ),
-			screenReaderLabel: __( 'Email', 'woocommerce-payments' ),
+			label: __( 'Email', 'woocommerce' ),
+			screenReaderLabel: __( 'Email', 'woocommerce' ),
 			visible: false,
 			isLeftAligned: true,
 		},
 		{
 			key: 'customer_country',
-			label: __( 'Country', 'woocommerce-payments' ),
-			screenReaderLabel: __( 'Country', 'woocommerce-payments' ),
+			label: __( 'Country', 'woocommerce' ),
+			screenReaderLabel: __( 'Country', 'woocommerce' ),
 			visible: false,
 			isLeftAligned: true,
 		},
 		{
 			key: 'risk_level',
-			label: __( 'Risk level', 'woocommerce-payments' ),
-			screenReaderLabel: __( 'Risk level', 'woocommerce-payments' ),
+			label: __( 'Risk level', 'woocommerce' ),
+			screenReaderLabel: __( 'Risk level', 'woocommerce' ),
 			visible: false,
 			isLeftAligned: true,
 		},
 		includeDeposit && {
 			key: 'deposit_id',
-			label: __( 'Payout ID', 'woocommerce-payments' ),
-			screenReaderLabel: __( 'Payout ID', 'woocommerce-payments' ),
+			label: __( 'Payout ID', 'woocommerce' ),
+			screenReaderLabel: __( 'Payout ID', 'woocommerce' ),
 			cellClassName: 'deposit',
 			isLeftAligned: true,
 			visible: false,
 		},
 		includeDeposit && {
 			key: 'deposit',
-			label: __( 'Payout date', 'woocommerce-payments' ),
-			screenReaderLabel: __( 'Payout date', 'woocommerce-payments' ),
+			label: __( 'Payout date', 'woocommerce' ),
+			screenReaderLabel: __( 'Payout date', 'woocommerce' ),
 			cellClassName: 'deposit',
 			isLeftAligned: true,
 		},
 		includeDeposit && {
 			key: 'deposit_status',
-			label: __( 'Payout status', 'woocommerce-payments' ),
+			label: __( 'Payout status', 'woocommerce' ),
 			visible: false,
 		},
 	].filter( Boolean ) as Column[]; // We explicitly define the type because TypeScript can't infer the type post-filtering.
@@ -338,7 +338,7 @@ export const TransactionsList = (
 		const orderUrl = txn.order ? (
 			<OrderLink order={ txn.order } />
 		) : (
-			__( 'N/A', 'woocommerce-payments' )
+			__( 'N/A', 'woocommerce' )
 		);
 		const orderSubscriptions = txn.order && txn.order.subscriptions;
 		const subscriptionsValue =
@@ -511,14 +511,14 @@ export const TransactionsList = (
 				display:
 					! isFinancingType && ! isReaderFee && ! isNetworkCosts
 						? customerName
-						: __( 'N/A', 'woocommerce-payments' ),
+						: __( 'N/A', 'woocommerce' ),
 			},
 			customer_email: {
 				value: txn.customer_email,
 				display:
 					! isFinancingType && ! isReaderFee && ! isNetworkCosts
 						? customerEmail
-						: __( 'N/A', 'woocommerce-payments' ),
+						: __( 'N/A', 'woocommerce' ),
 			},
 			customer_country: {
 				value: txn.customer_country,
@@ -580,14 +580,14 @@ export const TransactionsList = (
 	let searchPlaceholder = wcpaySettings.isSubscriptionsActive
 		? __(
 				'Search by order number, subscription number, customer name, or billing email',
-				'woocommerce-payments'
+				'woocommerce'
 		  )
 		: __(
 				'Search by order number, customer name, or billing email',
-				'woocommerce-payments'
+				'woocommerce'
 		  );
 
-	const title = __( 'Transactions', 'woocommerce-payments' );
+	const title = __( 'Transactions', 'woocommerce' );
 
 	const downloadable = !! rows.length;
 
@@ -672,7 +672,7 @@ export const TransactionsList = (
 		const confirmMessage = sprintf(
 			__(
 				"You are about to export %d transactions. If you'd like to reduce the size of your export, you can use one or more filters. Would you like to continue?",
-				'woocommerce-payments'
+				'woocommerce'
 			),
 			totalRows
 		);
@@ -693,7 +693,7 @@ export const TransactionsList = (
 				sprintf(
 					__(
 						'We’re processing your export. 🎉 The file will download automatically and be emailed to %s.',
-						'woocommerce-payments'
+						'woocommerce'
 					),
 					userEmail
 				)
@@ -704,7 +704,7 @@ export const TransactionsList = (
 	if ( ! wcpaySettings.featureFlags.customSearch ) {
 		searchPlaceholder = __(
 			'Search by customer name',
-			'woocommerce-payments'
+			'woocommerce'
 		);
 	}
 
@@ -730,7 +730,7 @@ export const TransactionsList = (
 					// We've already checked that `.count` is not undefined, but TypeScript doesn't detect
 					// that so we remove the `undefined` in the type manually.
 					transactionsSummary.count as number,
-					'woocommerce-payments'
+					'woocommerce'
 				),
 				value: `${ applyThousandSeparator(
 					transactionsSummary.count as number
@@ -742,7 +742,7 @@ export const TransactionsList = (
 		if ( hasTransactions && ( isSingleCurrency || isCurrencyFiltered ) ) {
 			summary.push(
 				{
-					label: __( 'total', 'woocommerce-payments' ),
+					label: __( 'total', 'woocommerce' ),
 					value: `${ formatExplicitCurrency(
 						// We've already checked that `.total` is not undefined, but TypeScript doesn't detect
 						// that so we remove the `undefined` in the type manually.
@@ -751,14 +751,14 @@ export const TransactionsList = (
 					) }`,
 				},
 				{
-					label: __( 'fees', 'woocommerce-payments' ),
+					label: __( 'fees', 'woocommerce' ),
 					value: `${ formatCurrency(
 						transactionsSummary.fees ?? 0,
 						transactionsSummary.currency
 					) }`,
 				},
 				{
-					label: __( 'net', 'woocommerce-payments' ),
+					label: __( 'net', 'woocommerce' ),
 					value: `${ formatExplicitCurrency(
 						transactionsSummary.net ?? 0,
 						transactionsSummary.currency

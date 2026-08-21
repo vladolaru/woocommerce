@@ -5,7 +5,15 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\Constants\Order_Mode;
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Admin\AttachRate;
+
+use Automattic\WooCommerce\Internal\WooPayments\Constants\OrderMode;
+use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\Admin\AttachRate\PostKycActivationNotice;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\OrderService;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
 
 /**
  * WC_Payments_Post_Kyc_Activation_Notice unit tests.
@@ -15,7 +23,7 @@ use WCPay\Constants\Order_Mode;
  *   - shown user_meta (per stage):     wcpay_post_kyc_activation_{stage}_shown
  *   - eligibility transient:           wcpay_post_kyc_activation_eligible
  */
-class WC_Payments_Post_Kyc_Activation_Notice_Test extends WCPAY_UnitTestCase {
+class PostKycActivationNoticeTest extends WooPaymentsUnitTestCase {
 
 	/** @var int[] */
 	private $created_order_ids = [];
@@ -25,20 +33,20 @@ class WC_Payments_Post_Kyc_Activation_Notice_Test extends WCPAY_UnitTestCase {
 
 	public function set_up(): void {
 		parent::set_up();
-		WC_Payments::mode()->live();
+		WooPayments::mode()->live();
 		$this->admin_user_id = self::factory()->user->create( [ 'role' => 'administrator' ] );
 		wp_set_current_user( $this->admin_user_id );
 		// Default: 8 days post-KYC (active stage = 7), no live sale.
-		update_option( WC_Payments_Account::KYC_COMPLETION_DATE_OPTION, time() - 8 * DAY_IN_SECONDS );
-		delete_option( WC_Payments_Order_Service::HAS_LIVE_SALE_OPTION );
-		delete_transient( WC_Payments_Post_Kyc_Activation_Notice::TRANSIENT_ELIGIBLE );
+		update_option( Account::KYC_COMPLETION_DATE_OPTION, time() - 8 * DAY_IN_SECONDS );
+		delete_option( OrderService::HAS_LIVE_SALE_OPTION );
+		delete_transient( PostKycActivationNotice::TRANSIENT_ELIGIBLE );
 	}
 
 	public function tear_down(): void {
-		WC_Payments::mode()->live();
-		delete_option( WC_Payments_Account::KYC_COMPLETION_DATE_OPTION );
-		delete_option( WC_Payments_Order_Service::HAS_LIVE_SALE_OPTION );
-		delete_transient( WC_Payments_Post_Kyc_Activation_Notice::TRANSIENT_ELIGIBLE );
+		WooPayments::mode()->live();
+		delete_option( Account::KYC_COMPLETION_DATE_OPTION );
+		delete_option( OrderService::HAS_LIVE_SALE_OPTION );
+		delete_transient( PostKycActivationNotice::TRANSIENT_ELIGIBLE );
 
 		foreach ( [ 7, 14, 30 ] as $stage ) {
 			delete_user_meta( get_current_user_id(), 'wcpay_post_kyc_activation_' . $stage . '_dismissed' );
@@ -59,32 +67,32 @@ class WC_Payments_Post_Kyc_Activation_Notice_Test extends WCPAY_UnitTestCase {
 	// ---- get_current_stage ---------------------------------------------------
 
 	public function test_get_current_stage_returns_null_when_no_kyc_date(): void {
-		delete_option( WC_Payments_Account::KYC_COMPLETION_DATE_OPTION );
+		delete_option( Account::KYC_COMPLETION_DATE_OPTION );
 		$this->assertNull( $this->make_notice()->get_current_stage() );
 	}
 
 	public function test_get_current_stage_returns_null_before_day_7(): void {
-		update_option( WC_Payments_Account::KYC_COMPLETION_DATE_OPTION, time() - 3 * DAY_IN_SECONDS );
+		update_option( Account::KYC_COMPLETION_DATE_OPTION, time() - 3 * DAY_IN_SECONDS );
 		$this->assertNull( $this->make_notice()->get_current_stage() );
 	}
 
 	public function test_get_current_stage_returns_7_between_day_7_and_13(): void {
-		update_option( WC_Payments_Account::KYC_COMPLETION_DATE_OPTION, time() - 7 * DAY_IN_SECONDS );
+		update_option( Account::KYC_COMPLETION_DATE_OPTION, time() - 7 * DAY_IN_SECONDS );
 		$this->assertSame( 7, $this->make_notice()->get_current_stage() );
 	}
 
 	public function test_get_current_stage_returns_14_between_day_14_and_29(): void {
-		update_option( WC_Payments_Account::KYC_COMPLETION_DATE_OPTION, time() - 14 * DAY_IN_SECONDS );
+		update_option( Account::KYC_COMPLETION_DATE_OPTION, time() - 14 * DAY_IN_SECONDS );
 		$this->assertSame( 14, $this->make_notice()->get_current_stage() );
 	}
 
 	public function test_get_current_stage_returns_30_at_and_after_day_30(): void {
-		update_option( WC_Payments_Account::KYC_COMPLETION_DATE_OPTION, time() - 45 * DAY_IN_SECONDS );
+		update_option( Account::KYC_COMPLETION_DATE_OPTION, time() - 45 * DAY_IN_SECONDS );
 		$this->assertSame( 30, $this->make_notice()->get_current_stage() );
 	}
 
 	public function test_get_current_stage_returns_null_after_window_closes(): void {
-		update_option( WC_Payments_Account::KYC_COMPLETION_DATE_OPTION, time() - 90 * DAY_IN_SECONDS );
+		update_option( Account::KYC_COMPLETION_DATE_OPTION, time() - 90 * DAY_IN_SECONDS );
 		$this->assertNull( $this->make_notice()->get_current_stage() );
 	}
 
@@ -95,12 +103,12 @@ class WC_Payments_Post_Kyc_Activation_Notice_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_should_show_returns_false_when_no_kyc_date(): void {
-		delete_option( WC_Payments_Account::KYC_COMPLETION_DATE_OPTION );
+		delete_option( Account::KYC_COMPLETION_DATE_OPTION );
 		$this->assertFalse( $this->make_notice()->should_show() );
 	}
 
 	public function test_should_show_returns_false_before_day_7(): void {
-		update_option( WC_Payments_Account::KYC_COMPLETION_DATE_OPTION, time() - 3 * DAY_IN_SECONDS );
+		update_option( Account::KYC_COMPLETION_DATE_OPTION, time() - 3 * DAY_IN_SECONDS );
 		$this->assertFalse( $this->make_notice()->should_show() );
 	}
 
@@ -127,12 +135,12 @@ class WC_Payments_Post_Kyc_Activation_Notice_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_should_show_returns_false_in_test_mode(): void {
-		WC_Payments::mode()->test();
+		WooPayments::mode()->test();
 		$this->assertFalse( $this->make_notice()->should_show() );
 	}
 
 	public function test_should_show_returns_false_when_live_sale_recorded(): void {
-		update_option( WC_Payments_Order_Service::HAS_LIVE_SALE_OPTION, '1' );
+		update_option( OrderService::HAS_LIVE_SALE_OPTION, '1' );
 		$this->assertFalse( $this->make_notice()->should_show() );
 	}
 
@@ -140,7 +148,7 @@ class WC_Payments_Post_Kyc_Activation_Notice_Test extends WCPAY_UnitTestCase {
 		$order = wc_create_order();
 		$order->set_payment_method( 'woocommerce_payments' );
 		$order->set_status( 'completed' );
-		$order->update_meta_data( WC_Payments_Order_Service::WCPAY_MODE_META_KEY, Order_Mode::TEST );
+		$order->update_meta_data( OrderService::WCPAY_MODE_META_KEY, OrderMode::TEST );
 		$order->save();
 		$this->created_order_ids[] = $order->get_id();
 
@@ -148,18 +156,18 @@ class WC_Payments_Post_Kyc_Activation_Notice_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_should_show_short_circuits_before_transient_when_live_sale_recorded(): void {
-		update_option( WC_Payments_Order_Service::HAS_LIVE_SALE_OPTION, '1' );
+		update_option( OrderService::HAS_LIVE_SALE_OPTION, '1' );
 
 		$transient_reads = 0;
 		$counter         = function ( $value ) use ( &$transient_reads ) {
 			++$transient_reads;
 			return $value;
 		};
-		add_filter( 'pre_transient_' . WC_Payments_Post_Kyc_Activation_Notice::TRANSIENT_ELIGIBLE, $counter );
+		add_filter( 'pre_transient_' . PostKycActivationNotice::TRANSIENT_ELIGIBLE, $counter );
 
 		$this->assertFalse( $this->make_notice()->should_show() );
 
-		remove_filter( 'pre_transient_' . WC_Payments_Post_Kyc_Activation_Notice::TRANSIENT_ELIGIBLE, $counter );
+		remove_filter( 'pre_transient_' . PostKycActivationNotice::TRANSIENT_ELIGIBLE, $counter );
 
 		$this->assertSame( 0, $transient_reads, 'compute_should_show() must short-circuit before reaching the eligibility transient when a live sale exists.' );
 	}
@@ -203,7 +211,7 @@ class WC_Payments_Post_Kyc_Activation_Notice_Test extends WCPAY_UnitTestCase {
 		// Notice was rendered at stage 7 but the page sat open until stage 14
 		// became active. The dismiss must record against the URL's stage (7),
 		// not the active stage (14).
-		update_option( WC_Payments_Account::KYC_COMPLETION_DATE_OPTION, time() - 14 * DAY_IN_SECONDS );
+		update_option( Account::KYC_COMPLETION_DATE_OPTION, time() - 14 * DAY_IN_SECONDS );
 
 		$_GET['wcpay-hide-post-kyc-activation-notice']   = '1';
 		$_GET['_wcpay_post_kyc_activation_notice_nonce'] = wp_create_nonce( 'wcpay_hide_post_kyc_activation_notice_nonce' );
@@ -330,11 +338,11 @@ class WC_Payments_Post_Kyc_Activation_Notice_Test extends WCPAY_UnitTestCase {
 	// ---- invalidate_cache ----------------------------------------------------
 
 	public function test_invalidate_cache_drops_transient(): void {
-		set_transient( WC_Payments_Post_Kyc_Activation_Notice::TRANSIENT_ELIGIBLE, '1', HOUR_IN_SECONDS );
+		set_transient( PostKycActivationNotice::TRANSIENT_ELIGIBLE, '1', HOUR_IN_SECONDS );
 
 		$this->make_notice()->invalidate_cache();
 
-		$this->assertFalse( get_transient( WC_Payments_Post_Kyc_Activation_Notice::TRANSIENT_ELIGIBLE ) );
+		$this->assertFalse( get_transient( PostKycActivationNotice::TRANSIENT_ELIGIBLE ) );
 	}
 
 	// ---- Helpers --------------------------------------------------------------
@@ -346,20 +354,20 @@ class WC_Payments_Post_Kyc_Activation_Notice_Test extends WCPAY_UnitTestCase {
 	 * @param bool $is_account_valid Whether the Stripe account reports as valid.
 	 * @param bool $is_test_drive    Whether the account is a test-drive account.
 	 * @param bool $payments_enabled Whether payments are enabled on the account.
-	 * @return WC_Payments_Post_Kyc_Activation_Notice
+	 * @return PostKycActivationNotice
 	 */
 	private function make_notice(
 		bool $is_connected = true,
 		bool $is_account_valid = true,
 		bool $is_test_drive = false,
 		bool $payments_enabled = true
-	): WC_Payments_Post_Kyc_Activation_Notice {
-		$mock_gateway = $this->getMockBuilder( WC_Payment_Gateway_WCPay::class )
+	): PostKycActivationNotice {
+		$mock_gateway = $this->getMockBuilder( Gateway::class )
 			->disableOriginalConstructor()
 			->getMock();
 		$mock_gateway->method( 'is_connected' )->willReturn( $is_connected );
 
-		$mock_account = $this->getMockBuilder( WC_Payments_Account::class )
+		$mock_account = $this->getMockBuilder( Account::class )
 			->disableOriginalConstructor()
 			->getMock();
 		$mock_account->method( 'is_stripe_account_valid' )->willReturn( $is_account_valid );
@@ -370,7 +378,7 @@ class WC_Payments_Post_Kyc_Activation_Notice_Test extends WCPAY_UnitTestCase {
 			]
 		);
 
-		return new WC_Payments_Post_Kyc_Activation_Notice( $mock_gateway, $mock_account );
+		return new PostKycActivationNotice( $mock_gateway, $mock_account );
 	}
 
 	/**

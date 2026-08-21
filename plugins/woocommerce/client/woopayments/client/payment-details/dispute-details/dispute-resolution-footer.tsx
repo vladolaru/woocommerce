@@ -58,7 +58,7 @@ const DisputeUnderReviewFooter: React.FC< {
 									/* Translators: %s - formatted date */
 									__(
 										"<strong>Visa is currently reviewing the evidence you submitted on %1$s.</strong> This process can sometimes take more than 60 days — we'll let you know once a decision has been made.",
-										'woocommerce-payments'
+										'woocommerce'
 									),
 									submissionDateFormatted
 								),
@@ -72,7 +72,7 @@ const DisputeUnderReviewFooter: React.FC< {
 											/* Translators: %1$s - bank name, %2$s - formatted date */
 											__(
 												"<strong>The customer's bank, %1$s, is currently reviewing the evidence you submitted on %2$s.</strong> This process can sometimes take more than 60 days — we'll let you know once a decision has been made.",
-												'woocommerce-payments'
+												'woocommerce'
 											),
 											bankName,
 											submissionDateFormatted
@@ -81,7 +81,7 @@ const DisputeUnderReviewFooter: React.FC< {
 											/* Translators: %s - formatted date */
 											__(
 												"<strong>The customer's bank is currently reviewing the evidence you submitted on %1$s.</strong> This process can sometimes take more than 60 days — we'll let you know once a decision has been made.",
-												'woocommerce-payments'
+												'woocommerce'
 											),
 											submissionDateFormatted
 									  ),
@@ -92,7 +92,7 @@ const DisputeUnderReviewFooter: React.FC< {
 					<ExternalLink href="https://woocommerce.com/document/woopayments/fraud-and-disputes/managing-disputes/#monitor-status">
 						{ __(
 							'Learn more about monitoring dispute status.',
-							'woocommerce-payments'
+							'woocommerce'
 						) }
 					</ExternalLink>
 				</FlexItem>
@@ -115,7 +115,7 @@ const DisputeUnderReviewFooter: React.FC< {
 						>
 							{ __(
 								'View submitted evidence',
-								'woocommerce-payments'
+								'woocommerce'
 							) }
 						</Button>
 					</Link>
@@ -148,7 +148,7 @@ const DisputeWonFooter: React.FC< {
 									/* Translators: %s - formatted date */
 									__(
 										"<strong>Good news — you've won this dispute! Visa reached this decision on %1$s.</strong> Your account has been credited with the disputed amount and fee.",
-										'woocommerce-payments'
+										'woocommerce'
 									),
 									closedDateFormatted
 								),
@@ -162,7 +162,7 @@ const DisputeWonFooter: React.FC< {
 											/* Translators: %1$s - bank name, %2$s - formatted date */
 											__(
 												"<strong>Good news — you've won this dispute! The customer's bank, %1$s, reached this decision on %2$s.</strong> Your account has been credited with the disputed amount and fee.",
-												'woocommerce-payments'
+												'woocommerce'
 											),
 											bankName,
 											closedDateFormatted
@@ -171,7 +171,7 @@ const DisputeWonFooter: React.FC< {
 											/* Translators: %s - formatted date */
 											__(
 												"<strong>Good news — you've won this dispute! The customer's bank reached this decision on %1$s.</strong> Your account has been credited with the disputed amount and fee.",
-												'woocommerce-payments'
+												'woocommerce'
 											),
 											closedDateFormatted
 									  ),
@@ -182,7 +182,7 @@ const DisputeWonFooter: React.FC< {
 					<ExternalLink href="https://woocommerce.com/document/woopayments/fraud-and-disputes/preventing-disputes/">
 						{ __(
 							'Learn more about preventing disputes.',
-							'woocommerce-payments'
+							'woocommerce'
 						) }
 					</ExternalLink>
 				</FlexItem>
@@ -205,7 +205,7 @@ const DisputeWonFooter: React.FC< {
 						>
 							{ __(
 								'View dispute details',
-								'woocommerce-payments'
+								'woocommerce'
 							) }
 						</Button>
 					</Link>
@@ -241,7 +241,7 @@ const DisputeLostFooter: React.FC< {
 		/* Translators: %1$s - formatted date */
 		__(
 			'This dispute was lost on %1$s due to non-response.',
-			'woocommerce-payments'
+			'woocommerce'
 		),
 		closedDateFormatted
 	);
@@ -251,7 +251,7 @@ const DisputeLostFooter: React.FC< {
 			/* Translators: %1$s - formatted date */
 			__(
 				'<strong>You accepted this dispute on %1$s.</strong>',
-				'woocommerce-payments'
+				'woocommerce'
 			),
 			closedDateFormatted
 		);
@@ -263,7 +263,7 @@ const DisputeLostFooter: React.FC< {
 				/* Translators: %1$s - formatted date */
 				__(
 					"<strong>Unfortunately, you've lost this dispute. Visa reached this decision on %1$s.</strong>",
-					'woocommerce-payments'
+					'woocommerce'
 				),
 				closedDateFormatted
 			);
@@ -272,7 +272,7 @@ const DisputeLostFooter: React.FC< {
 				/* Translators: %1$s - bank name, %2$s - formatted date */
 				__(
 					"<strong>Unfortunately, you've lost this dispute. The customer's bank, %1$s, reached this decision on %2$s.</strong>",
-					'woocommerce-payments'
+					'woocommerce'
 				),
 				bankName,
 				closedDateFormatted
@@ -282,7 +282,7 @@ const DisputeLostFooter: React.FC< {
 				/* Translators: %s - formatted date */
 				__(
 					"<strong>Unfortunately, you've lost this dispute. The customer's bank reached this decision on %1$s.</strong>",
-					'woocommerce-payments'
+					'woocommerce'
 				),
 				closedDateFormatted
 			);
@@ -302,14 +302,14 @@ const DisputeLostFooter: React.FC< {
 								/* Translators: %1$s – the formatted dispute fee amount */
 								__(
 									'The %1$s fee has been deducted from your account, and the disputed amount has been returned to your customer.',
-									'woocommerce-payments'
+									'woocommerce'
 								),
 								disputeFeeFormatted
 							) }{ ' ' }
 							<ExternalLink href="https://woocommerce.com/document/woopayments/fraud-and-disputes/managing-disputes/#fees">
 								{ __(
 									'Learn more about dispute fees.',
-									'woocommerce-payments'
+									'woocommerce'
 								) }
 							</ExternalLink>
 						</>
@@ -317,12 +317,12 @@ const DisputeLostFooter: React.FC< {
 						<>
 							{ __(
 								'The disputed amount has been returned to your customer.',
-								'woocommerce-payments'
+								'woocommerce'
 							) }{ ' ' }
 							<ExternalLink href="https://woocommerce.com/document/woopayments/fraud-and-disputes/managing-disputes/#amounts">
 								{ __(
 									'Learn more about disputed amounts.',
-									'woocommerce-payments'
+									'woocommerce'
 								) }
 							</ExternalLink>
 						</>
@@ -349,7 +349,7 @@ const DisputeLostFooter: React.FC< {
 							>
 								{ __(
 									'View dispute details',
-									'woocommerce-payments'
+									'woocommerce'
 								) }
 							</Button>
 						</Link>
@@ -380,7 +380,7 @@ const InquiryUnderReviewFooter: React.FC< {
 									/* Translators: %1$s - bank name, %2$s - formatted date */
 									__(
 										'You submitted evidence for this inquiry on %1$s. <strong>%2$s</strong> is reviewing the case, which can take 120 days or more. You will be alerted when they make their final decision.',
-										'woocommerce-payments'
+										'woocommerce'
 									),
 									submissionDateFormatted,
 									bankName
@@ -389,7 +389,7 @@ const InquiryUnderReviewFooter: React.FC< {
 									/* Translators: %s - formatted date */
 									__(
 										'You submitted evidence for this inquiry on %s. The <strong>cardholder’s bank</strong> is reviewing the case, which can take 120 days or more. You will be alerted when they make their final decision.',
-										'woocommerce-payments'
+										'woocommerce'
 									),
 									submissionDateFormatted
 							  ),
@@ -398,7 +398,7 @@ const InquiryUnderReviewFooter: React.FC< {
 						}
 					) }{ ' ' }
 					<ExternalLink href="https://woocommerce.com/document/woopayments/fraud-and-disputes/managing-disputes/#inquiries">
-						{ __( 'Learn more.', 'woocommerce-payments' ) }
+						{ __( 'Learn more.', 'woocommerce' ) }
 					</ExternalLink>
 				</FlexItem>
 				<FlexItem className="transaction-details-dispute-footer__actions">
@@ -420,7 +420,7 @@ const InquiryUnderReviewFooter: React.FC< {
 						>
 							{ __(
 								'View submitted evidence',
-								'woocommerce-payments'
+								'woocommerce'
 							) }
 						</Button>
 					</Link>
@@ -448,14 +448,14 @@ const InquiryClosedFooter: React.FC< {
 						/* Translators: %s - formatted date */
 						__(
 							'This inquiry was closed on %s.',
-							'woocommerce-payments'
+							'woocommerce'
 						),
 						closedDateFormatted
 					) }{ ' ' }
 					<ExternalLink href="https://woocommerce.com/document/woopayments/fraud-and-disputes/preventing-disputes/">
 						{ __(
 							'Learn more about preventing disputes.',
-							'woocommerce-payments'
+							'woocommerce'
 						) }
 					</ExternalLink>
 				</FlexItem>
@@ -480,7 +480,7 @@ const InquiryClosedFooter: React.FC< {
 							>
 								{ __(
 									'View submitted evidence',
-									'woocommerce-payments'
+									'woocommerce'
 								) }
 							</Button>
 						</Link>

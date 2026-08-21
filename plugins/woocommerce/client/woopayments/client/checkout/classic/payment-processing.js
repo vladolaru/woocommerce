@@ -457,7 +457,7 @@ export const processPayment = (
 				throw new Error(
 					__(
 						'Invalid or missing payment details. Please ensure the provided payment method is correctly entered.',
-						'woocommerce-payments'
+						'woocommerce'
 					)
 				);
 			}

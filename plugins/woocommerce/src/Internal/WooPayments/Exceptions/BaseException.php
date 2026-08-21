@@ -5,7 +5,7 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Exceptions;
+namespace Automattic\WooCommerce\Internal\WooPayments\Exceptions;
 
 use Exception;
 
@@ -15,7 +15,7 @@ defined( 'ABSPATH' ) || exit;
  * Abstract class for payments extension exceptions, where we allow to inject
  * human-friendly error codes, e.g. 'order_not_found'.
  */
-abstract class Base_Exception extends Exception {
+abstract class BaseException extends Exception {
 	/**
 	 * String error code, for example 'order_not_found'.
 	 *
@@ -47,3 +47,5 @@ abstract class Base_Exception extends Exception {
 		return $this->error_code;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Exceptions\\Base_Exception', false ) || \class_alias( BaseException::class, 'WCPay\\Exceptions\\Base_Exception', false );

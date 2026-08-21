@@ -5,7 +5,7 @@
  * @package WooCommerce\Tests
  */
 
-namespace WCPay\Payment_Methods;
+namespace Automattic\WooCommerce\Internal\WooPayments\PaymentMethods;
 
 /**
  * If mock value is set, return mock value. Otherwise, return the global function value.

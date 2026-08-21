@@ -5,12 +5,16 @@
  * @package WooCommerce/Tests
  */
 
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers;
+
+use WC_Cache_Helper;
+
 /**
  * Class WC_Helper_Shipping.
  *
  * This helper class should ONLY be used for unit tests!.
  */
-class WC_Helper_Shipping {
+class ShippingHelper {
 
 	/**
 	 * Create a simple flat rate at the cost of 10.

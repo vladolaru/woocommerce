@@ -5,6 +5,11 @@
  * @package WooCommerce\Payments\Tests
  */
 
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Admin\AttachRate;
+
+use Automattic\WooCommerce\Internal\WooPayments\Admin\AttachRate\NoticeNaming;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+
 /**
  * WC_Payments_Notice_Naming unit tests.
  *
@@ -12,10 +17,10 @@
  * one place, with no live notice instance — the whole point of extracting the
  * derivation out of the lifecycle base.
  */
-class WC_Payments_Notice_Naming_Test extends WCPAY_UnitTestCase {
+class NoticeNamingTest extends WooPaymentsUnitTestCase {
 
 	public function test_derives_every_key_from_a_single_word_slug(): void {
-		$naming = new WC_Payments_Notice_Naming( 'one_and_done' );
+		$naming = new NoticeNaming( 'one_and_done' );
 
 		$this->assertSame( 'wcpay_one_and_done_notice_dismissed', $naming->dismissed_meta_key() );
 		$this->assertSame( 'wcpay_one_and_done_notice_snoozed', $naming->snoozed_meta_key() );
@@ -41,7 +46,7 @@ class WC_Payments_Notice_Naming_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_kebab_and_camel_derivation_for_multi_word_slug(): void {
-		$naming = new WC_Payments_Notice_Naming( 'post_kyc_activation' );
+		$naming = new NoticeNaming( 'post_kyc_activation' );
 
 		$this->assertSame( 'wcpay-post-kyc-activation-notice', $naming->mount_div_id() );
 		$this->assertSame( 'wcpayPostKycActivationNoticeSettings', $naming->localize_var_name() );
@@ -49,7 +54,7 @@ class WC_Payments_Notice_Naming_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_override_pins_a_single_key_and_leaves_the_rest_derived(): void {
-		$naming = new WC_Payments_Notice_Naming(
+		$naming = new NoticeNaming(
 			'one_and_done',
 			[ 'dismissed_meta_key' => 'wcpay_one_and_done_notice_dismissed_at' ]
 		);

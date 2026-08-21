@@ -5,30 +5,35 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\MultiCurrency\Currency;
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\MultiCurrency;
+
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Currency;
+use Automattic\WooCommerce\Internal\WooPayments\LocalizationService;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+use PHPUnit_Framework_MockObject_MockObject;
 
 /**
  * WCPay\MultiCurrency\UserSettings unit tests.
  */
-class WCPay_Multi_Currency_User_Settings_Tests extends WCPAY_UnitTestCase {
+class UserSettingsTest extends WooPaymentsUnitTestCase {
 	/**
 	 * Mock WCPay\MultiCurrency\MultiCurrency.
 	 *
-	 * @var WCPay\MultiCurrency\MultiCurrency|PHPUnit_Framework_MockObject_MockObject
+	 * @var \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency|PHPUnit_Framework_MockObject_MockObject
 	 */
 	private $mock_multi_currency;
 
 	/**
 	 * WC_Payments_Localization_Service.
 	 *
-	 * @var WC_Payments_Localization_Service
+	 * @var LocalizationService
 	 */
 	private $localization_service;
 
 	/**
 	 * WCPay\MultiCurrency\UserSettings instance.
 	 *
-	 * @var WCPay\MultiCurrency\UserSettings
+	 * @var \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\UserSettings
 	 */
 	private $user_settings;
 
@@ -38,8 +43,8 @@ class WCPay_Multi_Currency_User_Settings_Tests extends WCPAY_UnitTestCase {
 	public function set_up() {
 		parent::set_up();
 
-		$this->mock_multi_currency  = $this->createMock( WCPay\MultiCurrency\MultiCurrency::class );
-		$this->localization_service = new WC_Payments_Localization_Service();
+		$this->mock_multi_currency  = $this->createMock( \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency::class );
+		$this->localization_service = new LocalizationService();
 		$this->mock_multi_currency
 			->method( 'get_enabled_currencies' )
 			->willReturn(
@@ -50,7 +55,7 @@ class WCPay_Multi_Currency_User_Settings_Tests extends WCPAY_UnitTestCase {
 				]
 			);
 
-		$this->user_settings = new WCPay\MultiCurrency\UserSettings( $this->mock_multi_currency );
+		$this->user_settings = new \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\UserSettings( $this->mock_multi_currency );
 		$this->user_settings->init_hooks();
 	}
 

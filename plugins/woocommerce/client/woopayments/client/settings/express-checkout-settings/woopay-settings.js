@@ -77,7 +77,7 @@ const WooPaySettings = ( { section } ) => {
 						<InlineNotice status="warning" isDismissible={ false }>
 							{ __(
 								'To enable WooPay, you must first disable Link by Stripe.',
-								'woocommerce-payments'
+								'woocommerce'
 							) }
 						</InlineNotice>
 					) }
@@ -88,14 +88,14 @@ const WooPaySettings = ( { section } ) => {
 							onChange={ updateIsWooPayEnabled }
 							label={ __(
 								'Enable WooPay',
-								'woocommerce-payments'
+								'woocommerce'
 							) }
 							help={
 								/* eslint-disable jsx-a11y/anchor-has-content */
 								isWooPayEnabled
 									? __(
 											'When enabled, customers will be able to checkout using WooPay.',
-											'woocommerce-payments'
+											'woocommerce'
 									  )
 									: interpolateComponents( {
 											mixedString: __(
@@ -106,7 +106,7 @@ const WooPaySettings = ( { section } ) => {
 													'and {{privacyLink}}Privacy Policy{{/privacyLink}}. ' +
 													'{{trackingLink}}Click here{{/trackingLink}} to learn more about the ' +
 													'data you will be sharing and opt-out options.',
-												'woocommerce-payments'
+												'woocommerce'
 											),
 											components: {
 												wooPayLink: (
@@ -163,7 +163,7 @@ const WooPaySettings = ( { section } ) => {
 										) }
 										label={ __(
 											'Show on product page',
-											'woocommerce-payments'
+											'woocommerce'
 										) }
 										__nextHasNoMarginBottom
 									/>
@@ -180,7 +180,7 @@ const WooPaySettings = ( { section } ) => {
 										) }
 										label={ __(
 											'Show on cart page',
-											'woocommerce-payments'
+											'woocommerce'
 										) }
 										__nextHasNoMarginBottom
 									/>
@@ -199,7 +199,7 @@ const WooPaySettings = ( { section } ) => {
 										) }
 										label={ __(
 											'Show on checkout page',
-											'woocommerce-payments'
+											'woocommerce'
 										) }
 										__nextHasNoMarginBottom
 									/>
@@ -214,14 +214,14 @@ const WooPaySettings = ( { section } ) => {
 				<CardBody className="wcpay-card-body woopay-settings__appearance-card-settings">
 					<WooPayFileUpload
 						fieldKey="woopay-store-logo"
-						label={ __( 'Checkout logo', 'woocommerce-payments' ) }
+						label={ __( 'Checkout logo', 'woocommerce' ) }
 						accept="image/png, image/jpeg"
 						disabled={ false }
 						help={ __(
 							'Upload a custom logo. Upload a horizontal image with a white' +
 								' or transparent background for best results. Use a PNG or JPG' +
 								' image format. Recommended width: 512 pixels minimum.',
-							'woocommerce-payments'
+							'woocommerce'
 						) }
 						purpose="business_logo"
 						fileID={ woopayStoreLogo }
@@ -232,7 +232,7 @@ const WooPaySettings = ( { section } ) => {
 							<h4>
 								{ __(
 									'Checkout theme',
-									'woocommerce-payments'
+									'woocommerce'
 								) }
 							</h4>
 							<div className="woopay-settings__global-theme-checkbox">
@@ -248,7 +248,7 @@ const WooPaySettings = ( { section } ) => {
 										<div className="woopay-settings__global-theme-label">
 											{ __(
 												'Enable global theme support',
-												'woocommerce-payments'
+												'woocommerce'
 											) }
 											<span className="woopay-settings__badge">
 												Beta
@@ -259,7 +259,7 @@ const WooPaySettings = ( { section } ) => {
 										mixedString: __(
 											'When enabled, WooPay checkout will be themed with your store’s brand colors and fonts. ' +
 												'{{docs}}Learn more {{/docs}}',
-											'woocommerce-payments'
+											'woocommerce'
 										),
 										components: {
 											docs: (
@@ -281,14 +281,14 @@ const WooPaySettings = ( { section } ) => {
 					<TextareaControl
 						label={ __(
 							'Checkout policies',
-							'woocommerce-payments'
+							'woocommerce'
 						) }
 						help={ interpolateComponents( {
 							mixedString: __(
 								'Override the default {{privacyLink}}privacy policy{{/privacyLink}}' +
 									' and {{termsLink}}terms of service{{/termsLink}},' +
 									' or add custom text to WooPay checkout. {{learnMoreLink}}Learn more{{/learnMoreLink}}.',
-								'woocommerce-payments'
+								'woocommerce'
 							),
 							// prettier-ignore
 							components: {
@@ -316,7 +316,7 @@ const WooPaySettings = ( { section } ) => {
 						className="woopay-settings__preview"
 						label={ __(
 							'Preview of checkout',
-							'woocommerce-payments'
+							'woocommerce'
 						) }
 						__nextHasNoMarginBottom
 					>

@@ -5,16 +5,16 @@
  * @package WooCommerce Payments
  */
 
-namespace WCPay\Core\Server\Request;
+namespace Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
 
-use WC_Payments_API_Client;
-use WC_Payments_Utils;
-use WCPay\Core\Server\Request;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\Utils;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
 
 /**
  * Request class for retrieving transactions summary data.
  */
-class Get_Transactions_Summary extends Request {
+class GetTransactionsSummary extends Request {
 	/**
 	 * Specifies the WordPress hook name that will be triggered upon calling the send() method.
 	 *
@@ -28,7 +28,7 @@ class Get_Transactions_Summary extends Request {
 	 * @return string
 	 */
 	public function get_api(): string {
-		return WC_Payments_API_Client::TRANSACTIONS_API . '/summary';
+		return ApiClient::TRANSACTIONS_API . '/summary';
 	}
 
 	/**
@@ -85,7 +85,7 @@ class Get_Transactions_Summary extends Request {
 	 */
 	public function set_search( array $search ) {
 		if ( ! empty( $search ) ) {
-			$this->set_param( 'search', WC_Payments_Utils::map_search_orders_to_charge_ids( $search ) );
+			$this->set_param( 'search', Utils::map_search_orders_to_charge_ids( $search ) );
 		}
 	}
 
@@ -100,3 +100,5 @@ class Get_Transactions_Summary extends Request {
 		return $response;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Core\\Server\\Request\\Get_Transactions_Summary', false ) || \class_alias( GetTransactionsSummary::class, 'WCPay\\Core\\Server\\Request\\Get_Transactions_Summary', false );

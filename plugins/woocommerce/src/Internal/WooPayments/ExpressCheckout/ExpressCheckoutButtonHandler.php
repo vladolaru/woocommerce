@@ -7,57 +7,65 @@
  * @package WooCommerce\Payments
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments\ExpressCheckout;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
 use Automattic\WooCommerce\Blocks\Package;
 use Automattic\WooCommerce\Blocks\Assets\AssetDataRegistry;
-use WCPay\Fraud_Prevention\Fraud_Prevention_Service;
+use Automattic\WooCommerce\Internal\WooPayments\FraudPrevention\FraudPreventionService;
+use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\Features;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\Utils;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use WC_AJAX;
 
 /**
  * WC_Payments_Express_Checkout_Button_Handler class.
  */
-class WC_Payments_Express_Checkout_Button_Handler {
+class ExpressCheckoutButtonHandler {
 	const DEFAULT_BORDER_RADIUS_IN_PX = 4;
 
 	/**
 	 * WC_Payments_Account instance to get information about the account
 	 *
-	 * @var WC_Payments_Account
+	 * @var Account
 	 */
 	private $account;
 
 	/**
 	 * WC_Payment_Gateway_WCPay instance.
 	 *
-	 * @var WC_Payment_Gateway_WCPay
+	 * @var Gateway
 	 */
 	private $gateway;
 
 	/**
 	 * Express Checkout Ajax Handle instance.
 	 *
-	 * @var WC_Payments_Express_Checkout_Button_Helper
+	 * @var ExpressCheckoutButtonHelper
 	 */
 	private $express_checkout_helper;
 
 	/**
 	 * Express Checkout Helper instance.
 	 *
-	 * @var WC_Payments_Express_Checkout_Ajax_Handler
+	 * @var ExpressCheckoutAjaxHandler
 	 */
 	private $express_checkout_ajax_handler;
 
 	/**
 	 * Initialize class actions.
 	 *
-	 * @param WC_Payments_Account                        $account Account information.
-	 * @param WC_Payment_Gateway_WCPay                   $gateway WCPay gateway.
-	 * @param WC_Payments_Express_Checkout_Button_Helper $express_checkout_helper Express checkout helper.
-	 * @param WC_Payments_Express_Checkout_Ajax_Handler  $express_checkout_ajax_handler Express checkout ajax handler.
+	 * @param Account                        $account Account information.
+	 * @param Gateway                   $gateway WCPay gateway.
+	 * @param ExpressCheckoutButtonHelper $express_checkout_helper Express checkout helper.
+	 * @param ExpressCheckoutAjaxHandler  $express_checkout_ajax_handler Express checkout ajax handler.
 	 */
-	public function __construct( WC_Payments_Account $account, WC_Payment_Gateway_WCPay $gateway, WC_Payments_Express_Checkout_Button_Helper $express_checkout_helper, WC_Payments_Express_Checkout_Ajax_Handler $express_checkout_ajax_handler ) {
+	public function __construct( Account $account, Gateway $gateway, ExpressCheckoutButtonHelper $express_checkout_helper, ExpressCheckoutAjaxHandler $express_checkout_ajax_handler ) {
 		$this->account                       = $account;
 		$this->gateway                       = $gateway;
 		$this->express_checkout_helper       = $express_checkout_helper;
@@ -161,7 +169,7 @@ class WC_Payments_Express_Checkout_Button_Handler {
 		}
 
 		/* translators: The text encapsulated in `**` can be replaced with "Apple Pay" or "Google Pay". Please translate this text, but don't remove the `**`. */
-		$message      = __( 'To complete your transaction with **the selected payment method**, you must log in or create an account with our site.', 'woocommerce-payments' );
+		$message      = __( 'To complete your transaction with **the selected payment method**, you must log in or create an account with our site.', 'woocommerce' );
 		$redirect_url = add_query_arg(
 			[
 				'_wpnonce'                            => wp_create_nonce( 'wcpay-set-redirect-url' ),
@@ -239,14 +247,14 @@ class WC_Payments_Express_Checkout_Button_Handler {
 					'nonce'                       => [
 						'platform_tracker'             => wp_create_nonce( 'platform_tracks_nonce' ),
 						// needed to communicate via the Store API.
-						'tokenized_cart_nonce'         => wp_create_nonce( WC_Payments_Express_Checkout_Button_Helper::TOKENIZED_CART_NONCE_ACTION ),
+						'tokenized_cart_nonce'         => wp_create_nonce( ExpressCheckoutButtonHelper::TOKENIZED_CART_NONCE_ACTION ),
 						'tokenized_cart_session_nonce' => wp_create_nonce( 'woopayments_tokenized_cart_session_nonce' ),
 						'store_api_nonce'              => wp_create_nonce( 'wc_store_api' ),
 					],
 					'checkout'                    => [
 						'currency_code'              => strtolower( get_woocommerce_currency() ),
-						'currency_decimals'          => WC_Payments::get_localization_service()->get_currency_format( get_woocommerce_currency() )['num_decimals'],
-						'stripe_minor_unit'          => WC_Payments_Utils::get_stripe_minor_unit_for_currency( get_woocommerce_currency() ),
+						'currency_decimals'          => WooPayments::get_localization_service()->get_currency_format( get_woocommerce_currency() )['num_decimals'],
+						'stripe_minor_unit'          => Utils::get_stripe_minor_unit_for_currency( get_woocommerce_currency() ),
 						'country_code'               => substr( get_option( 'woocommerce_default_country' ), 0, 2 ),
 						'needs_shipping'             => WC()->cart->needs_shipping(),
 						// Defaults to 'required' to match how core initializes this option.
@@ -269,12 +277,12 @@ class WC_Payments_Express_Checkout_Button_Handler {
 			[
 				// placing these outside of the filter to prevent modification of the values.
 				'stripe' => [
-					'publishableKey' => $this->account->get_publishable_key( WC_Payments::mode()->is_test() ),
+					'publishableKey' => $this->account->get_publishable_key( WooPayments::mode()->is_test() ),
 					'accountId'      => $this->account->get_stripe_account_id(),
-					'locale'         => WC_Payments_Utils::convert_to_stripe_locale( get_locale() ),
+					'locale'         => Utils::convert_to_stripe_locale( get_locale() ),
 				],
 				'flags'  => [
-					'isEceUsingConfirmationTokens' => WC_Payments_Features::is_ece_confirmation_tokens_enabled(),
+					'isEceUsingConfirmationTokens' => Features::is_ece_confirmation_tokens_enabled(),
 				],
 			]
 		);
@@ -291,7 +299,7 @@ class WC_Payments_Express_Checkout_Button_Handler {
 
 		$express_checkout_params = $this->get_express_checkout_params();
 
-		WC_Payments::register_script_with_dependencies(
+		WooPayments::register_script_with_dependencies(
 			'WCPAY_EXPRESS_CHECKOUT_ECE',
 			'dist/express-checkout',
 			[
@@ -300,25 +308,25 @@ class WC_Payments_Express_Checkout_Button_Handler {
 			]
 		);
 
-		WC_Payments_Utils::enqueue_style(
+		Utils::enqueue_style(
 			'WCPAY_EXPRESS_CHECKOUT_ECE',
 			plugins_url( 'dist/express-checkout.css', WCPAY_PLUGIN_FILE ),
 			[],
-			WC_Payments::get_file_version( 'dist/express-checkout.css' )
+			WooPayments::get_file_version( 'dist/express-checkout.css' )
 		);
 
 		wp_localize_script( 'WCPAY_EXPRESS_CHECKOUT_ECE', 'wcpayExpressCheckoutParams', $express_checkout_params );
 		wp_localize_script( 'WCPAY_BLOCKS_CHECKOUT', 'wcpayExpressCheckoutParams', $express_checkout_params );
 
-		wp_set_script_translations( 'WCPAY_EXPRESS_CHECKOUT_ECE', 'woocommerce-payments' );
+		wp_set_script_translations( 'WCPAY_EXPRESS_CHECKOUT_ECE', 'woocommerce' );
 
 		wp_enqueue_script( 'WCPAY_EXPRESS_CHECKOUT_ECE' );
 
-		Fraud_Prevention_Service::maybe_append_fraud_prevention_token();
+		FraudPreventionService::maybe_append_fraud_prevention_token();
 
 		$gateways = WC()->payment_gateways->get_available_payment_gateways();
 		if ( isset( $gateways['woocommerce_payments'] ) ) {
-			WC_Payments::get_wc_payments_checkout()->register_scripts();
+			WooPayments::get_wc_payments_checkout()->register_scripts();
 		}
 	}
 
@@ -453,3 +461,5 @@ class WC_Payments_Express_Checkout_Button_Handler {
 		);
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Express_Checkout_Button_Handler', false ) || \class_alias( ExpressCheckoutButtonHandler::class, 'WC_Payments_Express_Checkout_Button_Handler', false );

@@ -5,21 +5,21 @@
  * @package WooCommerce\Payments\Tests
  */
 
-namespace WCPay\Tests\PaymentMethods\Configs\Utils;
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\PaymentMethods\Configs\Utils;
 
-use WCPay\Constants\Currency_Code;
-use WCPay\PaymentMethods\Configs\Utils\PaymentMethodUtils;
-use WCPay\PaymentMethods\Configs\Constants\PaymentMethodCapability;
-use WCPay\PaymentMethods\Configs\Registry\PaymentMethodDefinitionRegistry;
-use WCPay\Tests\PaymentMethods\Configs\MockPaymentMethodDefinition;
-use WCPay\Tests\PaymentMethods\Configs\SecondMockPaymentMethodDefinition;
-use WCPAY_UnitTestCase;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CurrencyCode;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Utils\PaymentMethodUtils;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Constants\PaymentMethodCapability;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Registry\PaymentMethodDefinitionRegistry;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\PaymentMethods\Configs\Mocks\MockPaymentMethodDefinition;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\PaymentMethods\Configs\Mocks\SecondMockPaymentMethodDefinition;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
 use ReflectionClass;
 
 /**
  * PaymentMethodUtils unit tests.
  */
-class PaymentMethodUtilsTest extends WCPAY_UnitTestCase {
+class PaymentMethodUtilsTest extends WooPaymentsUnitTestCase {
 
 	/**
 	 * PaymentMethodDefinitionRegistry is a singleton that maintains state.
@@ -89,7 +89,7 @@ class PaymentMethodUtilsTest extends WCPAY_UnitTestCase {
 	 * Test that is_available_for() works correctly with supported currency and country.
 	 */
 	public function test_is_available_for_with_supported_currency_and_country() {
-		$supported_currencies = [ Currency_Code::UNITED_STATES_DOLLAR, Currency_Code::CANADIAN_DOLLAR ];
+		$supported_currencies = [ CurrencyCode::UNITED_STATES_DOLLAR, CurrencyCode::CANADIAN_DOLLAR ];
 		$supported_countries  = [ 'US', 'CA' ];
 
 		// Test with supported currency and country.
@@ -108,7 +108,7 @@ class PaymentMethodUtilsTest extends WCPAY_UnitTestCase {
 	 * Test that is_available_for() works correctly with unsupported currency.
 	 */
 	public function test_is_available_for_with_unsupported_currency() {
-		$supported_currencies = [ Currency_Code::UNITED_STATES_DOLLAR, Currency_Code::CANADIAN_DOLLAR ];
+		$supported_currencies = [ CurrencyCode::UNITED_STATES_DOLLAR, CurrencyCode::CANADIAN_DOLLAR ];
 		$supported_countries  = [ 'US', 'CA' ];
 
 		$this->assertFalse(
@@ -121,7 +121,7 @@ class PaymentMethodUtilsTest extends WCPAY_UnitTestCase {
 	 * Test that is_available_for() works correctly with unsupported country.
 	 */
 	public function test_is_available_for_with_unsupported_country() {
-		$supported_currencies = [ Currency_Code::UNITED_STATES_DOLLAR, Currency_Code::CANADIAN_DOLLAR ];
+		$supported_currencies = [ CurrencyCode::UNITED_STATES_DOLLAR, CurrencyCode::CANADIAN_DOLLAR ];
 		$supported_countries  = [ 'US', 'CA' ];
 
 		$this->assertFalse(
@@ -387,20 +387,20 @@ class PaymentMethodUtilsTest extends WCPAY_UnitTestCase {
 	 * Test that get_stripe_payment_method_type() returns correct values for express checkout definitions.
 	 */
 	public function test_get_stripe_payment_method_type_for_express_checkout_definitions() {
-		$this->assertSame( 'card', \WCPay\PaymentMethods\Configs\Definitions\GooglePayDefinition::get_stripe_payment_method_type() );
-		$this->assertSame( 'card', \WCPay\PaymentMethods\Configs\Definitions\ApplePayDefinition::get_stripe_payment_method_type() );
-		$this->assertSame( 'amazon_pay', \WCPay\PaymentMethods\Configs\Definitions\AmazonPayDefinition::get_stripe_payment_method_type() );
+		$this->assertSame( 'card', \Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\GooglePayDefinition::get_stripe_payment_method_type() );
+		$this->assertSame( 'card', \Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\ApplePayDefinition::get_stripe_payment_method_type() );
+		$this->assertSame( 'amazon_pay', \Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\AmazonPayDefinition::get_stripe_payment_method_type() );
 	}
 
 	/**
 	 * Test that get_stripe_payment_method_type() matches get_id() for non-wallet definitions.
 	 */
 	public function test_get_stripe_payment_method_type_matches_id_for_standard_definitions() {
-		$this->assertSame( 'card', \WCPay\PaymentMethods\Configs\Definitions\CardDefinition::get_stripe_payment_method_type() );
-		$this->assertSame( 'klarna', \WCPay\PaymentMethods\Configs\Definitions\KlarnaDefinition::get_stripe_payment_method_type() );
-		$this->assertSame( 'link', \WCPay\PaymentMethods\Configs\Definitions\LinkDefinition::get_stripe_payment_method_type() );
-		$this->assertSame( 'sepa_debit', \WCPay\PaymentMethods\Configs\Definitions\SepaDefinition::get_stripe_payment_method_type() );
-		$this->assertSame( 'afterpay_clearpay', \WCPay\PaymentMethods\Configs\Definitions\AfterpayDefinition::get_stripe_payment_method_type() );
+		$this->assertSame( 'card', \Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\CardDefinition::get_stripe_payment_method_type() );
+		$this->assertSame( 'klarna', \Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\KlarnaDefinition::get_stripe_payment_method_type() );
+		$this->assertSame( 'link', \Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\LinkDefinition::get_stripe_payment_method_type() );
+		$this->assertSame( 'sepa_debit', \Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\SepaDefinition::get_stripe_payment_method_type() );
+		$this->assertSame( 'afterpay_clearpay', \Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\AfterpayDefinition::get_stripe_payment_method_type() );
 	}
 
 	/**

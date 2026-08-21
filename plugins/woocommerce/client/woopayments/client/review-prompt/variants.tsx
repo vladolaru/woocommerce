@@ -31,29 +31,29 @@ const illustrationBanner = ( src: string ): JSX.Element => (
 
 const variants: Record< string, ReviewPromptVariantContent > = {
 	[ controlVariant ]: {
-		heading: __( 'Enjoying WooPayments so far?', 'woocommerce-payments' ),
+		heading: __( 'Enjoying WooPayments so far?', 'woocommerce' ),
 		description: __(
 			'Your feedback shapes our roadmap and supports the WooCommerce community. We are all ears!',
-			'woocommerce-payments'
+			'woocommerce'
 		),
 		icon: <MegaphoneIcon />,
 	},
 	treatment_illustration: {
 		heading: __(
 			'We built it. You use it. What do you think?',
-			'woocommerce-payments'
+			'woocommerce'
 		),
 		description: __(
 			'Leave a quick review and help shape what WooPayments does next.',
-			'woocommerce-payments'
+			'woocommerce'
 		),
 		image: illustrationBanner( builtItIllustration ),
 	},
 	treatment_revised: {
-		heading: __( 'Quick check-in?', 'woocommerce-payments' ),
+		heading: __( 'Quick check-in?', 'woocommerce' ),
 		description: __(
 			'Your review helps us improve WooPayments and build a better experience for every store owner.',
-			'woocommerce-payments'
+			'woocommerce'
 		),
 		image: illustrationBanner( checkInIllustration ),
 	},

@@ -20,22 +20,30 @@
  *     @return array Modified array of placeholders with order date and number.
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments\Emails;
+
+use Automattic\WooCommerce\Internal\WooPayments\Utils;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use DateTime;
+use WC_Email;
+use WC_Order;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-if ( ! class_exists( 'WC_Payments_Email_IPP_Receipt' ) ) :
+if ( ! class_exists( 'Automattic\WooCommerce\Internal\WooPayments\Emails\EmailIppReceipt' ) ) :
 
 	/**
 	 * In Person Payments Receipt Email.
 	 *
 	 * An email sent to the customer when a new order is paid for with a card reader.
 	 *
-	 * @class       WC_Payments_Email_IPP_Receipt
+	 * @class       EmailIppReceipt
 	 * @version     2.0.0
 	 * @package     WooCommerce\Classes\Emails
 	 */
-	class WC_Payments_Email_IPP_Receipt extends WC_Email {
+	class EmailIppReceipt extends WC_Email {
 
 		/**
 		 * Merchant settings
@@ -57,8 +65,8 @@ if ( ! class_exists( 'WC_Payments_Email_IPP_Receipt' ) ) :
 		public function __construct() {
 			$this->id             = 'new_receipt';
 			$this->customer_email = true;
-			$this->title          = __( 'New receipt', 'woocommerce-payments' );
-			$this->description    = __( 'New receipt emails are sent to customers when a new order is paid for with a card reader.', 'woocommerce-payments' );
+			$this->title          = __( 'New receipt', 'woocommerce' );
+			$this->description    = __( 'New receipt emails are sent to customers when a new order is paid for with a card reader.', 'woocommerce' );
 			$this->template_base  = WCPAY_ABSPATH . 'templates/';
 			$this->template_html  = 'emails/customer-ipp-receipt.php';
 			$this->template_plain = 'emails/plain/customer-ipp-receipt.php';
@@ -108,7 +116,7 @@ if ( ! class_exists( 'WC_Payments_Email_IPP_Receipt' ) ) :
 				return $order;
 			}
 
-			$order->set_payment_method_title( __( 'WooCommerce In-Person Payments', 'woocommerce-payments' ) );
+			$order->set_payment_method_title( __( 'WooCommerce In-Person Payments', 'woocommerce' ) );
 			return $order;
 		}
 
@@ -151,7 +159,7 @@ if ( ! class_exists( 'WC_Payments_Email_IPP_Receipt' ) ) :
 		 * @return string
 		 */
 		public function get_default_subject(): string {
-			return __( 'Your {site_title} Receipt', 'woocommerce-payments' );
+			return __( 'Your {site_title} Receipt', 'woocommerce' );
 		}
 
 		/**
@@ -161,7 +169,7 @@ if ( ! class_exists( 'WC_Payments_Email_IPP_Receipt' ) ) :
 		 * @return string
 		 */
 		public function get_default_heading(): string {
-			return __( 'Your receipt for order: #{order_number}', 'woocommerce-payments' );
+			return __( 'Your receipt for order: #{order_number}', 'woocommerce' );
 		}
 
 		/**
@@ -172,7 +180,7 @@ if ( ! class_exists( 'WC_Payments_Email_IPP_Receipt' ) ) :
 		 * @param array    $charge The charge data.
 		 */
 		public function trigger( WC_Order $order, array $merchant_settings, array $charge ) {
-			if ( 'mobile_pos' === WC_Payments::get_order_service()->get_ipp_channel_for_order( $order ) ) {
+			if ( 'mobile_pos' === WooPayments::get_order_service()->get_ipp_channel_for_order( $order ) ) {
 				return;
 			}
 
@@ -348,7 +356,7 @@ if ( ! class_exists( 'WC_Payments_Email_IPP_Receipt' ) ) :
 
 			$template_data = [
 				'payment_method_details'      => $payment_method_details,
-				'payment_method_display_name' => WC_Payments_Utils::get_terminal_card_display_name( $payment_method_details ),
+				'payment_method_display_name' => Utils::get_terminal_card_display_name( $payment_method_details ),
 				'receipt'                     => $payment_method_details['receipt'] ?? [],
 			];
 
@@ -375,12 +383,14 @@ if ( ! class_exists( 'WC_Payments_Email_IPP_Receipt' ) ) :
 		 * @return string
 		 */
 		public function get_default_additional_content(): string {
-			return __( 'Thanks for using {site_url}!', 'woocommerce-payments' );
+			return __( 'Thanks for using {site_url}!', 'woocommerce' );
 		}
 	}
 
 endif;
 
-$email = new WC_Payments_Email_IPP_Receipt();
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Email_IPP_Receipt', false ) || ! \class_exists( EmailIppReceipt::class, false ) || \class_alias( EmailIppReceipt::class, 'WC_Payments_Email_IPP_Receipt', false );
+
+$email = new EmailIppReceipt();
 $email->init_hooks();
 return $email;

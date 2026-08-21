@@ -5,20 +5,30 @@
  * @package WooCommerce\Payments\Admin
  */
 
-use WCPay\Core\Server\Request\Get_Charge;
-use WCPay\Core\Server\Request\Get_Intention;
-use WCPay\Constants\Intent_Status;
-use WCPay\Core\Server\Request;
-use WCPay\Exceptions\API_Exception;
+namespace Automattic\WooCommerce\Internal\WooPayments\RestApi;
+
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\GetCharge;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\GetIntention;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\IntentStatus;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\InPersonPayments\InPersonPaymentsReceiptsService;
+use Automattic\WooCommerce\Internal\WooPayments\InPersonPayments\PrintedReceiptSampleOrder;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use WP_Error;
+use WP_HTTP_Response;
+use WP_REST_Request;
+use WP_REST_Response;
+use WP_REST_Server;
 
 defined( 'ABSPATH' ) || exit;
-
-require_once WCPAY_ABSPATH . 'includes/in-person-payments/class-wc-payments-printed-receipt-sample-order.php';
 
 /**
  * REST controller for reader charges.
  */
-class WC_REST_Payments_Reader_Controller extends WC_Payments_REST_Controller {
+class ReaderRestController extends BaseRestController {
 	const STORE_READERS_TRANSIENT_KEY = 'wcpay_store_terminal_readers';
 
 	const PREVIEW_RECEIPT_CHARGE_DATA = [
@@ -46,26 +56,26 @@ class WC_REST_Payments_Reader_Controller extends WC_Payments_REST_Controller {
 	/**
 	 * Instance of WC_Payment_Gateway_WCPay.
 	 *
-	 * @var WC_Payment_Gateway_WCPay
+	 * @var Gateway
 	 */
 	private $wcpay_gateway;
 
 	/**
 	 * Instance of WC_Payments_In_Person_Payments_Receipts_Service.
 	 *
-	 * @var WC_Payments_In_Person_Payments_Receipts_Service
+	 * @var InPersonPaymentsReceiptsService
 	 */
 	private $receipts_service;
 
 	/**
 	 * WC_REST_Payments_Reader_Controller
 	 *
-	 * @param  WC_Payments_API_Client                          $api_client WC_Payments_API_Client.
-	 * @param  WC_Payment_Gateway_WCPay                        $wcpay_gateway WC_Payment_Gateway_WCPay.
-	 * @param  WC_Payments_In_Person_Payments_Receipts_Service $receipts_service WC_Payments_In_Person_Payments_Receipts_Service.
+	 * @param  ApiClient                          $api_client WC_Payments_API_Client.
+	 * @param  Gateway                        $wcpay_gateway WC_Payment_Gateway_WCPay.
+	 * @param  InPersonPaymentsReceiptsService $receipts_service WC_Payments_In_Person_Payments_Receipts_Service.
 	 * @return void
 	 */
-	public function __construct( WC_Payments_API_Client $api_client, WC_Payment_Gateway_WCPay $wcpay_gateway, WC_Payments_In_Person_Payments_Receipts_Service $receipts_service ) {
+	public function __construct( ApiClient $api_client, Gateway $wcpay_gateway, InPersonPaymentsReceiptsService $receipts_service ) {
 		parent::__construct( $api_client );
 
 		$this->wcpay_gateway    = $wcpay_gateway;
@@ -162,7 +172,7 @@ class WC_REST_Payments_Reader_Controller extends WC_Payments_REST_Controller {
 				gmdate( 'Y-m-d', $transaction['created'] ),
 				$transaction_id
 			);
-		} catch ( API_Exception $e ) {
+		} catch ( ApiException $e ) {
 			return rest_ensure_response( new WP_Error( 'wcpay_get_summary', $e->getMessage() ) );
 		}
 
@@ -178,7 +188,7 @@ class WC_REST_Payments_Reader_Controller extends WC_Payments_REST_Controller {
 	public function get_all_readers( $_unused_request ) {
 		try {
 			return rest_ensure_response( $this->fetch_readers() );
-		} catch ( API_Exception $e ) {
+		} catch ( ApiException $e ) {
 			return rest_ensure_response( new WP_Error( $e->get_error_code(), $e->getMessage() ) );
 		}
 	}
@@ -200,10 +210,10 @@ class WC_REST_Payments_Reader_Controller extends WC_Payments_REST_Controller {
 
 			$reader = wp_array_slice_assoc( $response, [ 'id', 'livemode', 'device_type', 'label', 'location', 'metadata', 'status' ] );
 
-			WC_Payments::get_account_service()->refresh_account_data();
+			WooPayments::get_account_service()->refresh_account_data();
 
 			return rest_ensure_response( $reader );
-		} catch ( API_Exception $e ) {
+		} catch ( ApiException $e ) {
 			return rest_ensure_response(
 				new WP_Error(
 					$e->get_error_code(),
@@ -235,14 +245,14 @@ class WC_REST_Payments_Reader_Controller extends WC_Payments_REST_Controller {
 	 * Attempts to read readers from transient and re-populates it if needed.
 	 *
 	 * @return array         Terminal readers.
-	 * @throws API_Exception If request to server fails.
+	 * @throws ApiException If request to server fails.
 	 */
 	private function fetch_readers(): array {
 		$readers = get_transient( static::STORE_READERS_TRANSIENT_KEY );
 
 		if ( ! $readers ) {
 			// Retrieve terminal readers.
-			$request = Request::get( WC_Payments_API_Client::TERMINAL_READERS_API );
+			$request = Request::get( ApiClient::TERMINAL_READERS_API );
 			$request->assign_hook( 'wcpay_get_terminal_readers_request' );
 
 			$readers_data = $request->send();
@@ -280,21 +290,21 @@ class WC_REST_Payments_Reader_Controller extends WC_Payments_REST_Controller {
 	public function generate_print_receipt( $request ) {
 		try {
 			/* Collect the data, available on the server side. */
-			$wcpay_request  = Get_Intention::create( $request->get_param( 'payment_intent_id' ) );
+			$wcpay_request  = GetIntention::create( $request->get_param( 'payment_intent_id' ) );
 			$payment_intent = $wcpay_request->send();
-			if ( Intent_Status::SUCCEEDED !== $payment_intent->get_status() ) {
-				throw new \RuntimeException( __( 'Invalid payment intent', 'woocommerce-payments' ) );
+			if ( IntentStatus::SUCCEEDED !== $payment_intent->get_status() ) {
+				throw new \RuntimeException( __( 'Invalid payment intent', 'woocommerce' ) );
 			}
 
 			$charge         = $payment_intent->get_charge();
 			$charge_id      = $charge ? $charge->get_id() : null;
-			$charge_request = Get_Charge::create( $charge_id );
+			$charge_request = GetCharge::create( $charge_id );
 			$charge_array   = $charge_request->send();
 
 			/* Collect receipt data, stored on the store side. */
 			$order = wc_get_order( $charge_array['order']['number'] );
 			if ( false === $order ) {
-				throw new \RuntimeException( __( 'Order not found', 'woocommerce-payments' ) );
+				throw new \RuntimeException( __( 'Order not found', 'woocommerce' ) );
 			}
 
 			// Retrieve branding logo file ID.
@@ -314,7 +324,7 @@ class WC_REST_Payments_Reader_Controller extends WC_Payments_REST_Controller {
 			/* Generate receipt */
 			$response = [ 'html_content' => $this->receipts_service->get_receipt_markup( $settings, $order, $charge_array ) ];
 		} catch ( \Throwable $e ) {
-			$error_status_code = $e instanceof API_Exception ? $e->get_http_code() : 500;
+			$error_status_code = $e instanceof ApiException ? $e->get_http_code() : 500;
 			$response          = new WP_Error( 'generate_print_receipt_error', $e->getMessage(), [ 'status' => $error_status_code ] );
 		}
 
@@ -330,7 +340,7 @@ class WC_REST_Payments_Reader_Controller extends WC_Payments_REST_Controller {
 	public function preview_print_receipt( WP_REST_Request $request ) {
 		$preview = $this->receipts_service->get_receipt_markup(
 			$this->create_print_preview_receipt_settings_data( $request->get_json_params() ),
-			new WC_Payments_Printed_Receipt_Sample_Order(),
+			new PrintedReceiptSampleOrder(),
 			self::PREVIEW_RECEIPT_CHARGE_DATA
 		);
 
@@ -362,3 +372,5 @@ class WC_REST_Payments_Reader_Controller extends WC_Payments_REST_Controller {
 		];
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_REST_Payments_Reader_Controller', false ) || \class_alias( ReaderRestController::class, 'WC_REST_Payments_Reader_Controller', false );

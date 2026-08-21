@@ -44,12 +44,12 @@ const PaymentRequestSettings = ( { section } ) => {
 							onChange={ updateIsPaymentRequestEnabled }
 							label={ __(
 								'Enable Apple Pay / Google Pay as express payment buttons',
-								'woocommerce-payments'
+								'woocommerce'
 							) }
 							help={ __(
 								'Show express payment buttons on store pages for faster purchases. ' +
 									'Customers with Apple Pay or Google Pay enabled will be able to pay with their preferred wallet.',
-								'woocommerce-payments'
+								'woocommerce'
 							) }
 							__nextHasNoMarginBottom
 						/>
@@ -65,19 +65,19 @@ const PaymentRequestSettings = ( { section } ) => {
 								}
 								label={ __(
 									'Enable express checkout methods as options in the payment methods list',
-									'woocommerce-payments'
+									'woocommerce'
 								) }
 								help={
 									wcpaySettings.featureFlags.amazonPay
 										? __(
 												'Apple Pay, Google Pay, and Amazon Pay will appear as options ' +
 													'in the payment methods list instead of as separate express checkout buttons.',
-												'woocommerce-payments'
+												'woocommerce'
 										  )
 										: __(
 												'Apple Pay and Google Pay will appear as options in the payment methods list ' +
 													'instead of as separate express checkout buttons.',
-												'woocommerce-payments'
+												'woocommerce'
 										  )
 								}
 								__nextHasNoMarginBottom
@@ -108,7 +108,7 @@ const PaymentRequestSettings = ( { section } ) => {
 										) }
 										label={ __(
 											'Show on product page',
-											'woocommerce-payments'
+											'woocommerce'
 										) }
 										__nextHasNoMarginBottom
 									/>
@@ -132,7 +132,7 @@ const PaymentRequestSettings = ( { section } ) => {
 										) }
 										label={ __(
 											'Show on cart page',
-											'woocommerce-payments'
+											'woocommerce'
 										) }
 										__nextHasNoMarginBottom
 									/>
@@ -156,7 +156,7 @@ const PaymentRequestSettings = ( { section } ) => {
 										) }
 										label={ __(
 											'Show on checkout page',
-											'woocommerce-payments'
+											'woocommerce'
 										) }
 										__nextHasNoMarginBottom
 									/>

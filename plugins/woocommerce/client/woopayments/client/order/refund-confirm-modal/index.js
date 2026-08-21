@@ -91,7 +91,7 @@ const RefundConfirmationModal = ( {
 				<ConfirmationModal
 					title={ __(
 						'Refund order in full',
-						'woocommerce-payments'
+						'woocommerce'
 					) }
 					isDismissible={ false }
 					className="refund-confirmation-modal"
@@ -102,7 +102,7 @@ const RefundConfirmationModal = ( {
 								onClick={ handleRefundCancel }
 								__next40pxDefaultSize
 							>
-								{ __( 'Cancel', 'woocommerce-payments' ) }
+								{ __( 'Cancel', 'woocommerce' ) }
 							</Button>
 							<Button
 								variant="primary"
@@ -110,7 +110,7 @@ const RefundConfirmationModal = ( {
 								__next40pxDefaultSize
 							>
 								{ sprintf(
-									__( 'Refund %s', 'woocommerce-payments' ),
+									__( 'Refund %s', 'woocommerce' ),
 									formattedRefundAmount
 								) }
 							</Button>
@@ -124,7 +124,7 @@ const RefundConfirmationModal = ( {
 								"Issue a full refund back to your customer's payment method using %s. " +
 									'This action can not be undone. To issue a partial refund, click "Cancel", and use ' +
 									'the "Refund" button in the order details below.',
-								'woocommerce-payments'
+								'woocommerce'
 							),
 							'WooPayments'
 						) }

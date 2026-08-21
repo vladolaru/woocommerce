@@ -5,11 +5,11 @@
  * @package WooCommerce Payments
  */
 
-namespace WCPay\Core\Server\Request;
+namespace Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
 
-use WCPay\Core\Exceptions\Server\Request\Invalid_Request_Parameter_Exception;
-use WCPay\Core\Exceptions\Server\Request\Server_Request_Exception;
-use WCPay\Core\Server\Request;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Exceptions\Server\Request\InvalidRequestParameterException;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Exceptions\Server\Request\ServerRequestException;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
 
 /**
  * Generic WCPay Server Request.
@@ -44,10 +44,10 @@ final class Generic extends Request {
 	 *
 	 * @param mixed $_unused_id The identifier for various update/get/delete requests.
 	 *
-	 * @throws Server_Request_Exception
+	 * @throws ServerRequestException
 	 */
 	public static function create( $_unused_id = null ) {
-		throw new Server_Request_Exception( 'You cannot create request this way.', 'wcpay_core_server_request_invalid_method_call' );
+		throw new ServerRequestException( 'You cannot create request this way.', 'wcpay_core_server_request_invalid_method_call' );
 	}
 
 	/**
@@ -56,11 +56,11 @@ final class Generic extends Request {
 	 * @param  string $api                                 The API to use. See WCPay\Core\Server\APIs.
 	 * @param  string $method                              The request method. See the `Requests` class.
 	 * @param  array  $parameters                          The parameters for the request.
-	 * @throws Invalid_Request_Parameter_Exception         An exception if there are invalid properties.
+	 * @throws InvalidRequestParameterException         An exception if there are invalid properties.
 	 */
 	public function __construct( string $api, string $method, ?array $parameters = null ) {
-		if ( ! defined( \WC_Payments_Utils::get_wpcore_request_class() . "::$method" ) ) {
-			throw new Invalid_Request_Parameter_Exception( 'Invalid generic request method', 'wcpay_core_invalid_request_parameter_method_not_defined' );
+		if ( ! defined( \Automattic\WooCommerce\Internal\WooPayments\Utils::get_wpcore_request_class() . "::$method" ) ) {
+			throw new InvalidRequestParameterException( 'Invalid generic request method', 'wcpay_core_invalid_request_parameter_method_not_defined' );
 		}
 
 		$this->api    = $api;
@@ -123,3 +123,5 @@ final class Generic extends Request {
 		$this->should_use_user_token = true;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Core\\Server\\Request\\Generic', false ) || \class_alias( Generic::class, 'WCPay\\Core\\Server\\Request\\Generic', false );

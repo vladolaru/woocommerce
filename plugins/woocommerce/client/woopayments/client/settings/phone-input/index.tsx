@@ -222,10 +222,10 @@ const PhoneNumberInput = ( {
 					setFocusLost( true );
 				} }
 				onChange={ handlePhoneNumberInputChange }
-				placeholder={ __( 'Mobile number', 'woocommerce-payments' ) }
+				placeholder={ __( 'Mobile number', 'woocommerce' ) }
 				aria-label={
 					inputProps.ariaLabel ||
-					__( 'Mobile phone number', 'woocommerce-payments' )
+					__( 'Mobile phone number', 'woocommerce' )
 				}
 				name={ inputProps.name }
 				className={

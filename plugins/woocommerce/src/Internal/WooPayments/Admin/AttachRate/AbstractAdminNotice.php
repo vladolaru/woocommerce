@@ -5,9 +5,15 @@
  * @package WooCommerce\Payments\Admin
  */
 
-defined( 'ABSPATH' ) || exit;
+namespace Automattic\WooCommerce\Internal\WooPayments\Admin\AttachRate;
 
-require_once __DIR__ . '/class-wc-payments-notice-naming.php';
+use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\Utils;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use WC_Tracks;
+
+defined( 'ABSPATH' ) || exit;
 
 /**
  * Lifecycle scaffolding shared across every WooPayments admin notice:
@@ -16,26 +22,26 @@ require_once __DIR__ . '/class-wc-payments-notice-naming.php';
  * WC_Payments_Notice_Naming object built from get_slug(). Subclasses supply the
  * slug, the eligibility predicate, and the CTA destination.
  */
-abstract class WC_Payments_Abstract_Admin_Notice {
+abstract class AbstractAdminNotice {
 
 	/**
 	 * WCPay gateway service.
 	 *
-	 * @var WC_Payment_Gateway_WCPay
+	 * @var Gateway
 	 */
 	protected $wcpay_gateway;
 
 	/**
 	 * Account service.
 	 *
-	 * @var WC_Payments_Account
+	 * @var Account
 	 */
 	protected $account;
 
 	/**
 	 * Lazily-built naming value object. Use naming() rather than this field.
 	 *
-	 * @var WC_Payments_Notice_Naming|null
+	 * @var NoticeNaming|null
 	 */
 	private $naming = null;
 
@@ -50,10 +56,10 @@ abstract class WC_Payments_Abstract_Admin_Notice {
 	/**
 	 * Constructor.
 	 *
-	 * @param WC_Payment_Gateway_WCPay $wcpay_gateway WCPay gateway service.
-	 * @param WC_Payments_Account      $account       Account service.
+	 * @param Gateway $wcpay_gateway WCPay gateway service.
+	 * @param Account      $account       Account service.
 	 */
-	public function __construct( WC_Payment_Gateway_WCPay $wcpay_gateway, WC_Payments_Account $account ) {
+	public function __construct( Gateway $wcpay_gateway, Account $account ) {
 		$this->wcpay_gateway = $wcpay_gateway;
 		$this->account       = $account;
 	}
@@ -130,13 +136,13 @@ abstract class WC_Payments_Abstract_Admin_Notice {
 	public function register_script(): void {
 		$handle    = $this->naming()->script_handle();
 		$dist_name = $this->naming()->dist_name();
-		WC_Payments::register_script_with_dependencies( $handle, 'dist/' . $dist_name );
-		wp_set_script_translations( $handle, 'woocommerce-payments' );
-		WC_Payments_Utils::register_style(
+		WooPayments::register_script_with_dependencies( $handle, 'dist/' . $dist_name );
+		wp_set_script_translations( $handle, 'woocommerce' );
+		Utils::register_style(
 			$handle,
 			plugins_url( 'dist/' . $dist_name . '.css', WCPAY_PLUGIN_FILE ),
 			[],
-			WC_Payments::get_file_version( 'dist/' . $dist_name . '.css' ),
+			WooPayments::get_file_version( 'dist/' . $dist_name . '.css' ),
 			'all'
 		);
 	}
@@ -262,11 +268,11 @@ abstract class WC_Payments_Abstract_Admin_Notice {
 	 * The naming value object for this notice. Built once per request from the
 	 * slug and any subclass naming_overrides().
 	 *
-	 * @return WC_Payments_Notice_Naming
+	 * @return NoticeNaming
 	 */
-	protected function naming(): WC_Payments_Notice_Naming {
+	protected function naming(): NoticeNaming {
 		if ( null === $this->naming ) {
-			$this->naming = new WC_Payments_Notice_Naming( $this->get_slug(), $this->naming_overrides() );
+			$this->naming = new NoticeNaming( $this->get_slug(), $this->naming_overrides() );
 		}
 		return $this->naming;
 	}
@@ -562,3 +568,5 @@ abstract class WC_Payments_Abstract_Admin_Notice {
 		return ! $screen || in_array( $screen->id, wc_get_screen_ids(), true ) || wc_admin_is_registered_page();
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Abstract_Admin_Notice', false ) || \class_alias( AbstractAdminNotice::class, 'WC_Payments_Abstract_Admin_Notice', false );

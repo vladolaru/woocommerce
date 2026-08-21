@@ -5,17 +5,24 @@
  * @package WooCommerce\Payments
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments\Subscriptions;
+
+use Automattic\WooCommerce\Internal\WooPayments\Compatibility\Subscriptions\SubscriptionsUtilities;
+use Automattic\WooCommerce\Internal\WooPayments\Features;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\Utils;
+
 /**
  * The WC_Payments_Subscription_Minimum_Amount_Handler class
  */
-class WC_Payments_Subscription_Minimum_Amount_Handler {
+class SubscriptionMinimumAmountHandler {
 
-	use WC_Payments_Subscriptions_Utilities;
+	use SubscriptionsUtilities;
 
 	/**
 	 * The API client object.
 	 *
-	 * @var WC_Payments_API_Client
+	 * @var ApiClient
 	 */
 	private $api_client;
 
@@ -36,9 +43,9 @@ class WC_Payments_Subscription_Minimum_Amount_Handler {
 	/**
 	 * Initialize the class.
 	 *
-	 * @param WC_Payments_API_Client $api_client The API client object.
+	 * @param ApiClient $api_client The API client object.
 	 */
-	public function __construct( WC_Payments_API_Client $api_client ) {
+	public function __construct( ApiClient $api_client ) {
 		$this->api_client = $api_client;
 	}
 
@@ -46,7 +53,7 @@ class WC_Payments_Subscription_Minimum_Amount_Handler {
 	 * Registers the hooks for this class.
 	 */
 	public function init_hooks() {
-		if ( WC_Payments_Features::should_use_stripe_billing() ) {
+		if ( Features::should_use_stripe_billing() ) {
 			add_filter( 'woocommerce_subscriptions_minimum_processable_recurring_amount', [ $this, 'get_minimum_recurring_amount' ], 10, 2 );
 		}
 	}
@@ -70,13 +77,15 @@ class WC_Payments_Subscription_Minimum_Amount_Handler {
 		if ( false === $minimum_amount ) {
 			try {
 				$minimum_amount = $this->api_client->get_currency_minimum_recurring_amount( $currency_code );
-			} catch ( \WCPay\Exceptions\API_Exception $exception ) {
+			} catch ( \Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException $exception ) {
 				// Currency not supported or other API error.
 				$minimum_amount = 0;
 			}
 			set_transient( $transient_key, $minimum_amount, self::MINIMUM_RECURRING_AMOUNTS_TRANSIENT_EXPIRATION );
 		}
 
-		return WC_Payments_Utils::interpret_stripe_amount( (int) $minimum_amount, strtolower( $currency_code ) );
+		return Utils::interpret_stripe_amount( (int) $minimum_amount, strtolower( $currency_code ) );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Subscription_Minimum_Amount_Handler', false ) || \class_alias( SubscriptionMinimumAmountHandler::class, 'WC_Payments_Subscription_Minimum_Amount_Handler', false );

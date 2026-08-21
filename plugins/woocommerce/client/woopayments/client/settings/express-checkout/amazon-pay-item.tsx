@@ -56,7 +56,7 @@ const AmazonPayExpressCheckoutItem = (): React.ReactElement => {
 								'By activating this feature, you accept ' +
 									'{{stripeLink}}Stripe{{/stripeLink}} and ' +
 									"{{amazonLink}}Amazon{{/amazonLink}}'s terms of use.",
-								'woocommerce-payments'
+								'woocommerce'
 							),
 							/* eslint-disable jsx-a11y/anchor-has-content */
 							components: {
@@ -84,7 +84,7 @@ const AmazonPayExpressCheckoutItem = (): React.ReactElement => {
 						href={ getPaymentMethodSettingsUrl( 'amazon_pay' ) }
 						isSecondary
 					>
-						{ __( 'Customize', 'woocommerce-payments' ) }
+						{ __( 'Customize', 'woocommerce' ) }
 					</Button>
 				</PaymentMethodItem.Action>
 			</PaymentMethodItem.Body>

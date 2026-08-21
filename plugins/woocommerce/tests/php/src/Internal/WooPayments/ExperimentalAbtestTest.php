@@ -5,12 +5,18 @@
  * @package WooCommerce\Payments\Tests
  */
 
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments;
+
+use ReflectionMethod;
+use stdClass;
+use WP_Error;
+
 /**
  * Experimental ABTest Test class
  */
-class Experimental_Abtest_Test extends WCPAY_UnitTestCase {
+class ExperimentalAbtestTest extends WooPaymentsUnitTestCase {
 	public function test_get_variation_returns_control_if_consent_is_false() {
-		$abtest = new \WCPay\Experimental_Abtest( '', 'woocommerce', false );
+		$abtest = new \Automattic\WooCommerce\Internal\WooPayments\ExperimentalAbtest( '', 'woocommerce', false );
 
 		$result = $abtest->get_variation( 'test_name' );
 
@@ -18,7 +24,7 @@ class Experimental_Abtest_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_get_variation_returns_control_if_test_name_is_empty() {
-		$abtest = new \WCPay\Experimental_Abtest( '', 'woocommerce', false );
+		$abtest = new \Automattic\WooCommerce\Internal\WooPayments\ExperimentalAbtest( '', 'woocommerce', false );
 
 		$result = $abtest->get_variation( '' );
 
@@ -26,7 +32,7 @@ class Experimental_Abtest_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_get_variation_returns_control_if_test_name_is_invalid() {
-		$abtest = new \WCPay\Experimental_Abtest( '', 'woocommerce', false );
+		$abtest = new \Automattic\WooCommerce\Internal\WooPayments\ExperimentalAbtest( '', 'woocommerce', false );
 
 		$result = $abtest->get_variation( 'invalid_test_name' );
 
@@ -34,8 +40,8 @@ class Experimental_Abtest_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_cache_key_is_scoped_to_the_anon_id() {
-		$first  = $this->get_cache_key( new \WCPay\Experimental_Abtest( 'woo:cJ8kL2mN', 'woocommerce', true ), 'some_test' );
-		$second = $this->get_cache_key( new \WCPay\Experimental_Abtest( 'woo:pQ4rS6tU', 'woocommerce', true ), 'some_test' );
+		$first  = $this->get_cache_key( new \Automattic\WooCommerce\Internal\WooPayments\ExperimentalAbtest( 'woo:cJ8kL2mN', 'woocommerce', true ), 'some_test' );
+		$second = $this->get_cache_key( new \Automattic\WooCommerce\Internal\WooPayments\ExperimentalAbtest( 'woo:pQ4rS6tU', 'woocommerce', true ), 'some_test' );
 
 		$this->assertNotSame(
 			$first,
@@ -47,10 +53,10 @@ class Experimental_Abtest_Test extends WCPAY_UnitTestCase {
 
 	public function test_empty_variations_response_is_cached_so_it_is_not_re_requested() {
 		$requests = $this->stub_explat_response( '{"variations":{},"assignments":{},"ttl":7200}' );
-		$abtest   = new \WCPay\Experimental_Abtest( 'jetpack:anonA', 'woocommerce', true );
+		$abtest   = new \Automattic\WooCommerce\Internal\WooPayments\ExperimentalAbtest( 'jetpack:anonA', 'woocommerce', true );
 
 		$first  = $abtest->get_variation( 'some_test' );
-		$second = ( new \WCPay\Experimental_Abtest( 'jetpack:anonA', 'woocommerce', true ) )->get_variation( 'some_test' );
+		$second = ( new \Automattic\WooCommerce\Internal\WooPayments\ExperimentalAbtest( 'jetpack:anonA', 'woocommerce', true ) )->get_variation( 'some_test' );
 
 		$this->assertSame( 'control', $first );
 		$this->assertSame( 'control', $second, 'A cached no-assignment must still resolve to control.' );
@@ -62,8 +68,8 @@ class Experimental_Abtest_Test extends WCPAY_UnitTestCase {
 
 		// Onboarding_Experiment_Abtest returns null on WP_Error so a missing assignment
 		// is never persisted. That must hold for the cached path too.
-		$first  = new \WCPay\Onboarding_Experiment_Abtest( 'jetpack:anonB', 'woocommerce', true );
-		$second = new \WCPay\Onboarding_Experiment_Abtest( 'jetpack:anonB', 'woocommerce', true );
+		$first  = new \Automattic\WooCommerce\Internal\WooPayments\OnboardingExperimentAbtest( 'jetpack:anonB', 'woocommerce', true );
+		$second = new \Automattic\WooCommerce\Internal\WooPayments\OnboardingExperimentAbtest( 'jetpack:anonB', 'woocommerce', true );
 
 		$this->assertNull( $first->get_variation( 'some_test' ) );
 		$this->assertNull( $second->get_variation( 'some_test' ), 'A cached no-assignment must stay indistinguishable from a fresh one.' );
@@ -87,7 +93,7 @@ class Experimental_Abtest_Test extends WCPAY_UnitTestCase {
 			3
 		);
 
-		( new \WCPay\Experimental_Abtest( 'woo:aB+c/dEfGhIjKlMnOpQr', 'woocommerce', true ) )->get_variation( 'some_test' );
+		( new \Automattic\WooCommerce\Internal\WooPayments\ExperimentalAbtest( 'woo:aB+c/dEfGhIjKlMnOpQr', 'woocommerce', true ) )->get_variation( 'some_test' );
 
 		$query = [];
 		parse_str( (string) wp_parse_url( (string) $captured, PHP_URL_QUERY ), $query );
@@ -102,8 +108,8 @@ class Experimental_Abtest_Test extends WCPAY_UnitTestCase {
 	public function test_a_non_numeric_ttl_is_not_cached() {
 		$requests = $this->stub_explat_response( '{"variations":{"some_test":"treatment"},"ttl":"soon"}' );
 
-		( new \WCPay\Experimental_Abtest( 'jetpack:anonD', 'woocommerce', true ) )->get_variation( 'some_test' );
-		( new \WCPay\Experimental_Abtest( 'jetpack:anonD', 'woocommerce', true ) )->get_variation( 'some_test' );
+		( new \Automattic\WooCommerce\Internal\WooPayments\ExperimentalAbtest( 'jetpack:anonD', 'woocommerce', true ) )->get_variation( 'some_test' );
+		( new \Automattic\WooCommerce\Internal\WooPayments\ExperimentalAbtest( 'jetpack:anonD', 'woocommerce', true ) )->get_variation( 'some_test' );
 
 		$this->assertSame(
 			2,
@@ -115,8 +121,8 @@ class Experimental_Abtest_Test extends WCPAY_UnitTestCase {
 	public function test_a_fractional_ttl_is_not_cached() {
 		$requests = $this->stub_explat_response( '{"variations":{"some_test":"treatment"},"ttl":0.5}' );
 
-		( new \WCPay\Experimental_Abtest( 'jetpack:anonE', 'woocommerce', true ) )->get_variation( 'some_test' );
-		( new \WCPay\Experimental_Abtest( 'jetpack:anonE', 'woocommerce', true ) )->get_variation( 'some_test' );
+		( new \Automattic\WooCommerce\Internal\WooPayments\ExperimentalAbtest( 'jetpack:anonE', 'woocommerce', true ) )->get_variation( 'some_test' );
+		( new \Automattic\WooCommerce\Internal\WooPayments\ExperimentalAbtest( 'jetpack:anonE', 'woocommerce', true ) )->get_variation( 'some_test' );
 
 		$this->assertSame(
 			2,
@@ -128,8 +134,8 @@ class Experimental_Abtest_Test extends WCPAY_UnitTestCase {
 	public function test_a_transport_failure_is_not_re_requested_within_the_backoff_window() {
 		$requests = $this->stub_explat_response( new WP_Error( 'http_request_failed', 'Timed out.' ) );
 
-		$first  = ( new \WCPay\Experimental_Abtest( 'jetpack:anonC', 'woocommerce', true ) )->get_variation( 'some_test' );
-		$second = ( new \WCPay\Experimental_Abtest( 'jetpack:anonC', 'woocommerce', true ) )->get_variation( 'some_test' );
+		$first  = ( new \Automattic\WooCommerce\Internal\WooPayments\ExperimentalAbtest( 'jetpack:anonC', 'woocommerce', true ) )->get_variation( 'some_test' );
+		$second = ( new \Automattic\WooCommerce\Internal\WooPayments\ExperimentalAbtest( 'jetpack:anonC', 'woocommerce', true ) )->get_variation( 'some_test' );
 
 		$this->assertSame( 'control', $first );
 		$this->assertSame( 'control', $second );
@@ -138,7 +144,7 @@ class Experimental_Abtest_Test extends WCPAY_UnitTestCase {
 
 	public function test_a_transport_failure_backs_off_briefly_not_for_the_assignment_ttl() {
 		$this->stub_explat_response( new WP_Error( 'http_request_failed', 'Timed out.' ) );
-		$abtest = new \WCPay\Experimental_Abtest( 'jetpack:anonF', 'woocommerce', true );
+		$abtest = new \Automattic\WooCommerce\Internal\WooPayments\ExperimentalAbtest( 'jetpack:anonF', 'woocommerce', true );
 
 		$abtest->get_variation( 'some_test' );
 
@@ -156,8 +162,8 @@ class Experimental_Abtest_Test extends WCPAY_UnitTestCase {
 
 		// Onboarding_Experiment_Abtest persists assignments, so a cached failure
 		// must stay an error for it, exactly like a fresh one.
-		$first  = new \WCPay\Onboarding_Experiment_Abtest( 'jetpack:anonG', 'woocommerce', true );
-		$second = new \WCPay\Onboarding_Experiment_Abtest( 'jetpack:anonG', 'woocommerce', true );
+		$first  = new \Automattic\WooCommerce\Internal\WooPayments\OnboardingExperimentAbtest( 'jetpack:anonG', 'woocommerce', true );
+		$second = new \Automattic\WooCommerce\Internal\WooPayments\OnboardingExperimentAbtest( 'jetpack:anonG', 'woocommerce', true );
 
 		$this->assertNull( $first->get_variation( 'some_test' ) );
 		$this->assertNull( $second->get_variation( 'some_test' ), 'A cached failure must stay indistinguishable from a fresh one.' );
@@ -166,8 +172,8 @@ class Experimental_Abtest_Test extends WCPAY_UnitTestCase {
 	public function test_an_undecodable_body_is_treated_as_a_failed_request() {
 		$requests = $this->stub_explat_response( '<html>Too many requests</html>' );
 
-		( new \WCPay\Experimental_Abtest( 'jetpack:anonH', 'woocommerce', true ) )->get_variation( 'some_test' );
-		( new \WCPay\Experimental_Abtest( 'jetpack:anonH', 'woocommerce', true ) )->get_variation( 'some_test' );
+		( new \Automattic\WooCommerce\Internal\WooPayments\ExperimentalAbtest( 'jetpack:anonH', 'woocommerce', true ) )->get_variation( 'some_test' );
+		( new \Automattic\WooCommerce\Internal\WooPayments\ExperimentalAbtest( 'jetpack:anonH', 'woocommerce', true ) )->get_variation( 'some_test' );
 
 		$this->assertSame( 1, $requests->count, 'A rate-limiter page is an outage, not an answer, and must back off the same way.' );
 	}
@@ -190,7 +196,7 @@ class Experimental_Abtest_Test extends WCPAY_UnitTestCase {
 			3
 		);
 
-		( new \WCPay\Experimental_Abtest( 'jetpack:anonI', 'woocommerce', true ) )->get_variation( 'some_test' );
+		( new \Automattic\WooCommerce\Internal\WooPayments\ExperimentalAbtest( 'jetpack:anonI', 'woocommerce', true ) )->get_variation( 'some_test' );
 
 		$this->assertSame(
 			3,
@@ -217,7 +223,7 @@ class Experimental_Abtest_Test extends WCPAY_UnitTestCase {
 			3
 		);
 
-		( new \WCPay\Experimental_Abtest( 'jetpack:anonJ', 'woocommerce', true ) )->get_variation( 'some_test' );
+		( new \Automattic\WooCommerce\Internal\WooPayments\ExperimentalAbtest( 'jetpack:anonJ', 'woocommerce', true ) )->get_variation( 'some_test' );
 
 		$this->assertSame(
 			'WooPayments/' . WCPAY_VERSION_NUMBER,
@@ -258,12 +264,12 @@ class Experimental_Abtest_Test extends WCPAY_UnitTestCase {
 	/**
 	 * Invoke the protected get_cache_key() on an abtest instance.
 	 *
-	 * @param \WCPay\Experimental_Abtest $abtest    The abtest instance.
+	 * @param \Automattic\WooCommerce\Internal\WooPayments\ExperimentalAbtest $abtest    The abtest instance.
 	 * @param string                     $test_name Name of the A/B test.
 	 * @return string
 	 */
-	private function get_cache_key( \WCPay\Experimental_Abtest $abtest, string $test_name ): string {
-		$method = new ReflectionMethod( \WCPay\Experimental_Abtest::class, 'get_cache_key' );
+	private function get_cache_key( \Automattic\WooCommerce\Internal\WooPayments\ExperimentalAbtest $abtest, string $test_name ): string {
+		$method = new ReflectionMethod( \Automattic\WooCommerce\Internal\WooPayments\ExperimentalAbtest::class, 'get_cache_key' );
 		$method->setAccessible( true );
 
 		return $method->invoke( $abtest, $test_name );

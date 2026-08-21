@@ -5,78 +5,95 @@
  * @package WooCommerce\Payments\Tests
  */
 
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\ExpressCheckout;
+
 use PHPUnit\Framework\MockObject\MockObject;
-use WCPay\Duplicate_Payment_Prevention_Service;
-use WCPay\Duplicates_Detection_Service;
-use WCPay\Payment_Methods\UPE_Payment_Method;
-use WCPay\PaymentMethods\Configs\Definitions\CardDefinition;
-use WCPay\Session_Rate_Limiter;
-use WCPay\WooPay\WooPay_Utilities;
+use Automattic\WooCommerce\Internal\WooPayments\DuplicatePaymentPreventionService;
+use Automattic\WooCommerce\Internal\WooPayments\DuplicatesDetectionService;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\UpePaymentMethod;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\CardDefinition;
+use Automattic\WooCommerce\Internal\WooPayments\SessionRateLimiter;
+use Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPayUtilities;
+use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\ActionSchedulerService;
+use Automattic\WooCommerce\Internal\WooPayments\CustomerService;
+use Automattic\WooCommerce\Internal\WooPayments\ExpressCheckout\ExpressCheckoutAjaxHandler;
+use Automattic\WooCommerce\Internal\WooPayments\ExpressCheckout\ExpressCheckoutButtonDisplayHandler;
+use Automattic\WooCommerce\Internal\WooPayments\ExpressCheckout\ExpressCheckoutButtonHandler;
+use Automattic\WooCommerce\Internal\WooPayments\ExpressCheckout\ExpressCheckoutButtonHelper;
+use Automattic\WooCommerce\Internal\WooPayments\FraudService;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\LocalizationService;
+use Automattic\WooCommerce\Internal\WooPayments\OrderService;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\TokenService;
+use Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPayButtonHandler;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
 
 /**
  * WC_Payments_Express_Checkout_Button_Display_Handler_Test class.
  */
-class WC_Payments_Express_Checkout_Button_Display_Handler_Test extends WCPAY_UnitTestCase {
+class ExpressCheckoutButtonDisplayHandlerTest extends WooPaymentsUnitTestCase {
 	/**
 	 * Mock WC_Payments_API_Client.
 	 *
-	 * @var WC_Payments_API_Client|MockObject
+	 * @var ApiClient|MockObject
 	 */
 	private $mock_api_client;
 
 	/**
 	 * WooPay Button Handler instance.
 	 *
-	 * @var WC_Payments_Express_Checkout_Button_Display_Handler
+	 * @var ExpressCheckoutButtonDisplayHandler
 	 */
 	private $express_checkout_button_display_handler;
 
 	/**
 	 * WooPay Button Handler mock instance.
 	 *
-	 * @var WC_Payments_WooPay_Button_Handler|MockObject
+	 * @var WooPayButtonHandler|MockObject
 	 */
 	private $mock_woopay_button_handler;
 
 	/**
 	 * WC_Payments_Account instance.
 	 *
-	 * @var WC_Payments_Account|MockObject
+	 * @var Account|MockObject
 	 */
 	private $mock_wcpay_account;
 
 	/**
 	 * Used to get the settings.
 	 *
-	 * @var WC_Payment_Gateway_WCPay|MockObject
+	 * @var Gateway|MockObject
 	 */
 	private $mock_wcpay_gateway;
 
 	/**
 	 * WooPay_Utilities instance.
 	 *
-	 * @var WooPay_Utilities|MockObject
+	 * @var WooPayUtilities|MockObject
 	 */
 	private $mock_woopay_utilities;
 
 	/**
 	 * Express Checkout ECE Button Handler mock instance.
 	 *
-	 * @var WC_Payments_Express_Checkout_Button_Handler|MockObject
+	 * @var ExpressCheckoutButtonHandler|MockObject
 	 */
 	private $mock_express_checkout_ece_button_handler;
 
 	/**
 	 * Express Checkout Helper instance.
 	 *
-	 * @var WC_Payments_Express_Checkout_Button_Helper
+	 * @var ExpressCheckoutButtonHelper
 	 */
 	private $mock_express_checkout_helper;
 
 	/**
 	 * Express Checkout Ajax Handler instance.
 	 *
-	 * @var WC_Payments_Express_Checkout_Ajax_Handler
+	 * @var ExpressCheckoutAjaxHandler
 	 */
 	private $mock_express_checkout_ajax_handler;
 
@@ -86,7 +103,7 @@ class WC_Payments_Express_Checkout_Button_Display_Handler_Test extends WCPAY_Uni
 	public function set_up() {
 		parent::set_up();
 
-		$this->mock_api_client = $this->getMockBuilder( 'WC_Payments_API_Client' )
+		$this->mock_api_client = $this->getMockBuilder( 'Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient' )
 			->disableOriginalConstructor()
 			->setMethods(
 				[
@@ -95,16 +112,16 @@ class WC_Payments_Express_Checkout_Button_Display_Handler_Test extends WCPAY_Uni
 			)
 			->getMock();
 		$this->mock_api_client->expects( $this->any() )->method( 'is_server_connected' )->willReturn( true );
-		$this->mock_wcpay_account = $this->createMock( WC_Payments_Account::class );
+		$this->mock_wcpay_account = $this->createMock( Account::class );
 
 		$this->mock_wcpay_gateway = $this->make_wcpay_gateway();
 
-		$this->mock_woopay_utilities = $this->getMockBuilder( WooPay_Utilities::class )
+		$this->mock_woopay_utilities = $this->getMockBuilder( WooPayUtilities::class )
 			->disableOriginalConstructor()
 			->setMethods( [ 'is_country_available' ] )
 			->getMock();
 
-		$this->mock_express_checkout_helper = $this->getMockBuilder( WC_Payments_Express_Checkout_Button_Helper::class )
+		$this->mock_express_checkout_helper = $this->getMockBuilder( ExpressCheckoutButtonHelper::class )
 			->setConstructorArgs(
 				[
 					$this->mock_wcpay_gateway,
@@ -119,7 +136,7 @@ class WC_Payments_Express_Checkout_Button_Display_Handler_Test extends WCPAY_Uni
 			)
 			->getMock();
 
-		$this->mock_express_checkout_ajax_handler = $this->getMockBuilder( WC_Payments_Express_Checkout_Ajax_Handler::class )
+		$this->mock_express_checkout_ajax_handler = $this->getMockBuilder( ExpressCheckoutAjaxHandler::class )
 			->setConstructorArgs(
 				[
 					$this->mock_express_checkout_helper,
@@ -127,7 +144,7 @@ class WC_Payments_Express_Checkout_Button_Display_Handler_Test extends WCPAY_Uni
 			)
 			->getMock();
 
-		$this->mock_woopay_button_handler = $this->getMockBuilder( WC_Payments_WooPay_Button_Handler::class )
+		$this->mock_woopay_button_handler = $this->getMockBuilder( WooPayButtonHandler::class )
 			->setConstructorArgs(
 				[
 					$this->mock_wcpay_account,
@@ -144,7 +161,7 @@ class WC_Payments_Express_Checkout_Button_Display_Handler_Test extends WCPAY_Uni
 			)
 			->getMock();
 
-		$this->mock_express_checkout_ece_button_handler = $this->getMockBuilder( WC_Payments_Express_Checkout_Button_Handler::class )
+		$this->mock_express_checkout_ece_button_handler = $this->getMockBuilder( ExpressCheckoutButtonHandler::class )
 			->setConstructorArgs(
 				[
 					$this->mock_wcpay_account,
@@ -160,7 +177,7 @@ class WC_Payments_Express_Checkout_Button_Display_Handler_Test extends WCPAY_Uni
 			)
 			->getMock();
 
-		$this->express_checkout_button_display_handler = new WC_Payments_Express_Checkout_Button_Display_Handler(
+		$this->express_checkout_button_display_handler = new ExpressCheckoutButtonDisplayHandler(
 			$this->mock_wcpay_gateway,
 			$this->mock_woopay_button_handler,
 			$this->mock_express_checkout_ece_button_handler,
@@ -189,18 +206,18 @@ class WC_Payments_Express_Checkout_Button_Display_Handler_Test extends WCPAY_Uni
 	}
 
 	/**
-	 * @return WC_Payment_Gateway_WCPay
+	 * @return Gateway
 	 */
 	private function make_wcpay_gateway() {
-		$mock_customer_service         = $this->createMock( WC_Payments_Customer_Service::class );
-		$mock_token_service            = $this->createMock( WC_Payments_Token_Service::class );
-		$mock_action_scheduler_service = $this->createMock( WC_Payments_Action_Scheduler_Service::class );
-		$mock_rate_limiter             = $this->createMock( Session_Rate_Limiter::class );
-		$mock_order_service            = $this->createMock( WC_Payments_Order_Service::class );
-		$mock_dpps                     = $this->createMock( Duplicate_Payment_Prevention_Service::class );
-		$mock_payment_method           = $this->createMock( UPE_Payment_Method::class );
+		$mock_customer_service         = $this->createMock( CustomerService::class );
+		$mock_token_service            = $this->createMock( TokenService::class );
+		$mock_action_scheduler_service = $this->createMock( ActionSchedulerService::class );
+		$mock_rate_limiter             = $this->createMock( SessionRateLimiter::class );
+		$mock_order_service            = $this->createMock( OrderService::class );
+		$mock_dpps                     = $this->createMock( DuplicatePaymentPreventionService::class );
+		$mock_payment_method           = $this->createMock( UpePaymentMethod::class );
 
-		return new WC_Payment_Gateway_WCPay(
+		return new Gateway(
 			$this->mock_api_client,
 			$this->mock_wcpay_account,
 			$mock_customer_service,
@@ -210,9 +227,9 @@ class WC_Payments_Express_Checkout_Button_Display_Handler_Test extends WCPAY_Uni
 			[ 'card' => $mock_payment_method ],
 			$mock_order_service,
 			$mock_dpps,
-			$this->createMock( WC_Payments_Localization_Service::class ),
-			$this->createMock( WC_Payments_Fraud_Service::class ),
-			$this->createMock( Duplicates_Detection_Service::class ),
+			$this->createMock( LocalizationService::class ),
+			$this->createMock( FraudService::class ),
+			$this->createMock( DuplicatesDetectionService::class ),
 			$mock_rate_limiter
 		);
 	}

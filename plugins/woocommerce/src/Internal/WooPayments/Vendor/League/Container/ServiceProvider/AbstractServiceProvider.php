@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace WCPay\Vendor\League\Container\ServiceProvider;
+namespace Automattic\WooCommerce\Internal\WooPayments\Vendor\League\Container\ServiceProvider;
 
-use WCPay\Vendor\League\Container\ContainerAwareTrait;
+use Automattic\WooCommerce\Internal\WooPayments\Vendor\League\Container\ContainerAwareTrait;
 
 abstract class AbstractServiceProvider implements ServiceProviderInterface
 {
@@ -26,3 +26,5 @@ abstract class AbstractServiceProvider implements ServiceProviderInterface
         return $this;
     }
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Vendor\\League\\Container\\ServiceProvider\\AbstractServiceProvider', false ) || \class_alias( AbstractServiceProvider::class, 'WCPay\\Vendor\\League\\Container\\ServiceProvider\\AbstractServiceProvider', false );

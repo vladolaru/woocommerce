@@ -5,17 +5,17 @@
  * @package WooCommerce Payments
  */
 
-namespace WCPay\Core\Server\Request;
+namespace Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
 
-use WCPay\Core\Exceptions\Server\Request\Invalid_Request_Parameter_Exception;
-use WCPay\Core\Server\Request;
-use WC_Payments_API_Client;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Exceptions\Server\Request\InvalidRequestParameterException;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
 
 /**
  * Request class for getting one-time dashboard login url.
  */
-class Get_Account_Login_Data extends Request {
-	use Use_Test_Mode_Only_When_Test_Mode_Onboarding;
+class GetAccountLoginData extends Request {
+	use UseTestModeOnlyWhenTestModeOnboarding;
 
 	const REQUIRED_PARAMS = [
 		'redirect_url',
@@ -34,7 +34,7 @@ class Get_Account_Login_Data extends Request {
 	 * @return string
 	 */
 	public function get_api(): string {
-		return WC_Payments_API_Client::ACCOUNTS_API . '/login_links';
+		return ApiClient::ACCOUNTS_API . '/login_links';
 	}
 
 	/**
@@ -59,10 +59,12 @@ class Get_Account_Login_Data extends Request {
 	 * @param  string $redirect_url URL to navigate back to from the dashboard.
 	 *
 	 * @return void
-	 * @throws Invalid_Request_Parameter_Exception
+	 * @throws InvalidRequestParameterException
 	 */
 	public function set_redirect_url( string $redirect_url ) {
 		$this->validate_redirect_url( $redirect_url );
 		$this->set_param( 'redirect_url', $redirect_url );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Core\\Server\\Request\\Get_Account_Login_Data', false ) || \class_alias( GetAccountLoginData::class, 'WCPay\\Core\\Server\\Request\\Get_Account_Login_Data', false );

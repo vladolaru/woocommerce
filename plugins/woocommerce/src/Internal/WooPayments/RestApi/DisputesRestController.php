@@ -5,14 +5,20 @@
  * @package WooCommerce\Payments\Admin
  */
 
-use WCPay\Core\Server\Request\List_Disputes;
+namespace Automattic\WooCommerce\Internal\WooPayments\RestApi;
+
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\ListDisputes;
+use WP_Error;
+use WP_REST_Request;
+use WP_REST_Response;
+use WP_REST_Server;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * REST controller for disputes.
  */
-class WC_REST_Payments_Disputes_Controller extends WC_Payments_REST_Controller {
+class DisputesRestController extends BaseRestController {
 
 	/**
 	 * Endpoint path.
@@ -93,12 +99,12 @@ class WC_REST_Payments_Disputes_Controller extends WC_Payments_REST_Controller {
 	/**
 	 * Retrieve disputes to respond with via API.
 	 *
-	 * @see \WCPay\Internal\Abilities\Domain\GetDisputes
+	 * @see \Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\GetDisputes
 	 *
 	 * @param WP_REST_Request $request Full data about the request.
 	 */
 	public function get_disputes( WP_REST_Request $request ) {
-		$wcpay_request = List_Disputes::from_rest_request( $request );
+		$wcpay_request = ListDisputes::from_rest_request( $request );
 
 		return $wcpay_request->handle_rest_request();
 	}
@@ -116,7 +122,7 @@ class WC_REST_Payments_Disputes_Controller extends WC_Payments_REST_Controller {
 	/**
 	 * Retrieve disputes summary to respond with via API.
 	 *
-	 * @see \WCPay\Internal\Abilities\Domain\GetDisputesSummary
+	 * @see \Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\GetDisputesSummary
 	 *
 	 * @param  WP_REST_Request $request Request data.
 	 * @return WP_REST_Response|WP_Error
@@ -129,7 +135,7 @@ class WC_REST_Payments_Disputes_Controller extends WC_Payments_REST_Controller {
 	/**
 	 * Retrieve dispute to respond with via API.
 	 *
-	 * @see \WCPay\Internal\Abilities\Domain\GetDispute
+	 * @see \Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\GetDispute
 	 *
 	 * @param WP_REST_Request $request Full data about the request.
 	 */
@@ -203,3 +209,5 @@ class WC_REST_Payments_Disputes_Controller extends WC_Payments_REST_Controller {
 		);
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_REST_Payments_Disputes_Controller', false ) || \class_alias( DisputesRestController::class, 'WC_REST_Payments_Disputes_Controller', false );

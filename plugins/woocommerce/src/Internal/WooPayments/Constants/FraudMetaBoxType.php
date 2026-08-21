@@ -5,7 +5,7 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Constants;
+namespace Automattic\WooCommerce\Internal\WooPayments\Constants;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @phpstan-immutable
  */
-class Fraud_Meta_Box_Type extends Base_Constant {
+class FraudMetaBoxType extends BaseConstant {
 	const ALLOW            = 'allow';
 	const BLOCK            = 'block';
 	const NOT_CARD         = 'not_card';
@@ -29,3 +29,5 @@ class Fraud_Meta_Box_Type extends Base_Constant {
 	const REVIEW_FAILED    = 'review_failed';
 	const TERMINAL_PAYMENT = 'terminal_payment';
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Constants\\Fraud_Meta_Box_Type', false ) || \class_alias( FraudMetaBoxType::class, 'WCPay\\Constants\\Fraud_Meta_Box_Type', false );

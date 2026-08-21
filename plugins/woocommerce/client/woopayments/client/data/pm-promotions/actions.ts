@@ -79,7 +79,7 @@ export function* activatePmPromotion( identifier: string ): unknown {
 		yield controls.dispatch(
 			'core/notices',
 			'createSuccessNotice',
-			__( 'Promotion activated successfully!', 'woocommerce-payments' )
+			__( 'Promotion activated successfully!', 'woocommerce' )
 		);
 
 		// Refetch promotions to update the list.
@@ -95,7 +95,7 @@ export function* activatePmPromotion( identifier: string ): unknown {
 			'createErrorNotice',
 			__(
 				'Error activating promotion. Please try again.',
-				'woocommerce-payments'
+				'woocommerce'
 			)
 		);
 		yield controls.dispatch(
@@ -123,7 +123,7 @@ export function* dismissPmPromotion( id: string ): unknown {
 		yield controls.dispatch(
 			'core/notices',
 			'createSuccessNotice',
-			__( 'Promotion dismissed.', 'woocommerce-payments' )
+			__( 'Promotion dismissed.', 'woocommerce' )
 		);
 
 		// Refetch promotions to update the list.
@@ -139,7 +139,7 @@ export function* dismissPmPromotion( id: string ): unknown {
 			'createErrorNotice',
 			__(
 				'Error dismissing promotion. Please try again.',
-				'woocommerce-payments'
+				'woocommerce'
 			)
 		);
 		yield controls.dispatch(

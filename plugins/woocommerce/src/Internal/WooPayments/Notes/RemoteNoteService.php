@@ -5,15 +5,19 @@
  * @package WooCommerce\Payments\Admin
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments\Notes;
+
 use Automattic\WooCommerce\Admin\Notes\Note;
-use WCPay\Exceptions\Rest_Request_Exception;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\RestRequestException;
+use Automattic\WooCommerce\Internal\WooPayments\Admin\AdminSettings;
+use WC_Data_Store;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * Class WC_Payments_Remote_Note_Service
  */
-class WC_Payments_Remote_Note_Service {
+class RemoteNoteService {
 	const NOTE_NAME_PREFIX = 'wc-payments-remote-notes-';
 
 	/**
@@ -39,7 +43,7 @@ class WC_Payments_Remote_Note_Service {
 	 *
 	 * @return bool True if the note has been added.
 	 *
-	 * @throws Rest_Request_Exception If note data is invalid.
+	 * @throws RestRequestException If note data is invalid.
 	 */
 	public function put_note( array $note_data ): bool {
 		$note = $this->create_note( $note_data );
@@ -57,13 +61,13 @@ class WC_Payments_Remote_Note_Service {
 	 *
 	 * @param array $note_data The note data to process.
 	 *
-	 * @return Automattic\WooCommerce\Admin\Notes\WC_Admin_Note|Automattic\WooCommerce\Admin\Notes\Note Note object.
+	 * @return \Automattic\WooCommerce\Admin\Notes\WC_Admin_Note|\Automattic\WooCommerce\Admin\Notes\Note Note object.
 	 *
-	 * @throws Rest_Request_Exception If note data is invalid.
+	 * @throws RestRequestException If note data is invalid.
 	 */
 	private function create_note( array $note_data ) {
 		if ( ! isset( $note_data['title'], $note_data['content'] ) ) {
-			throw new Rest_Request_Exception( 'Invalid note.' );
+			throw new RestRequestException( 'Invalid note.' );
 		}
 
 		$title     = $note_data['title'];
@@ -82,15 +86,15 @@ class WC_Payments_Remote_Note_Service {
 		if ( isset( $note_data['actions'] ) && is_array( $note_data['actions'] ) ) {
 			foreach ( $note_data['actions'] as $action_key => $action ) {
 				if ( ! isset( $action['label'], $action['url'] ) ) {
-					throw new Rest_Request_Exception( 'Invalid note.' );
+					throw new RestRequestException( 'Invalid note.' );
 				}
 
 				if ( 'wcpay_settings' === $action['url'] ) {
-					$url = WC_Payments_Admin_Settings::get_settings_url();
+					$url = AdminSettings::get_settings_url();
 				} elseif ( isset( $action['url_is_admin'] ) && (bool) $action['url_is_admin'] ) {
 					$url = admin_url( $action['url'] );
 				} else {
-					throw new Rest_Request_Exception( 'Invalid note.' );
+					throw new RestRequestException( 'Invalid note.' );
 				}
 
 				$note->add_action(
@@ -131,3 +135,5 @@ class WC_Payments_Remote_Note_Service {
 		return empty( $note_ids );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Remote_Note_Service', false ) || \class_alias( RemoteNoteService::class, 'WC_Payments_Remote_Note_Service', false );

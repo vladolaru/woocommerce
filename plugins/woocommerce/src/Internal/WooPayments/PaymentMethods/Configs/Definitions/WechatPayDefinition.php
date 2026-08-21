@@ -5,13 +5,13 @@
  * @package WCPay\PaymentMethods\Configs\Definitions
  */
 
-namespace WCPay\PaymentMethods\Configs\Definitions;
+namespace Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions;
 
-use WCPay\PaymentMethods\Configs\Interfaces\PaymentMethodDefinitionInterface;
-use WCPay\PaymentMethods\Configs\Constants\PaymentMethodCapability;
-use WCPay\Constants\Country_Code;
-use WCPay\Constants\Currency_Code;
-use WCPay\PaymentMethods\Configs\Utils\PaymentMethodUtils;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Interfaces\PaymentMethodDefinitionInterface;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Constants\PaymentMethodCapability;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CountryCode;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CurrencyCode;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Utils\PaymentMethodUtils;
 
 /**
  * Class implementing the WeChat Pay payment method definition.
@@ -62,7 +62,7 @@ class WechatPayDefinition implements PaymentMethodDefinitionInterface {
 	 * @return string
 	 */
 	public static function get_title( ?string $_unused_account_country = null ): string {
-		return __( 'WeChat Pay', 'woocommerce-payments' );
+		return __( 'WeChat Pay', 'woocommerce' );
 	}
 
 	/**
@@ -95,7 +95,7 @@ class WechatPayDefinition implements PaymentMethodDefinitionInterface {
 	 * @return string
 	 */
 	public static function get_description( ?string $_unused_account_country = null ): string {
-		return __( 'A digital wallet for customers with mainland China WeChat Pay wallets. Regional versions like WeChat Pay HK are not supported.', 'woocommerce-payments' );
+		return __( 'A digital wallet for customers with mainland China WeChat Pay wallets. Regional versions like WeChat Pay HK are not supported.', 'woocommerce' );
 	}
 
 	/**
@@ -104,72 +104,72 @@ class WechatPayDefinition implements PaymentMethodDefinitionInterface {
 	 * @return string[] Array of currency codes
 	 */
 	public static function get_supported_currencies(): array {
-		$account         = \WC_Payments::get_account_service()->get_cached_account_data();
+		$account         = \Automattic\WooCommerce\Internal\WooPayments\WooPayments::get_account_service()->get_cached_account_data();
 		$account_country = isset( $account['country'] ) ? strtoupper( $account['country'] ) : '';
 
 		// For all European countries in the supported list, return EUR.
 		if ( in_array(
 			$account_country,
 			[
-				Country_Code::AUSTRIA,
-				Country_Code::BELGIUM,
-				Country_Code::FINLAND,
-				Country_Code::FRANCE,
-				Country_Code::GERMANY,
-				Country_Code::IRELAND,
-				Country_Code::ITALY,
-				Country_Code::LUXEMBOURG,
-				Country_Code::NETHERLANDS,
-				Country_Code::PORTUGAL,
-				Country_Code::SPAIN,
+				CountryCode::AUSTRIA,
+				CountryCode::BELGIUM,
+				CountryCode::FINLAND,
+				CountryCode::FRANCE,
+				CountryCode::GERMANY,
+				CountryCode::IRELAND,
+				CountryCode::ITALY,
+				CountryCode::LUXEMBOURG,
+				CountryCode::NETHERLANDS,
+				CountryCode::PORTUGAL,
+				CountryCode::SPAIN,
 			],
 			true
 		) ) {
-			return [ Currency_Code::EURO ];
+			return [ CurrencyCode::EURO ];
 		}
 
-		if ( Country_Code::AUSTRALIA === $account_country ) {
-			return [ Currency_Code::AUSTRALIAN_DOLLAR ];
+		if ( CountryCode::AUSTRALIA === $account_country ) {
+			return [ CurrencyCode::AUSTRALIAN_DOLLAR ];
 		}
 
-		if ( Country_Code::CANADA === $account_country ) {
-			return [ Currency_Code::CANADIAN_DOLLAR ];
+		if ( CountryCode::CANADA === $account_country ) {
+			return [ CurrencyCode::CANADIAN_DOLLAR ];
 		}
 
-		if ( Country_Code::DENMARK === $account_country ) {
-			return [ Currency_Code::DANISH_KRONE ];
+		if ( CountryCode::DENMARK === $account_country ) {
+			return [ CurrencyCode::DANISH_KRONE ];
 		}
 
-		if ( Country_Code::HONG_KONG === $account_country ) {
-			return [ Currency_Code::HONG_KONG_DOLLAR ];
+		if ( CountryCode::HONG_KONG === $account_country ) {
+			return [ CurrencyCode::HONG_KONG_DOLLAR ];
 		}
 
-		if ( Country_Code::JAPAN === $account_country ) {
-			return [ Currency_Code::JAPANESE_YEN ];
+		if ( CountryCode::JAPAN === $account_country ) {
+			return [ CurrencyCode::JAPANESE_YEN ];
 		}
 
-		if ( Country_Code::NORWAY === $account_country ) {
-			return [ Currency_Code::NORWEGIAN_KRONE ];
+		if ( CountryCode::NORWAY === $account_country ) {
+			return [ CurrencyCode::NORWEGIAN_KRONE ];
 		}
 
-		if ( Country_Code::SINGAPORE === $account_country ) {
-			return [ Currency_Code::SINGAPORE_DOLLAR ];
+		if ( CountryCode::SINGAPORE === $account_country ) {
+			return [ CurrencyCode::SINGAPORE_DOLLAR ];
 		}
 
-		if ( Country_Code::SWEDEN === $account_country ) {
-			return [ Currency_Code::SWEDISH_KRONA ];
+		if ( CountryCode::SWEDEN === $account_country ) {
+			return [ CurrencyCode::SWEDISH_KRONA ];
 		}
 
-		if ( Country_Code::SWITZERLAND === $account_country ) {
-			return [ Currency_Code::SWISS_FRANC ];
+		if ( CountryCode::SWITZERLAND === $account_country ) {
+			return [ CurrencyCode::SWISS_FRANC ];
 		}
 
-		if ( Country_Code::UNITED_KINGDOM === $account_country ) {
-			return [ Currency_Code::POUND_STERLING ];
+		if ( CountryCode::UNITED_KINGDOM === $account_country ) {
+			return [ CurrencyCode::POUND_STERLING ];
 		}
 
-		if ( Country_Code::UNITED_STATES === $account_country ) {
-			return [ Currency_Code::UNITED_STATES_DOLLAR ];
+		if ( CountryCode::UNITED_STATES === $account_country ) {
+			return [ CurrencyCode::UNITED_STATES_DOLLAR ];
 		}
 
 		return [ 'NONE_SUPPORTED' ];
@@ -183,28 +183,28 @@ class WechatPayDefinition implements PaymentMethodDefinitionInterface {
 	 */
 	public static function get_supported_countries( ?string $_unused_account_country = null ): array {
 		return [
-			Country_Code::UNITED_STATES,
-			Country_Code::AUSTRALIA,
-			Country_Code::CANADA,
-			Country_Code::AUSTRIA,
-			Country_Code::BELGIUM,
-			Country_Code::DENMARK,
-			Country_Code::FINLAND,
-			Country_Code::FRANCE,
-			Country_Code::GERMANY,
-			Country_Code::IRELAND,
-			Country_Code::ITALY,
-			Country_Code::LUXEMBOURG,
-			Country_Code::NETHERLANDS,
-			Country_Code::NORWAY,
-			Country_Code::PORTUGAL,
-			Country_Code::SPAIN,
-			Country_Code::SWEDEN,
-			Country_Code::SWITZERLAND,
-			Country_Code::UNITED_KINGDOM,
-			Country_Code::HONG_KONG,
-			Country_Code::JAPAN,
-			Country_Code::SINGAPORE,
+			CountryCode::UNITED_STATES,
+			CountryCode::AUSTRALIA,
+			CountryCode::CANADA,
+			CountryCode::AUSTRIA,
+			CountryCode::BELGIUM,
+			CountryCode::DENMARK,
+			CountryCode::FINLAND,
+			CountryCode::FRANCE,
+			CountryCode::GERMANY,
+			CountryCode::IRELAND,
+			CountryCode::ITALY,
+			CountryCode::LUXEMBOURG,
+			CountryCode::NETHERLANDS,
+			CountryCode::NORWAY,
+			CountryCode::PORTUGAL,
+			CountryCode::SPAIN,
+			CountryCode::SWEDEN,
+			CountryCode::SWITZERLAND,
+			CountryCode::UNITED_KINGDOM,
+			CountryCode::HONG_KONG,
+			CountryCode::JAPAN,
+			CountryCode::SINGAPORE,
 		];
 	}
 
@@ -308,3 +308,5 @@ class WechatPayDefinition implements PaymentMethodDefinitionInterface {
 		return null;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\PaymentMethods\\Configs\\Definitions\\WechatPayDefinition', false ) || \class_alias( WechatPayDefinition::class, 'WCPay\\PaymentMethods\\Configs\\Definitions\\WechatPayDefinition', false );

@@ -5,7 +5,7 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Constants;
+namespace Automattic\WooCommerce\Internal\WooPayments\Constants;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -34,7 +34,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *        AC (Ascension Island), IC (Canary Islands), EA (Ceuta & Melilla), CP (Clipperton Island), DG (Diego Garcia),
  *        TA (Tristan da Cunha), XK (Kosovo).
  */
-class Express_Checkout_Element_States {
+class ExpressCheckoutElementStates {
 	/**
 	 * A list of states which is compatible with Chromium based browsers for the Payment Request API.
 	 * If the input comes from Chrome, we will always match with `code`, but if the request comes from
@@ -47,11 +47,11 @@ class Express_Checkout_Element_States {
 	// phpcs:disable
 	const STATES = [
 		// Afghanistan.
-		Country_Code::AFGHANISTAN => [],
+		CountryCode::AFGHANISTAN => [],
 		// Angola.
-		Country_Code::ANDORRA => [],
+		CountryCode::ANDORRA => [],
 		// Argentina.
-		Country_Code::ARGENTINA => [
+		CountryCode::ARGENTINA => [
 			'C' => [ 'Ciudad Autónoma de Buenos Aires', 'Ciudad Autónoma de Buenos Aires', NULL ],
 			'B' => [ 'Buenos Aires', 'Buenos Aires', NULL ],
 			'K' => [ 'Catamarca', 'Catamarca', NULL ],
@@ -78,9 +78,9 @@ class Express_Checkout_Element_States {
 			'T' => [ 'Tucumán', 'Tucumán', NULL ],
 		],
 		// Austria.
-		Country_Code::AUSTRIA => [],
+		CountryCode::AUSTRIA => [],
 		// Australia.
-		Country_Code::AUSTRALIA =>[
+		CountryCode::AUSTRALIA =>[
 			'ACT' => [ 'ACT', 'Australian Capital Territory', NULL ],
 			'NSW' => [ 'NSW', 'New South Wales', NULL ],
 			'NT'  => [ 'NT', 'Northern Territory', NULL ],
@@ -94,21 +94,21 @@ class Express_Checkout_Element_States {
 		// Aland Islands.
 		'AX' => [],
 		// Bangladesh.
-		Country_Code::BANGLADESH => [],
+		CountryCode::BANGLADESH => [],
 		// Belgium.
-		Country_Code::BELGIUM => [],
+		CountryCode::BELGIUM => [],
 		// Bulgaria.
-		Country_Code::BULGARIA => [],
+		CountryCode::BULGARIA => [],
 		// Bahrain.
-		Country_Code::BAHRAIN => [],
+		CountryCode::BAHRAIN => [],
 		// Burundi.
-		Country_Code::BURUNDI => [],
+		CountryCode::BURUNDI => [],
 		// Benin.
-		Country_Code::BENIN => [],
+		CountryCode::BENIN => [],
 		// Bolivia.
-		Country_Code::BOLIVIA => [],
+		CountryCode::BOLIVIA => [],
 		// Brazil.
-		Country_Code::BRAZIL => [
+		CountryCode::BRAZIL => [
 			'AC' => [ 'AC', 'Acre', NULL ],
 			'AL' => [ 'AL', 'Alagoas', NULL ],
 			'AP' => [ 'AP', 'Amapá', NULL ],
@@ -138,7 +138,7 @@ class Express_Checkout_Element_States {
 			'TO' => [ 'TO', 'Tocantins', NULL ],
 		],
 		// Canada.
-		Country_Code::CANADA => [
+		CountryCode::CANADA => [
 			'AB' => [ 'AB', 'Alberta', 'Alberta' ],
 			'BC' => [ 'BC', 'British Columbia', 'Colombie-Britannique' ],
 			'MB' => [ 'MB', 'Manitoba', 'Manitoba' ],
@@ -154,9 +154,9 @@ class Express_Checkout_Element_States {
 			'YT' => [ 'YT', 'Yukon', 'Yukon' ],
 		],
 		// Switzerland.
-		Country_Code::SWITZERLAND => [],
+		CountryCode::SWITZERLAND => [],
 		// China.
-		Country_Code::CHINA => [
+		CountryCode::CHINA => [
 			'CN1'  => [ 'Yunnan Sheng', 'Yunnan Sheng', '云南省' ],
 			'CN2'  => [ 'Beijing Shi', 'Beijing Shi', '北京市' ],
 			'CN3'  => [ 'Tianjin Shi', 'Tianjin Shi', '天津市' ],
@@ -193,19 +193,19 @@ class Express_Checkout_Element_States {
 			// [ 'Hong Kong', 'Hong Kong', '香港' ],
 		],
 		// Czech Republic.
-		Country_Code::CZECHIA => [],
+		CountryCode::CZECHIA => [],
 		// Germany.
-		Country_Code::GERMANY => [],
+		CountryCode::GERMANY => [],
 		// Denmark.
-		Country_Code::DENMARK => [],
+		CountryCode::DENMARK => [],
 		// Dominican Republic.
-		Country_Code::DOMINICAN_REPUBLIC => [],
+		CountryCode::DOMINICAN_REPUBLIC => [],
 		// Algeria.
-		Country_Code::ALGERIA => [],
+		CountryCode::ALGERIA => [],
 		// Estonia.
-		Country_Code::ESTONIA => [],
+		CountryCode::ESTONIA => [],
 		// Egypt.
-		Country_Code::EGYPT => [
+		CountryCode::EGYPT => [
 			'EGALX' => [ 'Alexandria Governorate', 'Alexandria Governorate', 'الإسكندرية' ],
 			'EGASN' => [ 'Aswan Governorate', 'Aswan Governorate', 'أسوان' ],
 			'EGAST' => [ 'Asyut Governorate', 'Asyut Governorate', 'أسيوط' ],
@@ -235,7 +235,7 @@ class Express_Checkout_Element_States {
 			'EGWAD' => [ 'New Valley Governorate', 'New Valley Governorate', 'الوادي الجديد' ],
 		],
 		// Spain.
-		Country_Code::SPAIN => [
+		CountryCode::SPAIN => [
 			'C'  => [ 'A Coruña', 'A Coruña', NULL ],
 			'VI' => [ 'Álava', 'Álava', NULL ],
 			'AB' => [ 'Albacete', 'Albacete', NULL ],
@@ -290,19 +290,19 @@ class Express_Checkout_Element_States {
 			'Z'  => [ 'Zaragoza', 'Zaragoza', NULL ],
 		],
 		// Finland.
-		Country_Code::FINLAND => [],
+		CountryCode::FINLAND => [],
 		// France.
-		Country_Code::FRANCE => [],
+		CountryCode::FRANCE => [],
 		// French Guiana.
 		'GF' => [],
 		// Ghana.
-		Country_Code::GHANA => [],
+		CountryCode::GHANA => [],
 		// Guadeloupe.
 		'GP' => [],
 		// Greece.
-		Country_Code::GREECE => [],
+		CountryCode::GREECE => [],
 		// Guatemala.
-		Country_Code::GUATEMALA => [],
+		CountryCode::GUATEMALA => [],
 		// Hong Kong.
 		'HK' => [
 			'HONG KONG'       => [ 'Hong Kong Island', 'Hong Kong Island', '香港島' ],
@@ -310,9 +310,9 @@ class Express_Checkout_Element_States {
 			'NEW TERRITORIES' => [ 'New Territories', 'New Territories', '新界' ],
 		],
 		// Hungary.
-		Country_Code::HUNGARY => [],
+		CountryCode::HUNGARY => [],
 		// Indonesia.
-		Country_Code::INDONESIA => [
+		CountryCode::INDONESIA => [
 			'AC' => [ 'Aceh', 'Aceh', NULL ],
 			'SU' => [ 'Sumatera Utara', 'Sumatera Utara', NULL ],
 			'SB' => [ 'Sumatera Barat', 'Sumatera Barat', NULL ],
@@ -351,7 +351,7 @@ class Express_Checkout_Element_States {
 			// [ 'Kalimantan Timur', 'Kalimantan Timur', NULL ],
 		],
 		// Ireland.
-		Country_Code::IRELAND => [
+		CountryCode::IRELAND => [
 			'CW' => [ 'Co. Carlow', 'Co. Carlow', NULL ],
 			'CN' => [ 'Co. Cavan', 'Co. Cavan', NULL ],
 			'CE' => [ 'Co. Clare', 'Co. Clare', NULL ],
@@ -380,11 +380,11 @@ class Express_Checkout_Element_States {
 			'WW' => [ 'Co. Wicklow', 'Co. Wicklow', NULL ],
 		],
 		// Israel.
-		Country_Code::ISRAEL => [],
+		CountryCode::ISRAEL => [],
 		// Isle of Man.
 		'IM' => [],
 		// India.
-		Country_Code::INDIA => [
+		CountryCode::INDIA => [
 			'AP' => [ 'Andhra Pradesh', 'Andhra Pradesh', NULL ],
 			'AR' => [ 'Arunachal Pradesh', 'Arunachal Pradesh', NULL ],
 			'AS' => [ 'Assam', 'Assam', NULL ],
@@ -424,7 +424,7 @@ class Express_Checkout_Element_States {
 			'PY' => [ 'Puducherry', 'Puducherry', NULL ],
 		],
 		// Iran.
-		Country_Code::IRAN => [
+		CountryCode::IRAN => [
 			'KHZ' => [ 'Khuzestan Province', 'Khuzestan Province', 'استان خوزستان' ],
 			'THR' => [ 'Tehran Province', 'Tehran Province', 'استان تهران' ],
 			'ILM' => [ 'Ilam Province', 'Ilam Province', 'استان ایلام' ],
@@ -458,9 +458,9 @@ class Express_Checkout_Element_States {
 			'SBN' => [ 'Sistan and Baluchestan Province', 'Sistan and Baluchestan Province', 'استان سیستان و بلوچستان' ],
 		],
 		// Iceland.
-		Country_Code::ICELAND => [],
+		CountryCode::ICELAND => [],
 		// Italy.
-		Country_Code::ITALY => [
+		CountryCode::ITALY => [
 			'AG' => [ 'AG', 'Agrigento', NULL ],
 			'AL' => [ 'AL', 'Alessandria', NULL ],
 			'AN' => [ 'AN', 'Ancona', NULL ],
@@ -570,7 +570,7 @@ class Express_Checkout_Element_States {
 			'VT' => [ 'VT', 'Viterbo', NULL ],
 		],
 		// Jamaica.
-		Country_Code::JAMAICA => [
+		CountryCode::JAMAICA => [
 			'JM-01' => [ 'Kingston', 'Kingston', NULL ],
 			'JM-02' => [ 'St. Andrew', 'St. Andrew', NULL ],
 			'JM-03' => [ 'St. Thomas', 'St. Thomas', NULL ],
@@ -587,7 +587,7 @@ class Express_Checkout_Element_States {
 			'JM-14' => [ 'St. Catherine', 'St. Catherine', NULL ],
 		],
 		// Japan.
-		Country_Code::JAPAN => [
+		CountryCode::JAPAN => [
 			'JP01' => [ 'Hokkaido', 'Hokkaido', '北海道' ],
 			'JP02' => [ 'Aomori', 'Aomori', '青森県' ],
 			'JP03' => [ 'Iwate', 'Iwate', '岩手県' ],
@@ -637,29 +637,29 @@ class Express_Checkout_Element_States {
 			'JP47' => [ 'Okinawa', 'Okinawa', '沖縄県' ],
 		],
 		// Kenya.
-		Country_Code::KENYA => [],
+		CountryCode::KENYA => [],
 		// South Korea.
-		Country_Code::SOUTH_KOREA => [],
+		CountryCode::SOUTH_KOREA => [],
 		// Kuwait.
-		Country_Code::KUWAIT => [],
+		CountryCode::KUWAIT => [],
 		// Laos.
-		Country_Code::LAOS => [],
+		CountryCode::LAOS => [],
 		// Lebanon.
-		Country_Code::LEBANON => [],
+		CountryCode::LEBANON => [],
 		// Sri Lanka.
 		'LK' => [],
 		// Liberia.
-		Country_Code::LIBERIA => [],
+		CountryCode::LIBERIA => [],
 		// Luxembourg.
-		Country_Code::LUXEMBOURG => [],
+		CountryCode::LUXEMBOURG => [],
 		// Moldova.
-		Country_Code::MOLDOVA => [],
+		CountryCode::MOLDOVA => [],
 		// Martinique.
 		'MQ' => [],
 		// Malta.
-		Country_Code::MALTA => [],
+		CountryCode::MALTA => [],
 		// Mexico.
-		Country_Code::MEXICO => [
+		CountryCode::MEXICO => [
 			'DF' => [ 'CDMX', 'Ciudad de México', NULL ],
 			'JA' => [ 'Jal.', 'Jalisco', NULL ],
 			'NL' => [ 'N.L.', 'Nuevo León', NULL ],
@@ -694,7 +694,7 @@ class Express_Checkout_Element_States {
 			'ZA' => [ 'Zac.', 'Zacatecas', NULL ],
 		],
 		// Malaysia.
-		Country_Code::MALAYSIA => [
+		CountryCode::MALAYSIA => [
 			'JHR' => [ 'Johor', 'Johor', NULL ],
 			'KDH' => [ 'Kedah', 'Kedah', NULL ],
 			'KTN' => [ 'Kelantan', 'Kelantan', NULL ],
@@ -713,7 +713,7 @@ class Express_Checkout_Element_States {
 			'KUL' => [ 'Kuala Lumpur', 'Kuala Lumpur', NULL ],
 		],
 		// Mozambique.
-		Country_Code::MOZAMBIQUE => [
+		CountryCode::MOZAMBIQUE => [
 			'MZP'   => [ 'Cabo Delgado', 'Cabo Delgado', NULL ],
 			'MZG'   => [ 'Gaza', 'Gaza', NULL ],
 			'MZI'   => [ 'Inhambane', 'Inhambane', NULL ],
@@ -727,9 +727,9 @@ class Express_Checkout_Element_States {
 			'MZQ'   => [ 'Zambezia', 'Zambezia', NULL ],
 		],
 		// Namibia.
-		Country_Code::NAMIBIA => [],
+		CountryCode::NAMIBIA => [],
 		// Nigeria.
-		Country_Code::NIGERIA => [
+		CountryCode::NIGERIA => [
 			'AB' => [ 'Abia', 'Abia', NULL ],
 			'FC' => [ 'Federal Capital Territory', 'Federal Capital Territory', NULL ],
 			'AD' => [ 'Adamawa', 'Adamawa', NULL ],
@@ -769,15 +769,15 @@ class Express_Checkout_Element_States {
 			'ZA' => [ 'Zamfara', 'Zamfara', NULL ],
 		],
 		// Netherlands.
-		Country_Code::NETHERLANDS => [],
+		CountryCode::NETHERLANDS => [],
 		// Norway.
-		Country_Code::NORWAY => [],
+		CountryCode::NORWAY => [],
 		// Nepal.
-		Country_Code::NEPAL => [],
+		CountryCode::NEPAL => [],
 		// New Zealand.
-		Country_Code::NEW_ZEALAND => [],
+		CountryCode::NEW_ZEALAND => [],
 		// Peru.
-		Country_Code::PERU => [
+		CountryCode::PERU => [
 			'CAL' => [ 'Callao', 'Callao', NULL ],
 			'LMA' => [ 'Municipalidad Metropolitana de Lima', 'Municipalidad Metropolitana de Lima', NULL ],
 			'AMA' => [ 'Amazonas', 'Amazonas', NULL ],
@@ -806,7 +806,7 @@ class Express_Checkout_Element_States {
 			'UCA' => [ 'Ucayali', 'Ucayali', NULL ],
 		],
 		// Philippines.
-		Country_Code::PHILIPPINES => [
+		CountryCode::PHILIPPINES => [
 			'ABR' => [ 'Abra', 'Abra', NULL ],
 			'AGN' => [ 'Agusan del Norte', 'Agusan del Norte', NULL ],
 			'AGS' => [ 'Agusan del Sur', 'Agusan del Sur', NULL ],
@@ -891,31 +891,31 @@ class Express_Checkout_Element_States {
 			'00'  => [ 'Metro Manila', 'Metro Manila', NULL ],
 		],
 		// Pakistan.
-		Country_Code::PAKISTAN => [],
+		CountryCode::PAKISTAN => [],
 		// Poland.
-		Country_Code::POLAND => [],
+		CountryCode::POLAND => [],
 		// Puerto Rico.
 		'PR' => [],
 		// Portugal.
-		Country_Code::PORTUGAL => [],
+		CountryCode::PORTUGAL => [],
 		// Paraguay.
-		Country_Code::PARAGUAY => [],
+		CountryCode::PARAGUAY => [],
 		// Reunion.
 		'RE' => [],
 		// Romania.
-		Country_Code::ROMANIA => [],
+		CountryCode::ROMANIA => [],
 		// Serbia.
-		Country_Code::SERBIA => [],
+		CountryCode::SERBIA => [],
 		// Sweden.
-		Country_Code::SWEDEN => [],
+		CountryCode::SWEDEN => [],
 		// Singapore.
-		Country_Code::SINGAPORE => [],
+		CountryCode::SINGAPORE => [],
 		// Slovenia.
-		Country_Code::SLOVENIA => [],
+		CountryCode::SLOVENIA => [],
 		// Slovakia.
-		Country_Code::SLOVAKIA => [],
+		CountryCode::SLOVAKIA => [],
 		// Thailand.
-		Country_Code::THAILAND => [
+		CountryCode::THAILAND => [
 			'TH-37' => [ 'Amnat Charoen', 'Amnat Charoen', 'อำนาจเจริญ' ],
 			'TH-15' => [ 'Ang Thong', 'Ang Thong', 'อ่างทอง' ],
 			'TH-14' => [ 'Phra Nakhon Si Ayutthaya', 'Phra Nakhon Si Ayutthaya', 'พระนครศรีอยุธยา' ],
@@ -995,7 +995,7 @@ class Express_Checkout_Element_States {
 			'TH-35' => [ 'Yasothon', 'Yasothon', 'ยโสธร' ],
 		],
 		// Turkey.
-		Country_Code::TURKEY => [
+		CountryCode::TURKEY => [
 			'TR01' => [ 'Adana', 'Adana', NULL ],
 			'TR02' => [ 'Adıyaman', 'Adıyaman', NULL ],
 			'TR03' => [ 'Afyon', 'Afyon', NULL ],
@@ -1079,13 +1079,13 @@ class Express_Checkout_Element_States {
 			'TR81' => [ 'Düzce', 'Düzce', NULL ],
 		],
 		// Tanzania.
-		Country_Code::TANZANIA => [],
+		CountryCode::TANZANIA => [],
 		// Uganda.
-		Country_Code::UGANDA => [],
+		CountryCode::UGANDA => [],
 		// United States Minor Outlying Islands.
 		'UM' => [],
 		// United States.
-		Country_Code::UNITED_STATES => [
+		CountryCode::UNITED_STATES => [
 			'AL' => [ 'AL', 'Alabama', NULL ],
 			'AK' => [ 'AK', 'Alaska', NULL ],
 			'AZ' => [ 'AZ', 'Arizona', NULL ],
@@ -1150,13 +1150,13 @@ class Express_Checkout_Element_States {
 			//[ 'VI', 'Virgin Islands', NULL ],
 		],
 		// Vietnam.
-		Country_Code::VIETNAM => [],
+		CountryCode::VIETNAM => [],
 		// Mayotte.
 		'YT' => [],
 		// South Africa.
-		Country_Code::SOUTH_AFRICA => [],
+		CountryCode::SOUTH_AFRICA => [],
 		// Zambia.
-		Country_Code::ZAMBIA => [],
+		CountryCode::ZAMBIA => [],
 	];
 	// phpcs:enable
 
@@ -1173,31 +1173,33 @@ class Express_Checkout_Element_States {
 	 * @see https://github.com/google/libaddressinput/wiki/AddressValidationMetadata
 	 */
 	const COUNTRIES_WITHOUT_STATES = [
-		Country_Code::ALGERIA,
-		Country_Code::ANGOLA,
-		Country_Code::BANGLADESH,
-		Country_Code::BENIN,
-		Country_Code::BOLIVIA,
-		Country_Code::BULGARIA,
-		Country_Code::CROATIA,
-		Country_Code::DOMINICAN_REPUBLIC,
-		Country_Code::GHANA,
-		Country_Code::GUATEMALA,
-		Country_Code::HUNGARY,
-		Country_Code::KENYA,
-		Country_Code::LAOS,
-		Country_Code::LIBERIA,
-		Country_Code::LITHUANIA,
-		Country_Code::MOLDOVA,
-		Country_Code::NAMIBIA,
-		Country_Code::NEPAL,
-		Country_Code::PAKISTAN,
-		Country_Code::PARAGUAY,
-		Country_Code::ROMANIA,
-		Country_Code::SAUDI_ARABIA,
-		Country_Code::SOUTH_AFRICA,
-		Country_Code::TANZANIA,
-		Country_Code::UGANDA,
-		Country_Code::ZAMBIA,
+		CountryCode::ALGERIA,
+		CountryCode::ANGOLA,
+		CountryCode::BANGLADESH,
+		CountryCode::BENIN,
+		CountryCode::BOLIVIA,
+		CountryCode::BULGARIA,
+		CountryCode::CROATIA,
+		CountryCode::DOMINICAN_REPUBLIC,
+		CountryCode::GHANA,
+		CountryCode::GUATEMALA,
+		CountryCode::HUNGARY,
+		CountryCode::KENYA,
+		CountryCode::LAOS,
+		CountryCode::LIBERIA,
+		CountryCode::LITHUANIA,
+		CountryCode::MOLDOVA,
+		CountryCode::NAMIBIA,
+		CountryCode::NEPAL,
+		CountryCode::PAKISTAN,
+		CountryCode::PARAGUAY,
+		CountryCode::ROMANIA,
+		CountryCode::SAUDI_ARABIA,
+		CountryCode::SOUTH_AFRICA,
+		CountryCode::TANZANIA,
+		CountryCode::UGANDA,
+		CountryCode::ZAMBIA,
 	];
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Constants\\Express_Checkout_Element_States', false ) || \class_alias( ExpressCheckoutElementStates::class, 'WCPay\\Constants\\Express_Checkout_Element_States', false );

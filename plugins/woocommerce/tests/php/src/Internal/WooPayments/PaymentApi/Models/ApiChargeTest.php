@@ -5,12 +5,17 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\Constants\Country_Code;
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\PaymentApi\Models;
+
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CountryCode;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\Models\ApiCharge;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+use DateTime;
 
 /**
  * WC_Payments_API_Charge unit tests.
  */
-class WC_Payments_API_Charge_Test extends WCPAY_UnitTestCase {
+class ApiChargeTest extends WooPaymentsUnitTestCase {
 	public function test_payments_api_charge_model_serializes_correctly() {
 		$created  = new DateTime();
 		$expected = [
@@ -26,7 +31,7 @@ class WC_Payments_API_Charge_Test extends WCPAY_UnitTestCase {
 						'address_postal_code_check' => null,
 						'cvc_check'                 => null,
 					],
-					'country'     => Country_Code::UNITED_STATES,
+					'country'     => CountryCode::UNITED_STATES,
 					'exp_month'   => 1,
 					'exp_year'    => 2022,
 					'fingerprint' => 'mock',
@@ -72,7 +77,7 @@ class WC_Payments_API_Charge_Test extends WCPAY_UnitTestCase {
 			'fee_breakdown_v1'       => null,
 		];
 
-		$charge = new WC_Payments_API_Charge(
+		$charge = new ApiCharge(
 			$expected['id'],
 			$expected['amount'],
 			$created,
@@ -116,7 +121,7 @@ class WC_Payments_API_Charge_Test extends WCPAY_UnitTestCase {
 			],
 		];
 
-		$charge = new WC_Payments_API_Charge(
+		$charge = new ApiCharge(
 			'ch_mock',
 			1500,
 			$created,

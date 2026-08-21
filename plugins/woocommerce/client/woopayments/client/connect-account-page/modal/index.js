@@ -44,7 +44,7 @@ const OnboardingLocationCheckModal = ( {
 					'In order to complete the set up of %1$s, your store is required to have a business ' +
 					'entity in one of the following countries: {{list /}} ' +
 					'{{link}}Learn more{{/link}} about setting up business entities in foreign countries.',
-				'woocommerce-payments'
+				'woocommerce'
 			),
 			'WooPayments'
 		),
@@ -77,7 +77,7 @@ const OnboardingLocationCheckModal = ( {
 						isBusy={ isProcessingContinue }
 						__next40pxDefaultSize
 					>
-						{ __( 'Continue', 'woocommerce-payments' ) }
+						{ __( 'Continue', 'woocommerce' ) }
 					</Button>
 
 					<Button
@@ -86,7 +86,7 @@ const OnboardingLocationCheckModal = ( {
 						disabled={ isProcessingContinue }
 						__next40pxDefaultSize
 					>
-						{ __( 'Cancel', 'woocommerce-payments' ) }
+						{ __( 'Cancel', 'woocommerce' ) }
 					</Button>
 				</div>
 			</div>

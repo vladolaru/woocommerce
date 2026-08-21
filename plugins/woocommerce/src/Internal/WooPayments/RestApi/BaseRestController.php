@@ -5,14 +5,19 @@
  * @package WooCommerce\Payments\Admin
  */
 
-use WCPay\Exceptions\API_Exception;
+namespace Automattic\WooCommerce\Internal\WooPayments\RestApi;
+
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use WP_Error;
+use WP_REST_Controller;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * REST controller for transactions.
  */
-class WC_Payments_REST_Controller extends WP_REST_Controller {
+class BaseRestController extends WP_REST_Controller {
 
 	/**
 	 * Endpoint namespace.
@@ -24,16 +29,16 @@ class WC_Payments_REST_Controller extends WP_REST_Controller {
 	/**
 	 * Client for making requests to the WooCommerce Payments API
 	 *
-	 * @var WC_Payments_API_Client
+	 * @var ApiClient
 	 */
 	protected $api_client;
 
 	/**
 	 * WC_Payments_REST_Controller constructor.
 	 *
-	 * @param WC_Payments_API_Client $api_client - WooCommerce Payments API client.
+	 * @param ApiClient $api_client - WooCommerce Payments API client.
 	 */
-	public function __construct( WC_Payments_API_Client $api_client ) {
+	public function __construct( ApiClient $api_client ) {
 		$this->api_client = $api_client;
 	}
 
@@ -48,7 +53,7 @@ class WC_Payments_REST_Controller extends WP_REST_Controller {
 	public function forward_request( $api_method, $args ) {
 		try {
 			$response = call_user_func_array( [ $this->api_client, $api_method ], $args );
-		} catch ( API_Exception $e ) {
+		} catch ( ApiException $e ) {
 			$response = new WP_Error( $e->get_error_code(), $e->getMessage() );
 		}
 
@@ -64,3 +69,5 @@ class WC_Payments_REST_Controller extends WP_REST_Controller {
 		return current_user_can( 'manage_woocommerce' );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_REST_Controller', false ) || \class_alias( BaseRestController::class, 'WC_Payments_REST_Controller', false );

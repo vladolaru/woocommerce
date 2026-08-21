@@ -5,17 +5,35 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\Constants\Currency_Code;
-use WCPay\Duplicate_Payment_Prevention_Service;
-use WCPay\Duplicates_Detection_Service;
-use WCPay\Payment_Methods\UPE_Payment_Method;
-use WCPay\PaymentMethods\Configs\Definitions\CardDefinition;
-use WCPay\Session_Rate_Limiter;
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments;
+
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CurrencyCode;
+use Automattic\WooCommerce\Internal\WooPayments\DuplicatePaymentPreventionService;
+use Automattic\WooCommerce\Internal\WooPayments\DuplicatesDetectionService;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\UpePaymentMethod;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\CardDefinition;
+use Automattic\WooCommerce\Internal\WooPayments\SessionRateLimiter;
+use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\ActionSchedulerService;
+use Automattic\WooCommerce\Internal\WooPayments\CustomerService;
+use Automattic\WooCommerce\Internal\WooPayments\FraudService;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\LocalizationService;
+use Automattic\WooCommerce\Internal\WooPayments\OrderService;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\TokenService;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\OrderHelper;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\TokenHelper;
+use PHPUnit_Framework_MockObject_MockObject;
+use WC_Order;
+use WC_Payment_Gateway_WCPay_Subscriptions_Compat;
+use WC_Subscription;
+use WC_Subscriptions;
 
 /**
  * WC_Payment_Gateway_WCPay unit tests.
  */
-class WC_Payment_Gateway_WCPay_Subscriptions_Payment_Method_Order_Note_Test extends WCPAY_UnitTestCase {
+class GatewaySubscriptionsPaymentMethodOrderNoteTest extends WooPaymentsUnitTestCase {
 	const USER_ID           = 1;
 	const CUSTOMER_ID       = 'cus_mock';
 	const PAYMENT_METHOD_ID = 'pm_mock';
@@ -33,49 +51,49 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Payment_Method_Order_Note_Test exte
 	/**
 	 * Mock WC_Payments_Customer_Service.
 	 *
-	 * @var WC_Payments_Customer_Service|PHPUnit_Framework_MockObject_MockObject
+	 * @var CustomerService|PHPUnit_Framework_MockObject_MockObject
 	 */
 	private $mock_customer_service;
 
 	/**
 	 * Mock WC_Payments_Token_Service.
 	 *
-	 * @var WC_Payments_Token_Service|PHPUnit_Framework_MockObject_MockObject
+	 * @var TokenService|PHPUnit_Framework_MockObject_MockObject
 	 */
 	private $mock_token_service;
 
 	/**
 	 * Mock WC_Payments_API_Client.
 	 *
-	 * @var WC_Payments_API_Client|PHPUnit_Framework_MockObject_MockObject
+	 * @var ApiClient|PHPUnit_Framework_MockObject_MockObject
 	 */
 	private $mock_api_client;
 
 	/**
 	 * Mock WC_Payments_Action_Scheduler_Service.
 	 *
-	 * @var WC_Payments_Action_Scheduler_Service|PHPUnit_Framework_MockObject_MockObject
+	 * @var ActionSchedulerService|PHPUnit_Framework_MockObject_MockObject
 	 */
 	private $mock_action_scheduler_service;
 
 	/**
 	 * Mock Session_Rate_Limiter.
 	 *
-	 * @var Session_Rate_Limiter|PHPUnit_Framework_MockObject_MockObject
+	 * @var SessionRateLimiter|PHPUnit_Framework_MockObject_MockObject
 	 */
 	private $mock_session_rate_limiter;
 
 	/**
 	 * Mock WC_Payments_Order_Service.
 	 *
-	 * @var WC_Payments_Order_Service|PHPUnit_Framework_MockObject_MockObject
+	 * @var OrderService|PHPUnit_Framework_MockObject_MockObject
 	 */
 	private $mock_order_service;
 
 	/**
 	 * Mock WC_Payments_Account.
 	 *
-	 * @var WC_Payments_Account|PHPUnit_Framework_MockObject_MockObject
+	 * @var Account|PHPUnit_Framework_MockObject_MockObject
 	 */
 	private $mock_wcpay_account;
 
@@ -94,43 +112,43 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Payment_Method_Order_Note_Test exte
 
 		wp_set_current_user( self::USER_ID );
 
-		$this->mock_api_client = $this->getMockBuilder( 'WC_Payments_API_Client' )
+		$this->mock_api_client = $this->getMockBuilder( 'Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient' )
 			->disableOriginalConstructor()
 			->getMock();
 
-		$this->mock_wcpay_account = $this->createMock( WC_Payments_Account::class );
+		$this->mock_wcpay_account = $this->createMock( Account::class );
 		$this->mock_wcpay_account
 			->method( 'get_account_default_currency' )
-			->willReturn( Currency_Code::UNITED_STATES_DOLLAR );
+			->willReturn( CurrencyCode::UNITED_STATES_DOLLAR );
 
-		$this->mock_customer_service = $this->getMockBuilder( 'WC_Payments_Customer_Service' )
+		$this->mock_customer_service = $this->getMockBuilder( 'Automattic\WooCommerce\Internal\WooPayments\CustomerService' )
 			->disableOriginalConstructor()
 			->getMock();
 
-		$this->mock_token_service = $this->getMockBuilder( 'WC_Payments_Token_Service' )
+		$this->mock_token_service = $this->getMockBuilder( 'Automattic\WooCommerce\Internal\WooPayments\TokenService' )
 			->disableOriginalConstructor()
 			->getMock();
 
-		$this->mock_action_scheduler_service = $this->getMockBuilder( 'WC_Payments_Action_Scheduler_Service' )
+		$this->mock_action_scheduler_service = $this->getMockBuilder( 'Automattic\WooCommerce\Internal\WooPayments\ActionSchedulerService' )
 			->disableOriginalConstructor()
 			->getMock();
 
-		$this->mock_session_rate_limiter = $this->getMockBuilder( Session_Rate_Limiter::class )
+		$this->mock_session_rate_limiter = $this->getMockBuilder( SessionRateLimiter::class )
 			->disableOriginalConstructor()
 			->getMock();
 
-		$this->mock_order_service = $this->getMockBuilder( 'WC_Payments_Order_Service' )
+		$this->mock_order_service = $this->getMockBuilder( 'Automattic\WooCommerce\Internal\WooPayments\OrderService' )
 			->disableOriginalConstructor()
 			->getMock();
 
-		$mock_dpps = $this->createMock( Duplicate_Payment_Prevention_Service::class );
+		$mock_dpps = $this->createMock( DuplicatePaymentPreventionService::class );
 
-		$mock_payment_method = $this->getMockBuilder( UPE_Payment_Method::class )
+		$mock_payment_method = $this->getMockBuilder( UpePaymentMethod::class )
 			->setConstructorArgs( [ $this->mock_token_service, CardDefinition::class ] )
 			->onlyMethods( [ 'is_subscription_item_in_cart' ] )
 			->getMock();
 
-		$this->wcpay_gateway = new \WC_Payment_Gateway_WCPay(
+		$this->wcpay_gateway = new \Automattic\WooCommerce\Internal\WooPayments\Gateway(
 			$this->mock_api_client,
 			$this->mock_wcpay_account,
 			$this->mock_customer_service,
@@ -140,14 +158,14 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Payment_Method_Order_Note_Test exte
 			[ 'card' => $mock_payment_method ],
 			$this->mock_order_service,
 			$mock_dpps,
-			$this->createMock( WC_Payments_Localization_Service::class ),
-			$this->createMock( WC_Payments_Fraud_Service::class ),
-			$this->createMock( Duplicates_Detection_Service::class ),
+			$this->createMock( LocalizationService::class ),
+			$this->createMock( FraudService::class ),
+			$this->createMock( DuplicatesDetectionService::class ),
 			$this->mock_session_rate_limiter
 		);
 		$this->wcpay_gateway->init_hooks();
 
-		$this->renewal_order = WC_Helper_Order::create_order( self::USER_ID );
+		$this->renewal_order = OrderHelper::create_order( self::USER_ID );
 
 		// subscription order.
 		$this->subscription = new WC_Subscription();
@@ -160,21 +178,21 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Payment_Method_Order_Note_Test exte
 		];
 
 		// first payment token as the failed / old payment.
-		$this->token1 = WC_Helper_Token::create_token( self::PAYMENT_METHOD_ID, self::USER_ID );
+		$this->token1 = TokenHelper::create_token( self::PAYMENT_METHOD_ID, self::USER_ID );
 		$this->token1->set_last4( $this->last4digits[1] );
 		$this->token1->save();
 
 		// second payment token as the new payment.
-		$this->token2 = WC_Helper_Token::create_token( self::PAYMENT_METHOD_ID, self::USER_ID );
+		$this->token2 = TokenHelper::create_token( self::PAYMENT_METHOD_ID, self::USER_ID );
 		$this->token2->set_last4( $this->last4digits[2] );
 		$this->token2->save();
 
 		// third payment token as the new payment. not saved to the order.
-		$this->token3 = WC_Helper_Token::create_token( self::PAYMENT_METHOD_ID, self::USER_ID );
+		$this->token3 = TokenHelper::create_token( self::PAYMENT_METHOD_ID, self::USER_ID );
 		$this->token3->set_last4( $this->last4digits[3] );
 		$this->token3->save();
 
-		$this->post_payment_token_parameter  = 'wc-' . WC_Payment_Gateway_WCPay::GATEWAY_ID . '-payment-token';
+		$this->post_payment_token_parameter  = 'wc-' . Gateway::GATEWAY_ID . '-payment-token';
 		$this->post_payment_method_parameter = 'wcpay-payment-method';
 
 		// add token to renewal order.
@@ -200,8 +218,8 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Payment_Method_Order_Note_Test exte
 	 * expect old and new title to be modified. Renewal order is updated.
 	 */
 	public function test_failed_renewal_using_saved_payment() {
-		$old_payment_method       = WC_Payment_Gateway_WCPay::GATEWAY_ID;
-		$new_payment_method       = WC_Payment_Gateway_WCPay::GATEWAY_ID;
+		$old_payment_method       = Gateway::GATEWAY_ID;
+		$new_payment_method       = Gateway::GATEWAY_ID;
 		$old_payment_method_title = 'cc';
 		$new_payment_method_title = 'cc';
 
@@ -210,7 +228,7 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Payment_Method_Order_Note_Test exte
 		$this->renewal_order->set_payment_method( $new_payment_method );
 		$this->renewal_order->set_payment_method_title( $new_payment_method_title );
 
-		$_POST['payment_method']                      = WC_Payment_Gateway_WCPay::GATEWAY_ID;
+		$_POST['payment_method']                      = Gateway::GATEWAY_ID;
 		$_POST[ $this->post_payment_token_parameter ] = $this->token2->get_id();
 
 		$old_payment_method_title_modified = (string) apply_filters( 'woocommerce_subscription_note_old_payment_method_title', $old_payment_method_title, $old_payment_method, $this->subscription ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
@@ -220,8 +238,8 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Payment_Method_Order_Note_Test exte
 	}
 
 	public function test_failed_renewal_using_new_payment_method() {
-		$old_payment_method       = WC_Payment_Gateway_WCPay::GATEWAY_ID;
-		$new_payment_method       = WC_Payment_Gateway_WCPay::GATEWAY_ID;
+		$old_payment_method       = Gateway::GATEWAY_ID;
+		$new_payment_method       = Gateway::GATEWAY_ID;
 		$old_payment_method_title = 'cc';
 		$new_payment_method_title = 'cc';
 
@@ -250,8 +268,8 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Payment_Method_Order_Note_Test exte
 	 * expect old and new title to be modified. Subscription order is updated.
 	 */
 	public function test_subscriptions_order_using_saved_payment() {
-		$old_payment_method       = WC_Payment_Gateway_WCPay::GATEWAY_ID;
-		$new_payment_method       = WC_Payment_Gateway_WCPay::GATEWAY_ID;
+		$old_payment_method       = Gateway::GATEWAY_ID;
+		$new_payment_method       = Gateway::GATEWAY_ID;
 		$old_payment_method_title = 'cc';
 		$new_payment_method_title = 'cc';
 
@@ -260,7 +278,7 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Payment_Method_Order_Note_Test exte
 		$this->subscription->set_payment_method( $new_payment_method );
 		$this->subscription->set_payment_method_title( $new_payment_method_title );
 
-		$_POST['payment_method']                      = WC_Payment_Gateway_WCPay::GATEWAY_ID;
+		$_POST['payment_method']                      = Gateway::GATEWAY_ID;
 		$_POST[ $this->post_payment_token_parameter ] = $this->token2->get_id();
 
 		$old_payment_method_title_modified = (string) apply_filters( 'woocommerce_subscription_note_old_payment_method_title', $old_payment_method_title, $old_payment_method, $this->subscription ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
@@ -275,8 +293,8 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Payment_Method_Order_Note_Test exte
 	 * modified. Subscription order is updated.
 	 */
 	public function test_subscriptions_order_using_new_payment_method() {
-		$old_payment_method       = WC_Payment_Gateway_WCPay::GATEWAY_ID;
-		$new_payment_method       = WC_Payment_Gateway_WCPay::GATEWAY_ID;
+		$old_payment_method       = Gateway::GATEWAY_ID;
+		$new_payment_method       = Gateway::GATEWAY_ID;
 		$old_payment_method_title = 'cc';
 		$new_payment_method_title = 'cc';
 
@@ -307,8 +325,8 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Payment_Method_Order_Note_Test exte
 	 * be changed.
 	 */
 	public function test_subscriptions_order_using_new_payment_method_flagged_as_change() {
-		$old_payment_method       = WC_Payment_Gateway_WCPay::GATEWAY_ID;
-		$new_payment_method       = WC_Payment_Gateway_WCPay::GATEWAY_ID;
+		$old_payment_method       = Gateway::GATEWAY_ID;
+		$new_payment_method       = Gateway::GATEWAY_ID;
 		$old_payment_method_title = 'cc';
 		$new_payment_method_title = 'cc';
 
@@ -369,7 +387,7 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Payment_Method_Order_Note_Test exte
 		$old_payment_method_title = 'cc';
 		$new_payment_method_title = 'cc';
 
-		$old_payment_method = WC_Payment_Gateway_WCPay::GATEWAY_ID;
+		$old_payment_method = Gateway::GATEWAY_ID;
 		$new_payment_method = 'non-wc-pay';
 		$this->subscription->update_meta_data( '_old_payment_method', $old_payment_method );
 		$this->subscription->set_payment_method( $new_payment_method );
@@ -380,9 +398,9 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Payment_Method_Order_Note_Test exte
 	}
 
 	public function test_amazon_pay_old_payment_method_displays_email() {
-		$old_token = WC_Helper_Token::create_amazon_pay_token( 'pm_amazon_1', self::USER_ID, 'customer@example.com' );
+		$old_token = TokenHelper::create_amazon_pay_token( 'pm_amazon_1', self::USER_ID, 'customer@example.com' );
 
-		$newer_token = WC_Helper_Token::create_token( 'pm_card_new', self::USER_ID );
+		$newer_token = TokenHelper::create_token( 'pm_card_new', self::USER_ID );
 		$newer_token->set_last4( '9999' );
 		$newer_token->save();
 
@@ -403,7 +421,7 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Payment_Method_Order_Note_Test exte
 	public function test_amazon_pay_new_saved_payment_method_displays_email() {
 		$amazon_pay_gateway_id = 'woocommerce_payments_amazon_pay';
 
-		$new_token = WC_Helper_Token::create_amazon_pay_token( 'pm_amazon_1', self::USER_ID, 'buyer@amazon.com' );
+		$new_token = TokenHelper::create_amazon_pay_token( 'pm_amazon_1', self::USER_ID, 'buyer@amazon.com' );
 
 		$this->renewal_order->set_payment_method( $amazon_pay_gateway_id );
 		$this->renewal_order->set_payment_method_title( 'Amazon Pay' );
@@ -424,12 +442,12 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Payment_Method_Order_Note_Test exte
 
 	public function test_switching_from_card_to_amazon_pay() {
 		$amazon_pay_gateway_id    = 'woocommerce_payments_amazon_pay';
-		$old_payment_method       = WC_Payment_Gateway_WCPay::GATEWAY_ID;
+		$old_payment_method       = Gateway::GATEWAY_ID;
 		$old_payment_method_title = 'Credit card';
 		$new_payment_method_title = 'Amazon Pay';
 
 		// Old payment is a card (already set up in setUp with token1 and token2).
-		$new_token = WC_Helper_Token::create_amazon_pay_token( 'pm_amazon_1', self::USER_ID, 'switcher@test.com' );
+		$new_token = TokenHelper::create_amazon_pay_token( 'pm_amazon_1', self::USER_ID, 'switcher@test.com' );
 		$this->renewal_order->add_payment_token( $new_token );
 
 		$_POST['payment_method']                                    = $amazon_pay_gateway_id;
@@ -455,9 +473,9 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Payment_Method_Order_Note_Test exte
 	}
 
 	public function test_link_old_payment_method_displays_email() {
-		$old_token = WC_Helper_Token::create_link_token( 'pm_link_1', self::USER_ID, 'customer@example.com' );
+		$old_token = TokenHelper::create_link_token( 'pm_link_1', self::USER_ID, 'customer@example.com' );
 
-		$newer_token = WC_Helper_Token::create_token( 'pm_card_new', self::USER_ID );
+		$newer_token = TokenHelper::create_token( 'pm_card_new', self::USER_ID );
 		$newer_token->set_last4( '9999' );
 		$newer_token->save();
 
@@ -467,7 +485,7 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Payment_Method_Order_Note_Test exte
 		$old_payment_method_title_modified = (string) apply_filters( // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
 			'woocommerce_subscription_note_old_payment_method_title',
 			'Stripe Link',
-			WC_Payment_Gateway_WCPay::GATEWAY_ID,
+			Gateway::GATEWAY_ID,
 			$this->subscription
 		);
 
@@ -476,18 +494,18 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Payment_Method_Order_Note_Test exte
 	}
 
 	public function test_link_new_saved_payment_method_displays_email() {
-		$new_token = WC_Helper_Token::create_link_token( 'pm_link_1', self::USER_ID, 'buyer@link.com' );
+		$new_token = TokenHelper::create_link_token( 'pm_link_1', self::USER_ID, 'buyer@link.com' );
 
-		$this->renewal_order->set_payment_method( WC_Payment_Gateway_WCPay::GATEWAY_ID );
+		$this->renewal_order->set_payment_method( Gateway::GATEWAY_ID );
 		$this->renewal_order->set_payment_method_title( 'Stripe Link' );
 
-		$_POST['payment_method']                      = WC_Payment_Gateway_WCPay::GATEWAY_ID;
+		$_POST['payment_method']                      = Gateway::GATEWAY_ID;
 		$_POST[ $this->post_payment_token_parameter ] = $new_token->get_id();
 
 		$new_payment_method_title_modified = (string) apply_filters( // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
 			'woocommerce_subscription_note_new_payment_method_title',
 			'Stripe Link',
-			WC_Payment_Gateway_WCPay::GATEWAY_ID,
+			Gateway::GATEWAY_ID,
 			$this->subscription
 		);
 
@@ -496,15 +514,15 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Payment_Method_Order_Note_Test exte
 	}
 
 	public function test_switching_from_card_to_link() {
-		$old_payment_method       = WC_Payment_Gateway_WCPay::GATEWAY_ID;
+		$old_payment_method       = Gateway::GATEWAY_ID;
 		$old_payment_method_title = 'Credit card';
 		$new_payment_method_title = 'Stripe Link';
 
 		// Old payment is a card (already set up in setUp with token1 and token2).
-		$new_token = WC_Helper_Token::create_link_token( 'pm_link_1', self::USER_ID, 'switcher@test.com' );
+		$new_token = TokenHelper::create_link_token( 'pm_link_1', self::USER_ID, 'switcher@test.com' );
 		$this->renewal_order->add_payment_token( $new_token );
 
-		$_POST['payment_method']                      = WC_Payment_Gateway_WCPay::GATEWAY_ID;
+		$_POST['payment_method']                      = Gateway::GATEWAY_ID;
 		$_POST[ $this->post_payment_token_parameter ] = $new_token->get_id();
 
 		$old_payment_method_title_modified = (string) apply_filters( // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
@@ -516,7 +534,7 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Payment_Method_Order_Note_Test exte
 		$new_payment_method_title_modified = (string) apply_filters( // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
 			'woocommerce_subscription_note_new_payment_method_title',
 			$new_payment_method_title,
-			WC_Payment_Gateway_WCPay::GATEWAY_ID,
+			Gateway::GATEWAY_ID,
 			$this->subscription
 		);
 
@@ -529,18 +547,18 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Payment_Method_Order_Note_Test exte
 	public function test_switching_from_link_to_card_uses_stripe_link_title_even_when_gateway_says_card() {
 		// WC Subscriptions passes the gateway title ("Card") as the default, not "Stripe Link".
 		// Our filter should produce "Stripe Link (email)" regardless.
-		$old_payment_method       = WC_Payment_Gateway_WCPay::GATEWAY_ID;
+		$old_payment_method       = Gateway::GATEWAY_ID;
 		$old_payment_method_title = 'Card';
 
-		$link_token = WC_Helper_Token::create_link_token( 'pm_link_1', self::USER_ID, 'linker@test.com' );
-		$card_token = WC_Helper_Token::create_token( 'pm_card_new', self::USER_ID );
+		$link_token = TokenHelper::create_link_token( 'pm_link_1', self::USER_ID, 'linker@test.com' );
+		$card_token = TokenHelper::create_token( 'pm_card_new', self::USER_ID );
 		$card_token->set_last4( '7777' );
 		$card_token->save();
 
 		$this->renewal_order->add_payment_token( $link_token );
 		$this->renewal_order->add_payment_token( $card_token );
 
-		$_POST['payment_method']                      = WC_Payment_Gateway_WCPay::GATEWAY_ID;
+		$_POST['payment_method']                      = Gateway::GATEWAY_ID;
 		$_POST[ $this->post_payment_token_parameter ] = $card_token->get_id();
 
 		$old_payment_method_title_modified = (string) apply_filters( // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
@@ -557,20 +575,20 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Payment_Method_Order_Note_Test exte
 	}
 
 	public function test_switching_from_link_to_card() {
-		$old_payment_method       = WC_Payment_Gateway_WCPay::GATEWAY_ID;
+		$old_payment_method       = Gateway::GATEWAY_ID;
 		$old_payment_method_title = 'Stripe Link';
 		$new_payment_method_title = 'Credit card';
 
 		// Replace setup's CC tokens with Link + CC tokens on the renewal order.
-		$link_token = WC_Helper_Token::create_link_token( 'pm_link_1', self::USER_ID, 'linker@test.com' );
-		$card_token = WC_Helper_Token::create_token( 'pm_card_new', self::USER_ID );
+		$link_token = TokenHelper::create_link_token( 'pm_link_1', self::USER_ID, 'linker@test.com' );
+		$card_token = TokenHelper::create_token( 'pm_card_new', self::USER_ID );
 		$card_token->set_last4( '7777' );
 		$card_token->save();
 
 		$this->renewal_order->add_payment_token( $link_token );
 		$this->renewal_order->add_payment_token( $card_token );
 
-		$_POST['payment_method']                      = WC_Payment_Gateway_WCPay::GATEWAY_ID;
+		$_POST['payment_method']                      = Gateway::GATEWAY_ID;
 		$_POST[ $this->post_payment_token_parameter ] = $card_token->get_id();
 
 		$old_payment_method_title_modified = (string) apply_filters( // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
@@ -582,7 +600,7 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Payment_Method_Order_Note_Test exte
 		$new_payment_method_title_modified = (string) apply_filters( // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
 			'woocommerce_subscription_note_new_payment_method_title',
 			$new_payment_method_title,
-			WC_Payment_Gateway_WCPay::GATEWAY_ID,
+			Gateway::GATEWAY_ID,
 			$this->subscription
 		);
 
@@ -598,17 +616,17 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Payment_Method_Order_Note_Test exte
 	 * actual token is a CC, the note should show "Visa ending in XXXX" not "Link ending in XXXX".
 	 */
 	public function test_cc_token_with_link_default_uses_card_brand_not_link() {
-		$old_payment_method       = WC_Payment_Gateway_WCPay::GATEWAY_ID;
+		$old_payment_method       = Gateway::GATEWAY_ID;
 		$old_payment_method_title = 'Link';
 
 		// Simulate: subscription had Link, but the second-to-last token is a CC
 		// (e.g., from a prior card payment before the Link payment was set up).
-		$card_token_old = WC_Helper_Token::create_token( 'pm_card_old', self::USER_ID );
+		$card_token_old = TokenHelper::create_token( 'pm_card_old', self::USER_ID );
 		$card_token_old->set_last4( '4242' );
 		$card_token_old->set_card_type( 'visa' );
 		$card_token_old->save();
 
-		$card_token_new = WC_Helper_Token::create_token( 'pm_card_new', self::USER_ID );
+		$card_token_new = TokenHelper::create_token( 'pm_card_new', self::USER_ID );
 		$card_token_new->set_last4( '8888' );
 		$card_token_new->set_card_type( 'mastercard' );
 		$card_token_new->save();
@@ -616,7 +634,7 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Payment_Method_Order_Note_Test exte
 		$this->renewal_order->add_payment_token( $card_token_old );
 		$this->renewal_order->add_payment_token( $card_token_new );
 
-		$_POST['payment_method']                      = WC_Payment_Gateway_WCPay::GATEWAY_ID;
+		$_POST['payment_method']                      = Gateway::GATEWAY_ID;
 		$_POST[ $this->post_payment_token_parameter ] = $card_token_new->get_id();
 
 		$old_payment_method_title_modified = (string) apply_filters( // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment

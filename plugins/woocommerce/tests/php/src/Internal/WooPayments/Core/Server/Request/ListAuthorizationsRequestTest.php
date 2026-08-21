@@ -5,24 +5,29 @@
  * @package WooCommerce\Payments\Tests
  */
 
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Core\Server\Request;
+
 use PHPUnit\Framework\MockObject\MockObject;
-use WCPay\Core\Server\Request\List_Documents;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\ListDocuments;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\HttpInterface;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
 
 /**
  * WCPay\Core\Server\List_Authorizations_Test unit tests.
  */
-class List_Authorizations_Test extends WCPAY_UnitTestCase {
+class ListAuthorizationsRequestTest extends WooPaymentsUnitTestCase {
 
 	/**
 	 * Mock WC_Payments_API_Client.
 	 *
-	 * @var WC_Payments_API_Client|MockObject
+	 * @var ApiClient|MockObject
 	 */
 	private $mock_api_client;
 	/**
 	 * Mock WC_Payments_API_Client.
 	 *
-	 * @var WC_Payments_Http_Interface|MockObject
+	 * @var HttpInterface|MockObject
 	 */
 	private $mock_wc_payments_http_client;
 
@@ -35,8 +40,8 @@ class List_Authorizations_Test extends WCPAY_UnitTestCase {
 	public function set_up() {
 		parent::set_up();
 
-		$this->mock_api_client              = $this->createMock( WC_Payments_API_Client::class );
-		$this->mock_wc_payments_http_client = $this->createMock( WC_Payments_Http_Interface::class );
+		$this->mock_api_client              = $this->createMock( ApiClient::class );
+		$this->mock_wc_payments_http_client = $this->createMock( HttpInterface::class );
 	}
 
 
@@ -49,7 +54,7 @@ class List_Authorizations_Test extends WCPAY_UnitTestCase {
 			'key' => 'value',
 		];
 
-		$request = new \WCPay\Core\Server\Request\List_Authorizations( $this->mock_api_client, $this->mock_wc_payments_http_client );
+		$request = new \Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\ListAuthorizations( $this->mock_api_client, $this->mock_wc_payments_http_client );
 		$request->set_page( $page );
 		$request->set_page_size( $page_size );
 		$request->set_sort_direction( $direction );
@@ -65,6 +70,6 @@ class List_Authorizations_Test extends WCPAY_UnitTestCase {
 		$this->assertSame( $direction, $params['direction'] );
 		$this->assertSame( $filters['key'], $params['key'] );
 		$this->assertSame( 'GET', $request->get_method() );
-		$this->assertSame( WC_Payments_API_Client::AUTHORIZATIONS_API, $request->get_api() );
+		$this->assertSame( ApiClient::AUTHORIZATIONS_API, $request->get_api() );
 	}
 }

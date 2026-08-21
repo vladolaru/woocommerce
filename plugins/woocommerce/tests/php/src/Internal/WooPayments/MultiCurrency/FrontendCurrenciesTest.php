@@ -5,22 +5,33 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\MultiCurrency\Currency;
-use WCPay\MultiCurrency\Compatibility;
-use WCPay\MultiCurrency\FrontendCurrencies;
-use WCPay\MultiCurrency\MultiCurrency;
-use WCPay\MultiCurrency\Utils;
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\MultiCurrency;
+
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Currency;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Compatibility;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\FrontendCurrencies;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Utils;
+use Automattic\WooCommerce\Internal\WooPayments\LocalizationService;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\OrderHelper;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\PhpunitUtils;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+use Exception;
+use PHPUnit_Framework_MockObject_MockObject;
+use WC_Order;
+use WC_Product;
 
 /**
  * FrontendCurrencies unit tests.
  *
  * @group frontend-tests
  */
-class WCPay_Multi_Currency_Frontend_Currencies_Tests extends WCPAY_UnitTestCase {
+class FrontendCurrenciesTest extends WooPaymentsUnitTestCase {
 	/**
 	 * WC_Payments_Localization_Service.
 	 *
-	 * @var WC_Payments_Localization_Service
+	 * @var LocalizationService
 	 */
 	private $localization_service;
 
@@ -62,11 +73,11 @@ class WCPay_Multi_Currency_Frontend_Currencies_Tests extends WCPAY_UnitTestCase 
 	public function set_up() {
 		parent::set_up();
 
-		$this->localization_service = new WC_Payments_Localization_Service();
+		$this->localization_service = new LocalizationService();
 		$this->mock_compatibility   = $this->createMock( Compatibility::class );
 		$this->mock_multi_currency  = $this->createMock( MultiCurrency::class );
 		$this->mock_utils           = $this->createMock( Utils::class );
-		$this->mock_order           = WC_Helper_Order::create_order();
+		$this->mock_order           = OrderHelper::create_order();
 
 		$this->mock_multi_currency
 			->method( 'get_default_currency' )
@@ -272,8 +283,8 @@ class WCPay_Multi_Currency_Frontend_Currencies_Tests extends WCPAY_UnitTestCase 
 	 * @dataProvider currency_format_provider
 	 */
 	public function test_get_woocommerce_price_format_outputs_right_format( $currency_pos, $expected_format ) {
-		/** @var WC_Payments_Localization_Service $mock_localization_service */
-		$mock_localization_service = $this->createMock( WC_Payments_Localization_Service::class );
+		/** @var LocalizationService $mock_localization_service */
+		$mock_localization_service = $this->createMock( LocalizationService::class );
 		$mock_localization_service
 			->method( 'get_currency_format' )
 			->with( 'EUR' )
@@ -425,12 +436,12 @@ class WCPay_Multi_Currency_Frontend_Currencies_Tests extends WCPAY_UnitTestCase 
 		$original_request_uri   = $_SERVER['REQUEST_URI'];
 		$_SERVER['REQUEST_URI'] = $request_uri;
 
-		$mccy = new WCPay\MultiCurrency\MultiCurrency(
-			WC_Payments::get_settings_service(),
-			WC_Payments::get_payments_api_client(),
-			WC_Payments::get_account_service(),
-			WC_Payments::get_localization_service(),
-			WC_Payments::get_database_cache()
+		$mccy = new \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency(
+			WooPayments::get_settings_service(),
+			WooPayments::get_payments_api_client(),
+			WooPayments::get_account_service(),
+			WooPayments::get_localization_service(),
+			WooPayments::get_database_cache()
 		);
 		$mccy->init_hooks();
 
@@ -443,11 +454,11 @@ class WCPay_Multi_Currency_Frontend_Currencies_Tests extends WCPAY_UnitTestCase 
 			return $value;
 		};
 
-		$spy_return_store_currency    = PHPUnit_Utils::function_spy();
+		$spy_return_store_currency    = PhpunitUtils::function_spy();
 		$should_return_store_currency = ( $spy_return_store_currency->computed_fn )( $fn_pass_param );
 		add_filter( 'wcpay_multi_currency_should_return_store_currency', $should_return_store_currency, 999 );
 
-		$spy_convert_product_price    = PHPUnit_Utils::function_spy();
+		$spy_convert_product_price    = PhpunitUtils::function_spy();
 		$should_convert_product_price = ( $spy_convert_product_price->computed_fn )( $fn_pass_param );
 		add_filter( 'wcpay_multi_currency_should_convert_product_price', $should_convert_product_price, 999 );
 

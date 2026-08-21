@@ -5,7 +5,7 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Migrations;
+namespace Automattic\WooCommerce\Internal\WooPayments\Migrations;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -18,20 +18,20 @@ defined( 'ABSPATH' ) || exit;
  *
  * @since 2.8.0
  */
-class Update_Service_Data_From_Server {
+class UpdateServiceDataFromServer {
 	/**
 	 * Instance to get information about the account.
 	 *
-	 * @var \WC_Payments_Account
+	 * @var \Automattic\WooCommerce\Internal\WooPayments\Account
 	 */
 	private $account;
 
 	/**
 	 * Update_Service_Data_From_Server constructor.
 	 *
-	 * @param \WC_Payments_Account $account instance to get information about the account.
+	 * @param \Automattic\WooCommerce\Internal\WooPayments\Account $account instance to get information about the account.
 	 */
-	public function __construct( \WC_Payments_Account $account ) {
+	public function __construct( \Automattic\WooCommerce\Internal\WooPayments\Account $account ) {
 		$this->account = $account;
 	}
 
@@ -63,3 +63,5 @@ class Update_Service_Data_From_Server {
 		$this->account->refresh_account_data();
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Migrations\\Update_Service_Data_From_Server', false ) || \class_alias( UpdateServiceDataFromServer::class, 'WCPay\\Migrations\\Update_Service_Data_From_Server', false );

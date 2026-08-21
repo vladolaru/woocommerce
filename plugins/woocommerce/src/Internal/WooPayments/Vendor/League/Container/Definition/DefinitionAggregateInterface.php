@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace WCPay\Vendor\League\Container\Definition;
+namespace Automattic\WooCommerce\Internal\WooPayments\Vendor\League\Container\Definition;
 
 use IteratorAggregate;
-use WCPay\Vendor\League\Container\ContainerAwareInterface;
+use Automattic\WooCommerce\Internal\WooPayments\Vendor\League\Container\ContainerAwareInterface;
 
 interface DefinitionAggregateInterface extends ContainerAwareInterface, IteratorAggregate
 {
@@ -19,3 +19,5 @@ interface DefinitionAggregateInterface extends ContainerAwareInterface, Iterator
     public function resolveTagged(string $tag): array;
     public function resolveTaggedNew(string $tag): array;
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \interface_exists( 'WCPay\\Vendor\\League\\Container\\Definition\\DefinitionAggregateInterface', false ) || \class_alias( DefinitionAggregateInterface::class, 'WCPay\\Vendor\\League\\Container\\Definition\\DefinitionAggregateInterface', false );

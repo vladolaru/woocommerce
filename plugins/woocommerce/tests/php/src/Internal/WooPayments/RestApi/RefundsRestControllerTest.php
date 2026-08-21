@@ -5,32 +5,38 @@
  * @package WooCommerce\Payments\Tests
  */
 
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\RestApi;
+
 use PHPUnit\Framework\MockObject\MockObject;
-use WCPay\Core\Server\Request\Refund_Charge;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\RefundCharge;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\RestApi\RefundsRestController;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+use WP_REST_Request;
 
 /**
  * WC_REST_Payments_Refunds_Controller_Test unit tests.
  */
-class WC_REST_Payments_Refunds_Controller_Test extends WCPAY_UnitTestCase {
+class RefundsRestControllerTest extends WooPaymentsUnitTestCase {
 
 	/**
 	 * Controller under test.
 	 *
-	 * @var WC_REST_Payments_Refunds_Controller
+	 * @var RefundsRestController
 	 */
 	private $controller;
 
 	/**
-	 * @var WC_Payments_API_Client|MockObject
+	 * @var ApiClient|MockObject
 	 */
 	private $mock_api_client;
 
 	public function set_up() {
 		parent::set_up();
 
-		$this->mock_api_client = $this->createMock( WC_Payments_API_Client::class );
+		$this->mock_api_client = $this->createMock( ApiClient::class );
 
-		$this->controller = new WC_REST_Payments_Refunds_Controller(
+		$this->controller = new RefundsRestController(
 			$this->mock_api_client
 		);
 	}
@@ -47,7 +53,7 @@ class WC_REST_Payments_Refunds_Controller_Test extends WCPAY_UnitTestCase {
 			]
 		);
 
-		$refund_request = $this->mock_wcpay_request( Refund_Charge::class );
+		$refund_request = $this->mock_wcpay_request( RefundCharge::class );
 
 		$refund_request->expects( $this->once() )
 			->method( 'set_charge' )
@@ -82,7 +88,7 @@ class WC_REST_Payments_Refunds_Controller_Test extends WCPAY_UnitTestCase {
 			]
 		);
 
-		$refund_request = $this->mock_wcpay_request( Refund_Charge::class );
+		$refund_request = $this->mock_wcpay_request( RefundCharge::class );
 
 		$refund_request->expects( $this->once() )
 			->method( 'set_charge' )

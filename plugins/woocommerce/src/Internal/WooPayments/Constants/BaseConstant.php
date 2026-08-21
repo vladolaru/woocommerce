@@ -5,7 +5,7 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Constants;
+namespace Automattic\WooCommerce\Internal\WooPayments\Constants;
 
 use ReflectionClass;
 
@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Base constant class to hold common logic for all constants.
  */
-abstract class Base_Constant implements \JsonSerializable {
+abstract class BaseConstant implements \JsonSerializable {
 
 	/**
 	 * Enum value
@@ -123,3 +123,5 @@ abstract class Base_Constant implements \JsonSerializable {
 		return $this->__toString();
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Constants\\Base_Constant', false ) || \class_alias( BaseConstant::class, 'WCPay\\Constants\\Base_Constant', false );

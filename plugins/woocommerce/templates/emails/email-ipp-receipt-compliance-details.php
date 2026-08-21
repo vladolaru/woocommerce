@@ -25,7 +25,7 @@ $payment_method_display_name = $payment_method_display_name ?? '';
 		<tbody>
 			<tr>
 				<th class="td" scope="row" colspan="2">
-					<?php esc_html_e( 'Payment Method', 'woocommerce-payments' ); ?>
+					<?php esc_html_e( 'Payment Method', 'woocommerce' ); ?>
 				</th>
 				<td class="td">
 					<div><?php echo esc_html( sprintf( '%s - %s', $payment_method_display_name, $payment_method_details['last4'] ) ); ?></div>
@@ -33,7 +33,7 @@ $payment_method_display_name = $payment_method_display_name ?? '';
 			</tr>
 			<tr>
 				<th class="td" scope="row" colspan="2">
-					<?php esc_html_e( 'Application Name', 'woocommerce-payments' ); ?>
+					<?php esc_html_e( 'Application Name', 'woocommerce' ); ?>
 				</th>
 				<td class="td">
 					<div id="application-preferred-name"><?php echo esc_html( ucfirst( $receipt['application_preferred_name'] ) ); ?></div>
@@ -41,7 +41,7 @@ $payment_method_display_name = $payment_method_display_name ?? '';
 			</tr>
 			<tr>
 				<th class="td" scope="row" colspan="2">
-					<?php esc_html_e( 'AID', 'woocommerce-payments' ); ?>
+					<?php esc_html_e( 'AID', 'woocommerce' ); ?>
 				</th>
 				<td class="td">
 					<div id="dedicated-file-name"><?php echo esc_html( ucfirst( $receipt['dedicated_file_name'] ) ); ?></div>
@@ -49,7 +49,7 @@ $payment_method_display_name = $payment_method_display_name ?? '';
 			</tr>
 			<tr>
 				<th class="td" scope="row" colspan="2">
-					<?php esc_html_e( 'Account Type', 'woocommerce-payments' ); ?>
+					<?php esc_html_e( 'Account Type', 'woocommerce' ); ?>
 				</th>
 				<td class="td">
 					<div id="account-type"><?php echo esc_html( ucfirst( $receipt['account_type'] ) ); ?></div>

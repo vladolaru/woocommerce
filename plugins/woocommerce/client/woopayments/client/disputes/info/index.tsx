@@ -21,15 +21,15 @@ import { Dispute } from 'wcpay/types/disputes';
 import { formatDateTimeFromTimestamp } from 'wcpay/utils/date-time';
 
 const fields: { key: string; label: string }[] = [
-	{ key: 'created', label: __( 'Dispute date', 'woocommerce-payments' ) },
-	{ key: 'amount', label: __( 'Disputed amount', 'woocommerce-payments' ) },
-	{ key: 'dueBy', label: __( 'Respond by', 'woocommerce-payments' ) },
-	{ key: 'reason', label: __( 'Reason', 'woocommerce-payments' ) },
-	{ key: 'order', label: __( 'Order', 'woocommerce-payments' ) },
-	{ key: 'customer', label: __( 'Customer', 'woocommerce-payments' ) },
+	{ key: 'created', label: __( 'Dispute date', 'woocommerce' ) },
+	{ key: 'amount', label: __( 'Disputed amount', 'woocommerce' ) },
+	{ key: 'dueBy', label: __( 'Respond by', 'woocommerce' ) },
+	{ key: 'reason', label: __( 'Reason', 'woocommerce' ) },
+	{ key: 'order', label: __( 'Order', 'woocommerce' ) },
+	{ key: 'customer', label: __( 'Customer', 'woocommerce' ) },
 	{
 		key: 'transactionId',
-		label: __( 'Transaction ID', 'woocommerce-payments' ),
+		label: __( 'Transaction ID', 'woocommerce' ),
 	},
 ];
 
@@ -58,13 +58,13 @@ const Info = ( {
 } ): JSX.Element => {
 	const data: Record< string, any > = isLoading
 		? {
-				created: __( 'Created date', 'woocommerce-payments' ),
-				amount: __( 'Amount', 'woocommerce-payments' ),
-				dueBy: __( 'Due by date', 'woocommerce-payments' ),
-				reason: __( 'Dispute reason', 'woocommerce-payments' ),
-				order: __( 'Order link', 'woocommerce-payments' ),
-				customer: __( 'Customer name', 'woocommerce-payments' ),
-				transactionId: __( 'Transaction link', 'woocommerce-payments' ),
+				created: __( 'Created date', 'woocommerce' ),
+				amount: __( 'Amount', 'woocommerce' ),
+				dueBy: __( 'Due by date', 'woocommerce' ),
+				reason: __( 'Dispute reason', 'woocommerce' ),
+				order: __( 'Order link', 'woocommerce' ),
+				customer: __( 'Customer name', 'woocommerce' ),
+				transactionId: __( 'Transaction link', 'woocommerce' ),
 		  }
 		: {
 				created: formatDateTimeFromTimestamp( dispute.created ),

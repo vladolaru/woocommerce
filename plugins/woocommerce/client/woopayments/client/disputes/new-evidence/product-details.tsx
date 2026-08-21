@@ -30,15 +30,15 @@ const ProductDetails: React.FC< ProductDetailsProps > = ( {
 
 	const productTypeOptions = [
 		{
-			label: __( 'Physical products', 'woocommerce-payments' ),
+			label: __( 'Physical products', 'woocommerce' ),
 			value: 'physical_product',
 		},
 		{
-			label: __( 'Digital products', 'woocommerce-payments' ),
+			label: __( 'Digital products', 'woocommerce' ),
 			value: 'digital_product_or_service',
 		},
 		{
-			label: __( 'Offline service', 'woocommerce-payments' ),
+			label: __( 'Offline service', 'woocommerce' ),
 			value: 'offline_service',
 		},
 		...( isAdditionalEvidenceTypesEnabled
@@ -46,16 +46,16 @@ const ProductDetails: React.FC< ProductDetailsProps > = ( {
 					{
 						label: __(
 							'Booking/Reservation',
-							'woocommerce-payments'
+							'woocommerce'
 						),
 						value: 'booking_reservation',
 					},
 					{
-						label: __( 'Event', 'woocommerce-payments' ),
+						label: __( 'Event', 'woocommerce' ),
 						value: 'event',
 					},
 					{
-						label: __( 'Other', 'woocommerce-payments' ),
+						label: __( 'Other', 'woocommerce' ),
 						value: 'other',
 					},
 			  ]
@@ -63,7 +63,7 @@ const ProductDetails: React.FC< ProductDetailsProps > = ( {
 					{
 						label: __(
 							'Multiple product types',
-							'woocommerce-payments'
+							'woocommerce'
 						),
 						value: 'multiple',
 					},
@@ -74,18 +74,18 @@ const ProductDetails: React.FC< ProductDetailsProps > = ( {
 		<section className="wcpay-dispute-evidence-product-details">
 			<h3 className="wcpay-dispute-evidence-product-details__heading">
 				{ isAdditionalEvidenceTypesEnabled
-					? __( 'Product or service details', 'woocommerce-payments' )
-					: __( 'Product details', 'woocommerce-payments' ) }
+					? __( 'Product or service details', 'woocommerce' )
+					: __( 'Product details', 'woocommerce' ) }
 			</h3>
 			<div className="wcpay-dispute-evidence-product-details__subheading">
 				{ isAdditionalEvidenceTypesEnabled
 					? __(
 							'Please ensure the product or service type and description have been entered accurately.',
-							'woocommerce-payments'
+							'woocommerce'
 					  )
 					: __(
 							'Please ensure the product type and description have been entered accurately.',
-							'woocommerce-payments'
+							'woocommerce'
 					  ) }
 			</div>
 			<div className="wcpay-dispute-evidence-product-details__field-group">
@@ -96,9 +96,9 @@ const ProductDetails: React.FC< ProductDetailsProps > = ( {
 						isAdditionalEvidenceTypesEnabled
 							? __(
 									'PRODUCT OR SERVICE TYPE',
-									'woocommerce-payments'
+									'woocommerce'
 							  )
-							: __( 'PRODUCT TYPE', 'woocommerce-payments' )
+							: __( 'PRODUCT TYPE', 'woocommerce' )
 					}
 					value={ productType }
 					onChange={ onProductTypeChange }
@@ -114,11 +114,11 @@ const ProductDetails: React.FC< ProductDetailsProps > = ( {
 						isAdditionalEvidenceTypesEnabled
 							? __(
 									'PRODUCT OR SERVICE DESCRIPTION',
-									'woocommerce-payments'
+									'woocommerce'
 							  )
 							: __(
 									'PRODUCT DESCRIPTION',
-									'woocommerce-payments'
+									'woocommerce'
 							  )
 					}
 					value={ productDescription }

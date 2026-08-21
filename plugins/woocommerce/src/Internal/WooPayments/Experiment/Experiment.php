@@ -5,10 +5,10 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Internal\Experiment;
+namespace Automattic\WooCommerce\Internal\WooPayments\Experiment;
 
-use WCPay\Experimental_Abtest;
-use WCPay\Internal\Proxy\LegacyProxy;
+use Automattic\WooCommerce\Internal\WooPayments\ExperimentalAbtest;
+use Automattic\WooCommerce\Internal\WooPayments\Proxy\LegacyProxy;
 
 /**
  * Base class for ExPlat experiments.
@@ -118,10 +118,10 @@ abstract class Experiment {
 	 * Build the ExPlat client. Overridable in tests.
 	 *
 	 * @param string $anon_id The assignment key.
-	 * @return Experimental_Abtest
+	 * @return ExperimentalAbtest
 	 */
-	protected function create_abtest( string $anon_id ): Experimental_Abtest {
-		return new Experimental_Abtest( $anon_id, 'woocommerce', true );
+	protected function create_abtest( string $anon_id ): ExperimentalAbtest {
+		return new ExperimentalAbtest( $anon_id, 'woocommerce', true );
 	}
 
 	/**
@@ -150,3 +150,5 @@ abstract class Experiment {
 		return $variant;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Internal\\Experiment\\Experiment', false ) || \class_alias( Experiment::class, 'WCPay\\Internal\\Experiment\\Experiment', false );

@@ -5,13 +5,17 @@
  * @package WooCommerce\Payments
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments\PaymentApi\Models;
+
+use DateTime;
+
 /**
  * Setup Intent object used by the WooCommerce Payments API.
  *
  * Only add getters and properties existing in setup intent object https://stripe.com/docs/api/setup_intents/object.
  * Otherwise, add them in the (abstract) parent class.
  */
-class WC_Payments_API_Setup_Intention extends WC_Payments_API_Abstract_Intention {
+class ApiSetupIntention extends AbstractApiIntention {
 	/**
 	 * The last payment error of the intention
 	 *
@@ -88,3 +92,5 @@ class WC_Payments_API_Setup_Intention extends WC_Payments_API_Abstract_Intention
 		];
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_API_Setup_Intention', false ) || \class_alias( ApiSetupIntention::class, 'WC_Payments_API_Setup_Intention', false );

@@ -5,17 +5,17 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay;
+namespace Automattic\WooCommerce\Internal\WooPayments;
 
 use Automattic\WooCommerce\Utilities\OrderUtil;
 use Exception;
 use WC_Order;
-use WC_Payment_Gateway_WCPay;
-use WC_Payments_Order_Service;
-use WCPay\Constants\Intent_Status;
-use WCPay\Constants\Order_Status;
-use WCPay\Core\Server\Request\Get_Intention;
-use WCPay\Exceptions\Process_Payment_Exception;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\OrderService;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\IntentStatus;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\OrderStatus;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\GetIntention;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ProcessPaymentException;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -25,7 +25,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Used for methods, which detect existing payments or payment intents,
  * and prevent creating duplicate payments.
  */
-class Duplicate_Payment_Prevention_Service {
+class DuplicatePaymentPreventionService {
 	/**
 	 * Key name for saving the current processing order_id to WC Session with the purpose
 	 * of preventing duplicate payments in a single order.
@@ -49,24 +49,24 @@ class Duplicate_Payment_Prevention_Service {
 	/**
 	 * WC_Payments_Order_Service instance.
 	 *
-	 * @var WC_Payments_Order_Service
+	 * @var OrderService
 	 */
 	protected $order_service;
 
 	/**
 	 * Gateway instance.
 	 *
-	 * @var WC_Payment_Gateway_WCPay
+	 * @var Gateway
 	 */
 	protected $gateway;
 
 	/**
 	 * Initializes all dependencies and hooks, related to the service.
 	 *
-	 * @param WC_Payment_Gateway_WCPay  $gateway The main gateway.
-	 * @param WC_Payments_Order_Service $order_service The order service instance.
+	 * @param Gateway  $gateway The main gateway.
+	 * @param OrderService $order_service The order service instance.
 	 */
-	public function init( WC_Payment_Gateway_WCPay $gateway, WC_Payments_Order_Service $order_service ) {
+	public function init( Gateway $gateway, OrderService $order_service ) {
 		$this->gateway       = $gateway;
 		$this->order_service = $order_service;
 	}
@@ -77,7 +77,7 @@ class Duplicate_Payment_Prevention_Service {
 	 * @param WC_Order $order Current order to check.
 	 *
 	 * @return array|void A successful response in case the attached intent was successful, null if none.
-	 * @throws Process_Payment_Exception When order amount doesn't match the charged amount.
+	 * @throws ProcessPaymentException When order amount doesn't match the charged amount.
 	 */
 	public function check_payment_intent_attached_to_order_succeeded( WC_Order $order ) {
 		$intent_id = (string) $order->get_meta( '_intent_id', true );
@@ -92,9 +92,9 @@ class Duplicate_Payment_Prevention_Service {
 		}
 
 		try {
-			$request = Get_Intention::create( $intent_id );
+			$request = GetIntention::create( $intent_id );
 			$request->set_hook_args( $order );
-			/** @var \WC_Payments_API_Payment_Intention $intent */ // phpcs:ignore Generic.Commenting.DocComment.MissingShort
+			/** @var \Automattic\WooCommerce\Internal\WooPayments\PaymentApi\Models\ApiPaymentIntention $intent */ // phpcs:ignore Generic.Commenting.DocComment.MissingShort
 			$intent        = $request->send();
 			$intent_status = $intent->get_status();
 		} catch ( Exception $e ) {
@@ -116,24 +116,24 @@ class Duplicate_Payment_Prevention_Service {
 			return;
 		}
 
-		if ( Intent_Status::SUCCEEDED === $intent_status ) {
+		if ( IntentStatus::SUCCEEDED === $intent_status ) {
 			$this->remove_session_processing_order( $order->get_id() );
 		}
 
 		// Check if the order amount matches the charged amount.
-		$order_total_in_cents = \WC_Payments_Utils::prepare_amount( $order->get_total(), $order->get_currency() );
+		$order_total_in_cents = \Automattic\WooCommerce\Internal\WooPayments\Utils::prepare_amount( $order->get_total(), $order->get_currency() );
 		$charged_amount       = $intent->get_amount();
 
 		// If amounts don't match, this indicates the order was modified after payment.
 		// Throw an exception to prevent duplicate payment and inform the customer.
 		if ( $order_total_in_cents !== $charged_amount ) {
 			// Throw exception with customer-friendly message.
-			throw new Process_Payment_Exception(
+			throw new ProcessPaymentException(
 				sprintf(
 					/* translators: 1: charged amount, 2: current order total */
-					__( 'This order was already paid for %1$s, but the order total has since changed to %2$s, so we prevented an overpayment. Please create a new order for any additional items.', 'woocommerce-payments' ),
-					wc_price( \WC_Payments_Utils::interpret_stripe_amount( $charged_amount, $order->get_currency() ), [ 'currency' => $order->get_currency() ] ),
-					wc_price( \WC_Payments_Utils::interpret_stripe_amount( $order_total_in_cents, $order->get_currency() ), [ 'currency' => $order->get_currency() ] )
+					__( 'This order was already paid for %1$s, but the order total has since changed to %2$s, so we prevented an overpayment. Please create a new order for any additional items.', 'woocommerce' ),
+					wc_price( \Automattic\WooCommerce\Internal\WooPayments\Utils::interpret_stripe_amount( $charged_amount, $order->get_currency() ), [ 'currency' => $order->get_currency() ] ),
+					wc_price( \Automattic\WooCommerce\Internal\WooPayments\Utils::interpret_stripe_amount( $order_total_in_cents, $order->get_currency() ), [ 'currency' => $order->get_currency() ] )
 				),
 				'duplicate_payment_amount_mismatch'
 			);
@@ -190,7 +190,7 @@ class Duplicate_Payment_Prevention_Service {
 		$session_order->add_order_note(
 			sprintf(
 				/* translators: order ID integer number */
-				__( 'WooCommerce Payments: detected and deleted order ID %d, which has duplicate cart content with this order.', 'woocommerce-payments' ),
+				__( 'WooCommerce Payments: detected and deleted order ID %d, which has duplicate cart content with this order.', 'woocommerce' ),
 				$current_order->get_id()
 			)
 		);
@@ -243,7 +243,7 @@ class Duplicate_Payment_Prevention_Service {
 		 * the stale value this guard exists to look past.
 		 */
 		// phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment -- WooCommerce core hook, not defined by WooPayments.
-		$payable_statuses = apply_filters( 'woocommerce_valid_order_statuses_for_payment', [ Order_Status::PENDING, Order_Status::FAILED ], $order );
+		$payable_statuses = apply_filters( 'woocommerce_valid_order_statuses_for_payment', [ OrderStatus::PENDING, OrderStatus::FAILED ], $order );
 
 		if ( in_array( $status, $payable_statuses, true ) ) {
 			return;
@@ -269,7 +269,7 @@ class Duplicate_Payment_Prevention_Service {
 		}
 
 		$order->add_order_note(
-			__( 'WooPayments: detected and prevented a second payment for this order, which had already been paid.', 'woocommerce-payments' )
+			__( 'WooPayments: detected and prevented a second payment for this order, which had already been paid.', 'woocommerce' )
 		);
 
 		$this->remove_session_processing_order( $order->get_id() );
@@ -344,7 +344,7 @@ class Duplicate_Payment_Prevention_Service {
 	private function get_stored_order_status( int $order_id ): ?string {
 		global $wpdb;
 
-		if ( \WC_Payments_Utils::is_hpos_tables_usage_enabled() ) {
+		if ( \Automattic\WooCommerce\Internal\WooPayments\Utils::is_hpos_tables_usage_enabled() ) {
 			// OrderUtil::get_table_for_orders() only exists from WooCommerce 7.9, and the plugin supports 7.6.
 			$orders_table = method_exists( OrderUtil::class, 'get_table_for_orders' )
 				? OrderUtil::get_table_for_orders()
@@ -368,3 +368,5 @@ class Duplicate_Payment_Prevention_Service {
 		return 0 === strpos( $status, 'wc-' ) ? substr( $status, 3 ) : $status;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Duplicate_Payment_Prevention_Service', false ) || \class_alias( DuplicatePaymentPreventionService::class, 'WCPay\\Duplicate_Payment_Prevention_Service', false );

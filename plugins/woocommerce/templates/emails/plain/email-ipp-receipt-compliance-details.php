@@ -18,10 +18,10 @@ defined( 'ABSPATH' ) || exit;
 
 $payment_method_display_name = $payment_method_display_name ?? '';
 
-echo esc_html( sprintf( "%s:\t%s", __( 'Payment Method', 'woocommerce-payments' ), sprintf( '%s - %s', $payment_method_display_name, $payment_method_details['last4'] ) ) ) . "\n";
+echo esc_html( sprintf( "%s:\t%s", __( 'Payment Method', 'woocommerce' ), sprintf( '%s - %s', $payment_method_display_name, $payment_method_details['last4'] ) ) ) . "\n";
 
-echo esc_html( sprintf( "%s:\t%s", __( 'Application Name', 'woocommerce-payments' ), ucfirst( $receipt['application_preferred_name'] ) ) ) . "\n";
+echo esc_html( sprintf( "%s:\t%s", __( 'Application Name', 'woocommerce' ), ucfirst( $receipt['application_preferred_name'] ) ) ) . "\n";
 
-echo esc_html( sprintf( "%s:\t%s", __( 'AID', 'woocommerce-payments' ), ucfirst( $receipt['dedicated_file_name'] ) ) ) . "\n";
+echo esc_html( sprintf( "%s:\t%s", __( 'AID', 'woocommerce' ), ucfirst( $receipt['dedicated_file_name'] ) ) ) . "\n";
 
-echo esc_html( sprintf( "%s:\t%s", __( 'Account Type', 'woocommerce-payments' ), ucfirst( $receipt['account_type'] ) ) ) . "\n";
+echo esc_html( sprintf( "%s:\t%s", __( 'Account Type', 'woocommerce' ), ucfirst( $receipt['account_type'] ) ) ) . "\n";

@@ -5,11 +5,11 @@
  * @package WooCommerce\Payments\Tests
  */
 
-namespace WCPay\Tests\PaymentMethods\Configs;
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\PaymentMethods\Configs\Mocks;
 
-use WCPay\Constants\Currency_Code;
-use WCPay\PaymentMethods\Configs\Interfaces\PaymentMethodDefinitionInterface;
-use WCPay\PaymentMethods\Configs\Utils\PaymentMethodUtils;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CurrencyCode;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Interfaces\PaymentMethodDefinitionInterface;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Utils\PaymentMethodUtils;
 
 /**
  * Second mock payment method definition for testing multiple registrations.
@@ -56,7 +56,7 @@ class SecondMockPaymentMethodDefinition implements PaymentMethodDefinitionInterf
 	}
 
 	public static function get_supported_currencies(): array {
-		return [ Currency_Code::UNITED_STATES_DOLLAR, Currency_Code::EURO ];
+		return [ CurrencyCode::UNITED_STATES_DOLLAR, CurrencyCode::EURO ];
 	}
 
 	public static function get_capabilities(): array {

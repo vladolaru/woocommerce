@@ -5,9 +5,9 @@
  * @package WooCommerce Payments
  */
 
-namespace WCPay\Core\Server\Request;
+namespace Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
 
-use WCPay\Core\Server\Request;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
 use WP_REST_Request;
 
 /**
@@ -128,3 +128,5 @@ abstract class Paginated extends Request {
 		$this->set_param( 'direction', $direction );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Core\\Server\\Request\\Paginated', false ) || \class_alias( Paginated::class, 'WCPay\\Core\\Server\\Request\\Paginated', false );

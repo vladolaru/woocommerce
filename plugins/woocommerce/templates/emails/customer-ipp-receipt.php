@@ -15,6 +15,8 @@
  * @version 1.0.0
  */
 
+use Automattic\WooCommerce\Internal\WooPayments\Emails\EmailIppReceipt;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -26,9 +28,9 @@ defined( 'ABSPATH' ) || exit;
 do_action( 'woocommerce_email_header', $email_heading, $email ); ?>
 
 <?php /* translators: %s: Customer first name */ ?>
-<p><?php printf( esc_html__( 'Hi %s,', 'woocommerce-payments' ), esc_html( $order->get_billing_first_name() ) ); ?></p>
+<p><?php printf( esc_html__( 'Hi %s,', 'woocommerce' ), esc_html( $order->get_billing_first_name() ) ); ?></p>
 <?php /* translators: %s: Order number */ ?>
-<p><?php printf( esc_html__( 'This is the receipt for your order #%s:', 'woocommerce-payments' ), esc_html( $order->get_order_number() ) ); ?></p>
+<p><?php printf( esc_html__( 'This is the receipt for your order #%s:', 'woocommerce' ), esc_html( $order->get_order_number() ) ); ?></p>
 
 <?php
 /**
@@ -51,7 +53,7 @@ do_action( 'woocommerce_email_order_details', $order, $sent_to_admin, $plain_tex
 /**
  * Output the compliance details section of the IPP receipt email.
  *
- * @hooked WC_Payments_Email_IPP_Receipt::compliance_details() Output receipt compliance details
+ * @hooked EmailIppReceipt::compliance_details() Output receipt compliance details
  * @since 4.0.0
  */
 do_action( 'woocommerce_payments_email_ipp_receipt_compliance_details', $charge, $plain_text );

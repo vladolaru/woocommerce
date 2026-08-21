@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace WCPay\Vendor\League\Container\ServiceProvider;
+namespace Automattic\WooCommerce\Internal\WooPayments\Vendor\League\Container\ServiceProvider;
 
 use IteratorAggregate;
-use WCPay\Vendor\League\Container\ContainerAwareInterface;
+use Automattic\WooCommerce\Internal\WooPayments\Vendor\League\Container\ContainerAwareInterface;
 
 interface ServiceProviderAggregateInterface extends ContainerAwareInterface, IteratorAggregate
 {
@@ -13,3 +13,5 @@ interface ServiceProviderAggregateInterface extends ContainerAwareInterface, Ite
     public function provides(string $id): bool;
     public function register(string $service): void;
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \interface_exists( 'WCPay\\Vendor\\League\\Container\\ServiceProvider\\ServiceProviderAggregateInterface', false ) || \class_alias( ServiceProviderAggregateInterface::class, 'WCPay\\Vendor\\League\\Container\\ServiceProvider\\ServiceProviderAggregateInterface', false );

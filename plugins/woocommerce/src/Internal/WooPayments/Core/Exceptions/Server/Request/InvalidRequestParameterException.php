@@ -5,14 +5,16 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Core\Exceptions\Server\Request;
+namespace Automattic\WooCommerce\Internal\WooPayments\Core\Exceptions\Server\Request;
 
-use WCPay\Exceptions\Base_Exception;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\BaseException;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * Exception for throwing an error when immutable parameter inside request class is changed.
  */
-class Invalid_Request_Parameter_Exception extends Base_Exception {
+class InvalidRequestParameterException extends BaseException {
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Core\\Exceptions\\Server\\Request\\Invalid_Request_Parameter_Exception', false ) || \class_alias( InvalidRequestParameterException::class, 'WCPay\\Core\\Exceptions\\Server\\Request\\Invalid_Request_Parameter_Exception', false );

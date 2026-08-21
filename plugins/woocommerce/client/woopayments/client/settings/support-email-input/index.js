@@ -26,7 +26,7 @@ const SupportEmailInput = ( { setInputValid } ) => {
 	if ( supportEmail === '' && currentEmail !== '' ) {
 		supportEmailError = __(
 			'Support email cannot be empty once it has been set before, please specify.',
-			'woocommerce-payments'
+			'woocommerce'
 		);
 	}
 
@@ -36,7 +36,7 @@ const SupportEmailInput = ( { setInputValid } ) => {
 		hasBlurred && hasInvalidFormat
 			? __(
 					'Please enter a valid email address.',
-					'woocommerce-payments'
+					'woocommerce'
 			  )
 			: null;
 
@@ -64,9 +64,9 @@ const SupportEmailInput = ( { setInputValid } ) => {
 				className="settings__account-business-support-email-input"
 				help={ __(
 					'This may be visible on receipts, invoices, and automated emails from your store.',
-					'woocommerce-payments'
+					'woocommerce'
 				) }
-				label={ __( 'Support email', 'woocommerce-payments' ) }
+				label={ __( 'Support email', 'woocommerce' ) }
 				value={ supportEmail }
 				onChange={ setSupportEmail }
 				onBlur={ () => setHasBlurred( true ) }

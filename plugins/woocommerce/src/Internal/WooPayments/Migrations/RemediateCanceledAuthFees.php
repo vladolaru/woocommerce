@@ -5,9 +5,16 @@
  * @package WooCommerce\Payments\Migrations
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments\Migrations;
+
 defined( 'ABSPATH' ) || exit;
 
-use WCPay\Constants\Intent_Status;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\IntentStatus;
+use Automattic\WooCommerce\Internal\WooPayments\Utils;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use Exception;
+use WC_Order;
+use WC_Order_Refund;
 
 /**
  * Remediates incorrect transaction fees and refunds for canceled authorizations.
@@ -16,7 +23,7 @@ use WCPay\Constants\Intent_Status;
  * canceled authorizations incorrectly had transaction fees and refund objects created.
  * This migration cleans up those incorrect records.
  */
-class WC_Payments_Remediate_Canceled_Auth_Fees {
+class RemediateCanceledAuthFees {
 
 	/**
 	 * Option key for tracking remediation status.
@@ -281,7 +288,7 @@ class WC_Payments_Remediate_Canceled_Auth_Fees {
 	 * @return bool True if HPOS is enabled.
 	 */
 	protected function is_hpos_enabled(): bool {
-		return WC_Payments_Utils::is_hpos_tables_usage_enabled();
+		return Utils::is_hpos_tables_usage_enabled();
 	}
 
 	/**
@@ -328,7 +335,7 @@ class WC_Payments_Remediate_Canceled_Auth_Fees {
 					)
 				)";
 
-		$params = [ Intent_Status::CANCELED, self::BUG_START_DATE ];
+		$params = [ IntentStatus::CANCELED, self::BUG_START_DATE ];
 
 		// Add offset based on last order ID.
 		if ( $last_order_id > 0 ) {
@@ -378,7 +385,7 @@ class WC_Payments_Remediate_Canceled_Auth_Fees {
 					)
 				)";
 
-		$params = [ Intent_Status::CANCELED, self::BUG_START_DATE ];
+		$params = [ IntentStatus::CANCELED, self::BUG_START_DATE ];
 
 		// Add offset based on last order ID.
 		if ( $last_order_id > 0 ) {
@@ -445,7 +452,7 @@ class WC_Payments_Remediate_Canceled_Auth_Fees {
 		}
 
 		// This can affect the order transitions by unnecessarily reaching out to Stripe.
-		remove_action( 'woocommerce_order_status_cancelled', [ WC_Payments::get_order_service(), 'cancel_authorizations_on_order_status_change' ] );
+		remove_action( 'woocommerce_order_status_cancelled', [ WooPayments::get_order_service(), 'cancel_authorizations_on_order_status_change' ] );
 
 		$start_time = microtime( true );
 		$batch_size = $this->get_batch_size();
@@ -923,3 +930,5 @@ class WC_Payments_Remediate_Canceled_Auth_Fees {
 		);
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Remediate_Canceled_Auth_Fees', false ) || \class_alias( RemediateCanceledAuthFees::class, 'WC_Payments_Remediate_Canceled_Auth_Fees', false );

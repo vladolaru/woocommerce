@@ -5,19 +5,19 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Tests\Internal\Service;
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Service;
 
-use WCPay\Internal\Proxy\HooksProxy;
-use WCPay\Internal\Proxy\LegacyProxy;
-use WCPay\Internal\Service\DuplicatePaymentPreventionService;
-use WCPay\Internal\Service\SessionService;
-use WCPAY_UnitTestCase;
+use Automattic\WooCommerce\Internal\WooPayments\Proxy\HooksProxy;
+use Automattic\WooCommerce\Internal\WooPayments\Proxy\LegacyProxy;
+use Automattic\WooCommerce\Internal\WooPayments\Service\DuplicatePaymentPreventionService;
+use Automattic\WooCommerce\Internal\WooPayments\Service\SessionService;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
 use PHPUnit\Framework\MockObject\MockObject;
 
 /**
  * Level3 data service unit tests.
  */
-class DuplicatePaymentPreventionServiceTest extends WCPAY_UnitTestCase {
+class DuplicatePaymentPreventionServiceTest extends WooPaymentsUnitTestCase {
 	/**
 	 * Service under test.
 	 *
@@ -50,7 +50,7 @@ class DuplicatePaymentPreventionServiceTest extends WCPAY_UnitTestCase {
 	/**
 	 * Set up the test.
 	 */
-	protected function setUp(): void {
+	public function setUp(): void {
 		parent::setUp();
 
 		$this->mock_hooks_proxy     = $this->createMock( HooksProxy::class );

@@ -5,7 +5,12 @@
  * @package WooCommerce\Payments\Admin
  */
 
-use WCPay\Constants\Order_Mode;
+namespace Automattic\WooCommerce\Internal\WooPayments\Admin\AttachRate;
+
+use Automattic\WooCommerce\Internal\WooPayments\Constants\OrderMode;
+use Automattic\WooCommerce\Internal\WooPayments\OnboardingService;
+use Automattic\WooCommerce\Internal\WooPayments\OrderService;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -15,7 +20,7 @@ defined( 'ABSPATH' ) || exit;
  * flips the mode flag (when a live Stripe account is already connected) or
  * routes the merchant through the live-onboarding flow.
  */
-class WC_Payments_Test_To_Live_Notice extends WC_Payments_Abstract_Admin_Notice {
+class TestToLiveNotice extends AbstractAdminNotice {
 
 	/**
 	 * Number of days a merchant must have been in test mode before the nudge is shown.
@@ -60,7 +65,7 @@ class WC_Payments_Test_To_Live_Notice extends WC_Payments_Abstract_Admin_Notice 
 			$this->record_tracks_event( $naming->cta_event_name(), [ 'path' => 'switch_mode' ] );
 
 			$this->wcpay_gateway->update_option( 'test_mode', 'no' );
-			WC_Payments_Onboarding_Service::set_test_mode( false );
+			OnboardingService::set_test_mode( false );
 
 			wp_safe_redirect( remove_query_arg( [ $naming->cta_query_arg(), $naming->cta_nonce_arg() ] ) );
 			exit;
@@ -74,8 +79,8 @@ class WC_Payments_Test_To_Live_Notice extends WC_Payments_Abstract_Admin_Notice 
 					'page'   => 'wc-settings',
 					'tab'    => 'checkout',
 					'path'   => '/woopayments/onboarding',
-					'from'   => WC_Payments_Onboarding_Service::FROM_TEST_TO_LIVE,
-					'source' => WC_Payments_Onboarding_Service::SOURCE_WCPAY_SETUP_LIVE_PAYMENTS,
+					'from'   => OnboardingService::FROM_TEST_TO_LIVE,
+					'source' => OnboardingService::SOURCE_WCPAY_SETUP_LIVE_PAYMENTS,
 				],
 				admin_url( 'admin.php' )
 			)
@@ -121,15 +126,15 @@ class WC_Payments_Test_To_Live_Notice extends WC_Payments_Abstract_Admin_Notice 
 			return false;
 		}
 
-		if ( ! WC_Payments::mode()->is_test() ) {
+		if ( ! WooPayments::mode()->is_test() ) {
 			return false;
 		}
 
-		if ( WC_Payments::mode()->is_dev() ) {
+		if ( WooPayments::mode()->is_dev() ) {
 			return false;
 		}
 
-		$enabled_date = (int) get_option( WC_Payments_Onboarding_Service::TEST_MODE_ENABLED_DATE_OPTION, 0 );
+		$enabled_date = (int) get_option( OnboardingService::TEST_MODE_ENABLED_DATE_OPTION, 0 );
 		if ( ! $enabled_date || time() < $enabled_date + self::DAYS_THRESHOLD * DAY_IN_SECONDS ) {
 			return false;
 		}
@@ -144,12 +149,14 @@ class WC_Payments_Test_To_Live_Notice extends WC_Payments_Abstract_Admin_Notice 
 				'return'         => 'ids',
 				'status'         => [ 'wc-completed', 'wc-processing' ],
 				// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
-				'meta_key'       => WC_Payments_Order_Service::WCPAY_MODE_META_KEY,
+				'meta_key'       => OrderService::WCPAY_MODE_META_KEY,
 				// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
-				'meta_value'     => Order_Mode::TEST,
+				'meta_value'     => OrderMode::TEST,
 			]
 		);
 
 		return ! empty( $orders );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Test_To_Live_Notice', false ) || \class_alias( TestToLiveNotice::class, 'WC_Payments_Test_To_Live_Notice', false );

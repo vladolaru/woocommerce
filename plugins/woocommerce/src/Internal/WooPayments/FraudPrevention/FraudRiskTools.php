@@ -5,35 +5,32 @@
  * @package WooCommerce\Payments\Fraud_Risk_Tools
  */
 
-namespace WCPay\Fraud_Prevention;
+namespace Automattic\WooCommerce\Internal\WooPayments\FraudPrevention;
 
-require_once __DIR__ . '/models/class-check.php';
-require_once __DIR__ . '/models/class-rule.php';
-
-use WC_Payments;
-use WC_Payments_Account;
-use WC_Payments_Features;
-use WCPay\Fraud_Prevention\Models\Check;
-use WCPay\Fraud_Prevention\Models\Rule;
-use WCPay\Constants\Currency_Code;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\Features;
+use Automattic\WooCommerce\Internal\WooPayments\FraudPrevention\Models\Check;
+use Automattic\WooCommerce\Internal\WooPayments\FraudPrevention\Models\Rule;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CurrencyCode;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * Class that controls Fraud and Risk tools functionality.
  */
-class Fraud_Risk_Tools {
+class FraudRiskTools {
 	/**
 	 * The single instance of the class.
 	 *
-	 * @var ?Fraud_Risk_Tools
+	 * @var ?FraudRiskTools
 	 */
 	protected static $instance = null;
 
 	/**
 	 * Instance of WC_Payments_Account.
 	 *
-	 * @var WC_Payments_Account
+	 * @var Account
 	 */
 	private $payments_account;
 
@@ -43,11 +40,11 @@ class Fraud_Risk_Tools {
 	 * Ensures only one instance of Fraud_Risk_Tools is loaded or can be loaded.
 	 *
 	 * @static
-	 * @return Fraud_Risk_Tools - Main instance.
+	 * @return FraudRiskTools - Main instance.
 	 */
 	public static function instance() {
 		if ( is_null( self::$instance ) ) {
-			self::$instance = new self( WC_Payments::get_account_service() );
+			self::$instance = new self( WooPayments::get_account_service() );
 			self::$instance->init_hooks();
 		}
 		return self::$instance;
@@ -64,9 +61,9 @@ class Fraud_Risk_Tools {
 	/**
 	 * Class constructor.
 	 *
-	 * @param WC_Payments_Account $payments_account WC_Payments_Account instance.
+	 * @param Account $payments_account WC_Payments_Account instance.
 	 */
-	public function __construct( WC_Payments_Account $payments_account ) {
+	public function __construct( Account $payments_account ) {
 		$this->payments_account = $payments_account;
 	}
 
@@ -103,7 +100,7 @@ class Fraud_Risk_Tools {
 		wc_admin_register_page(
 			[
 				'id'       => 'wc-payments-fraud-protection',
-				'title'    => __( 'Fraud protection', 'woocommerce-payments' ),
+				'title'    => __( 'Fraud protection', 'woocommerce' ),
 				'parent'   => 'wc-payments',
 				'path'     => '/payments/fraud-protection',
 				'nav_args' => [
@@ -150,7 +147,7 @@ class Fraud_Risk_Tools {
 	public static function get_international_ip_address_rule() {
 		return new Rule(
 			self::RULE_INTERNATIONAL_IP_ADDRESS,
-			WC_Payments_Features::is_frt_review_feature_active() ? Rule::FRAUD_OUTCOME_REVIEW : Rule::FRAUD_OUTCOME_BLOCK,
+			Features::is_frt_review_feature_active() ? Rule::FRAUD_OUTCOME_REVIEW : Rule::FRAUD_OUTCOME_BLOCK,
 			Check::check(
 				'ip_country',
 				self::get_selling_locations_type_operator(),
@@ -171,7 +168,7 @@ class Fraud_Risk_Tools {
 			// REVIEW An order exceeds $1,000.00 or 10 items.
 			new Rule(
 				self::RULE_ORDER_ITEMS_THRESHOLD,
-				WC_Payments_Features::is_frt_review_feature_active() ? Rule::FRAUD_OUTCOME_REVIEW : Rule::FRAUD_OUTCOME_BLOCK,
+				Features::is_frt_review_feature_active() ? Rule::FRAUD_OUTCOME_REVIEW : Rule::FRAUD_OUTCOME_BLOCK,
 				Check::check(
 					'item_count',
 					Check::OPERATOR_GT,
@@ -181,17 +178,17 @@ class Fraud_Risk_Tools {
 			// REVIEW An order exceeds $1,000.00 or 10 items.
 			new Rule(
 				self::RULE_PURCHASE_PRICE_THRESHOLD,
-				WC_Payments_Features::is_frt_review_feature_active() ? Rule::FRAUD_OUTCOME_REVIEW : Rule::FRAUD_OUTCOME_BLOCK,
+				Features::is_frt_review_feature_active() ? Rule::FRAUD_OUTCOME_REVIEW : Rule::FRAUD_OUTCOME_BLOCK,
 				Check::check(
 					'order_total',
 					Check::OPERATOR_GT,
-					self::get_formatted_converted_amount( 1000 * 100, strtolower( Currency_Code::UNITED_STATES_DOLLAR ) )
+					self::get_formatted_converted_amount( 1000 * 100, strtolower( CurrencyCode::UNITED_STATES_DOLLAR ) )
 				)
 			),
 			// REVIEW An order is originated from a different country than the shipping country.
 			new Rule(
 				self::RULE_IP_ADDRESS_MISMATCH,
-				WC_Payments_Features::is_frt_review_feature_active() ? Rule::FRAUD_OUTCOME_REVIEW : Rule::FRAUD_OUTCOME_BLOCK,
+				Features::is_frt_review_feature_active() ? Rule::FRAUD_OUTCOME_REVIEW : Rule::FRAUD_OUTCOME_BLOCK,
 				Check::check(
 					'ip_billing_country_same',
 					Check::OPERATOR_EQUALS,
@@ -227,13 +224,13 @@ class Fraud_Risk_Tools {
 				Check::check(
 					'order_total',
 					Check::OPERATOR_GT,
-					self::get_formatted_converted_amount( 1000 * 100, strtolower( Currency_Code::UNITED_STATES_DOLLAR ) )
+					self::get_formatted_converted_amount( 1000 * 100, strtolower( CurrencyCode::UNITED_STATES_DOLLAR ) )
 				)
 			),
 			// REVIEW An order has less than 2 items or more than 10 items.
 			new Rule(
 				self::RULE_ORDER_ITEMS_THRESHOLD,
-				WC_Payments_Features::is_frt_review_feature_active() ? Rule::FRAUD_OUTCOME_REVIEW : Rule::FRAUD_OUTCOME_BLOCK,
+				Features::is_frt_review_feature_active() ? Rule::FRAUD_OUTCOME_REVIEW : Rule::FRAUD_OUTCOME_BLOCK,
 				Check::list(
 					Check::LIST_OPERATOR_OR,
 					[
@@ -245,7 +242,7 @@ class Fraud_Risk_Tools {
 			// REVIEW The shipping and billing address don't match.
 			new Rule(
 				self::RULE_ADDRESS_MISMATCH,
-				WC_Payments_Features::is_frt_review_feature_active() ? Rule::FRAUD_OUTCOME_REVIEW : Rule::FRAUD_OUTCOME_BLOCK,
+				Features::is_frt_review_feature_active() ? Rule::FRAUD_OUTCOME_REVIEW : Rule::FRAUD_OUTCOME_BLOCK,
 				Check::check(
 					'billing_shipping_address_same',
 					Check::OPERATOR_EQUALS,
@@ -255,7 +252,7 @@ class Fraud_Risk_Tools {
 			// REVIEW An order is originated from a different country than the shipping country.
 			new Rule(
 				self::RULE_IP_ADDRESS_MISMATCH,
-				WC_Payments_Features::is_frt_review_feature_active() ? Rule::FRAUD_OUTCOME_REVIEW : Rule::FRAUD_OUTCOME_BLOCK,
+				Features::is_frt_review_feature_active() ? Rule::FRAUD_OUTCOME_REVIEW : Rule::FRAUD_OUTCOME_BLOCK,
 				Check::check(
 					'ip_billing_country_same',
 					Check::OPERATOR_EQUALS,
@@ -315,20 +312,20 @@ class Fraud_Risk_Tools {
 	public static function get_ruleset_result_labels( array $ruleset_results ): array {
 		$mapping = [
 			Rule::FRAUD_OUTCOME_REVIEW => [
-				self::RULE_AVS_VERIFICATION         => __( 'Place in review if the AVS verification fails', 'woocommerce-payments' ),
-				self::RULE_ADDRESS_MISMATCH         => __( 'Place in review if the shipping address country differs from the billing address country', 'woocommerce-payments' ),
-				self::RULE_INTERNATIONAL_IP_ADDRESS => __( 'Place in review if the country resolved from customer IP is not listed in your selling countries', 'woocommerce-payments' ),
-				self::RULE_IP_ADDRESS_MISMATCH      => __( 'Place in review if the order originates from a country different from the shipping address country', 'woocommerce-payments' ),
-				self::RULE_ORDER_ITEMS_THRESHOLD    => __( 'Place in review if the items count is not in your defined range', 'woocommerce-payments' ),
-				self::RULE_PURCHASE_PRICE_THRESHOLD => __( 'Place in review if the purchase price is not in your defined range', 'woocommerce-payments' ),
+				self::RULE_AVS_VERIFICATION         => __( 'Place in review if the AVS verification fails', 'woocommerce' ),
+				self::RULE_ADDRESS_MISMATCH         => __( 'Place in review if the shipping address country differs from the billing address country', 'woocommerce' ),
+				self::RULE_INTERNATIONAL_IP_ADDRESS => __( 'Place in review if the country resolved from customer IP is not listed in your selling countries', 'woocommerce' ),
+				self::RULE_IP_ADDRESS_MISMATCH      => __( 'Place in review if the order originates from a country different from the shipping address country', 'woocommerce' ),
+				self::RULE_ORDER_ITEMS_THRESHOLD    => __( 'Place in review if the items count is not in your defined range', 'woocommerce' ),
+				self::RULE_PURCHASE_PRICE_THRESHOLD => __( 'Place in review if the purchase price is not in your defined range', 'woocommerce' ),
 			],
 			Rule::FRAUD_OUTCOME_BLOCK  => [
-				self::RULE_AVS_VERIFICATION         => __( 'Block if the AVS verification fails', 'woocommerce-payments' ),
-				self::RULE_ADDRESS_MISMATCH         => __( 'Block if the shipping address differs from the billing address', 'woocommerce-payments' ),
-				self::RULE_INTERNATIONAL_IP_ADDRESS => __( 'Block if the country resolved from customer IP is not listed in your selling countries', 'woocommerce-payments' ),
-				self::RULE_IP_ADDRESS_MISMATCH      => __( 'Block if the order originates from a country different from the shipping address country', 'woocommerce-payments' ),
-				self::RULE_ORDER_ITEMS_THRESHOLD    => __( 'Block if the items count is not in your defined range', 'woocommerce-payments' ),
-				self::RULE_PURCHASE_PRICE_THRESHOLD => __( 'Block if the purchase price is not in your defined range', 'woocommerce-payments' ),
+				self::RULE_AVS_VERIFICATION         => __( 'Block if the AVS verification fails', 'woocommerce' ),
+				self::RULE_ADDRESS_MISMATCH         => __( 'Block if the shipping address differs from the billing address', 'woocommerce' ),
+				self::RULE_INTERNATIONAL_IP_ADDRESS => __( 'Block if the country resolved from customer IP is not listed in your selling countries', 'woocommerce' ),
+				self::RULE_IP_ADDRESS_MISMATCH      => __( 'Block if the order originates from a country different from the shipping address country', 'woocommerce' ),
+				self::RULE_ORDER_ITEMS_THRESHOLD    => __( 'Block if the items count is not in your defined range', 'woocommerce' ),
+				self::RULE_PURCHASE_PRICE_THRESHOLD => __( 'Block if the purchase price is not in your defined range', 'woocommerce' ),
 			],
 		];
 
@@ -444,3 +441,5 @@ class Fraud_Risk_Tools {
 		return implode( '|', [ $amount, strtolower( $target_currency ) ] );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Fraud_Prevention\\Fraud_Risk_Tools', false ) || \class_alias( FraudRiskTools::class, 'WCPay\\Fraud_Prevention\\Fraud_Risk_Tools', false );

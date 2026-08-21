@@ -33,10 +33,10 @@ const formatPaymentMethodDetails = ( charge: Charge ): PaymentMethodDetails => {
  * Placeholders to display while loading.
  */
 const paymentMethodPlaceholders = {
-	id: __( 'id placeholder', 'woocommerce-payments' ),
-	name: __( 'name placeholder', 'woocommerce-payments' ),
-	email: __( 'email placeholder', 'woocommerce-payments' ),
-	formattedAddress: __( 'address placeholder', 'woocommerce-payments' ),
+	id: __( 'id placeholder', 'woocommerce' ),
+	name: __( 'name placeholder', 'woocommerce' ),
+	email: __( 'email placeholder', 'woocommerce' ),
+	formattedAddress: __( 'address placeholder', 'woocommerce' ),
 };
 
 interface Props {
@@ -58,7 +58,7 @@ const BasePaymentMethodDetails: React.FC< Props > = ( {
 			<div className="payment-method-details__column">
 				<Detail
 					isLoading={ isLoading }
-					label={ __( 'ID', 'woocommerce-payments' ) }
+					label={ __( 'ID', 'woocommerce' ) }
 				>
 					{ !! id ? id : '–' }
 				</Detail>
@@ -67,21 +67,21 @@ const BasePaymentMethodDetails: React.FC< Props > = ( {
 			<div className="payment-method-details__column">
 				<Detail
 					isLoading={ isLoading }
-					label={ __( 'Owner', 'woocommerce-payments' ) }
+					label={ __( 'Owner', 'woocommerce' ) }
 				>
 					{ name || '–' }
 				</Detail>
 
 				<Detail
 					isLoading={ isLoading }
-					label={ __( 'Owner email', 'woocommerce-payments' ) }
+					label={ __( 'Owner email', 'woocommerce' ) }
 				>
 					{ email || '–' }
 				</Detail>
 
 				<Detail
 					isLoading={ isLoading }
-					label={ __( 'Address', 'woocommerce-payments' ) }
+					label={ __( 'Address', 'woocommerce' ) }
 				>
 					<span
 						// eslint-disable-next-line react/no-danger

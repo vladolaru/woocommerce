@@ -5,17 +5,17 @@
  * @package WooCommerce Payments
  */
 
-namespace WCPay\Core\Server\Request;
+namespace Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
 
-use WC_Payments;
-use WCPay\Core\Exceptions\Server\Request\Invalid_Request_Parameter_Exception;
-use WCPay\Core\Server\Request;
-use WC_Payments_API_Client;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Exceptions\Server\Request\InvalidRequestParameterException;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
 
 /**
  * Request class for refund charge.
  */
-class Refund_Charge extends Request {
+class RefundCharge extends Request {
 
 	const DEFAULT_PARAMS = [
 		'amount' => null,
@@ -43,7 +43,7 @@ class Refund_Charge extends Request {
 	 *
 	 * @param string $charge_id Sets the charge ID, which will be used in the request URL.
 	 *
-	 * @throws Invalid_Request_Parameter_Exception
+	 * @throws InvalidRequestParameterException
 	 */
 	public function set_charge( string $charge_id ) {
 		/**
@@ -58,7 +58,7 @@ class Refund_Charge extends Request {
 	 * Stores the amount for the refund.
 	 *
 	 * @param int $amount The amount to refund.
-	 * @throws Invalid_Request_Parameter_Exception
+	 * @throws InvalidRequestParameterException
 	 */
 	public function set_amount( int $amount ) {
 		$this->validate_is_larger_than( $amount, 0 );
@@ -69,7 +69,7 @@ class Refund_Charge extends Request {
 	 * Sets the reason for the refund.
 	 *
 	 * @param string|null $reason The reason for the refund.
-	 * @throws Invalid_Request_Parameter_Exception
+	 * @throws InvalidRequestParameterException
 	 */
 	public function set_reason( ?string $reason ) {
 		$this->set_param( 'reason', $reason );
@@ -79,7 +79,7 @@ class Refund_Charge extends Request {
 	 * Sets the refund source describing where it was initiated from.
 	 *
 	 * @param string $source The reason for the refund.
-	 * @throws Invalid_Request_Parameter_Exception
+	 * @throws InvalidRequestParameterException
 	 */
 	public function set_source( string $source ) {
 		$this->set_param(
@@ -100,7 +100,7 @@ class Refund_Charge extends Request {
 	 * The metadata copy is limited to 500 characters to satisfy Stripe's value limit.
 	 *
 	 * @param string|null $reason The reason the merchant provided, enum or free text.
-	 * @throws Invalid_Request_Parameter_Exception
+	 * @throws InvalidRequestParameterException
 	 */
 	public function set_full_reason( ?string $reason ) {
 		// These are reasons supported by Stripe https://stripe.com/docs/api/refunds/create#create_refund-reason.
@@ -125,7 +125,7 @@ class Refund_Charge extends Request {
 	 * the request body.
 	 *
 	 * @param string $idempotency_key Caller-supplied idempotency key.
-	 * @throws Invalid_Request_Parameter_Exception
+	 * @throws InvalidRequestParameterException
 	 */
 	public function set_idempotency_key( string $idempotency_key ) {
 		$this->set_param( 'idempotency_key', $idempotency_key );
@@ -135,10 +135,10 @@ class Refund_Charge extends Request {
 	 * Returns the request's API.
 	 *
 	 * @return string
-	 * @throws Invalid_Request_Parameter_Exception
+	 * @throws InvalidRequestParameterException
 	 */
 	public function get_api(): string {
-		return WC_Payments_API_Client::REFUNDS_API;
+		return ApiClient::REFUNDS_API;
 	}
 
 	/**
@@ -148,3 +148,5 @@ class Refund_Charge extends Request {
 		return 'POST';
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Core\\Server\\Request\\Refund_Charge', false ) || \class_alias( RefundCharge::class, 'WCPay\\Core\\Server\\Request\\Refund_Charge', false );

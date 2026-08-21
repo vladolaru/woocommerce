@@ -5,15 +5,22 @@
  * @package WooCommerce\Payments\Tests
  */
 
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments;
+
+use Automattic\WooCommerce\Internal\WooPayments\Compatibility\Subscriptions\GatewaySubscriptionsTrait;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\OrderHelper;
+use PHPUnit_Framework_MockObject_MockObject;
+use WC_Subscription;
+
 /**
  * Unit tests for non-reusable payment method handling in WCPay subscriptions trait.
  */
-class WC_Payment_Gateway_WCPay_Subscriptions_Non_Reusable_Methods_Test extends WCPAY_UnitTestCase {
+class GatewaySubscriptionsNonReusableMethodsTest extends WooPaymentsUnitTestCase {
 
 	/**
 	 * Mock gateway using the subscriptions trait.
 	 *
-	 * @var WC_Payment_Gateway_WCPay_Subscriptions_Trait&PHPUnit_Framework_MockObject_MockObject
+	 * @var GatewaySubscriptionsTrait&PHPUnit_Framework_MockObject_MockObject
 	 */
 	private $mock_gateway;
 
@@ -22,7 +29,7 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Non_Reusable_Methods_Test extends W
 
 		// Create a mock that uses the WC_Payment_Gateway_WCPay_Subscriptions_Trait.
 		$this->mock_gateway = $this->getMockForTrait(
-			WC_Payment_Gateway_WCPay_Subscriptions_Trait::class,
+			GatewaySubscriptionsTrait::class,
 			[],
 			'',
 			true,
@@ -188,7 +195,7 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Non_Reusable_Methods_Test extends W
 	 */
 	public function test_maybe_force_subscription_to_manual_with_google_pay_ece() {
 		// Arrange: Create a parent order with Google Pay ECE meta.
-		$parent_order = WC_Helper_Order::create_order();
+		$parent_order = OrderHelper::create_order();
 		$parent_order->update_meta_data( '_wcpay_express_checkout_payment_method', 'google_pay' );
 		$parent_order->save();
 

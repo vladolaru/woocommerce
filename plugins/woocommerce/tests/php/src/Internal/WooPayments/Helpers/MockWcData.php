@@ -6,13 +6,18 @@
  * @package WooCommerce\Tests
  */
 
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers;
+
+use WC_Data;
+use WC_Data_Store;
+
 // Need to use WC_Mock_Data_Store.
-require_once __DIR__ . '/class-wc-mock-wc-data-store.php';
+require_once __DIR__ . '/MockWcDataStore.php';
 
 /**
  * Used for exposing and testing the various Abstract WC_Data methods.
  */
-class WC_Mock_WC_Data extends WC_Data {
+class MockWcData extends WC_Data {
 
 	/**
 	 * Data array
@@ -57,7 +62,7 @@ class WC_Mock_WC_Data extends WC_Data {
 			$this->set_object_read( true );
 		}
 
-		$this->data_store = new WC_Mock_WC_Data_Store();
+		$this->data_store = new MockWcDataStore();
 
 		if ( $this->get_id() > 0 ) {
 			$this->data_store->read( $this );

@@ -5,10 +5,10 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Internal\Service;
+namespace Automattic\WooCommerce\Internal\WooPayments\Service;
 
 use Exception;
-use WCPay\Core\Mode;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Mode;
 
 /**
  * This is a service, which will be used for developing
@@ -25,3 +25,5 @@ class ExampleService {
 		throw new Exception( 'Huell is not happy.' );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Internal\\Service\\ExampleService', false ) || \class_alias( ExampleService::class, 'WCPay\\Internal\\Service\\ExampleService', false );

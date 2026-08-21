@@ -15,7 +15,7 @@ const depositStatusOptions = Object.entries( depositStatusLabels )
 	.map( ( [ status, label ] ) => {
 		if ( status === 'paid' ) {
 			return {
-				label: __( 'Completed', 'woocommerce-payments' ),
+				label: __( 'Completed', 'woocommerce' ),
 				value: 'paid',
 			};
 		}
@@ -24,7 +24,7 @@ const depositStatusOptions = Object.entries( depositStatusLabels )
 
 export const filters = [
 	{
-		label: __( 'Payout currency', 'woocommerce-payments' ),
+		label: __( 'Payout currency', 'woocommerce' ),
 		param: 'store_currency_is',
 		staticParams: [
 			'paged',
@@ -42,7 +42,7 @@ export const filters = [
 		showFilters: () => false,
 		filters: [
 			{
-				label: __( 'All', 'woocommerce-payments' ),
+				label: __( 'All', 'woocommerce' ),
 				value: '---',
 			},
 			// Other values are getting injected later, taking values from store.
@@ -50,7 +50,7 @@ export const filters = [
 		defaultValue: '---',
 	},
 	{
-		label: __( 'Show', 'woocommerce-payments' ),
+		label: __( 'Show', 'woocommerce' ),
 		param: 'filter',
 		staticParams: [
 			'paged',
@@ -62,11 +62,11 @@ export const filters = [
 		showFilters: () => true,
 		filters: [
 			{
-				label: __( 'All payouts', 'woocommerce-payments' ),
+				label: __( 'All payouts', 'woocommerce' ),
 				value: 'all',
 			},
 			{
-				label: __( 'Advanced filters', 'woocommerce-payments' ),
+				label: __( 'Advanced filters', 'woocommerce' ),
 				value: 'advanced',
 			},
 		],
@@ -83,45 +83,45 @@ export const advancedFilters = {
 	/** translators: A sentence describing filters for deposits. See screen shot for context: https://d.pr/i/NcGpwL */
 	title:
 		wooCommerceVersion < 7.8
-			? __( 'Payouts match {{select /}} filters', 'woocommerce-payments' )
-			: __( 'Payouts match <select /> filters', 'woocommerce-payments' ),
+			? __( 'Payouts match {{select /}} filters', 'woocommerce' )
+			: __( 'Payouts match <select /> filters', 'woocommerce' ),
 	filters: {
 		date: {
 			labels: {
-				add: __( 'Date', 'woocommerce-payments' ),
+				add: __( 'Date', 'woocommerce' ),
 				remove: __(
 					'Remove payout date filter',
-					'woocommerce-payments'
+					'woocommerce'
 				),
 				rule: __(
 					'Select a payout date filter match',
-					'woocommerce-payments'
+					'woocommerce'
 				),
 				/* translators: A sentence describing a deposit date filter. See screen shot for context: https://d.pr/i/NcGpwL */
 				title:
 					wooCommerceVersion < 7.8
 						? __(
 								'{{title}}Date{{/title}} {{rule /}} {{filter /}}',
-								'woocommerce-payments'
+								'woocommerce'
 						  )
 						: __(
 								'<title>Date</title> <rule /> <filter />',
-								'woocommerce-payments'
+								'woocommerce'
 						  ),
-				filter: __( 'Select a payout date', 'woocommerce-payments' ),
+				filter: __( 'Select a payout date', 'woocommerce' ),
 			},
 			rules: [
 				{
 					value: 'before',
-					label: __( 'Before', 'woocommerce-payments' ),
+					label: __( 'Before', 'woocommerce' ),
 				},
 				{
 					value: 'after',
-					label: __( 'After', 'woocommerce-payments' ),
+					label: __( 'After', 'woocommerce' ),
 				},
 				{
 					value: 'between',
-					label: __( 'Between', 'woocommerce-payments' ),
+					label: __( 'Between', 'woocommerce' ),
 				},
 			],
 			input: {
@@ -130,33 +130,33 @@ export const advancedFilters = {
 		},
 		status: {
 			labels: {
-				add: __( 'Status', 'woocommerce-payments' ),
+				add: __( 'Status', 'woocommerce' ),
 				remove: __(
 					'Remove payout status filter',
-					'woocommerce-payments'
+					'woocommerce'
 				),
 				rule: __(
 					'Select a payout status filter match',
-					'woocommerce-payments'
+					'woocommerce'
 				),
 				/* translators: A sentence describing a deposit status filter. See screen shot for context: https://d.pr/i/NcGpwL */
 				title:
 					wooCommerceVersion < 7.8
 						? __(
 								'{{title}}Status{{/title}} {{rule /}} {{filter /}}',
-								'woocommerce-payments'
+								'woocommerce'
 						  )
 						: __(
 								'<title>Status</title> <rule /> <filter />',
-								'woocommerce-payments'
+								'woocommerce'
 						  ),
-				filter: __( 'Select a payout status', 'woocommerce-payments' ),
+				filter: __( 'Select a payout status', 'woocommerce' ),
 			},
 			rules: [
 				{
 					value: 'is',
 					/* translators: Sentence fragment, logical, "Is" refers to searching for deposits matching a chosen deposit status. Screenshot for context: https://d.pr/i/NcGpwL */
-					label: _x( 'Is', 'payout status', 'woocommerce-payments' ),
+					label: _x( 'Is', 'payout status', 'woocommerce' ),
 				},
 				{
 					value: 'is_not',
@@ -164,7 +164,7 @@ export const advancedFilters = {
 					label: _x(
 						'Is not',
 						'payout status',
-						'woocommerce-payments'
+						'woocommerce'
 					),
 				},
 			],

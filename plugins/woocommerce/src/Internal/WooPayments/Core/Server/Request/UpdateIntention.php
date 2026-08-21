@@ -5,17 +5,17 @@
  * @package WooCommerce Payments
  */
 
-namespace WCPay\Core\Server\Request;
+namespace Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
 
-use WC_Payments;
-use WCPay\Core\Exceptions\Server\Request\Invalid_Request_Parameter_Exception;
-use WCPay\Core\Server\Request;
-use WC_Payments_API_Client;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Exceptions\Server\Request\InvalidRequestParameterException;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
 
 /**
  * Request class for creating intents.
  */
-class Update_Intention extends Request {
+class UpdateIntention extends Request {
 	use Intention;
 	use Level3;
 
@@ -37,7 +37,7 @@ class Update_Intention extends Request {
 	 *
 	 * @param string $id Sets the intent ID, which will be used in the request URL.
 	 *
-	 * @throws Invalid_Request_Parameter_Exception
+	 * @throws InvalidRequestParameterException
 	 */
 	protected function set_id( string $id ) {
 		$this->validate_stripe_id( $id );
@@ -48,10 +48,10 @@ class Update_Intention extends Request {
 	 * Returns the request's API.
 	 *
 	 * @return string
-	 * @throws Invalid_Request_Parameter_Exception
+	 * @throws InvalidRequestParameterException
 	 */
 	public function get_api(): string {
-		return WC_Payments_API_Client::INTENTIONS_API . '/' . $this->id;
+		return ApiClient::INTENTIONS_API . '/' . $this->id;
 	}
 
 	/**
@@ -74,7 +74,7 @@ class Update_Intention extends Request {
 	 * @param string $customer_id ID of the customer making the payment.
 	 * @return void
 	 *
-	 * @throws Invalid_Request_Parameter_Exception
+	 * @throws InvalidRequestParameterException
 	 */
 	public function set_customer( string $customer_id ) {
 		$this->validate_stripe_id( $customer_id, 'cus' );
@@ -85,7 +85,7 @@ class Update_Intention extends Request {
 	 * Stores the amount for the intent.
 	 *
 	 * @param int $amount The amount in ToDo units.
-	 * @throws Invalid_Request_Parameter_Exception
+	 * @throws InvalidRequestParameterException
 	 */
 	public function set_amount( int $amount ) {
 		$this->validate_is_larger_than( $amount, 0 );
@@ -96,7 +96,7 @@ class Update_Intention extends Request {
 	 * Currency code setter.
 	 *
 	 * @param  string $currency_code Currency to charge in.
-	 * @throws Invalid_Request_Parameter_Exception When the currency code is invalid.
+	 * @throws InvalidRequestParameterException When the currency code is invalid.
 	 */
 	public function set_currency_code( string $currency_code ) {
 		$this->validate_currency_code( $currency_code );
@@ -125,7 +125,7 @@ class Update_Intention extends Request {
 	 * @throws \Exception
 	 */
 	public function set_payment_country( string $payment_country ) {
-		if ( $payment_country && ! WC_Payments::mode()->is_dev() ) {
+		if ( $payment_country && ! WooPayments::mode()->is_dev() ) {
 			// Do not update on dev mode, Stripe tests cards don't return the appropriate country.
 			$this->set_param( 'payment_country', $payment_country );
 		}
@@ -152,7 +152,7 @@ class Update_Intention extends Request {
 	 * @param string $fingerprint Fingerprint data.
 	 *
 	 * @return void
-	 * @throws Invalid_Request_Parameter_Exception
+	 * @throws InvalidRequestParameterException
 	 */
 	public function set_fingerprint( $fingerprint = '' ) {
 		$metadata = $this->get_param( 'metadata' );
@@ -194,3 +194,5 @@ class Update_Intention extends Request {
 		return $this->api_client->deserialize_payment_intention_object_from_array( $response );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Core\\Server\\Request\\Update_Intention', false ) || \class_alias( UpdateIntention::class, 'WCPay\\Core\\Server\\Request\\Update_Intention', false );

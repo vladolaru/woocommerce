@@ -5,29 +5,29 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay;
+namespace Automattic\WooCommerce\Internal\WooPayments;
 
-use WC_Payment_Gateway_WCPay;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * It ensures that when a payment method is added and multi-currency is enabled, the needed currency is also added.
  */
-class WC_Payments_Currency_Manager {
+class CurrencyManager {
 	/**
 	 * The WCPay gateway class instance.
 	 *
-	 * @var WC_Payment_Gateway_WCPay
+	 * @var Gateway
 	 */
 	private $gateway;
 
 	/**
 	 * Constructor
 	 *
-	 * @param WC_Payment_Gateway_WCPay $gateway The WCPay gateway class instance.
+	 * @param Gateway $gateway The WCPay gateway class instance.
 	 */
-	public function __construct( WC_Payment_Gateway_WCPay $gateway ) {
+	public function __construct( Gateway $gateway ) {
 		$this->gateway = $gateway;
 	}
 
@@ -45,7 +45,7 @@ class WC_Payments_Currency_Manager {
 	 * Gets the multi-currency instance or returns null if it's not available.
 	 * This method allows for easier testing by allowing the multi-currency instance to be mocked.
 	 *
-	 * @return \WCPay\MultiCurrency\MultiCurrency|null
+	 * @return \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency|null
 	 */
 	public function get_multi_currency_instance() {
 		if ( ! function_exists( 'WC_Payments_Multi_Currency' ) ) {
@@ -175,3 +175,5 @@ class WC_Payments_Currency_Manager {
 		<?php
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\WC_Payments_Currency_Manager', false ) || \class_alias( CurrencyManager::class, 'WCPay\\WC_Payments_Currency_Manager', false );

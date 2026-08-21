@@ -5,6 +5,10 @@
  * @package WooCommerce\Payments
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments;
+
+use Exception;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
@@ -12,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Utility class generating detailed captured note for successful payments.
  */
-class WC_Payments_Captured_Event_Note {
+class CapturedEventNote {
 	const HTML_BLACK_BULLET = '<span style="font-size: 7px;vertical-align: middle;">&#9679;</span>';
 	const HTML_WHITE_BULLET = '<span style="font-size: 7px;vertical-align: middle;">&#9675;</span>';
 	const HTML_SPACE        = '&nbsp;';
@@ -144,8 +148,8 @@ class WC_Payments_Captured_Event_Note {
 		}
 
 		$total_rate_text = self::format_rate_text( $breakdown['totals']['fee']['rate'] ?? null, $store_currency );
-		$fee_amount_text = WC_Payments_Utils::format_explicit_currency(
-			WC_Payments_Utils::interpret_stripe_amount( $total_fee_amount, $store_currency ),
+		$fee_amount_text = Utils::format_explicit_currency(
+			Utils::interpret_stripe_amount( $total_fee_amount, $store_currency ),
 			$store_currency,
 			false
 		);
@@ -157,14 +161,14 @@ class WC_Payments_Captured_Event_Note {
 		$lines[]        = '' !== $total_rate_text
 			? sprintf(
 				/* translators: 1: fee label (e.g. "Fee") 2: fee rate (e.g. 2.9% + $0.30) 3: monetary amount */
-				__( '%1$s (%2$s): %3$s', 'woocommerce-payments' ),
+				__( '%1$s (%2$s): %3$s', 'woocommerce' ),
 				esc_html( $fee_line_label ),
 				esc_html( $total_rate_text ),
 				esc_html( $fee_amount_text )
 			)
 			: sprintf(
 				/* translators: 1: fee label (e.g. "Fee" or "Processing fee") 2: monetary amount */
-				__( '%1$s: %2$s', 'woocommerce-payments' ),
+				__( '%1$s: %2$s', 'woocommerce' ),
 				esc_html( $fee_line_label ),
 				esc_html( $fee_amount_text )
 			);
@@ -230,13 +234,13 @@ class WC_Payments_Captured_Event_Note {
 			if ( null !== $tax_row && isset( $tax_row['rate']['percentage'] ) && 0.0 !== (float) $tax_row['rate']['percentage'] ) {
 				$tax_percentage = ' (' . number_format( (float) $tax_row['rate']['percentage'] * 100, 2 ) . '%)';
 			}
-			$tax_amount_text = WC_Payments_Utils::format_currency(
-				-abs( WC_Payments_Utils::interpret_stripe_amount( $total_tax_amount, $breakdown['totals']['tax']['currency'] ) ),
+			$tax_amount_text = Utils::format_currency(
+				-abs( Utils::interpret_stripe_amount( $total_tax_amount, $breakdown['totals']['tax']['currency'] ) ),
 				$breakdown['totals']['tax']['currency']
 			);
 			$lines[]         = sprintf(
 				/* translators: 1: tax description 2: tax percentage 3: tax amount */
-				__( 'Tax%1$s%2$s: %3$s', 'woocommerce-payments' ),
+				__( 'Tax%1$s%2$s: %3$s', 'woocommerce' ),
 				esc_html( $tax_description ),
 				esc_html( $tax_percentage ),
 				esc_html( $tax_amount_text )
@@ -245,10 +249,10 @@ class WC_Payments_Captured_Event_Note {
 
 		$lines[] = sprintf(
 			/* translators: %s is a monetary amount */
-			__( 'Net payout: %s', 'woocommerce-payments' ),
+			__( 'Net payout: %s', 'woocommerce' ),
 			esc_html(
-				WC_Payments_Utils::format_explicit_currency(
-					WC_Payments_Utils::interpret_stripe_amount( $total_net_amount, $net_currency ),
+				Utils::format_explicit_currency(
+					Utils::interpret_stripe_amount( $total_net_amount, $net_currency ),
 					$net_currency,
 					false
 				)
@@ -317,9 +321,9 @@ class WC_Payments_Captured_Event_Note {
 	private static function fee_label_from_key( string $key ): string {
 		switch ( $key ) {
 			case 'processing_fee':
-				return __( 'Processing fee', 'woocommerce-payments' );
+				return __( 'Processing fee', 'woocommerce' );
 			default:
-				return __( 'Fee', 'woocommerce-payments' );
+				return __( 'Fee', 'woocommerce' );
 		}
 	}
 
@@ -345,22 +349,22 @@ class WC_Payments_Captured_Event_Note {
 		$key = (string) ( $row['key'] ?? '' );
 
 		$map = [
-			'base'                          => __( 'Base fee', 'woocommerce-payments' ),
-			'additional.international'      => __( 'International card fee', 'woocommerce-payments' ),
-			'additional.fx'                 => __( 'Currency conversion fee', 'woocommerce-payments' ),
-			'additional.wcpay-subscription' => __( 'Subscription transaction fee', 'woocommerce-payments' ),
-			'additional.device'             => __( 'Device fee', 'woocommerce-payments' ),
-			'tax_on_fee'                    => __( 'Tax on fee', 'woocommerce-payments' ),
-			'dispute_fee'                   => __( 'Dispute fee', 'woocommerce-payments' ),
-			'dispute_fee_refund'            => __( 'Dispute fee refund', 'woocommerce-payments' ),
-			'refund_fee'                    => __( 'Refund fee', 'woocommerce-payments' ),
-			'financing_paydown'             => __( 'Loan paydown', 'woocommerce-payments' ),
+			'base'                          => __( 'Base fee', 'woocommerce' ),
+			'additional.international'      => __( 'International card fee', 'woocommerce' ),
+			'additional.fx'                 => __( 'Currency conversion fee', 'woocommerce' ),
+			'additional.wcpay-subscription' => __( 'Subscription transaction fee', 'woocommerce' ),
+			'additional.device'             => __( 'Device fee', 'woocommerce' ),
+			'tax_on_fee'                    => __( 'Tax on fee', 'woocommerce' ),
+			'dispute_fee'                   => __( 'Dispute fee', 'woocommerce' ),
+			'dispute_fee_refund'            => __( 'Dispute fee refund', 'woocommerce' ),
+			'refund_fee'                    => __( 'Refund fee', 'woocommerce' ),
+			'financing_paydown'             => __( 'Loan paydown', 'woocommerce' ),
 		];
 		if ( isset( $map[ $key ] ) ) {
 			return $map[ $key ];
 		}
 		if ( 0 === strpos( $key, 'discount.' ) ) {
-			return __( 'Discount', 'woocommerce-payments' );
+			return __( 'Discount', 'woocommerce' );
 		}
 		return $key;
 	}
@@ -398,8 +402,8 @@ class WC_Payments_Captured_Event_Note {
 
 		$label         = self::label_from_row( $row );
 		$variable_text = self::format_fee( $percentage ) . '%';
-		$fixed_text    = WC_Payments_Utils::format_currency(
-			WC_Payments_Utils::interpret_stripe_amount( $fixed_minor, $row_curr ),
+		$fixed_text    = Utils::format_currency(
+			Utils::interpret_stripe_amount( $fixed_minor, $row_curr ),
 			$row_curr
 		);
 
@@ -408,14 +412,14 @@ class WC_Payments_Captured_Event_Note {
 			$sub_indent . self::HTML_WHITE_BULLET . ' ' . esc_html(
 				sprintf(
 					/* translators: %s is a percentage number */
-					__( 'Variable fee: %s', 'woocommerce-payments' ),
+					__( 'Variable fee: %s', 'woocommerce' ),
 					$variable_text
 				)
 			),
 			$sub_indent . self::HTML_WHITE_BULLET . ' ' . esc_html(
 				sprintf(
 					/* translators: %s is a monetary amount */
-					__( 'Fixed fee: %s', 'woocommerce-payments' ),
+					__( 'Fixed fee: %s', 'woocommerce' ),
 					$fixed_text
 				)
 			),
@@ -447,9 +451,9 @@ class WC_Payments_Captured_Event_Note {
 			$cap_curr   = $rate['fixed_currency'] ?? $store_currency;
 			return sprintf(
 				/* translators: %s is a monetary amount */
-				__( 'capped at %s', 'woocommerce-payments' ),
-				WC_Payments_Utils::format_currency(
-					WC_Payments_Utils::interpret_stripe_amount( $cap_amount, $cap_curr ),
+				__( 'capped at %s', 'woocommerce' ),
+				Utils::format_currency(
+					Utils::interpret_stripe_amount( $cap_amount, $cap_curr ),
 					$cap_curr
 				)
 			);
@@ -463,8 +467,8 @@ class WC_Payments_Captured_Event_Note {
 			$parts[] = self::format_fee( $percentage ) . '%';
 		}
 		if ( 0 !== $fixed_minor ) {
-			$parts[] = WC_Payments_Utils::format_currency(
-				WC_Payments_Utils::interpret_stripe_amount( $fixed_minor, $fixed_curr ),
+			$parts[] = Utils::format_currency(
+				Utils::interpret_stripe_amount( $fixed_minor, $fixed_curr ),
 				$fixed_curr
 			);
 		}
@@ -491,7 +495,7 @@ class WC_Payments_Captured_Event_Note {
 				if ( $refunded_amount <= 0 || '' === $refunded_currency ) {
 					return __(
 						'WooPayments refunded its application fee on this transaction.',
-						'woocommerce-payments'
+						'woocommerce'
 					);
 				}
 				// `format_explicit_currency` strips HTML internally but
@@ -500,8 +504,8 @@ class WC_Payments_Captured_Event_Note {
 				// meaning a hostile `refunded_currency` would concatenate
 				// raw. Escape the final composed string so this can't reach
 				// the `<p>`-wrapped order note verbatim.
-				$formatted = WC_Payments_Utils::format_explicit_currency(
-					WC_Payments_Utils::interpret_stripe_amount( $refunded_amount, $refunded_currency ),
+				$formatted = Utils::format_explicit_currency(
+					Utils::interpret_stripe_amount( $refunded_amount, $refunded_currency ),
 					$refunded_currency,
 					false
 				);
@@ -510,7 +514,7 @@ class WC_Payments_Captured_Event_Note {
 						/* translators: %s is a monetary amount */
 						__(
 							'WooPayments refunded its %s application fee on this transaction.',
-							'woocommerce-payments'
+							'woocommerce'
 						),
 						$formatted
 					)
@@ -551,7 +555,7 @@ class WC_Payments_Captured_Event_Note {
 		$fee_rates      = $data['fee_rates'];
 		$percentage     = $fee_rates['percentage'];
 		$fixed_currency = $fee_rates['fixed_currency'];
-		$fixed          = WC_Payments_Utils::interpret_stripe_amount( (int) $fee_rates['fixed'], $fixed_currency );
+		$fixed          = Utils::interpret_stripe_amount( (int) $fee_rates['fixed'], $fixed_currency );
 		$history        = $fee_rates['history'];
 
 		if ( $this->has_tax() ) {
@@ -566,8 +570,8 @@ class WC_Payments_Captured_Event_Note {
 		$formatted_fee_amount = $this->convert_and_format_fee_amount( $fee_amount, $fee_currency );
 
 		$base_fee_label = $this->is_base_fee_only()
-			? __( 'Base fee', 'woocommerce-payments' )
-			: __( 'Fee', 'woocommerce-payments' );
+			? __( 'Base fee', 'woocommerce' )
+			: __( 'Fee', 'woocommerce' );
 
 		$is_capped = isset( $history[0]['capped'] ) && true === $history[0]['capped'];
 
@@ -575,7 +579,7 @@ class WC_Payments_Captured_Event_Note {
 			return sprintf(
 				'%1$s (capped at %2$s): %3$s',
 				$base_fee_label,
-				WC_Payments_Utils::format_currency( $fixed, $fixed_currency ),
+				Utils::format_currency( $fixed, $fixed_currency ),
 				$formatted_fee_amount
 			);
 		}
@@ -585,7 +589,7 @@ class WC_Payments_Captured_Event_Note {
 			'%1$s (%2$s%% + %3$s%4$s): %5$s%6$s',
 			$base_fee_label,
 			self::format_fee( $percentage ),
-			WC_Payments_Utils::format_currency( $fixed, $fixed_currency ),
+			Utils::format_currency( $fixed, $fixed_currency ),
 			$is_same_symbol ? ' ' . $data['transaction_details']['customer_currency'] : '',
 			$formatted_fee_amount,
 			$is_same_symbol ? " {$data['transaction_details']['store_currency']}" : ''
@@ -648,13 +652,13 @@ class WC_Payments_Captured_Event_Note {
 		}
 
 		$gross_amount = $captured_amount ?? $amount;
-		$net          = WC_Payments_Utils::interpret_stripe_amount( (int) ( $gross_amount - $fee ), $currency );
+		$net          = Utils::interpret_stripe_amount( (int) ( $gross_amount - $fee ), $currency );
 
 		// Format and return the net string.
 		return sprintf(
 			/* translators: %s is a monetary amount */
-			__( 'Net payout: %s', 'woocommerce-payments' ),
-			WC_Payments_Utils::format_explicit_currency( $net, $currency )
+			__( 'Net payout: %s', 'woocommerce' ),
+			Utils::format_explicit_currency( $net, $currency )
 		);
 	}
 
@@ -692,8 +696,8 @@ class WC_Payments_Captured_Event_Note {
 			$is_capped       = isset( $fee['capped'] ) && true === $fee['capped'];
 
 			$percentage_rate_formatted = self::format_fee( $percentage_rate );
-			$fix_rate_formatted        = WC_Payments_Utils::format_currency(
-				WC_Payments_Utils::interpret_stripe_amount( $fixed_rate ),
+			$fix_rate_formatted        = Utils::format_currency(
+				Utils::interpret_stripe_amount( $fixed_rate ),
 				$currency
 			);
 
@@ -712,12 +716,12 @@ class WC_Payments_Captured_Event_Note {
 					'label'    => $label,
 					'variable' => sprintf(
 						/* translators: %s is a percentage number */
-						__( 'Variable fee: %s', 'woocommerce-payments' ),
+						__( 'Variable fee: %s', 'woocommerce' ),
 						$percentage_rate_formatted
 					) . '%',
 					'fixed'    => sprintf(
 						/* translators: %s is a monetary amount */
-						__( 'Fixed fee: %s', 'woocommerce-payments' ),
+						__( 'Fixed fee: %s', 'woocommerce' ),
 						$fix_rate_formatted
 					),
 				];
@@ -754,7 +758,7 @@ class WC_Payments_Captured_Event_Note {
 
 		return sprintf(
 			/* translators: 1: tax description 2: tax percentage 3: tax amount */
-			__( 'Tax%1$s%2$s: %3$s', 'woocommerce-payments' ),
+			__( 'Tax%1$s%2$s: %3$s', 'woocommerce' ),
 			$tax_description,
 			$formatted_percentage,
 			$formatted_amount
@@ -805,34 +809,34 @@ class WC_Payments_Captured_Event_Note {
 
 		$res['base'] = $is_capped
 			/* translators: %2$s is the capped fee */
-			? __( 'Base fee: capped at %2$s', 'woocommerce-payments' )
+			? __( 'Base fee: capped at %2$s', 'woocommerce' )
 			:
 			( 0 !== $fixed_rate
 				/* translators: %1$s% is the fee percentage and %2$s is the fixed rate */
-				? __( 'Base fee: %1$s%% + %2$s', 'woocommerce-payments' )
+				? __( 'Base fee: %1$s%% + %2$s', 'woocommerce' )
 				/* translators: %1$s% is the fee percentage */
-				: __( 'Base fee: %1$s%%', 'woocommerce-payments' )
+				: __( 'Base fee: %1$s%%', 'woocommerce' )
 			);
 
 		$res['additional-international'] = 0 !== $fixed_rate
 			/* translators: %1$s% is the fee percentage and %2$s is the fixed rate */
-			? __( 'International card fee: %1$s%% + %2$s', 'woocommerce-payments' )
+			? __( 'International card fee: %1$s%% + %2$s', 'woocommerce' )
 			/* translators: %1$s% is the fee percentage */
-			: __( 'International card fee: %1$s%%', 'woocommerce-payments' );
+			: __( 'International card fee: %1$s%%', 'woocommerce' );
 
 		$res['additional-fx'] = 0 !== $fixed_rate
 			/* translators: %1$s% is the fee percentage and %2$s is the fixed rate */
-			? __( 'Currency conversion fee: %1$s%% + %2$s', 'woocommerce-payments' )
+			? __( 'Currency conversion fee: %1$s%% + %2$s', 'woocommerce' )
 			/* translators: %1$s% is the fee percentage */
-			: __( 'Currency conversion fee: %1$s%%', 'woocommerce-payments' );
+			: __( 'Currency conversion fee: %1$s%%', 'woocommerce' );
 
 		$res['additional-wcpay-subscription'] = 0 !== $fixed_rate
 			/* translators: %1$s% is the fee percentage and %2$s is the fixed rate */
-			? __( 'Subscription transaction fee: %1$s%% + %2$s', 'woocommerce-payments' )
+			? __( 'Subscription transaction fee: %1$s%% + %2$s', 'woocommerce' )
 			/* translators: %1$s% is the fee percentage */
-			: __( 'Subscription transaction fee: %1$s%%', 'woocommerce-payments' );
+			: __( 'Subscription transaction fee: %1$s%%', 'woocommerce' );
 
-		$res['discount'] = __( 'Discount', 'woocommerce-payments' );
+		$res['discount'] = __( 'Discount', 'woocommerce' );
 
 		return $res;
 	}
@@ -869,21 +873,21 @@ class WC_Payments_Captured_Event_Note {
 			? $to_amount / $from_amount
 			: 0 );
 
-		if ( WC_Payments_Utils::is_zero_decimal_currency( strtolower( $to_currency ) ) ) {
+		if ( Utils::is_zero_decimal_currency( strtolower( $to_currency ) ) ) {
 			$exchange_rate *= 100;
 		}
 
-		if ( WC_Payments_Utils::is_zero_decimal_currency( strtolower( $from_currency ) ) ) {
+		if ( Utils::is_zero_decimal_currency( strtolower( $from_currency ) ) ) {
 			$exchange_rate /= 100;
 		}
 
-		$to_display_amount = WC_Payments_Utils::interpret_stripe_amount( $to_amount, $to_currency );
+		$to_display_amount = Utils::interpret_stripe_amount( $to_amount, $to_currency );
 
 		return sprintf(
 			'%1$s → %2$s: %3$s',
 			self::format_explicit_currency_with_base( 1, $from_currency, $to_currency, true ),
 			self::format_exchange_rate( $exchange_rate, $to_currency ),
-			WC_Payments_Utils::format_explicit_currency( $to_display_amount, $to_currency, false )
+			Utils::format_explicit_currency( $to_display_amount, $to_currency, false )
 		);
 	}
 
@@ -897,7 +901,7 @@ class WC_Payments_Captured_Event_Note {
 	 */
 	private function format_exchange_rate( float $rate, string $currency ): string {
 		$num_decimals = $rate > 1 ? 5 : 6;
-		$formatted    = WC_Payments_Utils::format_explicit_currency(
+		$formatted    = Utils::format_explicit_currency(
 			$rate,
 			$currency,
 			true,
@@ -929,13 +933,13 @@ class WC_Payments_Captured_Event_Note {
 	 * @return string
 	 */
 	private function format_explicit_currency_with_base( float $amount, string $currency, string $base_currency, bool $skip_symbol = false ) {
-		$custom_format = WC_Payments_Utils::get_currency_format_for_wc_price( $base_currency );
+		$custom_format = Utils::get_currency_format_for_wc_price( $base_currency );
 		unset( $custom_format['currency'] );
 
 		// Given this is used to display the $amount, the decimals for $base_currency shouldn't interfere with decimals for $currency.
-		$custom_format['decimals'] = WC_Payments_Utils::get_currency_format_for_wc_price( $currency )['decimals'];
+		$custom_format['decimals'] = Utils::get_currency_format_for_wc_price( $currency )['decimals'];
 
-		return WC_Payments_Utils::format_explicit_currency( $amount, $currency, $skip_symbol, $custom_format );
+		return Utils::format_explicit_currency( $amount, $currency, $skip_symbol, $custom_format );
 	}
 
 	/**
@@ -983,47 +987,47 @@ class WC_Payments_Captured_Event_Note {
 	private static function localize_tax_description_code( string $tax_description_id ): string {
 		$tax_descriptions = [
 			// European Union VAT.
-			'AT VAT' => __( 'AT VAT', 'woocommerce-payments' ), // Austria.
-			'BE VAT' => __( 'BE VAT', 'woocommerce-payments' ), // Belgium.
-			'BG VAT' => __( 'BG VAT', 'woocommerce-payments' ), // Bulgaria.
-			'CY VAT' => __( 'CY VAT', 'woocommerce-payments' ), // Cyprus.
-			'CZ VAT' => __( 'CZ VAT', 'woocommerce-payments' ), // Czech Republic.
-			'DE VAT' => __( 'DE VAT', 'woocommerce-payments' ), // Germany.
-			'DK VAT' => __( 'DK VAT', 'woocommerce-payments' ), // Denmark.
-			'EE VAT' => __( 'EE VAT', 'woocommerce-payments' ), // Estonia.
-			'ES VAT' => __( 'ES VAT', 'woocommerce-payments' ), // Spain.
-			'FI VAT' => __( 'FI VAT', 'woocommerce-payments' ), // Finland.
-			'FR VAT' => __( 'FR VAT', 'woocommerce-payments' ), // France.
-			'GB VAT' => __( 'UK VAT', 'woocommerce-payments' ), // United Kingdom.
-			'GR VAT' => __( 'GR VAT', 'woocommerce-payments' ), // Greece.
-			'HR VAT' => __( 'HR VAT', 'woocommerce-payments' ), // Croatia.
-			'HU VAT' => __( 'HU VAT', 'woocommerce-payments' ), // Hungary.
-			'IE VAT' => __( 'IE VAT', 'woocommerce-payments' ), // Ireland.
-			'IT VAT' => __( 'IT VAT', 'woocommerce-payments' ), // Italy.
-			'LT VAT' => __( 'LT VAT', 'woocommerce-payments' ), // Lithuania.
-			'LU VAT' => __( 'LU VAT', 'woocommerce-payments' ), // Luxembourg.
-			'LV VAT' => __( 'LV VAT', 'woocommerce-payments' ), // Latvia.
-			'MT VAT' => __( 'MT VAT', 'woocommerce-payments' ), // Malta.
-			'NO VAT' => __( 'NO VAT', 'woocommerce-payments' ), // Norway.
-			'NL VAT' => __( 'NL VAT', 'woocommerce-payments' ), // Netherlands.
-			'PL VAT' => __( 'PL VAT', 'woocommerce-payments' ), // Poland.
-			'PT VAT' => __( 'PT VAT', 'woocommerce-payments' ), // Portugal.
-			'RO VAT' => __( 'RO VAT', 'woocommerce-payments' ), // Romania.
-			'SE VAT' => __( 'SE VAT', 'woocommerce-payments' ), // Sweden.
-			'SI VAT' => __( 'SI VAT', 'woocommerce-payments' ), // Slovenia.
-			'SK VAT' => __( 'SK VAT', 'woocommerce-payments' ), // Slovakia.
+			'AT VAT' => __( 'AT VAT', 'woocommerce' ), // Austria.
+			'BE VAT' => __( 'BE VAT', 'woocommerce' ), // Belgium.
+			'BG VAT' => __( 'BG VAT', 'woocommerce' ), // Bulgaria.
+			'CY VAT' => __( 'CY VAT', 'woocommerce' ), // Cyprus.
+			'CZ VAT' => __( 'CZ VAT', 'woocommerce' ), // Czech Republic.
+			'DE VAT' => __( 'DE VAT', 'woocommerce' ), // Germany.
+			'DK VAT' => __( 'DK VAT', 'woocommerce' ), // Denmark.
+			'EE VAT' => __( 'EE VAT', 'woocommerce' ), // Estonia.
+			'ES VAT' => __( 'ES VAT', 'woocommerce' ), // Spain.
+			'FI VAT' => __( 'FI VAT', 'woocommerce' ), // Finland.
+			'FR VAT' => __( 'FR VAT', 'woocommerce' ), // France.
+			'GB VAT' => __( 'UK VAT', 'woocommerce' ), // United Kingdom.
+			'GR VAT' => __( 'GR VAT', 'woocommerce' ), // Greece.
+			'HR VAT' => __( 'HR VAT', 'woocommerce' ), // Croatia.
+			'HU VAT' => __( 'HU VAT', 'woocommerce' ), // Hungary.
+			'IE VAT' => __( 'IE VAT', 'woocommerce' ), // Ireland.
+			'IT VAT' => __( 'IT VAT', 'woocommerce' ), // Italy.
+			'LT VAT' => __( 'LT VAT', 'woocommerce' ), // Lithuania.
+			'LU VAT' => __( 'LU VAT', 'woocommerce' ), // Luxembourg.
+			'LV VAT' => __( 'LV VAT', 'woocommerce' ), // Latvia.
+			'MT VAT' => __( 'MT VAT', 'woocommerce' ), // Malta.
+			'NO VAT' => __( 'NO VAT', 'woocommerce' ), // Norway.
+			'NL VAT' => __( 'NL VAT', 'woocommerce' ), // Netherlands.
+			'PL VAT' => __( 'PL VAT', 'woocommerce' ), // Poland.
+			'PT VAT' => __( 'PT VAT', 'woocommerce' ), // Portugal.
+			'RO VAT' => __( 'RO VAT', 'woocommerce' ), // Romania.
+			'SE VAT' => __( 'SE VAT', 'woocommerce' ), // Sweden.
+			'SI VAT' => __( 'SI VAT', 'woocommerce' ), // Slovenia.
+			'SK VAT' => __( 'SK VAT', 'woocommerce' ), // Slovakia.
 
 			// GST Countries.
-			'AU GST' => __( 'AU GST', 'woocommerce-payments' ), // Australia.
-			'NZ GST' => __( 'NZ GST', 'woocommerce-payments' ), // New Zealand.
-			'SG GST' => __( 'SG GST', 'woocommerce-payments' ), // Singapore.
+			'AU GST' => __( 'AU GST', 'woocommerce' ), // Australia.
+			'NZ GST' => __( 'NZ GST', 'woocommerce' ), // New Zealand.
+			'SG GST' => __( 'SG GST', 'woocommerce' ), // Singapore.
 
 			// Other Tax Systems.
-			'CH VAT' => __( 'CH VAT', 'woocommerce-payments' ), // Switzerland.
-			'JP JCT' => __( 'JP JCT', 'woocommerce-payments' ), // Japan Consumption Tax.
+			'CH VAT' => __( 'CH VAT', 'woocommerce' ), // Switzerland.
+			'JP JCT' => __( 'JP JCT', 'woocommerce' ), // Japan Consumption Tax.
 		];
 
-		return $tax_descriptions[ $tax_description_id ] ?? __( 'Tax', 'woocommerce-payments' );
+		return $tax_descriptions[ $tax_description_id ] ?? __( 'Tax', 'woocommerce' );
 	}
 
 	/**
@@ -1038,8 +1042,8 @@ class WC_Payments_Captured_Event_Note {
 		$fee_exchange_rate = $this->captured_event['fee_rates']['fee_exchange_rate'] ?? null;
 		$store_currency    = $this->captured_event['transaction_details']['store_currency'] ?? null;
 		if ( ( strtoupper( $fee_currency ) === strtoupper( $store_currency ) ) || ! $this->is_fx_event() || ! $fee_exchange_rate ) {
-			return WC_Payments_Utils::format_currency(
-				-abs( WC_Payments_Utils::interpret_stripe_amount( $fee_amount, $fee_currency ) ),
+			return Utils::format_currency(
+				-abs( Utils::interpret_stripe_amount( $fee_amount, $fee_currency ) ),
 				$fee_currency
 			);
 		}
@@ -1053,9 +1057,11 @@ class WC_Payments_Captured_Event_Note {
 			? $fee_amount / $rate // Converting from store currency to customer currency.
 			: $fee_amount * $rate; // Converting from customer currency to store currency.
 
-		return WC_Payments_Utils::format_currency(
-			-abs( WC_Payments_Utils::interpret_stripe_amount( $converted_amount, $store_currency ) ),
+		return Utils::format_currency(
+			-abs( Utils::interpret_stripe_amount( $converted_amount, $store_currency ) ),
 			$store_currency
 		);
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Captured_Event_Note', false ) || \class_alias( CapturedEventNote::class, 'WC_Payments_Captured_Event_Note', false );

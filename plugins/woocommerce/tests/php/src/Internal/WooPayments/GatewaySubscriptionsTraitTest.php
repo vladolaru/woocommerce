@@ -5,17 +5,25 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\PaymentMethods\Configs\Definitions\AmazonPayDefinition;
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments;
+
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\AmazonPayDefinition;
+use Automattic\WooCommerce\Internal\WooPayments\Compatibility\Subscriptions\GatewaySubscriptionsTrait;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\OrderHelper;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\TokenHelper;
+use PHPUnit_Framework_MockObject_MockObject;
+use WC_Subscriptions_Change_Payment_Gateway;
 
 /**
  * WC_Payment_Gateway_WCPay_Subscriptions_Trait_Test unit tests.
  */
-class WC_Payment_Gateway_WCPay_Subscriptions_Trait_Test extends WCPAY_UnitTestCase {
+class GatewaySubscriptionsTraitTest extends WooPaymentsUnitTestCase {
 
 	/**
 	 * System under test.
 	 *
-	 * @var WC_Payment_Gateway_WCPay_Subscriptions_Trait|PHPUnit_Framework_MockObject_MockObject
+	 * @var GatewaySubscriptionsTrait|PHPUnit_Framework_MockObject_MockObject
 	 */
 	private $mock_wcpay_subscriptions_trait;
 
@@ -23,7 +31,7 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Trait_Test extends WCPAY_UnitTestCa
 		parent::set_up();
 
 		$this->mock_wcpay_subscriptions_trait = $this->getMockForTrait(
-			WC_Payment_Gateway_WCPay_Subscriptions_Trait::class,
+			GatewaySubscriptionsTrait::class,
 			[],
 			'',
 			true,
@@ -109,8 +117,8 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Trait_Test extends WCPAY_UnitTestCa
 	}
 
 	public function test_maybe_update_subscription_payment_method_updates_single_subscription() {
-		$order         = WC_Helper_Order::create_order();
-		$payment_token = WC_Helper_Token::create_token( 'pm_mock' );
+		$order         = OrderHelper::create_order();
+		$payment_token = TokenHelper::create_token( 'pm_mock' );
 
 		$this->mock_wcpay_subscriptions_trait
 			->method( 'get_payment_token' )
@@ -131,8 +139,8 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Trait_Test extends WCPAY_UnitTestCa
 	}
 
 	public function test_maybe_update_subscription_payment_method_updates_all_subscriptions() {
-		$order         = WC_Helper_Order::create_order();
-		$payment_token = WC_Helper_Token::create_token( 'pm_mock' );
+		$order         = OrderHelper::create_order();
+		$payment_token = TokenHelper::create_token( 'pm_mock' );
 
 		$this->mock_wcpay_subscriptions_trait
 			->method( 'get_payment_token' )
@@ -156,7 +164,7 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Trait_Test extends WCPAY_UnitTestCa
 	 * Test that Amazon Pay subscription hooks are registered.
 	 */
 	public function test_amazon_pay_subscription_hooks_are_registered() {
-		$amazon_pay_gateway_id = WC_Payment_Gateway_WCPay::GATEWAY_ID . '_' . AmazonPayDefinition::get_id();
+		$amazon_pay_gateway_id = Gateway::GATEWAY_ID . '_' . AmazonPayDefinition::get_id();
 
 		// Verify that the scheduled payment hook is registered for Amazon Pay gateway.
 		$this->assertNotFalse(
