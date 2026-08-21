@@ -9,32 +9,37 @@
  * @package WooCommerce\Payments\Admin
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments\Admin\AttachRate;
+
+use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
  * Coordinates the admin notice subclasses: holds an instance of each, and
  * forwards init_hooks() / init_global_hooks() to all of them.
  */
-class WC_Payments_Admin_Notices {
+class AdminNotices {
 
 	/**
 	 * Notices managed by this coordinator.
 	 *
-	 * @var WC_Payments_Abstract_Admin_Notice[]
+	 * @var AbstractAdminNotice[]
 	 */
 	private $notices;
 
 	/**
 	 * Constructor.
 	 *
-	 * @param WC_Payment_Gateway_WCPay $wcpay_gateway WCPay Gateway instance.
-	 * @param WC_Payments_Account      $account       Account service instance.
+	 * @param Gateway $wcpay_gateway WCPay Gateway instance.
+	 * @param Account      $account       Account service instance.
 	 */
-	public function __construct( WC_Payment_Gateway_WCPay $wcpay_gateway, WC_Payments_Account $account ) {
+	public function __construct( Gateway $wcpay_gateway, Account $account ) {
 		$this->notices = [
-			new WC_Payments_One_And_Done_Notice( $wcpay_gateway, $account ),
-			new WC_Payments_Test_To_Live_Notice( $wcpay_gateway, $account ),
-			new WC_Payments_Post_Kyc_Activation_Notice( $wcpay_gateway, $account ),
+			new OneAndDoneNotice( $wcpay_gateway, $account ),
+			new TestToLiveNotice( $wcpay_gateway, $account ),
+			new PostKycActivationNotice( $wcpay_gateway, $account ),
 		];
 	}
 
@@ -63,3 +68,5 @@ class WC_Payments_Admin_Notices {
 		}
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Admin_Notices', false ) || \class_alias( AdminNotices::class, 'WC_Payments_Admin_Notices', false );

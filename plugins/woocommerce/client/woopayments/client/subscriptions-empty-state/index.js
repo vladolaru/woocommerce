@@ -24,7 +24,7 @@ const Description = () => (
 			__(
 				'Track recurring revenue and manage active subscriptions directly from your store’s ' +
 					'dashboard — powered by %s.',
-				'woocommerce-payments'
+				'woocommerce'
 			),
 			'WooPayments'
 		) }
@@ -36,7 +36,7 @@ const TOS = () => (
 		{ createInterpolateElement(
 			__(
 				'By clicking "Finish setup", you agree to the <a>Terms of Service</a>',
-				'woocommerce-payments'
+				'woocommerce'
 			),
 			{
 				a: (
@@ -71,7 +71,7 @@ const ActionButtons = () => {
 				} }
 				__next40pxDefaultSize
 			>
-				{ __( 'Finish setup', 'woocommerce-payments' ) }
+				{ __( 'Finish setup', 'woocommerce' ) }
 			</Button>
 			<Button
 				disabled={ isCreatingProduct }
@@ -86,7 +86,7 @@ const ActionButtons = () => {
 				} }
 				__next40pxDefaultSize
 			>
-				{ __( 'Create subscription product', 'woocommerce-payments' ) }
+				{ __( 'Create subscription product', 'woocommerce' ) }
 			</Button>
 		</div>
 	);

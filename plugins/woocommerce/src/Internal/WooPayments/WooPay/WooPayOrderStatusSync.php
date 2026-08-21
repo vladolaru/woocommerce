@@ -5,11 +5,11 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\WooPay;
+namespace Automattic\WooCommerce\Internal\WooPayments\WooPay;
 
-use WC_Payments_Account;
-use WC_Payments_API_Client;
-use WCPay\Exceptions\API_Exception;
+use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -19,30 +19,30 @@ defined( 'ABSPATH' ) || exit;
  *
  * WooPay Webhooks are enqueued to their associated actions, delivered, and logged.
  */
-class WooPay_Order_Status_Sync {
+class WooPayOrderStatusSync {
 	const WCPAY_WEBHOOK_WOOPAY_ORDER_STATUS_CHANGED = 'wcpay_webhook_platform_checkout_order_status_changed';
 
 	/**
 	 * WC_Payments_Account instance to get information about the account
 	 *
-	 * @var WC_Payments_Account
+	 * @var Account
 	 */
 	private $account;
 
 	/**
 	 * Client for making requests to the WooCommerce Payments API
 	 *
-	 * @var WC_Payments_API_Client
+	 * @var ApiClient
 	 */
 	protected $payments_api_client;
 
 	/**
 	 * Setup webhook for the WooPay Order Status Sync.
 	 *
-	 * @param WC_Payments_API_Client $payments_api_client - WooCommerce Payments API client.
-	 * @param WC_Payments_Account    $account - WooCommerce Payments account.
+	 * @param ApiClient $payments_api_client - WooCommerce Payments API client.
+	 * @param Account    $account - WooCommerce Payments account.
 	 */
-	public function __construct( WC_Payments_API_Client $payments_api_client, WC_Payments_Account $account ) {
+	public function __construct( ApiClient $payments_api_client, Account $account ) {
 
 		$this->payments_api_client = $payments_api_client;
 		$this->account             = $account;
@@ -52,11 +52,11 @@ class WooPay_Order_Status_Sync {
 	 * Register hooks.
 	 */
 	public function init_hooks() {
-		add_filter( 'woocommerce_webhook_topic_hooks', [ __CLASS__, 'add_topics' ], 20, 2 );
-		add_filter( 'woocommerce_webhook_payload', [ __CLASS__, 'create_payload' ], 10, 4 );
-		add_filter( 'woocommerce_valid_webhook_resources', [ __CLASS__, 'add_resource' ], 10, 1 );
-		add_filter( 'woocommerce_valid_webhook_events', [ __CLASS__, 'add_event' ], 10, 1 );
-		add_action( 'woocommerce_order_status_changed', [ __CLASS__, 'send_webhook' ], 10, 3 );
+		add_filter( 'woocommerce_webhook_topic_hooks', [ 'WCPay\\WooPay\\WooPay_Order_Status_Sync', 'add_topics' ], 20, 2 );
+		add_filter( 'woocommerce_webhook_payload', [ 'WCPay\\WooPay\\WooPay_Order_Status_Sync', 'create_payload' ], 10, 4 );
+		add_filter( 'woocommerce_valid_webhook_resources', [ 'WCPay\\WooPay\\WooPay_Order_Status_Sync', 'add_resource' ], 10, 1 );
+		add_filter( 'woocommerce_valid_webhook_events', [ 'WCPay\\WooPay\\WooPay_Order_Status_Sync', 'add_event' ], 10, 1 );
+		add_action( 'woocommerce_order_status_changed', [ 'WCPay\\WooPay\\WooPay_Order_Status_Sync', 'send_webhook' ], 10, 3 );
 
 		add_action( 'admin_init', [ $this, 'maybe_create_woopay_order_webhook' ], 10 );
 	}
@@ -67,7 +67,7 @@ class WooPay_Order_Status_Sync {
 	 * @return string
 	 */
 	private static function get_webhook_name() {
-		return __( 'WooPayments woopay order status sync', 'woocommerce-payments' );
+		return __( 'WooPayments woopay order status sync', 'woocommerce' );
 	}
 
 	/**
@@ -123,13 +123,13 @@ class WooPay_Order_Status_Sync {
 		$webhook->set_user_id( get_current_user_id() );
 		$webhook->set_topic( 'order.status_changed' );
 		$webhook->set_secret( wp_generate_password( 50, false ) );
-		$webhook->set_delivery_url( WooPay_Utilities::get_woopay_rest_url( 'merchant-notification' ) );
+		$webhook->set_delivery_url( WooPayUtilities::get_woopay_rest_url( 'merchant-notification' ) );
 		$webhook->set_status( 'active' );
 		$webhook->save();
 
 		try {
 			$this->payments_api_client->update_woopay( [ 'webhook_secret' => $webhook->get_secret() ] );
-		} catch ( API_Exception $e ) {
+		} catch ( ApiException $e ) {
 			$webhook->delete();
 		}
 	}
@@ -159,7 +159,7 @@ class WooPay_Order_Status_Sync {
 			return $payload;
 		}
 
-		if ( 0 !== strpos( $webhook->get_delivery_url(), WooPay_Utilities::get_woopay_rest_url( 'merchant-notification' ) ) ) {
+		if ( 0 !== strpos( $webhook->get_delivery_url(), WooPayUtilities::get_woopay_rest_url( 'merchant-notification' ) ) ) {
 			// This is not a WooPay webhook, so we don't need to modify the payload.
 			return $payload;
 		}
@@ -222,3 +222,5 @@ class WooPay_Order_Status_Sync {
 		}
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\WooPay\\WooPay_Order_Status_Sync', false ) || \class_alias( WooPayOrderStatusSync::class, 'WCPay\\WooPay\\WooPay_Order_Status_Sync', false );

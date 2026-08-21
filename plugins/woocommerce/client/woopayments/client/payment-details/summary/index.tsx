@@ -122,7 +122,7 @@ const DisputePane: React.FC< {
 			<p className="payment-details-summary__dispute-label">
 				{ sprintf(
 					/* translators: %1$d is the dispute's position, %2$d is the total number of disputes on the charge */
-					__( 'Dispute %1$d of %2$d', 'woocommerce-payments' ),
+					__( 'Dispute %1$d of %2$d', 'woocommerce' ),
 					ordinal,
 					total
 				) }
@@ -148,14 +148,14 @@ const DisputePane: React.FC< {
 
 const getTapToPayChannel = ( platform: string ) => {
 	if ( platform === 'ios' ) {
-		return __( 'Tap to Pay on iPhone', 'woocommerce-payments' );
+		return __( 'Tap to Pay on iPhone', 'woocommerce' );
 	}
 
 	if ( platform === 'android' ) {
-		return __( 'Tap to Pay on Android', 'woocommerce-payments' );
+		return __( 'Tap to Pay on Android', 'woocommerce' );
 	}
 
-	return __( 'Tap to Pay', 'woocommerce-payments' );
+	return __( 'Tap to Pay', 'woocommerce' );
 };
 
 const composePaymentSummaryItems = ( {
@@ -167,7 +167,7 @@ const composePaymentSummaryItems = ( {
 } ): HorizontalListItem[] =>
 	[
 		{
-			title: __( 'Date', 'woocommerce-payments' ),
+			title: __( 'Date', 'woocommerce' ),
 			content: charge.created
 				? formatDateTimeFromTimestamp( charge.created, {
 						separator: ', ',
@@ -176,7 +176,7 @@ const composePaymentSummaryItems = ( {
 				: '–',
 		},
 		{
-			title: __( 'Sales channel', 'woocommerce-payments' ),
+			title: __( 'Sales channel', 'woocommerce' ),
 			content: (
 				<span>
 					{ isTapToPay( metadata?.reader_model )
@@ -189,7 +189,7 @@ const composePaymentSummaryItems = ( {
 			),
 		},
 		{
-			title: __( 'Customer', 'woocommerce-payments' ),
+			title: __( 'Customer', 'woocommerce' ),
 			content: (
 				<CustomerLink
 					billing_details={ charge.billing_details }
@@ -198,11 +198,11 @@ const composePaymentSummaryItems = ( {
 			),
 		},
 		{
-			title: __( 'Order', 'woocommerce-payments' ),
+			title: __( 'Order', 'woocommerce' ),
 			content: <OrderLink order={ charge.order } />,
 		},
 		wcpaySettings.isSubscriptionsActive && {
-			title: __( 'Subscription', 'woocommerce-payments' ),
+			title: __( 'Subscription', 'woocommerce' ),
 			content: charge.order?.subscriptions?.length ? (
 				charge.order.subscriptions.map( ( subscription, i, all ) => [
 					<OrderLink key={ i } order={ subscription } />,
@@ -213,7 +213,7 @@ const composePaymentSummaryItems = ( {
 			),
 		},
 		{
-			title: __( 'Payment method', 'woocommerce-payments' ),
+			title: __( 'Payment method', 'woocommerce' ),
 			content: (
 				<PaymentMethodDetails
 					payment={ charge.payment_method_details }
@@ -221,7 +221,7 @@ const composePaymentSummaryItems = ( {
 			),
 		},
 		{
-			title: __( 'Risk evaluation', 'woocommerce-payments' ),
+			title: __( 'Risk evaluation', 'woocommerce' ),
 			content: charge.outcome?.risk_level
 				? riskMappings[ charge.outcome.risk_level ]
 				: '–',
@@ -235,7 +235,7 @@ const composePaymentSummaryItemsForDispute = ( {
 } ): HorizontalListItem[] =>
 	[
 		{
-			title: __( 'Date', 'woocommerce-payments' ),
+			title: __( 'Date', 'woocommerce' ),
 			content: charge.created
 				? formatDateTimeFromTimestamp( charge.created, {
 						customFormat: 'F j, Y g:i A',
@@ -243,7 +243,7 @@ const composePaymentSummaryItemsForDispute = ( {
 				: '–',
 		},
 		{
-			title: __( 'Customer', 'woocommerce-payments' ),
+			title: __( 'Customer', 'woocommerce' ),
 			content: (
 				<CustomerLink
 					billing_details={ charge.billing_details }
@@ -252,11 +252,11 @@ const composePaymentSummaryItemsForDispute = ( {
 			),
 		},
 		{
-			title: __( 'Order', 'woocommerce-payments' ),
+			title: __( 'Order', 'woocommerce' ),
 			content: <OrderLink order={ charge.order } />,
 		},
 		wcpaySettings.isSubscriptionsActive && {
-			title: __( 'Subscription', 'woocommerce-payments' ),
+			title: __( 'Subscription', 'woocommerce' ),
 			content: charge.order?.subscriptions?.length ? (
 				charge.order.subscriptions.map( ( subscription, i, all ) => [
 					<OrderLink key={ i } order={ subscription } />,
@@ -267,7 +267,7 @@ const composePaymentSummaryItemsForDispute = ( {
 			),
 		},
 		{
-			title: __( 'Payment method', 'woocommerce-payments' ),
+			title: __( 'Payment method', 'woocommerce' ),
 			content: (
 				<PaymentMethodDetails
 					payment={ charge.payment_method_details }
@@ -275,7 +275,7 @@ const composePaymentSummaryItemsForDispute = ( {
 			),
 		},
 		{
-			title: __( 'Risk evaluation', 'woocommerce-payments' ),
+			title: __( 'Risk evaluation', 'woocommerce' ),
 			content: charge.outcome?.risk_level
 				? riskMappings[ charge.outcome.risk_level ]
 				: '–',
@@ -433,14 +433,14 @@ const PaymentDetailsSummary: React.FC< PaymentDetailsSummaryProps > = ( {
 	// WP translation strings are injected into Moment.js for relative time terms, since Moment's own translation library increases the bundle size significantly.
 	moment.updateLocale( 'en', {
 		relativeTime: {
-			s: __( 'a second', 'woocommerce-payments' ),
-			ss: __( '%d seconds', 'woocommerce-payments' ),
-			m: __( 'a minute', 'woocommerce-payments' ),
-			mm: __( '%d minutes', 'woocommerce-payments' ),
-			h: __( 'an hour', 'woocommerce-payments' ),
-			hh: __( '%d hours', 'woocommerce-payments' ),
-			d: __( 'a day', 'woocommerce-payments' ),
-			dd: __( '%d days', 'woocommerce-payments' ),
+			s: __( 'a second', 'woocommerce' ),
+			ss: __( '%d seconds', 'woocommerce' ),
+			m: __( 'a minute', 'woocommerce' ),
+			mm: __( '%d minutes', 'woocommerce' ),
+			h: __( 'an hour', 'woocommerce' ),
+			hh: __( '%d hours', 'woocommerce' ),
+			d: __( 'a day', 'woocommerce' ),
+			dd: __( '%d days', 'woocommerce' ),
 		},
 	} );
 
@@ -496,7 +496,7 @@ const PaymentDetailsSummary: React.FC< PaymentDetailsSummaryProps > = ( {
 										isLoading={ isLoading }
 										placeholder={ __(
 											'Amount placeholder',
-											'woocommerce-payments'
+											'woocommerce'
 										) }
 									>
 										{ formattedAmount }
@@ -533,11 +533,11 @@ const PaymentDetailsSummary: React.FC< PaymentDetailsSummaryProps > = ( {
 											disputeWithdrawnAmount !== 0
 												? __(
 														'Deducted',
-														'woocommerce-payments'
+														'woocommerce'
 												  )
 												: __(
 														'Refunded',
-														'woocommerce-payments'
+														'woocommerce'
 												  )
 										}: ` }
 										{ formatExplicitCurrency(
@@ -553,12 +553,12 @@ const PaymentDetailsSummary: React.FC< PaymentDetailsSummaryProps > = ( {
 										isLoading={ isLoading }
 										placeholder={ __(
 											'Fee amount',
-											'woocommerce-payments'
+											'woocommerce'
 										) }
 									>
 										{ `${ __(
 											'Fees',
-											'woocommerce-payments'
+											'woocommerce'
 										) }: ` }
 										{ formatCurrency(
 											-balance.fee,
@@ -572,7 +572,7 @@ const PaymentDetailsSummary: React.FC< PaymentDetailsSummaryProps > = ( {
 												}
 												buttonLabel={ __(
 													'Fee breakdown',
-													'woocommerce-payments'
+													'woocommerce'
 												) }
 												content={
 													<>
@@ -581,13 +581,13 @@ const PaymentDetailsSummary: React.FC< PaymentDetailsSummaryProps > = ( {
 															<label>
 																{ __(
 																	'Transaction fee',
-																	'woocommerce-payments'
+																	'woocommerce'
 																) }
 															</label>
 															<span
 																aria-label={ __(
 																	'Transaction fee',
-																	'woocommerce-payments'
+																	'woocommerce'
 																) }
 															>
 																{ formatCurrency(
@@ -603,7 +603,7 @@ const PaymentDetailsSummary: React.FC< PaymentDetailsSummaryProps > = ( {
 																	'Dispute fee',
 																	'Dispute fees',
 																	disputeFeeAmounts.length,
-																	'woocommerce-payments'
+																	'woocommerce'
 																) }
 															</label>
 															<span
@@ -611,7 +611,7 @@ const PaymentDetailsSummary: React.FC< PaymentDetailsSummaryProps > = ( {
 																	'Dispute fee',
 																	'Dispute fees',
 																	disputeFeeAmounts.length,
-																	'woocommerce-payments'
+																	'woocommerce'
 																) }
 															>
 																{ disputeFee }
@@ -622,13 +622,13 @@ const PaymentDetailsSummary: React.FC< PaymentDetailsSummaryProps > = ( {
 															<label>
 																{ __(
 																	'Total fees',
-																	'woocommerce-payments'
+																	'woocommerce'
 																) }
 															</label>
 															<span
 																aria-label={ __(
 																	'Total fees',
-																	'woocommerce-payments'
+																	'woocommerce'
 																) }
 															>
 																{ formatCurrency(
@@ -647,7 +647,7 @@ const PaymentDetailsSummary: React.FC< PaymentDetailsSummaryProps > = ( {
 									<p>
 										{ `${ __(
 											'Loan repayment',
-											'woocommerce-payments'
+											'woocommerce'
 										) }: ` }
 										{ formatExplicitCurrency(
 											charge.paydown.amount,
@@ -662,12 +662,12 @@ const PaymentDetailsSummary: React.FC< PaymentDetailsSummaryProps > = ( {
 										isLoading={ isLoading }
 										placeholder={ __(
 											'Net amount',
-											'woocommerce-payments'
+											'woocommerce'
 										) }
 									>
 										{ `${ __(
 											'Net',
-											'woocommerce-payments'
+											'woocommerce'
 										) }: ` }
 										{ /* When the envelope is present, `balance.net`
 										     (from getChargeAmounts) already reflects
@@ -708,7 +708,7 @@ const PaymentDetailsSummary: React.FC< PaymentDetailsSummaryProps > = ( {
 									>
 										{ __(
 											'Block transaction',
-											'woocommerce-payments'
+											'woocommerce'
 										) }
 									</CancelAuthorizationButton>
 
@@ -738,7 +738,7 @@ const PaymentDetailsSummary: React.FC< PaymentDetailsSummaryProps > = ( {
 									>
 										{ __(
 											'Approve Transaction',
-											'woocommerce-payments'
+											'woocommerce'
 										) }
 									</CaptureAuthorizationButton>
 								</div>
@@ -753,7 +753,7 @@ const PaymentDetailsSummary: React.FC< PaymentDetailsSummaryProps > = ( {
 											<span className="payment-details-summary__id_label">
 												{ `${ __(
 													'Payment ID',
-													'woocommerce-payments'
+													'woocommerce'
 												) }: ` }
 											</span>
 											<span className="payment-details-summary__id_value">
@@ -766,7 +766,7 @@ const PaymentDetailsSummary: React.FC< PaymentDetailsSummaryProps > = ( {
 											<span className="payment-details-summary__id_label">
 												{ `${ __(
 													'Charge ID',
-													'woocommerce-payments'
+													'woocommerce'
 												) }: ` }
 											</span>
 											<span className="payment-details-summary__id_value">
@@ -788,7 +788,7 @@ const PaymentDetailsSummary: React.FC< PaymentDetailsSummaryProps > = ( {
 									icon={ moreVertical }
 									label={ __(
 										'Transaction actions',
-										'woocommerce-payments'
+										'woocommerce'
 									) }
 									popoverProps={ {
 										position: 'bottom left',
@@ -813,7 +813,7 @@ const PaymentDetailsSummary: React.FC< PaymentDetailsSummaryProps > = ( {
 												>
 													{ __(
 														'Refund in full',
-														'woocommerce-payments'
+														'woocommerce'
 													) }
 												</MenuItem>
 											) }
@@ -836,7 +836,7 @@ const PaymentDetailsSummary: React.FC< PaymentDetailsSummaryProps > = ( {
 												>
 													{ __(
 														'Partial refund',
-														'woocommerce-payments'
+														'woocommerce'
 													) }
 												</MenuItem>
 											) }
@@ -931,7 +931,7 @@ const PaymentDetailsSummary: React.FC< PaymentDetailsSummaryProps > = ( {
 						{ createInterpolateElement(
 							__(
 								'You must <a>capture</a> this charge within the next',
-								'woocommerce-payments'
+								'woocommerce'
 							),
 							{
 								a: (
@@ -960,7 +960,7 @@ const PaymentDetailsSummary: React.FC< PaymentDetailsSummaryProps > = ( {
 						{ isFraudOutcomeReview &&
 							`. ${ __(
 								'Approving this transaction will capture the charge.',
-								'woocommerce-payments'
+								'woocommerce'
 							) }` }
 					</CardNotice>
 				</Loadable>

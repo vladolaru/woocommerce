@@ -205,7 +205,7 @@ const CheckoutPageSaveUser = ( { isBlocksCheckout } ) => {
 				[ errorId ]: {
 					message: __(
 						'Please enter a valid mobile phone number.',
-						'woocommerce-payments'
+						'woocommerce'
 					),
 					// Hides errors when the number has not been typed yet but shows when trying to place the order.
 					hidden: isPhoneValid === null,
@@ -341,7 +341,7 @@ const CheckoutPageSaveUser = ( { isBlocksCheckout } ) => {
 							<span className="wc-block-components-checkbox__label">
 								{ __(
 									'Securely save my information for 1-click checkout',
-									'woocommerce-payments'
+									'woocommerce'
 								) }
 							</span>
 						</label>
@@ -394,7 +394,7 @@ const CheckoutPageSaveUser = ( { isBlocksCheckout } ) => {
 								>
 									{ __(
 										'Please enter a valid mobile phone number.',
-										'woocommerce-payments'
+										'woocommerce'
 									) }
 								</p>
 							) }

@@ -5,6 +5,9 @@
  * @package WooCommerce\Payments
  */
 
+use Automattic\WooCommerce\Internal\WooPayments\Features;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -24,25 +27,25 @@ function wcpay_multi_currency_onboarding_check() {
 	return $is_setup_page;
 }
 
-if ( ! WC_Payments_Features::is_customer_multi_currency_enabled() && ! wcpay_multi_currency_onboarding_check() ) {
+if ( ! Features::is_customer_multi_currency_enabled() && ! wcpay_multi_currency_onboarding_check() ) {
 	return;
 }
 
 /**
  * Returns the MultiCurrency singleton.
  *
- * @return WCPay\MultiCurrency\MultiCurrency
+ * @return \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency
  */
 function WC_Payments_Multi_Currency() { // phpcs:ignore WordPress.NamingConventions.ValidFunctionName.FunctionNameInvalid
 	static $instance = null;
 
 	if ( is_null( $instance ) ) {
-		$instance = new WCPay\MultiCurrency\MultiCurrency(
-			WC_Payments::get_settings_service(),
-			WC_Payments::get_payments_api_client(),
-			WC_Payments::get_account_service(),
-			WC_Payments::get_localization_service(),
-			WC_Payments::get_database_cache()
+		$instance = new \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency(
+			WooPayments::get_settings_service(),
+			WooPayments::get_payments_api_client(),
+			WooPayments::get_account_service(),
+			WooPayments::get_localization_service(),
+			WooPayments::get_database_cache()
 		);
 		$instance->init_hooks();
 	}
@@ -58,7 +61,7 @@ register_deactivation_hook( WCPAY_PLUGIN_FILE, 'wcpay_multi_currency_deactivated
  * Plugin deactivation hook.
  */
 function wcpay_multi_currency_deactivated() {
-	WCPay\MultiCurrency\MultiCurrency::remove_woo_admin_notes();
+	\Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency::remove_woo_admin_notes();
 }
 
 if ( ! function_exists( 'wc_get_currency_switcher_markup' ) ) {

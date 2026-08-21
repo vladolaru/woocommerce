@@ -18,21 +18,21 @@ const getNoticeText = ( filterType: string, blocking: boolean ) => {
 		return blocking
 			? __(
 					'Orders from the following countries will be blocked by the filter: ',
-					'woocommerce-payments'
+					'woocommerce'
 			  )
 			: __(
 					'Orders from the following countries will be screened by the filter: ',
-					'woocommerce-payments'
+					'woocommerce'
 			  );
 	} else if ( filterType === 'specific' ) {
 		return blocking
 			? __(
 					'Orders from outside of the following countries will be blocked by the filter: ',
-					'woocommerce-payments'
+					'woocommerce'
 			  )
 			: __(
 					'Orders from outside of the following countries will be screened by the filter: ',
-					'woocommerce-payments'
+					'woocommerce'
 			  );
 	}
 	return null;

@@ -298,11 +298,11 @@ jQuery( ( $ ) => {
 										?.i18n_unavailable_text ||
 										__(
 											'Sorry, this product is unavailable. Please choose a different combination.',
-											'woocommerce-payments'
+											'woocommerce'
 										)
 								: __(
 										'Please select your product options before proceeding.',
-										'woocommerce-payments'
+										'woocommerce'
 								  )
 						);
 						return;
@@ -324,7 +324,7 @@ jQuery( ( $ ) => {
 							addToCartErrorMessage = __(
 								'There was an error processing the product with this payment method. ' +
 									'Please add the product to the cart, instead.',
-								'woocommerce-payments'
+								'woocommerce'
 							);
 							// if the product has not been added to the cart due to a server-side error,
 							// but after the customer clicked on the button, we need to completely remove the ECE element.
@@ -357,7 +357,7 @@ jQuery( ( $ ) => {
 									id: 'pending',
 									displayName: __(
 										'Pending',
-										'woocommerce-payments'
+										'woocommerce'
 									),
 									amount: 0,
 								},

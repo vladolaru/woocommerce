@@ -63,13 +63,13 @@ const RecentDepositsList: React.FC< RecentDepositsProps > = ( {
 			<CardBody className={ `${ tableClass }__container` }>
 				<Flex className={ `${ tableClass }__row__header` }>
 					<FlexItem className={ `${ tableClass }__cell` }>
-						{ __( 'Dispatch date', 'woocommerce-payments' ) }
+						{ __( 'Dispatch date', 'woocommerce' ) }
 					</FlexItem>
 					<FlexItem className={ `${ tableClass }__cell` }>
-						{ __( 'Status', 'woocommerce-payments' ) }
+						{ __( 'Status', 'woocommerce' ) }
 					</FlexItem>
 					<FlexItem className={ `${ tableClass }__cell` }>
-						{ __( 'Amount', 'woocommerce-payments' ) }
+						{ __( 'Amount', 'woocommerce' ) }
 					</FlexItem>
 				</Flex>
 			</CardBody>

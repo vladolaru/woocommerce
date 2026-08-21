@@ -19,14 +19,14 @@ interface StatusChangeStrategies {
 }
 
 const OrderStatus = {
-	CANCELLED: __( 'cancelled', 'woocommerce-payments' ),
-	COMPLETED: __( 'completed', 'woocommerce-payments' ),
-	FAILED: __( 'failed', 'woocommerce-payments' ),
-	ON_HOLD: __( 'on-hold', 'woocommerce-payments' ),
-	PENDING: __( 'pending', 'woocommerce-payments' ),
-	PROCESSING: __( 'processing', 'woocommerce-payments' ),
-	REFUNDED: __( 'refunded', 'woocommerce-payments' ),
-	TRASH: __( 'trash', 'woocommerce-payments' ),
+	CANCELLED: __( 'cancelled', 'woocommerce' ),
+	COMPLETED: __( 'completed', 'woocommerce' ),
+	FAILED: __( 'failed', 'woocommerce' ),
+	ON_HOLD: __( 'on-hold', 'woocommerce' ),
+	PENDING: __( 'pending', 'woocommerce' ),
+	PROCESSING: __( 'processing', 'woocommerce' ),
+	REFUNDED: __( 'refunded', 'woocommerce' ),
+	TRASH: __( 'trash', 'woocommerce' ),
 };
 
 const OrderStatusCancelled = 'wc-cancelled';
@@ -65,7 +65,7 @@ function triggerCancelAuthorizationModal(
 		mixedString: __(
 			'This order has been {{authorizedNotCaptured/}} yet. Changing the status to ' +
 				'{{newOrderStatus/}} will also {{cancelAuthorization/}}. Do you want to continue?',
-			'woocommerce-payments'
+			'woocommerce'
 		),
 		components: {
 			authorizedNotCaptured: (
@@ -78,7 +78,7 @@ function triggerCancelAuthorizationModal(
 				>
 					{ __(
 						'authorized but payment has not been captured',
-						'woocommerce-payments'
+						'woocommerce'
 					) }
 				</a>
 			),
@@ -88,7 +88,7 @@ function triggerCancelAuthorizationModal(
 					href="https://woocommerce.com/document/woopayments/settings-guide/authorize-and-capture/#cancelling-authorizations"
 					rel="noopener noreferrer"
 				>
-					{ __( 'cancel the payment', 'woocommerce-payments' ) }
+					{ __( 'cancel the payment', 'woocommerce' ) }
 				</a>
 			),
 			newOrderStatus: <b>{ OrderStatusLookup[ newOrderStatus ] }</b>,
@@ -97,12 +97,12 @@ function triggerCancelAuthorizationModal(
 
 	renderModal(
 		<OrderStatusConfirmationModal
-			title={ __( 'Cancel payment', 'woocommerce-payments' ) }
+			title={ __( 'Cancel payment', 'woocommerce' ) }
 			confirmButtonText={ __(
 				'Cancel order and payment',
-				'woocommerce-payments'
+				'woocommerce'
 			) }
-			cancelButtonText={ __( 'Cancel', 'woocommerce-payments' ) }
+			cancelButtonText={ __( 'Cancel', 'woocommerce' ) }
 			confirmationMessage={ interpolatedMessage }
 			onConfirm={ () => {
 				const orderEditForm: HTMLFormElement | null =
@@ -133,7 +133,7 @@ function triggerCaptureAuthorizationModal(
 		mixedString: __(
 			'This order has been {{authorizedNotCaptured/}} yet. Changing the status to ' +
 				'{{newOrderStatus/}} will also {{captureAuthorization/}}. Do you want to continue?',
-			'woocommerce-payments'
+			'woocommerce'
 		),
 		components: {
 			authorizedNotCaptured: (
@@ -146,7 +146,7 @@ function triggerCaptureAuthorizationModal(
 				>
 					{ __(
 						'authorized but payment has not been captured',
-						'woocommerce-payments'
+						'woocommerce'
 					) }
 				</a>
 			),
@@ -158,7 +158,7 @@ function triggerCaptureAuthorizationModal(
 					}
 					rel="noopener noreferrer"
 				>
-					{ __( 'capture the payment', 'woocommerce-payments' ) }
+					{ __( 'capture the payment', 'woocommerce' ) }
 				</a>
 			),
 			newOrderStatus: <b>{ OrderStatusLookup[ newOrderStatus ] }</b>,
@@ -167,12 +167,12 @@ function triggerCaptureAuthorizationModal(
 
 	renderModal(
 		<OrderStatusConfirmationModal
-			title={ __( 'Capture payment', 'woocommerce-payments' ) }
+			title={ __( 'Capture payment', 'woocommerce' ) }
 			confirmButtonText={ __(
 				'Complete order and capture payment',
-				'woocommerce-payments'
+				'woocommerce'
 			) }
-			cancelButtonText={ __( 'Cancel', 'woocommerce-payments' ) }
+			cancelButtonText={ __( 'Cancel', 'woocommerce' ) }
 			confirmationMessage={ interpolatedMessage }
 			onConfirm={ () => {
 				const orderEditForm: HTMLFormElement | null =
@@ -202,13 +202,13 @@ function renderRefundConfirmationModal(
 ): void {
 	if ( ! canRefund ) {
 		dispatch( 'core/notices' ).createErrorNotice(
-			__( 'Order cannot be refunded', 'woocommerce-payments' )
+			__( 'Order cannot be refunded', 'woocommerce' )
 		);
 		return;
 	}
 	if ( refundAmount <= 0 ) {
 		dispatch( 'core/notices' ).createErrorNotice(
-			__( 'Invalid Refund Amount', 'woocommerce-payments' )
+			__( 'Invalid Refund Amount', 'woocommerce' )
 		);
 		return;
 	}
@@ -258,14 +258,14 @@ function handleCancelledStatus(
 				'Are you trying to issue a refund for this order? If so, please click ' +
 					'{{doNothingBold/}} and see our documentation on {{howtoIssueRefunds/}}. If you want ' +
 					'to mark this order as Cancelled without issuing a refund, click {{cancelOrderBold/}}.',
-				'woocommerce-payments'
+				'woocommerce'
 			),
 			components: {
 				doNothingBold: (
-					<b>{ __( 'Do Nothing', 'woocommerce-payments' ) }</b>
+					<b>{ __( 'Do Nothing', 'woocommerce' ) }</b>
 				),
 				cancelOrderBold: (
-					<b>{ __( 'Cancel order', 'woocommerce-payments' ) }</b>
+					<b>{ __( 'Cancel order', 'woocommerce' ) }</b>
 				),
 				howtoIssueRefunds: (
 					<a
@@ -273,7 +273,7 @@ function handleCancelledStatus(
 						href="https://woocommerce.com/document/woopayments/managing-money/#refunds"
 						rel="noopener noreferrer"
 					>
-						{ __( 'how to issue refunds', 'woocommerce-payments' ) }
+						{ __( 'how to issue refunds', 'woocommerce' ) }
 					</a>
 				),
 			},
@@ -281,12 +281,12 @@ function handleCancelledStatus(
 
 		renderModal(
 			<OrderStatusConfirmationModal
-				title={ __( 'Cancel order', 'woocommerce-payments' ) }
+				title={ __( 'Cancel order', 'woocommerce' ) }
 				confirmButtonText={ __(
 					'Cancel order',
-					'woocommerce-payments'
+					'woocommerce'
 				) }
-				cancelButtonText={ __( 'Do Nothing', 'woocommerce-payments' ) }
+				cancelButtonText={ __( 'Do Nothing', 'woocommerce' ) }
 				confirmationMessage={ confirmationMessage }
 				onConfirm={ () => {
 					const orderEditForm: HTMLFormElement | null =

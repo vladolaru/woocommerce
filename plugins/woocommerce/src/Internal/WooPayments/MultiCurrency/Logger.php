@@ -5,7 +5,7 @@
  * @package WooCommerce\Payments\MultiCurrency
  */
 
-namespace WCPay\MultiCurrency;
+namespace Automattic\WooCommerce\Internal\WooPayments\MultiCurrency;
 
 /**
  * Logger for multi-currency.
@@ -59,3 +59,5 @@ class Logger {
 		$logger->log( $level, $message, [ 'source' => self::LOG_FILE ] );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\MultiCurrency\\Logger', false ) || \class_alias( Logger::class, 'WCPay\\MultiCurrency\\Logger', false );

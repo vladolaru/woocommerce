@@ -43,7 +43,7 @@ export const getUpdateBusinessDetailsTask = (
 			/* translators: %s - formatted requirements current deadline (date) */
 			__(
 				'Update by %s to avoid a disruption in payouts.',
-				'woocommerce-payments'
+				'woocommerce'
 			),
 			formatDateTimeFromTimestamp( currentDeadline, {
 				customFormat: 'ga M j, Y',
@@ -69,14 +69,14 @@ export const getUpdateBusinessDetailsTask = (
 				/* translators: <a> - dashboard login URL */
 				__(
 					'Payments and payouts are disabled for this account until setup is completed.',
-					'woocommerce-payments'
+					'woocommerce'
 				);
 		} else {
 			accountDetailsTaskDescription =
 				/* translators: <a> - dashboard login URL */
 				__(
 					'Payments and payouts are disabled for this account until missing business information is updated.',
-					'woocommerce-payments'
+					'woocommerce'
 				);
 		}
 	}
@@ -138,11 +138,11 @@ export const getUpdateBusinessDetailsTask = (
 	let actionLabel;
 
 	if ( hasMultipleErrors ) {
-		actionLabel = __( 'More details', 'woocommerce-payments' );
+		actionLabel = __( 'More details', 'woocommerce' );
 	} else if ( ! detailsSubmitted ) {
-		actionLabel = __( 'Finish setup', 'woocommerce-payments' );
+		actionLabel = __( 'Finish setup', 'woocommerce' );
 	} else {
-		actionLabel = __( 'Update', 'woocommerce-payments' );
+		actionLabel = __( 'Update', 'woocommerce' );
 	}
 
 	return {
@@ -151,12 +151,12 @@ export const getUpdateBusinessDetailsTask = (
 		title: ! detailsSubmitted
 			? sprintf(
 					/* translators: %s: WooPayments */
-					__( 'Finish setting up %s', 'woocommerce-payments' ),
+					__( 'Finish setting up %s', 'woocommerce' ),
 					'WooPayments'
 			  )
 			: sprintf(
 					/* translators: %s: WooPayments */
-					__( 'Update %s business details', 'woocommerce-payments' ),
+					__( 'Update %s business details', 'woocommerce' ),
 					'WooPayments'
 			  ),
 		content: accountDetailsTaskDescription,

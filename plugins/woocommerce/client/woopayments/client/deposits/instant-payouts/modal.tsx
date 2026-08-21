@@ -39,7 +39,7 @@ const InstantPayoutModal: React.FC< InstantPayoutModalProps > = ( {
 		sprintf(
 			__(
 				'Need cash in a hurry? Instant payouts are available within 30 minutes for a nominal %s service fee. <a>Learn more</a>',
-				'woocommerce-payments'
+				'woocommerce'
 			),
 			feePercentage
 		),
@@ -57,7 +57,7 @@ const InstantPayoutModal: React.FC< InstantPayoutModalProps > = ( {
 
 	return (
 		<Modal
-			title={ __( 'Instant payout', 'woocommerce-payments' ) }
+			title={ __( 'Instant payout', 'woocommerce' ) }
 			onRequestClose={ onClose }
 			className="wcpay-instant-payout-modal"
 		>
@@ -66,20 +66,20 @@ const InstantPayoutModal: React.FC< InstantPayoutModalProps > = ( {
 				<li className="wcpay-instant-payout-modal__balance">
 					{ __(
 						'Balance available for instant payout: ',
-						'woocommerce-payments'
+						'woocommerce'
 					) }
 					<span>{ formatCurrency( amount ) }</span>
 				</li>
 				<li className="wcpay-instant-payout-modal__fee">
 					{ sprintf(
 						/* translators: %s - amount representing the fee percentage */
-						__( '%s service fee: ', 'woocommerce-payments' ),
+						__( '%s service fee: ', 'woocommerce' ),
 						feePercentage
 					) }
 					<span>-{ formatCurrency( fee ) }</span>
 				</li>
 				<li className="wcpay-instant-payout-modal__net">
-					{ __( 'Net payout amount: ', 'woocommerce-payments' ) }
+					{ __( 'Net payout amount: ', 'woocommerce' ) }
 					<span>{ formatExplicitCurrency( net ) }</span>
 				</li>
 			</ul>
@@ -90,7 +90,7 @@ const InstantPayoutModal: React.FC< InstantPayoutModalProps > = ( {
 					onClick={ onClose }
 					__next40pxDefaultSize
 				>
-					{ __( 'Cancel', 'woocommerce-payments' ) }
+					{ __( 'Cancel', 'woocommerce' ) }
 				</Button>
 				<Button
 					variant="primary"
@@ -101,7 +101,7 @@ const InstantPayoutModal: React.FC< InstantPayoutModalProps > = ( {
 				>
 					{ sprintf(
 						/* translators: %s: Monetary amount to pay out */
-						__( 'Pay out %s now', 'woocommerce-payments' ),
+						__( 'Pay out %s now', 'woocommerce' ),
 						formatExplicitCurrency( net )
 					) }
 				</Button>

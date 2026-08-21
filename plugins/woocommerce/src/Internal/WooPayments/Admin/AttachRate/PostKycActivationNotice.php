@@ -5,6 +5,12 @@
  * @package WooCommerce\Payments\Admin
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments\Admin\AttachRate;
+
+use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\OrderService;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -16,7 +22,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * No snooze flow — only dismiss + CTA (and dismiss is per-stage).
  */
-class WC_Payments_Post_Kyc_Activation_Notice extends WC_Payments_Abstract_Admin_Notice {
+class PostKycActivationNotice extends AbstractAdminNotice {
 
 	/**
 	 * Days after KYC completion during which the notice may be shown. Past this
@@ -67,7 +73,7 @@ class WC_Payments_Post_Kyc_Activation_Notice extends WC_Payments_Abstract_Admin_
 	 */
 	public function init_global_hooks(): void {
 		add_action(
-			'add_option_' . WC_Payments_Order_Service::HAS_LIVE_SALE_OPTION,
+			'add_option_' . OrderService::HAS_LIVE_SALE_OPTION,
 			[ $this, 'invalidate_cache' ]
 		);
 	}
@@ -80,7 +86,7 @@ class WC_Payments_Post_Kyc_Activation_Notice extends WC_Payments_Abstract_Admin_
 	 * @return int|null
 	 */
 	public function get_current_stage(): ?int {
-		$kyc_date = (int) get_option( WC_Payments_Account::KYC_COMPLETION_DATE_OPTION, 0 );
+		$kyc_date = (int) get_option( Account::KYC_COMPLETION_DATE_OPTION, 0 );
 		if ( ! $kyc_date ) {
 			return null;
 		}
@@ -195,15 +201,15 @@ class WC_Payments_Post_Kyc_Activation_Notice extends WC_Payments_Abstract_Admin_
 			return false;
 		}
 
-		if ( WC_Payments::mode()->is_test() || WC_Payments::mode()->is_dev() ) {
+		if ( WooPayments::mode()->is_test() || WooPayments::mode()->is_dev() ) {
 			return false;
 		}
 
-		if ( ! get_option( WC_Payments_Account::KYC_COMPLETION_DATE_OPTION ) ) {
+		if ( ! get_option( Account::KYC_COMPLETION_DATE_OPTION ) ) {
 			return false;
 		}
 
-		return ! WC_Payments::get_order_service()->has_live_sale();
+		return ! WooPayments::get_order_service()->has_live_sale();
 	}
 
 	/**
@@ -223,7 +229,7 @@ class WC_Payments_Post_Kyc_Activation_Notice extends WC_Payments_Abstract_Admin_
 	 * @return bool
 	 */
 	protected function is_applicable(): bool {
-		return ! get_option( WC_Payments_Order_Service::HAS_LIVE_SALE_OPTION )
+		return ! get_option( OrderService::HAS_LIVE_SALE_OPTION )
 			&& null !== $this->get_current_stage();
 	}
 
@@ -306,3 +312,5 @@ class WC_Payments_Post_Kyc_Activation_Notice extends WC_Payments_Abstract_Admin_
 		return in_array( $stage, self::STAGES, true ) ? $stage : null;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Post_Kyc_Activation_Notice', false ) || \class_alias( PostKycActivationNotice::class, 'WC_Payments_Post_Kyc_Activation_Notice', false );

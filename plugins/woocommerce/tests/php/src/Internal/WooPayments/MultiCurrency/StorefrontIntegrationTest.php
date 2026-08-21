@@ -5,13 +5,17 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\MultiCurrency\MultiCurrency;
-use WCPay\MultiCurrency\StorefrontIntegration;
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\MultiCurrency;
+
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\StorefrontIntegration;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+use PHPUnit_Framework_MockObject_MockObject;
 
 /**
  * WCPay\MultiCurrency\StorefrontIntegration unit tests.
  */
-class WCPay_Multi_Currency_Storefront_Integration_Tests extends WCPAY_UnitTestCase {
+class StorefrontIntegrationTest extends WooPaymentsUnitTestCase {
 	/**
 	 * Mock MultiCurrency.
 	 *

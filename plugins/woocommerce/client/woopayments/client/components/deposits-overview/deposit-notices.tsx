@@ -29,7 +29,7 @@ export const SuspendedDepositNotice: React.FC = () => {
 				/** translators: {{strong}}: placeholders are opening and closing strong tags. {{suspendLink}}: is a <a> link element */
 				mixedString: __(
 					'Your payouts are {{strong}}temporarily suspended{{/strong}}. {{suspendLink}}Learn more{{/suspendLink}}',
-					'woocommerce-payments'
+					'woocommerce'
 				),
 				components: {
 					strong: <strong />,
@@ -59,7 +59,7 @@ export const NewAccountWaitingPeriodNotice: React.FC = () => (
 		{ interpolateComponents( {
 			mixedString: __(
 				'Payout scheduling becomes available after the standard 7-day waiting period for new accounts is complete. {{learnMoreLink}}Learn more{{/learnMoreLink}}',
-				'woocommerce-payments'
+				'woocommerce'
 			),
 			components: {
 				learnMoreLink: (
@@ -91,7 +91,7 @@ export const NegativeBalanceDepositsPausedNotice: React.FC = () => (
 				/* translators: %s: WooPayments */
 				__(
 					'Payouts may be interrupted while your %s balance remains negative. {{whyLink}}Why?{{/whyLink}}',
-					'woocommerce-payments'
+					'woocommerce'
 				),
 				'WooPayments'
 			),
@@ -126,7 +126,7 @@ export const DepositMinimumBalanceNotice: React.FC< {
 					/* translators: %s: a formatted currency amount, e.g. $5.00 USD */
 					__(
 						'Payouts are paused while your available funds balance remains below %s. {{learnMoreLink}}Learn more{{/learnMoreLink}}',
-						'woocommerce-payments'
+						'woocommerce'
 					),
 					minimumDepositAmountFormatted
 				),
@@ -154,7 +154,7 @@ export const NoFundsAvailableForDepositNotice: React.FC = () => (
 		{ interpolateComponents( {
 			mixedString: __(
 				'You have no funds available. {{whyLink}}Why?{{/whyLink}}',
-				'woocommerce-payments'
+				'woocommerce'
 			),
 			components: {
 				whyLink: (
@@ -197,7 +197,7 @@ export const DepositFailureNotice: React.FC< {
 			{ interpolateComponents( {
 				mixedString: __(
 					'Payouts are currently paused because a recent payout failed. Please {{updateLink}}update your bank account details{{/updateLink}}.',
-					'woocommerce-payments'
+					'woocommerce'
 				),
 				components: {
 					updateLink: (

@@ -5,7 +5,7 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Internal\Proxy;
+namespace Automattic\WooCommerce\Internal\WooPayments\Proxy;
 
 /**
  * Hooks Proxy
@@ -55,3 +55,5 @@ class HooksProxy {
 		return apply_filters( $hook_name, $value, ...$args ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment -- Generic proxy dispatching a dynamic hook name; documented by the caller.
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Internal\\Proxy\\HooksProxy', false ) || \class_alias( HooksProxy::class, 'WCPay\\Internal\\Proxy\\HooksProxy', false );

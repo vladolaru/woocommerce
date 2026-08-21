@@ -43,15 +43,15 @@ const formatPaymentMethodDetails = ( charge ) => {
 
 	// Generate the full funding type.
 	const fundingTypes = {
-		credit: __( 'credit', 'woocommerce-payments' ),
-		debit: __( 'debit', 'woocommerce-payments' ),
-		prepaid: __( 'prepaid', 'woocommerce-payments' ),
-		unknown: __( 'unknown', 'woocommerce-payments' ),
+		credit: __( 'credit', 'woocommerce' ),
+		debit: __( 'debit', 'woocommerce' ),
+		prepaid: __( 'prepaid', 'woocommerce' ),
+		unknown: __( 'unknown', 'woocommerce' ),
 	};
 	const cardType = network
 		? sprintf(
 				// Translators: %1$s card brand, %2$s card funding (prepaid, credit, etc.).
-				__( '%1$s %2$s card', 'woocommerce-payments' ),
+				__( '%1$s %2$s card', 'woocommerce' ),
 				network === 'jcb'
 					? network.toUpperCase()
 					: network.charAt( 0 ).toUpperCase() + network.slice( 1 ), // Brand
@@ -83,14 +83,14 @@ const formatPaymentMethodDetails = ( charge ) => {
  */
 const paymentMethodPlaceholders = {
 	last4: '0000',
-	fingerprint: __( 'fingerprint placeholder', 'woocommerce-payments' ),
-	date: __( 'date placeholder', 'woocommerce-payments' ),
-	cardType: __( 'card type placeholder', 'woocommerce-payments' ),
-	id: __( 'id placeholder', 'woocommerce-payments' ),
-	name: __( 'name placeholder', 'woocommerce-payments' ),
-	email: __( 'email placeholder', 'woocommerce-payments' ),
-	formattedAddress: __( 'address placeholder', 'woocommerce-payments' ),
-	country: __( 'country placeholder', 'woocommerce-payments' ),
+	fingerprint: __( 'fingerprint placeholder', 'woocommerce' ),
+	date: __( 'date placeholder', 'woocommerce' ),
+	cardType: __( 'card type placeholder', 'woocommerce' ),
+	id: __( 'id placeholder', 'woocommerce' ),
+	name: __( 'name placeholder', 'woocommerce' ),
+	email: __( 'email placeholder', 'woocommerce' ),
+	formattedAddress: __( 'address placeholder', 'woocommerce' ),
+	country: __( 'country placeholder', 'woocommerce' ),
 	cvcCheck: null,
 	line1Check: null,
 	postalCodeCheck: null,
@@ -125,7 +125,7 @@ const CardDetails = ( { charge = {}, isLoading } ) => {
 			<div className="payment-method-details__column">
 				<Detail
 					isLoading={ isLoading }
-					label={ __( 'Number', 'woocommerce-payments' ) }
+					label={ __( 'Number', 'woocommerce' ) }
 				>
 					{ last4 ? (
 						<>&bull;&bull;&bull;&bull;&nbsp;{ last4 }</>
@@ -136,21 +136,21 @@ const CardDetails = ( { charge = {}, isLoading } ) => {
 
 				<Detail
 					isLoading={ isLoading }
-					label={ __( 'Expires', 'woocommerce-payments' ) }
+					label={ __( 'Expires', 'woocommerce' ) }
 				>
 					{ date ?? '–' }
 				</Detail>
 
 				<Detail
 					isLoading={ isLoading }
-					label={ __( 'Type', 'woocommerce-payments' ) }
+					label={ __( 'Type', 'woocommerce' ) }
 				>
 					{ cardType ?? '–' }
 				</Detail>
 
 				<Detail
 					isLoading={ isLoading }
-					label={ __( 'ID', 'woocommerce-payments' ) }
+					label={ __( 'ID', 'woocommerce' ) }
 				>
 					{ !! id ? id : '–' }
 				</Detail>
@@ -159,21 +159,21 @@ const CardDetails = ( { charge = {}, isLoading } ) => {
 			<div className="payment-method-details__column">
 				<Detail
 					isLoading={ isLoading }
-					label={ __( 'Owner', 'woocommerce-payments' ) }
+					label={ __( 'Owner', 'woocommerce' ) }
 				>
 					{ name }
 				</Detail>
 
 				<Detail
 					isLoading={ isLoading }
-					label={ __( 'Owner email', 'woocommerce-payments' ) }
+					label={ __( 'Owner email', 'woocommerce' ) }
 				>
 					{ email }
 				</Detail>
 
 				<Detail
 					isLoading={ isLoading }
-					label={ __( 'Address', 'woocommerce-payments' ) }
+					label={ __( 'Address', 'woocommerce' ) }
 				>
 					<span
 						dangerouslySetInnerHTML={ {
@@ -184,21 +184,21 @@ const CardDetails = ( { charge = {}, isLoading } ) => {
 
 				<Detail
 					isLoading={ isLoading }
-					label={ __( 'Origin', 'woocommerce-payments' ) }
+					label={ __( 'Origin', 'woocommerce' ) }
 				>
 					{ country }
 				</Detail>
 
 				<Detail
 					isLoading={ isLoading }
-					label={ __( 'CVC check', 'woocommerce-payments' ) }
+					label={ __( 'CVC check', 'woocommerce' ) }
 				>
 					<Check checked={ cvcCheck } />
 				</Detail>
 
 				<Detail
 					isLoading={ isLoading }
-					label={ __( 'Street check', 'woocommerce-payments' ) }
+					label={ __( 'Street check', 'woocommerce' ) }
 				>
 					<Check checked={ line1Check } />
 				</Detail>
@@ -207,7 +207,7 @@ const CardDetails = ( { charge = {}, isLoading } ) => {
 					isLoading={ isLoading }
 					label={
 						/* translators: Label for results of a postal code (ZIP code, in US) check performed by a credit card issuer. */
-						__( 'Postal code check', 'woocommerce-payments' )
+						__( 'Postal code check', 'woocommerce' )
 					}
 				>
 					<Check checked={ postalCodeCheck } />

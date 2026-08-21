@@ -5,9 +5,9 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Migrations;
+namespace Automattic\WooCommerce\Internal\WooPayments\Migrations;
 
-use WC_Payment_Gateway_WCPay;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -18,7 +18,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * @since 2.6.0
  */
-class Allowed_Payment_Request_Button_Types_Update {
+class AllowedPaymentRequestButtonTypesUpdate {
 
 	/**
 	 * Version in which this migration was introduced.
@@ -30,16 +30,16 @@ class Allowed_Payment_Request_Button_Types_Update {
 	/**
 	 * WCPay gateway.
 	 *
-	 * @var WC_Payment_Gateway_WCPay
+	 * @var Gateway
 	 */
 	private $gateway;
 
 	/**
 	 * Allowed_Payment_Request_Button_Types_Update constructor.
 	 *
-	 * @param WC_Payment_Gateway_WCPay $gateway WCPay gateway.
+	 * @param Gateway $gateway WCPay gateway.
 	 */
-	public function __construct( WC_Payment_Gateway_WCPay $gateway ) {
+	public function __construct( Gateway $gateway ) {
 		$this->gateway = $gateway;
 	}
 
@@ -90,3 +90,5 @@ class Allowed_Payment_Request_Button_Types_Update {
 		return $button_type;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Migrations\\Allowed_Payment_Request_Button_Types_Update', false ) || \class_alias( AllowedPaymentRequestButtonTypesUpdate::class, 'WCPay\\Migrations\\Allowed_Payment_Request_Button_Types_Update', false );

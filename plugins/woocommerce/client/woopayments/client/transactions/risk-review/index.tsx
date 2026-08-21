@@ -67,7 +67,7 @@ export const RiskReviewList = (): JSX.Element => {
 
 	let summary;
 
-	const title = __( 'Flagged transactions', 'woocommerce-payments' );
+	const title = __( 'Flagged transactions', 'woocommerce' );
 
 	const isTransactionsSummaryLoaded =
 		transactionsSummary.count !== undefined &&
@@ -78,7 +78,7 @@ export const RiskReviewList = (): JSX.Element => {
 	if ( isTransactionsSummaryLoaded ) {
 		summary = [
 			{
-				label: __( 'transactions(s)', 'woocommerce-payments' ),
+				label: __( 'transactions(s)', 'woocommerce' ),
 				value: String( totalRows ),
 			},
 		];
@@ -86,7 +86,7 @@ export const RiskReviewList = (): JSX.Element => {
 		if ( totalRows > 0 && transactionsSummary.currencies?.length === 1 ) {
 			// Only show the total if there is one currency available
 			summary.push( {
-				label: __( 'pending', 'woocommerce-payments' ),
+				label: __( 'pending', 'woocommerce' ),
 				value: `${ formatExplicitCurrency(
 					transactionsSummary.total as number,
 					transactionsSummary.currencies[ 0 ]
@@ -112,7 +112,7 @@ export const RiskReviewList = (): JSX.Element => {
 
 	const searchPlaceholder = __(
 		'Search by order number or customer name',
-		'woocommerce-payments'
+		'woocommerce'
 	);
 
 	const downloadable = !! rows.length;
@@ -153,7 +153,7 @@ export const RiskReviewList = (): JSX.Element => {
 				'error',
 				__(
 					'There was a problem generating your export.',
-					'woocommerce-payments'
+					'woocommerce'
 				)
 			);
 		}

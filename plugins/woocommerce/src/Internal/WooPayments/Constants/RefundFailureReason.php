@@ -5,7 +5,7 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Constants;
+namespace Automattic\WooCommerce\Internal\WooPayments\Constants;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @phpstan-immutable
  */
-class Refund_Failure_Reason extends Base_Constant {
+class RefundFailureReason extends BaseConstant {
 	const LOST_OR_STOLEN_CARD                = 'lost_or_stolen_card';
 	const EXPIRED_OR_CANCELED_CARD           = 'expired_or_canceled_card';
 	const CHARGE_FOR_PENDING_REFUND_DISPUTED = 'charge_for_pending_refund_disputed';
@@ -34,15 +34,17 @@ class Refund_Failure_Reason extends Base_Constant {
 	 */
 	public static function get_failure_message( string $failure_reason ): string {
 		$messages = [
-			self::LOST_OR_STOLEN_CARD                => __( 'The card used for the original payment has been reported lost or stolen.', 'woocommerce-payments' ),
-			self::EXPIRED_OR_CANCELED_CARD           => __( 'The card used for the original payment has expired or been canceled.', 'woocommerce-payments' ),
-			self::CHARGE_FOR_PENDING_REFUND_DISPUTED => __( 'The charge for this refund is being disputed by the customer.', 'woocommerce-payments' ),
-			self::INSUFFICIENT_FUNDS                 => __( 'Insufficient funds in your WooPayments balance.', 'woocommerce-payments' ),
-			self::DECLINED                           => __( 'The refund was declined by the card issuer.', 'woocommerce-payments' ),
-			self::MERCHANT_REQUEST                   => __( 'The refund was canceled at your request.', 'woocommerce-payments' ),
-			self::UNKNOWN                            => __( 'An unknown error occurred while processing the refund.', 'woocommerce-payments' ),
+			self::LOST_OR_STOLEN_CARD                => __( 'The card used for the original payment has been reported lost or stolen.', 'woocommerce' ),
+			self::EXPIRED_OR_CANCELED_CARD           => __( 'The card used for the original payment has expired or been canceled.', 'woocommerce' ),
+			self::CHARGE_FOR_PENDING_REFUND_DISPUTED => __( 'The charge for this refund is being disputed by the customer.', 'woocommerce' ),
+			self::INSUFFICIENT_FUNDS                 => __( 'Insufficient funds in your WooPayments balance.', 'woocommerce' ),
+			self::DECLINED                           => __( 'The refund was declined by the card issuer.', 'woocommerce' ),
+			self::MERCHANT_REQUEST                   => __( 'The refund was canceled at your request.', 'woocommerce' ),
+			self::UNKNOWN                            => __( 'An unknown error occurred while processing the refund.', 'woocommerce' ),
 		];
 
 		return $messages[ $failure_reason ] ?? $messages[ self::UNKNOWN ];
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Constants\\Refund_Failure_Reason', false ) || \class_alias( RefundFailureReason::class, 'WCPay\\Constants\\Refund_Failure_Reason', false );

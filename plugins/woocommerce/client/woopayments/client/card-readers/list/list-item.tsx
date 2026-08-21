@@ -14,8 +14,8 @@ const CardReaderListItem: React.FunctionComponent< {
 	const { id, device_type: deviceType, is_active: isActive } = reader;
 
 	const status = isActive
-		? __( 'Active', 'woocommerce-payments' )
-		: __( 'Inactive', 'woocommerce-payments' );
+		? __( 'Active', 'woocommerce' )
+		: __( 'Inactive', 'woocommerce' );
 
 	return (
 		<li className={ clsx( 'card-readers-item', id ) }>

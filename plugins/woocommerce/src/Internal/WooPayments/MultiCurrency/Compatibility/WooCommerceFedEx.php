@@ -5,9 +5,9 @@
  * @package WCPay\MultiCurrency\Compatibility
  */
 
-namespace WCPay\MultiCurrency\Compatibility;
+namespace Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Compatibility;
 
-use WCPay\MultiCurrency\MultiCurrency;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency;
 
 /**
  * Class that controls Multi Currency Compatibility with WooCommerce FedEx Plugin.
@@ -80,3 +80,5 @@ class WooCommerceFedEx extends BaseCompatibility {
 		return $should_return;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\MultiCurrency\\Compatibility\\WooCommerceFedEx', false ) || \class_alias( WooCommerceFedEx::class, 'WCPay\\MultiCurrency\\Compatibility\\WooCommerceFedEx', false );

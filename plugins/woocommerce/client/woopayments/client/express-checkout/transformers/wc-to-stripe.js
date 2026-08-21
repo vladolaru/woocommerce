@@ -111,7 +111,7 @@ export const transformCartDataForDisplayItems = ( rawCartData ) => {
 					: shippingAmount,
 				cartData.totals
 			),
-			name: __( 'Shipping', 'woocommerce-payments' ),
+			name: __( 'Shipping', 'woocommerce' ),
 		} );
 	}
 
@@ -131,7 +131,7 @@ export const transformCartDataForDisplayItems = ( rawCartData ) => {
 					: discountsAmount,
 				cartData.totals
 			),
-			name: __( 'Discount', 'woocommerce-payments' ),
+			name: __( 'Discount', 'woocommerce' ),
 		} );
 	}
 
@@ -148,7 +148,7 @@ export const transformCartDataForDisplayItems = ( rawCartData ) => {
 					: feesAmount,
 				cartData.totals
 			),
-			name: __( 'Fees', 'woocommerce-payments' ),
+			name: __( 'Fees', 'woocommerce' ),
 		} );
 	}
 
@@ -156,7 +156,7 @@ export const transformCartDataForDisplayItems = ( rawCartData ) => {
 	if ( taxAmount && ! displayPriceIncludingTax ) {
 		displayItems.push( {
 			amount: transformPrice( taxAmount, cartData.totals ),
-			name: __( 'Tax', 'woocommerce-payments' ),
+			name: __( 'Tax', 'woocommerce' ),
 		} );
 	}
 
@@ -164,7 +164,7 @@ export const transformCartDataForDisplayItems = ( rawCartData ) => {
 	if ( refundAmount ) {
 		displayItems.push( {
 			amount: -transformPrice( refundAmount, cartData.totals ),
-			name: __( 'Refund', 'woocommerce-payments' ),
+			name: __( 'Refund', 'woocommerce' ),
 		} );
 	}
 

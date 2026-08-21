@@ -5,12 +5,20 @@
  * @package WooCommerce\Payments\Tests
  */
 
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Subscriptions;
+
 use Automattic\Jetpack\Constants;
+use Automattic\WooCommerce\Internal\WooPayments\Subscriptions\SubscriptionMigrationLogHandler;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+use ReflectionClass;
+use WC_Log_Handler_DB;
+use WC_Log_Handler_File;
+use WC_Logger;
 
 /**
  * WC_Payments_Subscription_Migration_Log_Handler_Test unit tests.
  */
-class WC_Payments_Subscription_Migration_Log_Handler_Test extends WCPAY_UnitTestCase {
+class SubscriptionMigrationLogHandlerTest extends WooPaymentsUnitTestCase {
 
 	/**
 	 * A log source used for testing dummy logs.
@@ -35,7 +43,7 @@ class WC_Payments_Subscription_Migration_Log_Handler_Test extends WCPAY_UnitTest
 			$wpdb->prepare(
 				"DELETE FROM {$wpdb->prefix}woocommerce_log
 				WHERE source IN ( %s, %s )",
-				WC_Payments_Subscription_Migration_Log_Handler::HANDLE,
+				SubscriptionMigrationLogHandler::HANDLE,
 				$this->test_log_source
 			)
 		);
@@ -54,9 +62,9 @@ class WC_Payments_Subscription_Migration_Log_Handler_Test extends WCPAY_UnitTest
 
 		$mock_logger->expects( $this->once() )
 			->method( 'debug' )
-			->with( 'test message', [ 'source' => WC_Payments_Subscription_Migration_Log_Handler::HANDLE ] );
+			->with( 'test message', [ 'source' => SubscriptionMigrationLogHandler::HANDLE ] );
 
-		$logger = new WC_Payments_Subscription_Migration_Log_Handler();
+		$logger = new SubscriptionMigrationLogHandler();
 
 		$reflection = new ReflectionClass( $logger );
 		$property   = $reflection->getProperty( 'logger' );
@@ -76,7 +84,7 @@ class WC_Payments_Subscription_Migration_Log_Handler_Test extends WCPAY_UnitTest
 		$log_dir = trailingslashit( WC_LOG_DIR );
 
 		// Log a message to create the migration file.
-		$logger = new WC_Payments_Subscription_Migration_Log_Handler();
+		$logger = new SubscriptionMigrationLogHandler();
 		$logger->init_hooks();
 		$logger->log( $message );
 
@@ -107,7 +115,7 @@ class WC_Payments_Subscription_Migration_Log_Handler_Test extends WCPAY_UnitTest
 		$today                = gmdate( 'Y-m-d' );
 
 		foreach ( WC_Log_Handler_File::get_log_files() as $log_file_name ) {
-			if ( strpos( $log_file_name, WC_Payments_Subscription_Migration_Log_Handler::HANDLE ) === 0 ) {
+			if ( strpos( $log_file_name, SubscriptionMigrationLogHandler::HANDLE ) === 0 ) {
 				$migration_file_found = true;
 				$migration_file_path  = $log_dir . $log_file_name;
 
@@ -127,7 +135,7 @@ class WC_Payments_Subscription_Migration_Log_Handler_Test extends WCPAY_UnitTest
 	 * This ensures memory-efficient stream-based merging maintains proper log order.
 	 */
 	public function test_extend_life_of_migration_file_logs_merges_files_in_chronological_order() {
-		$logger = new WC_Payments_Subscription_Migration_Log_Handler();
+		$logger = new SubscriptionMigrationLogHandler();
 		$logger->init_hooks();
 
 		$log_dir       = trailingslashit( WC_LOG_DIR );
@@ -135,9 +143,9 @@ class WC_Payments_Subscription_Migration_Log_Handler_Test extends WCPAY_UnitTest
 		$new_message   = 'New message from today';
 		$today         = gmdate( 'Y-m-d' );
 		$old_date      = gmdate( 'Y-m-d', time() - DAY_IN_SECONDS );
-		$hash          = wp_hash( WC_Payments_Subscription_Migration_Log_Handler::HANDLE );
-		$old_file_name = WC_Payments_Subscription_Migration_Log_Handler::HANDLE . "-{$old_date}-{$hash}.log";
-		$new_file_name = WC_Payments_Subscription_Migration_Log_Handler::HANDLE . "-{$today}-{$hash}.log";
+		$hash          = wp_hash( SubscriptionMigrationLogHandler::HANDLE );
+		$old_file_name = SubscriptionMigrationLogHandler::HANDLE . "-{$old_date}-{$hash}.log";
+		$new_file_name = SubscriptionMigrationLogHandler::HANDLE . "-{$today}-{$hash}.log";
 		$old_file_path = $log_dir . $old_file_name;
 		$new_file_path = $log_dir . $new_file_name;
 
@@ -184,7 +192,7 @@ class WC_Payments_Subscription_Migration_Log_Handler_Test extends WCPAY_UnitTest
 		global $wpdb;
 
 		$db_logger = $this->get_logger_with_db_log_handler();
-		$logger    = new WC_Payments_Subscription_Migration_Log_Handler();
+		$logger    = new SubscriptionMigrationLogHandler();
 		$logger->init_hooks();
 
 		$this->set_logger_property( $logger, $db_logger );
@@ -201,7 +209,7 @@ class WC_Payments_Subscription_Migration_Log_Handler_Test extends WCPAY_UnitTest
 				"UPDATE {$wpdb->prefix}woocommerce_log
 				SET timestamp = DATE_SUB( timestamp, INTERVAL 1 YEAR )
 				WHERE source IN ( %s, %s )",
-				WC_Payments_Subscription_Migration_Log_Handler::HANDLE,
+				SubscriptionMigrationLogHandler::HANDLE,
 				$this->test_log_source
 			)
 		);
@@ -213,7 +221,7 @@ class WC_Payments_Subscription_Migration_Log_Handler_Test extends WCPAY_UnitTest
 				FROM {$wpdb->prefix}woocommerce_log
 				WHERE source IN ( %s, %s )
 				GROUP BY source",
-				WC_Payments_Subscription_Migration_Log_Handler::HANDLE,
+				SubscriptionMigrationLogHandler::HANDLE,
 				$this->test_log_source
 			),
 			ARRAY_A
@@ -222,8 +230,8 @@ class WC_Payments_Subscription_Migration_Log_Handler_Test extends WCPAY_UnitTest
 		$results = wp_list_pluck( $results, 'count', 'source' );
 
 		// Confirm our migration and dummy entries exist.
-		$this->assertArrayHasKey( WC_Payments_Subscription_Migration_Log_Handler::HANDLE, $results );
-		$this->assertEquals( 1, $results[ WC_Payments_Subscription_Migration_Log_Handler::HANDLE ] );
+		$this->assertArrayHasKey( SubscriptionMigrationLogHandler::HANDLE, $results );
+		$this->assertEquals( 1, $results[ SubscriptionMigrationLogHandler::HANDLE ] );
 		$this->assertArrayHasKey( $this->test_log_source, $results );
 		$this->assertEquals( 1, $results[ $this->test_log_source ] );
 
@@ -236,7 +244,7 @@ class WC_Payments_Subscription_Migration_Log_Handler_Test extends WCPAY_UnitTest
 				FROM {$wpdb->prefix}woocommerce_log
 				WHERE source IN ( %s, %s )
 				GROUP BY source",
-				WC_Payments_Subscription_Migration_Log_Handler::HANDLE,
+				SubscriptionMigrationLogHandler::HANDLE,
 				$this->test_log_source
 			),
 			ARRAY_A
@@ -248,8 +256,8 @@ class WC_Payments_Subscription_Migration_Log_Handler_Test extends WCPAY_UnitTest
 		$this->assertFalse( isset( $results[ $this->test_log_source ] ) );
 
 		// Confirm our migration entries are still there.
-		$this->assertArrayHasKey( WC_Payments_Subscription_Migration_Log_Handler::HANDLE, $results );
-		$this->assertEquals( 1, $results[ WC_Payments_Subscription_Migration_Log_Handler::HANDLE ] );
+		$this->assertArrayHasKey( SubscriptionMigrationLogHandler::HANDLE, $results );
+		$this->assertEquals( 1, $results[ SubscriptionMigrationLogHandler::HANDLE ] );
 	}
 
 	// HELPER FUNCTIONS.
@@ -261,7 +269,7 @@ class WC_Payments_Subscription_Migration_Log_Handler_Test extends WCPAY_UnitTest
 		$logs = [];
 
 		foreach ( WC_Log_Handler_File::get_log_files() as $log_file_name ) {
-			$is_migration_log = strpos( $log_file_name, WC_Payments_Subscription_Migration_Log_Handler::HANDLE ) === 0;
+			$is_migration_log = strpos( $log_file_name, SubscriptionMigrationLogHandler::HANDLE ) === 0;
 			$is_test_log      = strpos( $log_file_name, $this->test_log_source ) === 0;
 
 			if ( $is_migration_log || $is_test_log ) {
@@ -291,7 +299,7 @@ class WC_Payments_Subscription_Migration_Log_Handler_Test extends WCPAY_UnitTest
 	/**
 	 * Sets the private $logger property of a WC_Payments_Subscription_Migration_Log_Handler instance.
 	 *
-	 * @param WC_Payments_Subscription_Migration_Log_Handler $logger
+	 * @param SubscriptionMigrationLogHandler $logger
 	 * @param WC_Logger $wc_logger
 	 */
 	private function set_logger_property( $logger, $wc_logger ) {

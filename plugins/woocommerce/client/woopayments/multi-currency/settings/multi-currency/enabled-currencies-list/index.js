@@ -25,14 +25,14 @@ import { SettingsSection } from 'multi-currency/interface/components';
 
 const EnabledCurrenciesSettingsDescription = () => (
 	<>
-		<h2>{ __( 'Enabled currencies', 'woocommerce-payments' ) }</h2>
+		<h2>{ __( 'Enabled currencies', 'woocommerce' ) }</h2>
 		<p>
 			{ createInterpolateElement(
 				__(
 					'Accept payments in multiple currencies. Prices are converted ' +
 						'based on exchange rates and rounding rules. <learnMoreLink>' +
 						'Learn more</learnMoreLink>',
-					'woocommerce-payments'
+					'woocommerce'
 				),
 				{
 					learnMoreLink: (
@@ -70,8 +70,8 @@ const EnabledCurrencies = () => {
 				<CardBody
 					className={ `${ classBase }__enabled-currencies-header` }
 				>
-					<div>{ __( 'Name', 'woocommerce-payments' ) }</div>
-					<div>{ __( 'Exchange rate', 'woocommerce-payments' ) }</div>
+					<div>{ __( 'Name', 'woocommerce' ) }</div>
+					<div>{ __( 'Exchange rate', 'woocommerce' ) }</div>
 					<div />
 				</CardBody>
 				<CardDivider />

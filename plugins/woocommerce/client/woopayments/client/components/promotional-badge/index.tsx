@@ -35,7 +35,7 @@ const PromotionalBadge: React.FC< PromotionalBadgeProps > = ( {
 	message,
 	tooltip,
 	type = 'success',
-	tooltipLabel = __( 'More information', 'woocommerce-payments' ),
+	tooltipLabel = __( 'More information', 'woocommerce' ),
 	tcUrl,
 	tcLabel,
 } ) => {

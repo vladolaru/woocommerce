@@ -5,13 +5,16 @@
  * @package WooCommerce\Payments\Tests
  */
 
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers;
+
 use Automattic\WooCommerce\Blocks\Package;
 use Automattic\WooCommerce\Blocks\RestApi;
+use Exception;
 
 /**
  * Class WC_Blocks_REST_API_Registration_Preventer.
  */
-class WC_Blocks_REST_API_Registration_Preventer {
+class BlocksRestApiRegistrationPreventer {
 
 	public static function prevent() {
 		add_action( 'rest_api_init', [ __CLASS__, 'deregister_wc_blocks_rest_api' ], 5 );

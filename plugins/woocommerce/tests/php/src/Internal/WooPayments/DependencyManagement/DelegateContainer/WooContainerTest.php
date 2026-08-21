@@ -5,16 +5,16 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Tests\Internal\DependencyManagement\DelegateContainer;
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\DependencyManagement\DelegateContainer;
 
-use WCPAY_UnitTestCase;
-use WCPay\Internal\DependencyManagement\DelegateContainer\WooContainer;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+use Automattic\WooCommerce\Internal\WooPayments\DependencyManagement\DelegateContainer\WooContainer;
 use Automattic\WooCommerce\Utilities\PluginUtil;
 
 /**
  * Tests for the Woo delegate container.
  */
-class WooContainerTest extends WCPAY_UnitTestCase {
+class WooContainerTest extends WooPaymentsUnitTestCase {
 	/**
 	 * Holds the container, which will be tested.
 	 *
@@ -25,7 +25,7 @@ class WooContainerTest extends WCPAY_UnitTestCase {
 	/**
 	 * Sets up the container.
 	 */
-	protected function setUp(): void {
+	public function setUp(): void {
 		parent::setUp();
 		$this->sut = new WooContainer();
 	}

@@ -5,45 +5,45 @@
  * @package WooCommerce Payments
  */
 
-namespace WCPay\Core;
+namespace Automattic\WooCommerce\Internal\WooPayments\Core;
 
-use WCPay\Exceptions\API_Exception;
-use WC_Payments_Customer_Service;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
+use Automattic\WooCommerce\Internal\WooPayments\CustomerService;
 use WP_User;
 use WC_Customer;
 use WC_Order;
-use WC_Payments_Token_Service;
+use Automattic\WooCommerce\Internal\WooPayments\TokenService;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * Class handling any customer functionality
  */
-class WC_Payments_Customer_Service_API {
+class CustomerServiceApi {
 
 	/**
 	 * Internal Customer_Service instance to invoke.
 	 *
-	 * @var WC_Payments_Customer_Service
+	 * @var CustomerService
 	 */
 	private $customer_service;
 
 	/**
 	 * Internal Token_Service instance to invoke.
 	 *
-	 * @var WC_Payments_Token_Service
+	 * @var TokenService
 	 */
 	private $token_service;
 
 	/**
 	 * Class constructor
 	 *
-	 * @param WC_Payments_Customer_Service $customer_service Customer Service instance.
-	 * @param WC_Payments_Token_Service    $token_service Token Service instance.
+	 * @param CustomerService $customer_service Customer Service instance.
+	 * @param TokenService    $token_service Token Service instance.
 	 */
 	public function __construct(
-		WC_Payments_Customer_Service $customer_service,
-		WC_Payments_Token_Service $token_service
+		CustomerService $customer_service,
+		TokenService $token_service
 	) {
 		$this->customer_service = $customer_service;
 		$this->token_service    = $token_service;
@@ -68,7 +68,7 @@ class WC_Payments_Customer_Service_API {
 	 *
 	 * @return string The created customer's ID
 	 *
-	 * @throws API_Exception Error creating customer.
+	 * @throws ApiException Error creating customer.
 	 */
 	public function create_customer_for_user( WP_User $user, array $customer_data ): string {
 		return $this->customer_service->create_customer_for_user( $user, $customer_data );
@@ -83,7 +83,7 @@ class WC_Payments_Customer_Service_API {
 	 *
 	 * @return string The updated customer's ID. Can be different to the ID parameter if the customer was re-created.
 	 *
-	 * @throws API_Exception Error updating the customer.
+	 * @throws ApiException Error updating the customer.
 	 */
 	public function update_customer_for_user( string $customer_id, WP_User $user, array $customer_data ): string {
 		return $this->customer_service->update_customer_for_user( $customer_id, $user, $customer_data );
@@ -105,7 +105,7 @@ class WC_Payments_Customer_Service_API {
 	 * @param string $customer_id The customer ID.
 	 * @param string $type        Type of payment methods to fetch.
 	 *
-	 * @throws API_Exception We only handle 'resource_missing' code types and rethrow anything else.
+	 * @throws ApiException We only handle 'resource_missing' code types and rethrow anything else.
 	 */
 	public function get_payment_methods_for_customer( $customer_id, $type = 'card' ) {
 		return $this->customer_service->get_payment_methods_for_customer( $customer_id, $type );
@@ -140,7 +140,7 @@ class WC_Payments_Customer_Service_API {
 	 * @return array Customer data.
 	 */
 	public static function map_customer_data( WC_Order $wc_order, WC_Customer $wc_customer ): array {
-		return WC_Payments_Customer_Service::map_customer_data( $wc_order, $wc_customer );
+		return CustomerService::map_customer_data( $wc_order, $wc_customer );
 	}
 
 	/**
@@ -158,7 +158,7 @@ class WC_Payments_Customer_Service_API {
 	 * @param WC_Order $order WC Order object.
 	 *
 	 * @return string|null    WCPay customer ID.
-	 * @throws API_Exception  If there's an error creating customer.
+	 * @throws ApiException  If there's an error creating customer.
 	 */
 	public function get_customer_id_for_order( $order ) {
 		return $this->customer_service->get_customer_id_for_order( $order );
@@ -196,3 +196,5 @@ class WC_Payments_Customer_Service_API {
 		return $this->customer_service->get_prepared_customer_data();
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Core\\WC_Payments_Customer_Service_API', false ) || \class_alias( CustomerServiceApi::class, 'WCPay\\Core\\WC_Payments_Customer_Service_API', false );

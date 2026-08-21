@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace WCPay\Vendor\League\Container\Inflector;
+namespace Automattic\WooCommerce\Internal\WooPayments\Vendor\League\Container\Inflector;
 
-use WCPay\Vendor\League\Container\Argument\ArgumentResolverInterface;
-use WCPay\Vendor\League\Container\Argument\ArgumentResolverTrait;
-use WCPay\Vendor\League\Container\ContainerAwareTrait;
+use Automattic\WooCommerce\Internal\WooPayments\Vendor\League\Container\Argument\ArgumentResolverInterface;
+use Automattic\WooCommerce\Internal\WooPayments\Vendor\League\Container\Argument\ArgumentResolverTrait;
+use Automattic\WooCommerce\Internal\WooPayments\Vendor\League\Container\ContainerAwareTrait;
 
 class Inflector implements ArgumentResolverInterface, InflectorInterface
 {
@@ -95,3 +95,5 @@ class Inflector implements ArgumentResolverInterface, InflectorInterface
         }
     }
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Vendor\\League\\Container\\Inflector\\Inflector', false ) || \class_alias( Inflector::class, 'WCPay\\Vendor\\League\\Container\\Inflector\\Inflector', false );

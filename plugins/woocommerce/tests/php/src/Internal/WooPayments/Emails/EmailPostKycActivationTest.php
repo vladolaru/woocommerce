@@ -5,24 +5,29 @@
  * @package WooCommerce\Payments\Tests
  */
 
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Emails;
+
+use Automattic\WooCommerce\Internal\WooPayments\Emails\EmailPostKycActivation;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+
 /**
  * WC_Payments_Email_Post_Kyc_Activation unit tests.
  */
-class WC_Payments_Email_Post_Kyc_Activation_Test extends WCPAY_UnitTestCase {
+class EmailPostKycActivationTest extends WooPaymentsUnitTestCase {
 
 	/**
-	 * @var WC_Payments_Email_Post_Kyc_Activation
+	 * @var EmailPostKycActivation
 	 */
 	private $email;
 
 	public function set_up() {
 		parent::set_up();
 
-		if ( ! class_exists( 'WC_Payments_Email_Post_Kyc_Activation' ) ) {
-			require_once WCPAY_ABSPATH . 'includes/emails/class-wc-payments-email-post-kyc-activation.php';
+		if ( ! class_exists( 'Automattic\WooCommerce\Internal\WooPayments\Emails\EmailPostKycActivation' ) ) {
+			require_once WCPAY_ABSPATH . '../includes/woopayments/emails/class-wc-payments-email-post-kyc-activation.php';
 		}
 
-		$this->email = new WC_Payments_Email_Post_Kyc_Activation();
+		$this->email = new EmailPostKycActivation();
 	}
 
 	public function test_get_cta_url_points_to_marketing_hub(): void {

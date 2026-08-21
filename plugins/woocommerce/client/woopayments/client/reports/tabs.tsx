@@ -26,12 +26,12 @@ export const reportsTabs: Array< {
 } > = [
 	{
 		name: 'balance',
-		title: __( 'Balance', 'woocommerce-payments' ),
+		title: __( 'Balance', 'woocommerce' ),
 		className: 'wcpay-reports-tab--balance',
 	},
 	{
 		name: 'fees',
-		title: __( 'Fees', 'woocommerce-payments' ),
+		title: __( 'Fees', 'woocommerce' ),
 		className: 'wcpay-reports-tab--fees',
 	},
 ];

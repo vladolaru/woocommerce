@@ -5,12 +5,14 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Exceptions;
+namespace Automattic\WooCommerce\Internal\WooPayments\Exceptions;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * Class representing Connection_Exception
  */
-class Connection_Exception extends API_Exception {
+class ConnectionException extends ApiException {
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Exceptions\\Connection_Exception', false ) || \class_alias( ConnectionException::class, 'WCPay\\Exceptions\\Connection_Exception', false );

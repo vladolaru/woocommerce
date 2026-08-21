@@ -69,13 +69,13 @@ const usePaymentMethodAvailability = ( id: string ) => {
 	if ( upeCapabilityStatuses.INACTIVE === status ) {
 		return {
 			isActionable: false,
-			chip: __( 'More information needed', 'woocommerce-payments' ),
+			chip: __( 'More information needed', 'woocommerce' ),
 			notice: interpolateComponents( {
 				// translators: {{learnMoreLink}}: placeholders are opening and closing anchor tags.
 				mixedString: __(
 					'More information is needed to finish setting up this payment method. ' +
 						'{{learnMoreLink}}Learn more{{/learnMoreLink}}',
-					'woocommerce-payments'
+					'woocommerce'
 				),
 				components: {
 					learnMoreLink: (
@@ -83,7 +83,7 @@ const usePaymentMethodAvailability = ( id: string ) => {
 						<ExternalLink
 							title={ __(
 								'Learn more about enabling payment methods',
-								'woocommerce-payments'
+								'woocommerce'
 							) }
 							href={ getDocumentationUrlForDisabledPaymentMethod(
 								id
@@ -103,14 +103,14 @@ const usePaymentMethodAvailability = ( id: string ) => {
 
 		return {
 			isActionable: false,
-			chip: __( 'Approval pending', 'woocommerce-payments' ),
+			chip: __( 'Approval pending', 'woocommerce' ),
 			notice: paymentMethodsWithDelayedApproval.includes( id )
 				? interpolateComponents( {
 						// translators: {{learnMoreLink}}: placeholders are opening and closing anchor tags.
 						mixedString: __(
 							'Your store must be live and fully functional before this payment method can be offered. Approval typically takes 2–3 days. ' +
 								'{{learnMoreLink}}Learn more{{/learnMoreLink}}',
-							'woocommerce-payments'
+							'woocommerce'
 						),
 						components: {
 							learnMoreLink: (
@@ -118,7 +118,7 @@ const usePaymentMethodAvailability = ( id: string ) => {
 								<ExternalLink
 									title={ __(
 										'Learn more about approval delays',
-										'woocommerce-payments'
+										'woocommerce'
 									) }
 									href={
 										documentationTypeMap.DELAYED_APPROVAL
@@ -129,7 +129,7 @@ const usePaymentMethodAvailability = ( id: string ) => {
 				  } )
 				: __(
 						"This payment method is pending approval. It won't be available at checkout until it's approved.",
-						'woocommerce-payments'
+						'woocommerce'
 				  ),
 		};
 	}
@@ -137,13 +137,13 @@ const usePaymentMethodAvailability = ( id: string ) => {
 	if ( upeCapabilityStatuses.PENDING_VERIFICATION === status ) {
 		return {
 			isActionable: false,
-			chip: __( 'Pending verification', 'woocommerce-payments' ),
+			chip: __( 'Pending verification', 'woocommerce' ),
 			notice: interpolateComponents( {
 				mixedString: sprintf(
 					// translators: %s: payment method label. {{overviewLink}}: placeholders are opening and closing anchor tags.
 					__(
 						"%s won't be available at checkout yet. To finish setting it up, review the required steps in {{overviewLink}}Payments overview{{/overviewLink}}.",
-						'woocommerce-payments'
+						'woocommerce'
 					),
 					label
 				),
@@ -165,14 +165,14 @@ const usePaymentMethodAvailability = ( id: string ) => {
 	if ( upeCapabilityStatuses.REJECTED === status ) {
 		return {
 			isActionable: false,
-			chip: __( 'Rejected', 'woocommerce-payments' ),
+			chip: __( 'Rejected', 'woocommerce' ),
 			chipType: 'alert' as ChipType,
 			notice: interpolateComponents( {
 				// translators: {{contactSupportLink}}: placeholders are opening and closing anchor tags.
 				mixedString: sprintf(
 					__(
 						'Your application to use %s has been rejected. Need help? {{contactSupportLink}}Contact support{{/contactSupportLink}}',
-						'woocommerce-payments'
+						'woocommerce'
 					),
 					label
 				),
@@ -182,7 +182,7 @@ const usePaymentMethodAvailability = ( id: string ) => {
 						<ExternalLink
 							title={ __(
 								'Contact Support',
-								'woocommerce-payments'
+								'woocommerce'
 							) }
 							href={
 								'https://woocommerce.com/my-account/contact-support/'

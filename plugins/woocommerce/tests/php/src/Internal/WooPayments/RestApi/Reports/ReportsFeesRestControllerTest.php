@@ -5,25 +5,34 @@
  * @package WooCommerce\Payments\Tests
  */
 
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\RestApi\Reports;
+
 use PHPUnit\Framework\MockObject\MockObject;
-use WCPay\Constants\Country_Code;
-use WCPay\Core\Server\Request\Get_Transactions_Summary;
-use WCPay\Core\Server\Request\List_Transactions;
-use WCPay\Exceptions\API_Exception;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CountryCode;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\GetTransactionsSummary;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\ListTransactions;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
+use Automattic\WooCommerce\Internal\WooPayments\Features;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\RestApi\Reports\ReportsFeesRestController;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+use ReflectionMethod;
+use WP_Error;
+use WP_REST_Request;
 
 /**
  * WC_REST_Payments_Reports_Fees_Controller unit tests.
  */
-class WC_REST_Payments_Reports_Fees_Controller_Test extends WCPAY_UnitTestCase {
+class ReportsFeesRestControllerTest extends WooPaymentsUnitTestCase {
 	/**
 	 * Controller under test.
 	 *
-	 * @var WC_REST_Payments_Reports_Fees_Controller
+	 * @var ReportsFeesRestController
 	 */
 	private $controller;
 
 	/**
-	 * @var WC_Payments_API_Client|MockObject
+	 * @var ApiClient|MockObject
 	 */
 	private $mock_api_client;
 
@@ -33,12 +42,12 @@ class WC_REST_Payments_Reports_Fees_Controller_Test extends WCPAY_UnitTestCase {
 		global $wp_rest_server;
 		$wp_rest_server = null;
 
-		$this->mock_api_client = $this->createMock( WC_Payments_API_Client::class );
-		$this->controller      = new WC_REST_Payments_Reports_Fees_Controller( $this->mock_api_client );
+		$this->mock_api_client = $this->createMock( ApiClient::class );
+		$this->controller      = new ReportsFeesRestController( $this->mock_api_client );
 	}
 
 	public function tear_down() {
-		remove_all_filters( 'pre_option_' . WC_Payments_Features::REPORTS_AREA_FLAG_NAME );
+		remove_all_filters( 'pre_option_' . Features::REPORTS_AREA_FLAG_NAME );
 
 		global $wp_rest_server;
 		$wp_rest_server = null;
@@ -47,7 +56,7 @@ class WC_REST_Payments_Reports_Fees_Controller_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_register_routes_adds_fees_routes_when_reports_area_enabled() {
-		add_filter( 'pre_option_' . WC_Payments_Features::REPORTS_AREA_FLAG_NAME, [ $this, 'return_enabled_flag' ] );
+		add_filter( 'pre_option_' . Features::REPORTS_AREA_FLAG_NAME, [ $this, 'return_enabled_flag' ] );
 		$this->setExpectedIncorrectUsage( 'register_rest_route' );
 
 		$this->controller->register_routes();
@@ -77,7 +86,7 @@ class WC_REST_Payments_Reports_Fees_Controller_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_register_routes_returns_early_when_reports_area_disabled() {
-		add_filter( 'pre_option_' . WC_Payments_Features::REPORTS_AREA_FLAG_NAME, [ $this, 'return_disabled_flag' ] );
+		add_filter( 'pre_option_' . Features::REPORTS_AREA_FLAG_NAME, [ $this, 'return_disabled_flag' ] );
 
 		$this->controller->register_routes();
 
@@ -247,7 +256,7 @@ class WC_REST_Payments_Reports_Fees_Controller_Test extends WCPAY_UnitTestCase {
 		$request->set_param( 'type', 'charge' );
 		$request->set_param( 'order_id', 123 );
 
-		$mock_request = $this->mock_wcpay_request( List_Transactions::class );
+		$mock_request = $this->mock_wcpay_request( ListTransactions::class );
 		$mock_request->expects( $this->once() )
 			->method( 'format_response' )
 			->willReturn( $this->get_transactions_list_from_server() );
@@ -287,7 +296,7 @@ class WC_REST_Payments_Reports_Fees_Controller_Test extends WCPAY_UnitTestCase {
 			'source'            => 'visa',
 			'customer_name'     => 'Test User',
 			'customer_email'    => 'test@example.com',
-			'customer_country'  => Country_Code::UNITED_STATES,
+			'customer_country'  => CountryCode::UNITED_STATES,
 			'amount'            => 1000,
 			'net'               => 900,
 			'fees'              => 100,
@@ -313,7 +322,7 @@ class WC_REST_Payments_Reports_Fees_Controller_Test extends WCPAY_UnitTestCase {
 		$request->set_param( 'payment_method_type', 'card' );
 		$request->set_param( 'type', 'charge' );
 
-		$mock_request = $this->mock_wcpay_request( Get_Transactions_Summary::class, 1, null, [ 'count' => 1 ] );
+		$mock_request = $this->mock_wcpay_request( GetTransactionsSummary::class, 1, null, [ 'count' => 1 ] );
 		$mock_request->expects( $this->once() )
 			->method( 'set_filters' )
 			->with(
@@ -336,7 +345,7 @@ class WC_REST_Payments_Reports_Fees_Controller_Test extends WCPAY_UnitTestCase {
 		$request->set_param( 'type', 'charge' );
 		$request->set_param( 'deposit_id', 'po_mock' );
 
-		$mock_request = $this->mock_wcpay_request( Get_Transactions_Summary::class, 1, null, [ 'count' => 1 ] );
+		$mock_request = $this->mock_wcpay_request( GetTransactionsSummary::class, 1, null, [ 'count' => 1 ] );
 		$mock_request->expects( $this->once() )
 			->method( 'set_filters' )
 			->with(
@@ -365,7 +374,7 @@ class WC_REST_Payments_Reports_Fees_Controller_Test extends WCPAY_UnitTestCase {
 			->with(
 				$this->equalTo(
 					[
-						'type_is_in' => WC_REST_Payments_Reports_Fees_Controller::DEFAULT_FEE_BEARING_TYPES,
+						'type_is_in' => ReportsFeesRestController::DEFAULT_FEE_BEARING_TYPES,
 					]
 				),
 				'merchant@example.com',
@@ -413,7 +422,7 @@ class WC_REST_Payments_Reports_Fees_Controller_Test extends WCPAY_UnitTestCase {
 			->with(
 				$this->equalTo(
 					[
-						'type_is_in' => WC_REST_Payments_Reports_Fees_Controller::DEFAULT_FEE_BEARING_TYPES,
+						'type_is_in' => ReportsFeesRestController::DEFAULT_FEE_BEARING_TYPES,
 					]
 				),
 				'',
@@ -482,7 +491,7 @@ class WC_REST_Payments_Reports_Fees_Controller_Test extends WCPAY_UnitTestCase {
 			->with(
 				$this->equalTo(
 					[
-						'type_is_in' => WC_REST_Payments_Reports_Fees_Controller::DEFAULT_FEE_BEARING_TYPES,
+						'type_is_in' => ReportsFeesRestController::DEFAULT_FEE_BEARING_TYPES,
 					]
 				),
 				'',
@@ -490,7 +499,7 @@ class WC_REST_Payments_Reports_Fees_Controller_Test extends WCPAY_UnitTestCase {
 				null
 			)
 			->willThrowException(
-				new API_Exception(
+				new ApiException(
 					'Backend exploded.',
 					'wcpay_export_failed',
 					500
@@ -512,7 +521,7 @@ class WC_REST_Payments_Reports_Fees_Controller_Test extends WCPAY_UnitTestCase {
 			->method( 'get_transactions_export_url' )
 			->with( 'exp_xyz' )
 			->willThrowException(
-				new API_Exception(
+				new ApiException(
 					'Signed URL unavailable.',
 					'wcpay_export_url_failed',
 					500
@@ -537,7 +546,7 @@ class WC_REST_Payments_Reports_Fees_Controller_Test extends WCPAY_UnitTestCase {
 		$this->assertArrayHasKey( $route, $routes );
 		$this->assertArrayHasKey( $method, $routes[ $route ][0]['methods'] );
 		$this->assertIsArray( $routes[ $route ][0]['permission_callback'] );
-		$this->assertInstanceOf( WC_REST_Payments_Reports_Fees_Controller::class, $routes[ $route ][0]['permission_callback'][0] );
+		$this->assertInstanceOf( ReportsFeesRestController::class, $routes[ $route ][0]['permission_callback'][0] );
 		$this->assertSame( 'check_permission', $routes[ $route ][0]['permission_callback'][1] );
 	}
 
@@ -558,7 +567,7 @@ class WC_REST_Payments_Reports_Fees_Controller_Test extends WCPAY_UnitTestCase {
 					'source'            => 'visa',
 					'customer_name'     => 'Test Customer',
 					'customer_email'    => 'customer@example.com',
-					'customer_country'  => Country_Code::UNITED_STATES,
+					'customer_country'  => CountryCode::UNITED_STATES,
 					'amount'            => 2583,
 					'net'               => 2426,
 					'fees'              => 157,

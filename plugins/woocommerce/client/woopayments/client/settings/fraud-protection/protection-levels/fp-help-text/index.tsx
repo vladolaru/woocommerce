@@ -10,22 +10,22 @@ const getFraudProtectionLevelText = function ( level: string ) {
 		case ProtectionLevel.HIGH:
 			return __(
 				'Offers the highest level of filtering for stores, but may catch some legitimate transactions.',
-				'woocommerce-payments'
+				'woocommerce'
 			);
 		case ProtectionLevel.ADVANCED:
 			return __(
 				'Allows you to fine-tune the level of filtering according to your business needs.',
-				'woocommerce-payments'
+				'woocommerce'
 			);
 		case ProtectionLevel.STANDARD:
 			return __(
 				"Provides a standard level of filtering that's suitable for most businesses.",
-				'woocommerce-payments'
+				'woocommerce'
 			);
 		case ProtectionLevel.BASIC:
 			return __(
 				'Provides the base level of platform protection.',
-				'woocommerce-payments'
+				'woocommerce'
 			);
 		default:
 			return '';

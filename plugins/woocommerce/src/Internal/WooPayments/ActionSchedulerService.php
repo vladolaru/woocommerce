@@ -5,36 +5,39 @@
  * @package WooCommerce\Payments
  */
 
-use WCPay\Compatibility_Service;
-use WCPay\Constants\Order_Mode;
+namespace Automattic\WooCommerce\Internal\WooPayments;
+
+use Automattic\WooCommerce\Internal\WooPayments\CompatibilityService;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\OrderMode;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * Class which handles setting up all ActionScheduler hooks.
  */
-class WC_Payments_Action_Scheduler_Service {
+class ActionSchedulerService {
 
 	const GROUP_ID = 'woocommerce_payments';
 
 	/**
 	 * Client for making requests to the WooCommerce Payments API
 	 *
-	 * @var WC_Payments_API_Client
+	 * @var ApiClient
 	 */
 	private $payments_api_client;
 
 	/**
 	 * WC_Payments_Order_Service instance for updating order statuses.
 	 *
-	 * @var WC_Payments_Order_Service
+	 * @var OrderService
 	 */
 	private $order_service;
 
 	/**
 	 * Compatibility service instance for updating compatibility data.
 	 *
-	 * @var Compatibility_Service
+	 * @var CompatibilityService
 	 */
 	private $compatibility_service;
 
@@ -52,14 +55,14 @@ class WC_Payments_Action_Scheduler_Service {
 	/**
 	 * Constructor for WC_Payments_Action_Scheduler_Service.
 	 *
-	 * @param WC_Payments_API_Client    $payments_api_client - WooCommerce Payments API client.
-	 * @param WC_Payments_Order_Service $order_service - Order Service.
-	 * @param Compatibility_Service     $compatibility_service - Compatibility service instance.
+	 * @param ApiClient    $payments_api_client - WooCommerce Payments API client.
+	 * @param OrderService $order_service - Order Service.
+	 * @param CompatibilityService     $compatibility_service - Compatibility service instance.
 	 */
 	public function __construct(
-		WC_Payments_API_Client $payments_api_client,
-		WC_Payments_Order_Service $order_service,
-		Compatibility_Service $compatibility_service
+		ApiClient $payments_api_client,
+		OrderService $order_service,
+		CompatibilityService $compatibility_service
 	) {
 		$this->payments_api_client   = $payments_api_client;
 		$this->order_service         = $order_service;
@@ -104,11 +107,11 @@ class WC_Payments_Action_Scheduler_Service {
 			return;
 		}
 
-		if ( ! as_has_scheduled_action( WC_Payments_Account::STORE_SETUP_SYNC_ACTION ) ) {
+		if ( ! as_has_scheduled_action( Account::STORE_SETUP_SYNC_ACTION ) ) {
 			// Delay the first run by 10 to 60 seconds (randomly) so it doesn't occur in the same request.
 			// The random delay is to avoid large number of sites hitting the API at the same time if they all
 			// get updated at the same time (e.g. via WP cron).
-			as_schedule_recurring_action( time() + wp_rand( 10, 60 ), 6 * HOUR_IN_SECONDS, WC_Payments_Account::STORE_SETUP_SYNC_ACTION, [], self::GROUP_ID, true );
+			as_schedule_recurring_action( time() + wp_rand( 10, 60 ), 6 * HOUR_IN_SECONDS, Account::STORE_SETUP_SYNC_ACTION, [], self::GROUP_ID, true );
 		}
 	}
 
@@ -120,8 +123,8 @@ class WC_Payments_Action_Scheduler_Service {
 	public function add_action_scheduler_hooks() {
 		add_action( 'wcpay_track_new_order', [ $this, 'track_new_order_action' ] );
 		add_action( 'wcpay_track_update_order', [ $this, 'track_update_order_action' ] );
-		add_action( WC_Payments_Order_Service::ADD_FEE_BREAKDOWN_TO_ORDER_NOTES, [ $this->order_service, 'add_fee_breakdown_to_order_notes' ], 10, 3 );
-		add_action( Compatibility_Service::UPDATE_COMPATIBILITY_DATA, [ $this->compatibility_service, 'update_compatibility_data_hook' ], 10, 0 );
+		add_action( OrderService::ADD_FEE_BREAKDOWN_TO_ORDER_NOTES, [ $this->order_service, 'add_fee_breakdown_to_order_notes' ], 10, 3 );
+		add_action( CompatibilityService::UPDATE_COMPATIBILITY_DATA, [ $this->compatibility_service, 'update_compatibility_data_hook' ], 10, 0 );
 	}
 
 	/**
@@ -168,10 +171,10 @@ class WC_Payments_Action_Scheduler_Service {
 		if ( empty( $payment_method ) ) {
 			return false;
 		}
-		$order_mode = $order->get_meta( WC_Payments_Order_Service::WCPAY_MODE_META_KEY );
+		$order_mode = $order->get_meta( OrderService::WCPAY_MODE_META_KEY );
 
 		if ( $order_mode ) {
-			$current_mode = WC_Payments::mode()->is_test() ? Order_Mode::TEST : Order_Mode::PRODUCTION;
+			$current_mode = WooPayments::mode()->is_test() ? OrderMode::TEST : OrderMode::PRODUCTION;
 			if ( $current_mode !== $order_mode ) {
 				// If mode doesn't match make sure to stop order tracking to prevent order tracking issues.
 				// False will be returned so maybe future crons will have correct mode.
@@ -284,3 +287,5 @@ class WC_Payments_Action_Scheduler_Service {
 		as_schedule_single_action( $timestamp, $action, $args, $group );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Action_Scheduler_Service', false ) || \class_alias( ActionSchedulerService::class, 'WC_Payments_Action_Scheduler_Service', false );

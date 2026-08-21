@@ -66,21 +66,21 @@ const BecsDetails = ( { charge = {}, isLoading } ) => {
 			<div className="payment-method-details__column">
 				<Detail
 					isLoading={ isLoading }
-					label={ __( 'BSB', 'woocommerce-payments' ) }
+					label={ __( 'BSB', 'woocommerce' ) }
 				>
 					{ bsb }
 				</Detail>
 
 				<Detail
 					isLoading={ isLoading }
-					label={ __( 'Account', 'woocommerce-payments' ) }
+					label={ __( 'Account', 'woocommerce' ) }
 				>
 					&bull;&bull;&bull;&bull;&bull;&nbsp;{ last4 }
 				</Detail>
 
 				<Detail
 					isLoading={ isLoading }
-					label={ __( 'ID', 'woocommerce-payments' ) }
+					label={ __( 'ID', 'woocommerce' ) }
 				>
 					{ id }
 				</Detail>
@@ -89,21 +89,21 @@ const BecsDetails = ( { charge = {}, isLoading } ) => {
 			<div className="payment-method-details__column">
 				<Detail
 					isLoading={ isLoading }
-					label={ __( 'Owner', 'woocommerce-payments' ) }
+					label={ __( 'Owner', 'woocommerce' ) }
 				>
 					{ name }
 				</Detail>
 
 				<Detail
 					isLoading={ isLoading }
-					label={ __( 'Owner email', 'woocommerce-payments' ) }
+					label={ __( 'Owner email', 'woocommerce' ) }
 				>
 					{ email }
 				</Detail>
 
 				<Detail
 					isLoading={ isLoading }
-					label={ __( 'Address', 'woocommerce-payments' ) }
+					label={ __( 'Address', 'woocommerce' ) }
 				>
 					<span
 						dangerouslySetInnerHTML={ {

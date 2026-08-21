@@ -20,11 +20,11 @@ const MultiCurrencyToggle = () => {
 
 	return (
 		<CheckboxControl
-			label={ __( 'Enable Multi-Currency', 'woocommerce-payments' ) }
+			label={ __( 'Enable Multi-Currency', 'woocommerce' ) }
 			help={ interpolateComponents( {
 				mixedString: __(
 					'Allow customers to shop and pay in multiple currencies. {{learnMoreLink}}Learn more{{/learnMoreLink}}',
-					'woocommerce-payments'
+					'woocommerce'
 				),
 				components: {
 					learnMoreLink: (

@@ -5,33 +5,39 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\MultiCurrency\Compatibility\WooCommerceDeposits;
-use WCPay\MultiCurrency\MultiCurrency;
-use WCPay\MultiCurrency\Utils;
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\MultiCurrency\Compatibility;
+
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Compatibility\WooCommerceDeposits;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Utils;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\OrderHelper;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\ProductHelper;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+use PHPUnit_Framework_MockObject_MockObject;
 
 /**
  * WCPay\MultiCurrency\Compatibility\WooCommerceDeposits unit tests.
  */
-class WCPay_Multi_Currency_WooCommerceDeposits_Tests extends WCPAY_UnitTestCase {
+class WooCommerceDepositsTest extends WooPaymentsUnitTestCase {
 
 	/**
 	 * Mock WCPay\MultiCurrency\MultiCurrency.
 	 *
-	 * @var WCPay\MultiCurrency\MultiCurrency|PHPUnit_Framework_MockObject_MockObject
+	 * @var \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency|PHPUnit_Framework_MockObject_MockObject
 	 */
 	private $mock_multi_currency;
 
 	/**
 	 * Mock WCPay\MultiCurrency\Utils.
 	 *
-	 * @var WCPay\MultiCurrency\Utils|PHPUnit_Framework_MockObject_MockObject
+	 * @var \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Utils|PHPUnit_Framework_MockObject_MockObject
 	 */
 	private $mock_utils;
 
 	/**
 	 * WCPay\MultiCurrency\Compatibility\WooCommerceDeposits instance.
 	 *
-	 * @var WCPay\MultiCurrency\Compatibility\WooCommerceDeposits
+	 * @var \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Compatibility\WooCommerceDeposits
 	 */
 	private $woocommerce_deposits;
 
@@ -92,7 +98,7 @@ class WCPay_Multi_Currency_WooCommerceDeposits_Tests extends WCPAY_UnitTestCase 
 			->willReturn( true );
 
 		$amount  = 10.00;
-		$product = WC_Helper_Product::create_simple_product();
+		$product = ProductHelper::create_simple_product();
 		$product->add_meta_data( '_wc_deposit_enabled', 'optional' );
 		$product->add_meta_data( '_wc_deposit_type', 'plan' );
 		$product->save();
@@ -111,7 +117,7 @@ class WCPay_Multi_Currency_WooCommerceDeposits_Tests extends WCPAY_UnitTestCase 
 			->with( [ 'WC_Cart->calculate_totals' ] )
 			->willReturn( true );
 
-		$product = WC_Helper_Product::create_simple_product();
+		$product = ProductHelper::create_simple_product();
 		$product->add_meta_data( '_wc_deposit_enabled', 'optional' );
 		$product->add_meta_data( '_wc_deposit_type', 'plan' );
 		$product->save();
@@ -125,11 +131,11 @@ class WCPay_Multi_Currency_WooCommerceDeposits_Tests extends WCPAY_UnitTestCase 
 	}
 
 	public function test_should_modify_order_currency() {
-		$original_order = WC_Helper_Order::create_order();
+		$original_order = OrderHelper::create_order();
 		$original_order->set_currency( 'JPY' );
 		$original_order->save();
 
-		$next_order = WC_Helper_Order::create_order();
+		$next_order = OrderHelper::create_order();
 		$next_order->set_currency( 'USD' );
 		$next_order_items = $next_order->get_items();
 		foreach ( $next_order_items as $item ) {

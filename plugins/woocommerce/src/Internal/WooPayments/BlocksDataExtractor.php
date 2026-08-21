@@ -5,7 +5,7 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay;
+namespace Automattic\WooCommerce\Internal\WooPayments;
 
 use Automattic\WooCommerce\StoreApi\StoreApi;
 use Automattic\WooCommerce\StoreApi\Schemas\ExtendSchema;
@@ -17,7 +17,7 @@ defined( 'ABSPATH' ) || exit; // block direct access.
 /**
  * Extract data fields from certain block based plugins.
  */
-class Blocks_Data_Extractor {
+class BlocksDataExtractor {
 
 	/**
 	 * Instance of the integration registry.
@@ -147,3 +147,5 @@ class Blocks_Data_Extractor {
 		return $namespaces;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Blocks_Data_Extractor', false ) || \class_alias( BlocksDataExtractor::class, 'WCPay\\Blocks_Data_Extractor', false );

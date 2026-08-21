@@ -66,7 +66,7 @@ export const getFilters = (
 ): [ TransactionsFilterType, TransactionsFilterType ] => {
 	return [
 		{
-			label: __( 'Deposit currency', 'woocommerce-payments' ),
+			label: __( 'Deposit currency', 'woocommerce' ),
 			param: 'store_currency_is',
 			staticParams: [
 				'paged',
@@ -93,7 +93,7 @@ export const getFilters = (
 			showFilters: () => showDepositCurrencyFilter,
 			filters: [
 				{
-					label: __( 'All currencies', 'woocommerce-payments' ),
+					label: __( 'All currencies', 'woocommerce' ),
 					value: '---',
 				},
 				...depositCurrencyOptions,
@@ -101,7 +101,7 @@ export const getFilters = (
 			defaultValue: '---',
 		},
 		{
-			label: __( 'Show', 'woocommerce-payments' ),
+			label: __( 'Show', 'woocommerce' ),
 			param: 'filter',
 			staticParams: [
 				'paged',
@@ -114,11 +114,11 @@ export const getFilters = (
 			showFilters: () => true,
 			filters: [
 				{
-					label: __( 'All transactions', 'woocommerce-payments' ),
+					label: __( 'All transactions', 'woocommerce' ),
 					value: 'all',
 				},
 				{
-					label: __( 'Advanced filters', 'woocommerce-payments' ),
+					label: __( 'Advanced filters', 'woocommerce' ),
 					value: 'advanced',
 				},
 			],
@@ -145,52 +145,52 @@ export const getAdvancedFilters = (
 			wooCommerceVersion < 7.8
 				? __(
 						'Transactions match {{select /}} filters',
-						'woocommerce-payments'
+						'woocommerce'
 				  )
 				: __(
 						'Transactions match <select /> filters',
-						'woocommerce-payments'
+						'woocommerce'
 				  ),
 		filters: {
 			date: {
 				labels: {
-					add: __( 'Date', 'woocommerce-payments' ),
+					add: __( 'Date', 'woocommerce' ),
 					remove: __(
 						'Remove transaction date filter',
-						'woocommerce-payments'
+						'woocommerce'
 					),
 					rule: __(
 						'Select a transaction date filter match',
-						'woocommerce-payments'
+						'woocommerce'
 					),
 					/* translators: A sentence describing a Transaction date filter. */
 					title:
 						wooCommerceVersion < 7.8
 							? __(
 									'{{title}}Date{{/title}} {{rule /}} {{filter /}}',
-									'woocommerce-payments'
+									'woocommerce'
 							  )
 							: __(
 									'<title>Date</title> <rule /> <filter />',
-									'woocommerce-payments'
+									'woocommerce'
 							  ),
 					filter: __(
 						'Select a transaction date',
-						'woocommerce-payments'
+						'woocommerce'
 					),
 				},
 				rules: [
 					{
 						value: 'before',
-						label: __( 'Before', 'woocommerce-payments' ),
+						label: __( 'Before', 'woocommerce' ),
 					},
 					{
 						value: 'after',
-						label: __( 'After', 'woocommerce-payments' ),
+						label: __( 'After', 'woocommerce' ),
 					},
 					{
 						value: 'between',
-						label: __( 'Between', 'woocommerce-payments' ),
+						label: __( 'Between', 'woocommerce' ),
 					},
 				],
 				input: {
@@ -199,29 +199,29 @@ export const getAdvancedFilters = (
 			},
 			customer_currency: {
 				labels: {
-					add: __( 'Customer currency', 'woocommerce-payments' ),
+					add: __( 'Customer currency', 'woocommerce' ),
 					remove: __(
 						'Remove transaction customer currency filter',
-						'woocommerce-payments'
+						'woocommerce'
 					),
 					rule: __(
 						'Select a transaction customer currency filter match',
-						'woocommerce-payments'
+						'woocommerce'
 					),
 					/* translators: A sentence describing a Transaction customer currency filter. */
 					title:
 						wooCommerceVersion < 7.8
 							? __(
 									'{{title}}Customer currency{{/title}} {{rule /}} {{filter /}}',
-									'woocommerce-payments'
+									'woocommerce'
 							  )
 							: __(
 									'<title>Customer currency</title> <rule /> <filter />',
-									'woocommerce-payments'
+									'woocommerce'
 							  ),
 					filter: __(
 						'Select a customer currency',
-						'woocommerce-payments'
+						'woocommerce'
 					),
 				},
 				rules: [
@@ -231,7 +231,7 @@ export const getAdvancedFilters = (
 						label: _x(
 							'Is',
 							'transaction customer currency',
-							'woocommerce-payments'
+							'woocommerce'
 						),
 					},
 					{
@@ -240,7 +240,7 @@ export const getAdvancedFilters = (
 						label: _x(
 							'Is not',
 							'transaction customer currency',
-							'woocommerce-payments'
+							'woocommerce'
 						),
 					},
 				],
@@ -251,22 +251,22 @@ export const getAdvancedFilters = (
 			},
 			source: {
 				labels: {
-					add: __( 'Payment method', 'woocommerce-payments' ),
+					add: __( 'Payment method', 'woocommerce' ),
 					remove: __(
 						'Remove payment method filter',
-						'woocommerce-payments'
+						'woocommerce'
 					),
 					rule: __(
 						'Select a payment method filter match',
-						'woocommerce-payments'
+						'woocommerce'
 					),
 					title: __(
 						'<title>Payment method</title> <rule /> <filter />',
-						'woocommerce-payments'
+						'woocommerce'
 					),
 					filter: __(
 						'Select a payment method',
-						'woocommerce-payments'
+						'woocommerce'
 					),
 				},
 				rules: [
@@ -276,7 +276,7 @@ export const getAdvancedFilters = (
 						label: _x(
 							'Is',
 							'payment method',
-							'woocommerce-payments'
+							'woocommerce'
 						),
 					},
 					{
@@ -285,7 +285,7 @@ export const getAdvancedFilters = (
 						label: _x(
 							'Is not',
 							'payment method',
-							'woocommerce-payments'
+							'woocommerce'
 						),
 					},
 				],
@@ -296,29 +296,29 @@ export const getAdvancedFilters = (
 			},
 			type: {
 				labels: {
-					add: __( 'Type', 'woocommerce-payments' ),
+					add: __( 'Type', 'woocommerce' ),
 					remove: __(
 						'Remove transaction type filter',
-						'woocommerce-payments'
+						'woocommerce'
 					),
 					rule: __(
 						'Select a transaction type filter match',
-						'woocommerce-payments'
+						'woocommerce'
 					),
 					/* translators: A sentence describing a Transaction type filter. */
 					title:
 						wooCommerceVersion < 7.8
 							? __(
 									'{{title}}Type{{/title}} {{rule /}} {{filter /}}',
-									'woocommerce-payments'
+									'woocommerce'
 							  )
 							: __(
 									'<title>Type</title> <rule /> <filter />',
-									'woocommerce-payments'
+									'woocommerce'
 							  ),
 					filter: __(
 						'Select a transaction type',
-						'woocommerce-payments'
+						'woocommerce'
 					),
 				},
 				rules: [
@@ -328,7 +328,7 @@ export const getAdvancedFilters = (
 						label: _x(
 							'Is',
 							'transaction type',
-							'woocommerce-payments'
+							'woocommerce'
 						),
 					},
 					{
@@ -337,7 +337,7 @@ export const getAdvancedFilters = (
 						label: _x(
 							'Is not',
 							'transaction type',
-							'woocommerce-payments'
+							'woocommerce'
 						),
 					},
 				],
@@ -348,29 +348,29 @@ export const getAdvancedFilters = (
 			},
 			source_device: {
 				labels: {
-					add: __( 'Device Type', 'woocommerce-payments' ),
+					add: __( 'Device Type', 'woocommerce' ),
 					remove: __(
 						'Remove transaction device type filter',
-						'woocommerce-payments'
+						'woocommerce'
 					),
 					rule: __(
 						'Select a transaction device type filter match',
-						'woocommerce-payments'
+						'woocommerce'
 					),
 					/* translators: A sentence describing a Transaction Device Type filter. */
 					title:
 						wooCommerceVersion < 7.8
 							? __(
 									'{{title}}Device type{{/title}} {{rule /}} {{filter /}}',
-									'woocommerce-payments'
+									'woocommerce'
 							  )
 							: __(
 									'<title>Device type</title> <rule /> <filter />',
-									'woocommerce-payments'
+									'woocommerce'
 							  ),
 					filter: __(
 						'Select a transaction device type',
-						'woocommerce-payments'
+						'woocommerce'
 					),
 				},
 				rules: [
@@ -380,7 +380,7 @@ export const getAdvancedFilters = (
 						label: _x(
 							'Is',
 							'Source device',
-							'woocommerce-payments'
+							'woocommerce'
 						),
 					},
 					{
@@ -389,7 +389,7 @@ export const getAdvancedFilters = (
 						label: _x(
 							'Is not',
 							'Source device',
-							'woocommerce-payments'
+							'woocommerce'
 						),
 					},
 				],
@@ -400,28 +400,28 @@ export const getAdvancedFilters = (
 			},
 			channel: {
 				labels: {
-					add: __( 'Sales channel', 'woocommerce-payments' ),
+					add: __( 'Sales channel', 'woocommerce' ),
 					remove: __(
 						'Remove transaction sales channel filter',
-						'woocommerce-payments'
+						'woocommerce'
 					),
 					rule: __(
 						'Select a transaction sales channel filter match',
-						'woocommerce-payments'
+						'woocommerce'
 					),
 					title:
 						wooCommerceVersion < 7.8
 							? __(
 									'{{title}}Sales channel{{/title}} {{rule /}} {{filter /}}',
-									'woocommerce-payments'
+									'woocommerce'
 							  )
 							: __(
 									'<title>Sales channel</title> <rule /> <filter />',
-									'woocommerce-payments'
+									'woocommerce'
 							  ),
 					filter: __(
 						'Select a transaction sales channel',
-						'woocommerce-payments'
+						'woocommerce'
 					),
 				},
 				rules: [
@@ -431,7 +431,7 @@ export const getAdvancedFilters = (
 						label: _x(
 							'Is',
 							'Sales channel',
-							'woocommerce-payments'
+							'woocommerce'
 						),
 					},
 					{
@@ -440,7 +440,7 @@ export const getAdvancedFilters = (
 						label: _x(
 							'Is not',
 							'Sales channel',
-							'woocommerce-payments'
+							'woocommerce'
 						),
 					},
 				],
@@ -451,29 +451,29 @@ export const getAdvancedFilters = (
 			},
 			customer_country: {
 				labels: {
-					add: __( 'Customer Country', 'woocommerce-payments' ),
+					add: __( 'Customer Country', 'woocommerce' ),
 					remove: __(
 						'Remove transaction customer country filter',
-						'woocommerce-payments'
+						'woocommerce'
 					),
 					rule: __(
 						'Select a transaction customer country filter match',
-						'woocommerce-payments'
+						'woocommerce'
 					),
 					/* translators: A sentence describing a Transaction customer country. */
 					title:
 						wooCommerceVersion < 7.8
 							? __(
 									'{{title}}Customer country{{/title}} {{rule /}} {{filter /}}',
-									'woocommerce-payments'
+									'woocommerce'
 							  )
 							: __(
 									'<title>Customer country</title> <rule /> <filter />',
-									'woocommerce-payments'
+									'woocommerce'
 							  ),
 					filter: __(
 						'Select a transaction customer country',
-						'woocommerce-payments'
+						'woocommerce'
 					),
 				},
 				rules: [
@@ -483,7 +483,7 @@ export const getAdvancedFilters = (
 						label: _x(
 							'Is',
 							'Customer Country',
-							'woocommerce-payments'
+							'woocommerce'
 						),
 					},
 					{
@@ -492,7 +492,7 @@ export const getAdvancedFilters = (
 						label: _x(
 							'Is not',
 							'Customer Country',
-							'woocommerce-payments'
+							'woocommerce'
 						),
 					},
 				],
@@ -503,36 +503,36 @@ export const getAdvancedFilters = (
 			},
 			risk_level: {
 				labels: {
-					add: __( 'Risk Level', 'woocommerce-payments' ),
+					add: __( 'Risk Level', 'woocommerce' ),
 					remove: __(
 						'Remove transaction Risk Level filter',
-						'woocommerce-payments'
+						'woocommerce'
 					),
 					rule: __(
 						'Select a transaction Risk Level filter match',
-						'woocommerce-payments'
+						'woocommerce'
 					),
 					/* translators: A sentence describing a Transaction Risk Level filter. */
 					title:
 						wooCommerceVersion < 7.8
 							? __(
 									'{{title}}Risk Level{{/title}} {{rule /}} {{filter /}}',
-									'woocommerce-payments'
+									'woocommerce'
 							  )
 							: __(
 									'<title>Risk Level</title> <rule /> <filter />',
-									'woocommerce-payments'
+									'woocommerce'
 							  ),
 					filter: __(
 						'Select a transaction Risk Level',
-						'woocommerce-payments'
+						'woocommerce'
 					),
 				},
 				rules: [
 					{
 						value: 'is',
 						/* translators: Sentence fragment, logical, "Is" refers to searching for transactions matching a chosen transaction risk level. */
-						label: _x( 'Is', 'Risk Level', 'woocommerce-payments' ),
+						label: _x( 'Is', 'Risk Level', 'woocommerce' ),
 					},
 					{
 						value: 'is_not',
@@ -540,7 +540,7 @@ export const getAdvancedFilters = (
 						label: _x(
 							'Is not',
 							'Risk Level',
-							'woocommerce-payments'
+							'woocommerce'
 						),
 					},
 				],
@@ -560,8 +560,8 @@ export const getAdvancedFilters = (
 			'ID: %s | %s',
 			loanDefinitionSplitted[ 0 ],
 			loanDefinitionSplitted[ 1 ] === 'active'
-				? __( 'In Progress', 'woocommerce-payments' )
-				: __( 'Paid in Full', 'woocommerce-payments' )
+				? __( 'In Progress', 'woocommerce' )
+				: __( 'Paid in Full', 'woocommerce' )
 		);
 
 		return {
@@ -573,21 +573,21 @@ export const getAdvancedFilters = (
 	if ( loanSelectionOptions.length > 0 ) {
 		advancedFilters.filters.loan_id_is = {
 			labels: {
-				add: __( 'Loan', 'woocommerce-payments' ),
-				remove: __( 'Remove loan filter', 'woocommerce-payments' ),
-				rule: __( 'Select a loan', 'woocommerce-payments' ),
+				add: __( 'Loan', 'woocommerce' ),
+				remove: __( 'Remove loan filter', 'woocommerce' ),
+				rule: __( 'Select a loan', 'woocommerce' ),
 				/* translators: A sentence describing a Loan ID filter. */
 				title:
 					wooCommerceVersion < 7.8
 						? __(
 								'{{title}}Loan{{/title}} {{rule /}} {{filter /}}',
-								'woocommerce-payments'
+								'woocommerce'
 						  )
 						: __(
 								'<title>Loan</title> <rule /> <filter />',
-								'woocommerce-payments'
+								'woocommerce'
 						  ),
-				filter: __( 'Select a loan', 'woocommerce-payments' ),
+				filter: __( 'Select a loan', 'woocommerce' ),
 			},
 			input: {
 				component: 'SelectControl',

@@ -5,25 +5,31 @@
  * @package WooCommerce\Payments\Tests
  */
 
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Core\Server\Request;
+
 use PHPUnit\Framework\MockObject\MockObject;
-use WCPay\Core\Exceptions\Server\Request\Invalid_Request_Parameter_Exception;
-use WCPay\Core\Server\Request\List_Disputes;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Exceptions\Server\Request\InvalidRequestParameterException;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\ListDisputes;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\HttpInterface;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+use WP_REST_Request;
 
 /**
  * WCPay\Core\Server\List_Deposits_Test unit tests.
  */
-class List_Disputes_Test extends WCPAY_UnitTestCase {
+class ListDisputesRequestTest extends WooPaymentsUnitTestCase {
 
 	/**
 	 * Mock WC_Payments_API_Client.
 	 *
-	 * @var WC_Payments_API_Client|MockObject
+	 * @var ApiClient|MockObject
 	 */
 	private $mock_api_client;
 	/**
 	 * Mock WC_Payments_API_Client.
 	 *
-	 * @var WC_Payments_Http_Interface|MockObject
+	 * @var HttpInterface|MockObject
 	 */
 	private $mock_wc_payments_http_client;
 
@@ -36,18 +42,18 @@ class List_Disputes_Test extends WCPAY_UnitTestCase {
 	public function set_up() {
 		parent::set_up();
 
-		$this->mock_api_client              = $this->createMock( WC_Payments_API_Client::class );
-		$this->mock_wc_payments_http_client = $this->createMock( WC_Payments_Http_Interface::class );
+		$this->mock_api_client              = $this->createMock( ApiClient::class );
+		$this->mock_wc_payments_http_client = $this->createMock( HttpInterface::class );
 	}
 
 	public function test_exception_will_throw_if_created_after_is_invalid_format() {
-		$request = new List_Disputes( $this->mock_api_client, $this->mock_wc_payments_http_client );
-		$this->expectException( Invalid_Request_Parameter_Exception::class );
+		$request = new ListDisputes( $this->mock_api_client, $this->mock_wc_payments_http_client );
+		$this->expectException( InvalidRequestParameterException::class );
 		$request->set_created_after( '2022-01-01' );
 	}
 	public function test_exception_will_throw_if_created_before_is_invalid_format() {
-		$request = new List_Disputes( $this->mock_api_client, $this->mock_wc_payments_http_client );
-		$this->expectException( Invalid_Request_Parameter_Exception::class );
+		$request = new ListDisputes( $this->mock_api_client, $this->mock_wc_payments_http_client );
+		$this->expectException( InvalidRequestParameterException::class );
 		$request->set_created_before( '2022-01-01' );
 	}
 
@@ -68,7 +74,7 @@ class List_Disputes_Test extends WCPAY_UnitTestCase {
 		$status_is_not   = 'failed';
 		$search          = 'term';
 
-		$request = new List_Disputes( $this->mock_api_client, $this->mock_wc_payments_http_client );
+		$request = new ListDisputes( $this->mock_api_client, $this->mock_wc_payments_http_client );
 		$request->set_page( $page );
 		$request->set_page_size( $page_size );
 		$request->set_sort_direction( $direction );
@@ -100,7 +106,7 @@ class List_Disputes_Test extends WCPAY_UnitTestCase {
 		$this->assertSame( $search, $params['search'] );
 		$this->assertSame( $filters['key'], $params['key'] );
 		$this->assertSame( 'GET', $request->get_method() );
-		$this->assertSame( WC_Payments_API_Client::DISPUTES_API, $request->get_api() );
+		$this->assertSame( ApiClient::DISPUTES_API, $request->get_api() );
 	}
 	public function test_list_disputes_request_will_be_created_using_from_rest_request_function() {
 		$page            = 2;
@@ -130,7 +136,7 @@ class List_Disputes_Test extends WCPAY_UnitTestCase {
 		$rest_request->set_param( 'status_is_not', $status_is_not );
 		$rest_request->set_param( 'search', $search );
 
-		$request = List_Disputes::from_rest_request( $rest_request );
+		$request = ListDisputes::from_rest_request( $rest_request );
 
 		$params = $request->get_params();
 
@@ -148,6 +154,6 @@ class List_Disputes_Test extends WCPAY_UnitTestCase {
 		$this->assertSame( $status_is_not, $params['status_is_not'] );
 		$this->assertSame( $search, $params['search'] );
 		$this->assertSame( 'GET', $request->get_method() );
-		$this->assertSame( WC_Payments_API_Client::DISPUTES_API, $request->get_api() );
+		$this->assertSame( ApiClient::DISPUTES_API, $request->get_api() );
 	}
 }

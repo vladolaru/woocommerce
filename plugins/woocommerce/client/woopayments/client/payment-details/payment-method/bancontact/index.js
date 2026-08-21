@@ -68,21 +68,21 @@ const BancontactDetails = ( { charge = {}, isLoading } ) => {
 			<div className="payment-method-details__column">
 				<Detail
 					isLoading={ isLoading }
-					label={ __( 'Bank name', 'woocommerce-payments' ) }
+					label={ __( 'Bank name', 'woocommerce' ) }
 				>
 					{ bankName }
 				</Detail>
 
 				<Detail
 					isLoading={ isLoading }
-					label={ __( 'BIC', 'woocommerce-payments' ) }
+					label={ __( 'BIC', 'woocommerce' ) }
 				>
 					{ bic }
 				</Detail>
 
 				<Detail
 					isLoading={ isLoading }
-					label={ __( 'ID', 'woocommerce-payments' ) }
+					label={ __( 'ID', 'woocommerce' ) }
 				>
 					{ id }
 				</Detail>
@@ -91,28 +91,28 @@ const BancontactDetails = ( { charge = {}, isLoading } ) => {
 			<div className="payment-method-details__column">
 				<Detail
 					isLoading={ isLoading }
-					label={ __( 'Verified name', 'woocommerce-payments' ) }
+					label={ __( 'Verified name', 'woocommerce' ) }
 				>
 					{ verifiedName }
 				</Detail>
 
 				<Detail
 					isLoading={ isLoading }
-					label={ __( 'Owner', 'woocommerce-payments' ) }
+					label={ __( 'Owner', 'woocommerce' ) }
 				>
 					{ name }
 				</Detail>
 
 				<Detail
 					isLoading={ isLoading }
-					label={ __( 'Owner email', 'woocommerce-payments' ) }
+					label={ __( 'Owner email', 'woocommerce' ) }
 				>
 					{ email }
 				</Detail>
 
 				<Detail
 					isLoading={ isLoading }
-					label={ __( 'Address', 'woocommerce-payments' ) }
+					label={ __( 'Address', 'woocommerce' ) }
 				>
 					<span
 						dangerouslySetInnerHTML={ {

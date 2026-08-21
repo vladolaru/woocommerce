@@ -5,13 +5,20 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\Constants\Fraud_Meta_Box_Type;
-use WCPay\Fraud_Prevention\Order_Fraud_And_Risk_Meta_Box;
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\FraudPrevention;
+
+use Automattic\WooCommerce\Internal\WooPayments\Constants\FraudMetaBoxType;
+use Automattic\WooCommerce\Internal\WooPayments\FraudPrevention\OrderFraudAndRiskMetaBox;
+use Automattic\WooCommerce\Internal\WooPayments\OrderService;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\OrderHelper;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+use PHPUnit_Framework_MockObject_MockObject;
+use WC_Order;
 
 /**
  * Fraud_Prevention_Service_Test unit tests.
  */
-class Order_Fraud_And_Risk_Meta_Box_Test extends WCPAY_UnitTestCase {
+class OrderFraudAndRiskMetaBoxTest extends WooPaymentsUnitTestCase {
 	/**
 	 * Test WC_Order object.
 	 *
@@ -22,14 +29,14 @@ class Order_Fraud_And_Risk_Meta_Box_Test extends WCPAY_UnitTestCase {
 	/**
 	 * Order_Fraud_And_Risk_Meta_Box object.
 	 *
-	 * @var Order_Fraud_And_Risk_Meta_Box
+	 * @var OrderFraudAndRiskMetaBox
 	 */
 	private $order_fraud_and_risk_meta_box;
 
 	/**
 	 * WC_Payments_Order_Service mock object.
 	 *
-	 * @var PHPUnit_Framework_MockObject_MockObject|WC_Payments_Order_Service
+	 * @var PHPUnit_Framework_MockObject_MockObject|OrderService
 	 */
 	private $mock_order_service;
 
@@ -37,12 +44,12 @@ class Order_Fraud_And_Risk_Meta_Box_Test extends WCPAY_UnitTestCase {
 		parent::set_up();
 
 		// Create the mock Order Service and the Fraud and Risk meta box objects.
-		$this->mock_order_service            = $this->createMock( WC_Payments_Order_Service::class );
-		$this->order_fraud_and_risk_meta_box = new Order_Fraud_And_Risk_Meta_Box( $this->mock_order_service );
+		$this->mock_order_service            = $this->createMock( OrderService::class );
+		$this->order_fraud_and_risk_meta_box = new OrderFraudAndRiskMetaBox( $this->mock_order_service );
 		$this->order_fraud_and_risk_meta_box->init_hooks();
 
 		// Create the mock order and set the gateway.
-		$this->order = WC_Helper_Order::create_order();
+		$this->order = OrderHelper::create_order();
 		$this->order->set_payment_method( 'woocommerce_payments' );
 		$this->order->save();
 	}
@@ -86,35 +93,35 @@ class Order_Fraud_And_Risk_Meta_Box_Test extends WCPAY_UnitTestCase {
 	public function display_order_fraud_and_risk_meta_box_message_provider() {
 		return [
 			'Fraud_Meta_Box_Type_ALLOW'            => [
-				'meta_box_type'   => Fraud_Meta_Box_Type::ALLOW,
+				'meta_box_type'   => FraudMetaBoxType::ALLOW,
 				'expected_output' => '<p class="wcpay-fraud-risk-meta-allow"><img src="' . plugins_url( 'assets/images/icons/check-green.svg', WCPAY_PLUGIN_FILE ) . '" alt="Green check mark"> No action taken</p><p>The payment for this order passed your risk filtering.</p>',
 			],
 			'Fraud_Meta_Box_Type_PAYMENT_STARTED'  => [
-				'meta_box_type'   => Fraud_Meta_Box_Type::PAYMENT_STARTED,
+				'meta_box_type'   => FraudMetaBoxType::PAYMENT_STARTED,
 				'expected_output' => '<p class="wcpay-fraud-risk-meta-review"><img src="' . plugins_url( 'assets/images/icons/shield-stroke-orange.svg', WCPAY_PLUGIN_FILE ) . '" alt="Orange shield outline"> No action taken</p><p>The payment for this order has not yet been passed to the fraud and risk filters to determine its outcome status.</p>',
 			],
 			'Fraud_Meta_Box_Type_REVIEW'           => [
-				'meta_box_type'   => Fraud_Meta_Box_Type::REVIEW,
+				'meta_box_type'   => FraudMetaBoxType::REVIEW,
 				'expected_output' => '<p class="wcpay-fraud-risk-meta-review"><img src="' . plugins_url( 'assets/images/icons/shield-stroke-orange.svg', WCPAY_PLUGIN_FILE ) . '" alt="Orange shield outline"> Held for review</p><p>The payment for this order was held for review by your risk filtering. You can review the details and determine whether to approve or block the payment.</p><p><a href="http://example.org/wp-admin/admin.php?page=wc-admin&#038;path=%2Fpayments%2Ftransactions%2Fdetails&#038;id=pi_mock&#038;status_is=review&#038;type_is=meta_box" target="_blank" rel="noopener noreferrer">Review payment</a></p>',
 			],
 			'Fraud_Meta_Box_Type_REVIEW_ALLOWED'   => [
-				'meta_box_type'   => Fraud_Meta_Box_Type::REVIEW_ALLOWED,
+				'meta_box_type'   => FraudMetaBoxType::REVIEW_ALLOWED,
 				'expected_output' => '<p class="wcpay-fraud-risk-meta-allow"><img src="' . plugins_url( 'assets/images/icons/check-green.svg', WCPAY_PLUGIN_FILE ) . '" alt="Green check mark"> Approved</p><p>The payment for this order was held for review by your risk filtering and manually approved.</p>',
 			],
 			'Fraud_Meta_Box_Type_REVIEW_BLOCKED'   => [
-				'meta_box_type'   => Fraud_Meta_Box_Type::REVIEW_BLOCKED,
+				'meta_box_type'   => FraudMetaBoxType::REVIEW_BLOCKED,
 				'expected_output' => '<p class="wcpay-fraud-risk-meta-blocked"><img src="' . plugins_url( 'assets/images/icons/shield-stroke-red.svg', WCPAY_PLUGIN_FILE ) . '" alt="Orange shield outline"> Held for review</p><p>This transaction was held for review by your risk filters, and the charge was manually blocked after review.</p><p><a href="http://example.org/wp-admin/admin.php?page=wc-admin&#038;path=%2Fpayments%2Ftransactions%2Fdetails&#038;id=pi_mock" target="_blank" rel="noopener noreferrer">Review payment</a></p>',
 			],
 			'Fraud_Meta_Box_Type_REVIEW_EXPIRED'   => [
-				'meta_box_type'   => Fraud_Meta_Box_Type::REVIEW_EXPIRED,
+				'meta_box_type'   => FraudMetaBoxType::REVIEW_EXPIRED,
 				'expected_output' => '<p class="wcpay-fraud-risk-meta-review"><img src="' . plugins_url( 'assets/images/icons/shield-stroke-orange.svg', WCPAY_PLUGIN_FILE ) . '" alt="Orange shield outline"> Held for review</p><p>The payment for this order was held for review by your risk filtering. The authorization for the charge appears to have expired.</p><p><a href="http://example.org/wp-admin/admin.php?page=wc-admin&#038;path=%2Fpayments%2Ftransactions%2Fdetails&#038;id=pi_mock" target="_blank" rel="noopener noreferrer">Review payment</a></p>',
 			],
 			'Fraud_Meta_Box_Type_REVIEW_FAILED'    => [
-				'meta_box_type'   => Fraud_Meta_Box_Type::REVIEW_FAILED,
+				'meta_box_type'   => FraudMetaBoxType::REVIEW_FAILED,
 				'expected_output' => '<p class="wcpay-fraud-risk-meta-review"><img src="' . plugins_url( 'assets/images/icons/shield-stroke-orange.svg', WCPAY_PLUGIN_FILE ) . '" alt="Orange shield outline"> Held for review</p><p>The payment for this order was held for review by your risk filtering. The authorization for the charge appears to have failed.</p><p><a href="http://example.org/wp-admin/admin.php?page=wc-admin&#038;path=%2Fpayments%2Ftransactions%2Fdetails&#038;id=pi_mock" target="_blank" rel="noopener noreferrer">Review payment</a></p>',
 			],
 			'Fraud_Meta_Box_Type_TERMINAL_PAYMENT' => [
-				'meta_box_type'   => Fraud_Meta_Box_Type::TERMINAL_PAYMENT,
+				'meta_box_type'   => FraudMetaBoxType::TERMINAL_PAYMENT,
 				'expected_output' => '<p class="wcpay-fraud-risk-meta-allow"><img src="' . plugins_url( 'assets/images/icons/check-green.svg', WCPAY_PLUGIN_FILE ) . '" alt="Green check mark"> No action taken</p><p>The payment for this order was done in person and has bypassed your risk filtering.</p>',
 			],
 		];
@@ -160,7 +167,7 @@ class Order_Fraud_And_Risk_Meta_Box_Test extends WCPAY_UnitTestCase {
 		$this->mock_order_service
 			->expects( $this->once() )
 			->method( 'get_fraud_meta_box_type_for_order' )
-			->willReturn( Fraud_Meta_Box_Type::BLOCK );
+			->willReturn( FraudMetaBoxType::BLOCK );
 
 		$this->mock_order_service
 			->expects( $this->once() )
@@ -189,7 +196,7 @@ class Order_Fraud_And_Risk_Meta_Box_Test extends WCPAY_UnitTestCase {
 		$this->mock_order_service
 			->expects( $this->once() )
 			->method( 'get_fraud_meta_box_type_for_order' )
-			->willReturn( Fraud_Meta_Box_Type::BLOCK );
+			->willReturn( FraudMetaBoxType::BLOCK );
 
 		$this->mock_order_service
 			->expects( $this->once() )
@@ -228,7 +235,7 @@ class Order_Fraud_And_Risk_Meta_Box_Test extends WCPAY_UnitTestCase {
 		$this->mock_order_service
 			->expects( $this->once() )
 			->method( 'get_fraud_meta_box_type_for_order' )
-			->willReturn( Fraud_Meta_Box_Type::REVIEW );
+			->willReturn( FraudMetaBoxType::REVIEW );
 
 		$this->mock_order_service
 			->expects( $this->once() )
@@ -267,7 +274,7 @@ class Order_Fraud_And_Risk_Meta_Box_Test extends WCPAY_UnitTestCase {
 		$this->mock_order_service
 			->expects( $this->once() )
 			->method( 'get_fraud_meta_box_type_for_order' )
-			->willReturn( Fraud_Meta_Box_Type::NOT_CARD );
+			->willReturn( FraudMetaBoxType::NOT_CARD );
 
 		$this->mock_order_service
 			->expects( $this->once() )
@@ -383,7 +390,7 @@ class Order_Fraud_And_Risk_Meta_Box_Test extends WCPAY_UnitTestCase {
 		$this->mock_order_service
 			->expects( $this->once() )
 			->method( 'get_fraud_meta_box_type_for_order' )
-			->willReturn( Fraud_Meta_Box_Type::ALLOW );
+			->willReturn( FraudMetaBoxType::ALLOW );
 
 		$this->mock_order_service
 			->expects( $this->once() )
@@ -415,7 +422,7 @@ class Order_Fraud_And_Risk_Meta_Box_Test extends WCPAY_UnitTestCase {
 		$this->mock_order_service
 			->expects( $this->once() )
 			->method( 'get_fraud_meta_box_type_for_order' )
-			->willReturn( Fraud_Meta_Box_Type::ALLOW );
+			->willReturn( FraudMetaBoxType::ALLOW );
 
 		$this->mock_order_service
 			->expects( $this->once() )
@@ -447,7 +454,7 @@ class Order_Fraud_And_Risk_Meta_Box_Test extends WCPAY_UnitTestCase {
 		$this->mock_order_service
 			->expects( $this->once() )
 			->method( 'get_fraud_meta_box_type_for_order' )
-			->willReturn( Fraud_Meta_Box_Type::ALLOW );
+			->willReturn( FraudMetaBoxType::ALLOW );
 
 		$this->mock_order_service
 			->expects( $this->once() )
@@ -479,7 +486,7 @@ class Order_Fraud_And_Risk_Meta_Box_Test extends WCPAY_UnitTestCase {
 		$this->mock_order_service
 			->expects( $this->once() )
 			->method( 'get_fraud_meta_box_type_for_order' )
-			->willReturn( Fraud_Meta_Box_Type::ALLOW );
+			->willReturn( FraudMetaBoxType::ALLOW );
 
 		$this->mock_order_service
 			->expects( $this->once() )
@@ -510,7 +517,7 @@ class Order_Fraud_And_Risk_Meta_Box_Test extends WCPAY_UnitTestCase {
 		$this->mock_order_service
 			->expects( $this->once() )
 			->method( 'get_fraud_meta_box_type_for_order' )
-			->willReturn( Fraud_Meta_Box_Type::ALLOW );
+			->willReturn( FraudMetaBoxType::ALLOW );
 
 		$this->mock_order_service
 			->expects( $this->once() )
@@ -561,7 +568,7 @@ class Order_Fraud_And_Risk_Meta_Box_Test extends WCPAY_UnitTestCase {
 		$this->mock_order_service
 			->expects( $this->once() )
 			->method( 'get_fraud_meta_box_type_for_order' )
-			->willReturn( Fraud_Meta_Box_Type::ALLOW );
+			->willReturn( FraudMetaBoxType::ALLOW );
 
 		$this->mock_order_service
 			->expects( $this->once() )
@@ -610,7 +617,7 @@ class Order_Fraud_And_Risk_Meta_Box_Test extends WCPAY_UnitTestCase {
 		$this->mock_order_service
 			->expects( $this->once() )
 			->method( 'get_fraud_meta_box_type_for_order' )
-			->willReturn( Fraud_Meta_Box_Type::ALLOW );
+			->willReturn( FraudMetaBoxType::ALLOW );
 
 		$this->mock_order_service
 			->expects( $this->once() )
@@ -659,7 +666,7 @@ class Order_Fraud_And_Risk_Meta_Box_Test extends WCPAY_UnitTestCase {
 		$this->mock_order_service
 			->expects( $this->once() )
 			->method( 'get_fraud_meta_box_type_for_order' )
-			->willReturn( Fraud_Meta_Box_Type::ALLOW );
+			->willReturn( FraudMetaBoxType::ALLOW );
 
 		$this->mock_order_service
 			->expects( $this->once() )

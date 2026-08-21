@@ -27,14 +27,14 @@ import InlineNotice from 'wcpay/components/inline-notice';
 
 const StoreSettingsDescription = () => (
 	<>
-		<h2>{ __( 'Store settings', 'woocommerce-payments' ) }</h2>
+		<h2>{ __( 'Store settings', 'woocommerce' ) }</h2>
 		<p>
 			{ createInterpolateElement(
 				__(
 					'Store settings allow your customers to choose which currency they ' +
 						'would like to use when shopping at your store. <learnMoreLink>' +
 						'Learn more</learnMoreLink>',
-					'woocommerce-payments'
+					'woocommerce'
 				),
 				{
 					learnMoreLink: (
@@ -96,13 +96,13 @@ const StoreSettings = () => {
 								data-testid={ 'enable_auto_currency' }
 								label={ __(
 									'Automatically switch customers to their local currency if it has been enabled',
-									'woocommerce-payments'
+									'woocommerce'
 								) }
 								help={ createInterpolateElement(
 									__(
 										'Customers will be notified via store alert banner. ' +
 											'<previewLink>Preview</previewLink>',
-										'woocommerce-payments'
+										'woocommerce'
 									),
 									{
 										previewLink: (
@@ -128,7 +128,7 @@ const StoreSettings = () => {
 										{
 											label: __(
 												'Use caching mode',
-												'woocommerce-payments'
+												'woocommerce'
 											),
 											onClick: enableCacheRenderingMode,
 											isBusy: isSaving,
@@ -139,7 +139,7 @@ const StoreSettings = () => {
 									{ __(
 										'We detected that your store uses page caching. Switching Multi-Currency to the ' +
 											'caching-optimized rendering mode lets your host cache pages effectively.',
-										'woocommerce-payments'
+										'woocommerce'
 									) }
 								</InlineNotice>
 							) : null }
@@ -147,11 +147,11 @@ const StoreSettings = () => {
 								<RadioControl
 									label={ __(
 										'Price rendering mode',
-										'woocommerce-payments'
+										'woocommerce'
 									) }
 									help={ __(
 										'Choose how multi-currency prices are rendered. "Optimized for caching" outputs identical HTML for all visitors and converts prices client-side, allowing hosting providers to cache pages effectively.',
-										'woocommerce-payments'
+										'woocommerce'
 									) }
 									selected={
 										storeSettings.rendering_mode || 'speed'
@@ -160,14 +160,14 @@ const StoreSettings = () => {
 										{
 											label: __(
 												'Optimized for speed (default)',
-												'woocommerce-payments'
+												'woocommerce'
 											),
 											value: 'speed',
 										},
 										{
 											label: __(
 												'Optimized for caching',
-												'woocommerce-payments'
+												'woocommerce'
 											),
 											value: 'cache',
 										},
@@ -192,7 +192,7 @@ const StoreSettings = () => {
 									data-testid={ 'enable_storefront_switcher' }
 									label={ __(
 										'Add a currency switcher to the Storefront theme on breadcrumb section.',
-										'woocommerce-payments'
+										'woocommerce'
 									) }
 									help={ createInterpolateElement(
 										sprintf(
@@ -200,7 +200,7 @@ const StoreSettings = () => {
 											__(
 												'A currency switcher is also available in your widgets. ' +
 													'<linkToWidgets>Configure now</linkToWidgets>',
-												'woocommerce-payments'
+												'woocommerce'
 											),
 											'widgets.php'
 										),
@@ -232,7 +232,7 @@ const StoreSettings = () => {
 					onClick={ saveStoreSettings }
 					__next40pxDefaultSize
 				>
-					{ __( 'Save changes', 'woocommerce-payments' ) }
+					{ __( 'Save changes', 'woocommerce' ) }
 				</Button>
 			</SettingsSection>
 		</FormBusyState>

@@ -31,8 +31,8 @@ export const getRiskReviewListColumns = (): Column[] =>
 	[
 		{
 			key: 'created',
-			label: __( 'Date / Time', 'woocommerce-payments' ),
-			screenReaderLabel: __( 'Date / Time', 'woocommerce-payments' ),
+			label: __( 'Date / Time', 'woocommerce' ),
+			screenReaderLabel: __( 'Date / Time', 'woocommerce' ),
 			required: true,
 			isLeftAligned: true,
 			defaultOrder: 'desc',
@@ -42,22 +42,22 @@ export const getRiskReviewListColumns = (): Column[] =>
 		},
 		{
 			key: 'amount',
-			label: __( 'Amount', 'woocommerce-payments' ),
-			screenReaderLabel: __( 'Amount', 'woocommerce-payments' ),
+			label: __( 'Amount', 'woocommerce' ),
+			screenReaderLabel: __( 'Amount', 'woocommerce' ),
 			isNumeric: true,
 			isSortable: true,
 		},
 		{
 			key: 'customer',
-			label: __( 'Customer', 'woocommerce-payments' ),
-			screenReaderLabel: __( 'Customer', 'woocommerce-payments' ),
+			label: __( 'Customer', 'woocommerce' ),
+			screenReaderLabel: __( 'Customer', 'woocommerce' ),
 			visible: true,
 			isLeftAligned: true,
 		},
 		{
 			key: 'status',
-			label: __( 'Status', 'woocommerce-payments' ),
-			screenReaderLabel: __( 'Status', 'woocommerce-payments' ),
+			label: __( 'Status', 'woocommerce' ),
+			screenReaderLabel: __( 'Status', 'woocommerce' ),
 			visible: true,
 			isLeftAligned: true,
 		},
@@ -119,7 +119,7 @@ export const getRiskReviewListRowContent = (
 					onClick={ handleActionButtonClick }
 					__next40pxDefaultSize
 				>
-					{ __( 'Review', 'woocommerce-payments' ) }
+					{ __( 'Review', 'woocommerce' ) }
 				</Button>
 			),
 		},

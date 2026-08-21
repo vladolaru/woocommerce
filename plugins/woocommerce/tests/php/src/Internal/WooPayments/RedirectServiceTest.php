@@ -5,21 +5,26 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\Core\Server\Request\Get_Account_Capital_Link;
-use WCPay\Core\Server\Request\Get_Account_Login_Data;
-use WCPay\Core\Server\Response;
-use WCPay\Exceptions\API_Exception;
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments;
+
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\GetAccountCapitalLink;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\GetAccountLoginData;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Response;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
 use PHPUnit\Framework\MockObject\MockObject;
+use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\RedirectService;
 
 /**
  * WC_Payments_Redirect_Service unit tests .
  */
-class WC_Payments_Redirect_Service_Test extends WCPAY_UnitTestCase {
+class RedirectServiceTest extends WooPaymentsUnitTestCase {
 
 	/**
 	 * Mock WC_Payments_API_Client.
 	 *
-	 * @var WC_Payments_API_Client|MockObject
+	 * @var ApiClient|MockObject
 	 */
 	private $mock_api_client;
 
@@ -32,7 +37,7 @@ class WC_Payments_Redirect_Service_Test extends WCPAY_UnitTestCase {
 	/**
 	 * Mock WC_Payments_Redirect_Service.
 	 *
-	 * @var WC_Payments_Redirect_Service|MockObject
+	 * @var RedirectService|MockObject
 	 */
 	private $redirect_service;
 
@@ -46,9 +51,9 @@ class WC_Payments_Redirect_Service_Test extends WCPAY_UnitTestCase {
 		// Set admin as the current user.
 		wp_set_current_user( 1 );
 
-		$this->mock_api_client = $this->createMock( WC_Payments_API_Client::class );
+		$this->mock_api_client = $this->createMock( ApiClient::class );
 
-		$this->redirect_service = $this->getMockBuilder( WC_Payments_Redirect_Service::class )
+		$this->redirect_service = $this->getMockBuilder( RedirectService::class )
 			->onlyMethods( [ 'redirect_to' ] )
 			->setConstructorArgs( [ $this->mock_api_client ] )
 			->getMock();
@@ -62,7 +67,7 @@ class WC_Payments_Redirect_Service_Test extends WCPAY_UnitTestCase {
 
 	public function test_maybe_redirect_to_capital_offer_redirects_to_capital_offer() {
 		// Set the request as if the user is requesting to view a capital offer.
-		$request = $this->mock_wcpay_request( Get_Account_Capital_Link::class );
+		$request = $this->mock_wcpay_request( GetAccountCapitalLink::class );
 		$request
 			->expects( $this->once() )
 			->method( 'set_type' )
@@ -88,7 +93,7 @@ class WC_Payments_Redirect_Service_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_maybe_redirect_to_capital_offer_redirects_to_overview_on_error() {
-		$request = $this->mock_wcpay_request( Get_Account_Capital_Link::class );
+		$request = $this->mock_wcpay_request( GetAccountCapitalLink::class );
 		$request
 			->expects( $this->once() )
 			->method( 'set_type' )
@@ -107,7 +112,7 @@ class WC_Payments_Redirect_Service_Test extends WCPAY_UnitTestCase {
 		$request->expects( $this->once() )
 			->method( 'format_response' )
 			->willThrowException(
-				new API_Exception( 'Error: This account has no offer of financing from Capital.', 'invalid_request_error', 400 )
+				new ApiException( 'Error: This account has no offer of financing from Capital.', 'invalid_request_error', 400 )
 			);
 
 		$this->redirect_service->expects( $this->once() )->method( 'redirect_to' )->with( 'http://example.org/wp-admin/admin.php?page=wc-admin&path=%2Fpayments%2Foverview&wcpay-loan-offer-error=1' );
@@ -137,7 +142,7 @@ class WC_Payments_Redirect_Service_Test extends WCPAY_UnitTestCase {
 	public function test_redirect_to_account_link_to_overview_on_error() {
 		$this->mock_api_client
 			->method( 'get_link' )
-			->willThrowException( new API_Exception( 'Error: The requested link is invalid.', 'invalid_request_error', 400 ) );
+			->willThrowException( new ApiException( 'Error: The requested link is invalid.', 'invalid_request_error', 400 ) );
 
 		$this->redirect_service
 			->expects( $this->once() )
@@ -154,7 +159,7 @@ class WC_Payments_Redirect_Service_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_redirect_to_login_success() {
-		$request = $this->mock_wcpay_request( Get_Account_Login_Data::class );
+		$request = $this->mock_wcpay_request( GetAccountLoginData::class );
 
 		$request->expects( $this->once() )
 			->method( 'set_redirect_url' )
@@ -210,7 +215,7 @@ class WC_Payments_Redirect_Service_Test extends WCPAY_UnitTestCase {
 		$this->redirect_service->redirect_to_connect_page( 'Error message' );
 
 		// Assert.
-		$this->assertEquals( 'Error message', get_transient( WC_Payments_Account::ERROR_MESSAGE_TRANSIENT ) );
+		$this->assertEquals( 'Error message', get_transient( Account::ERROR_MESSAGE_TRANSIENT ) );
 
 		// Cleanup.
 		unset( $_GET );

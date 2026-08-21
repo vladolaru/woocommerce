@@ -5,17 +5,20 @@
  * @package WooCommerce\Payments\Tests
  */
 
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\MultiCurrency;
+
 use PHPUnit\Framework\MockObject\MockObject;
-use WCPay\MultiCurrency\Compatibility;
-use WCPay\MultiCurrency\Currency;
-use WCPay\MultiCurrency\CurrencySwitcherBlock;
-use WCPay\MultiCurrency\MultiCurrency;
-use WCPay\MultiCurrency\Interfaces\MultiCurrencyLocalizationInterface;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Compatibility;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Currency;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\CurrencySwitcherBlock;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Interfaces\MultiCurrencyLocalizationInterface;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
 
 /**
  * CurrencySwitcherBlock unit tests.
  */
-class WCPay_Multi_Currency_Currency_Switcher_Block_Tests extends WCPAY_UnitTestCase {
+class CurrencySwitcherBlockTest extends WooPaymentsUnitTestCase {
 
 	/**
 	 * @var CurrencySwitcherBlock

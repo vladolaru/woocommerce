@@ -5,22 +5,22 @@
  * @package WCPay\Fraud_Prevention
  */
 
-namespace WCPay\Fraud_Prevention;
+namespace Automattic\WooCommerce\Internal\WooPayments\FraudPrevention;
 
-use WC_Payment_Gateway_WCPay;
-use WC_Payments;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 
 /**
  * Class Fraud_Prevention_Service
  */
-class Fraud_Prevention_Service {
+class FraudPreventionService {
 
 	const TOKEN_NAME = 'wcpay-fraud-prevention-token';
 
 	/**
 	 * Singleton instance.
 	 *
-	 * @var Fraud_Prevention_Service
+	 * @var FraudPreventionService
 	 */
 	private static $instance;
 
@@ -34,7 +34,7 @@ class Fraud_Prevention_Service {
 	/**
 	 * Instance of WC_Payment_Gateway_WCPay.
 	 *
-	 * @var WC_Payment_Gateway_WCPay
+	 * @var Gateway
 	 */
 	private $wcpay_gateway;
 
@@ -42,9 +42,9 @@ class Fraud_Prevention_Service {
 	 * Fraud_Prevention_Service constructor.
 	 *
 	 * @param \WC_Session              $session       Session instance.
-	 * @param WC_Payment_Gateway_WCPay $wcpay_gateway Instance of WC_Payment_Gateway_WCPay.
+	 * @param Gateway $wcpay_gateway Instance of WC_Payment_Gateway_WCPay.
 	 */
-	public function __construct( \WC_Session $session, WC_Payment_Gateway_WCPay $wcpay_gateway ) {
+	public function __construct( \WC_Session $session, Gateway $wcpay_gateway ) {
 		$this->session       = $session;
 		$this->wcpay_gateway = $wcpay_gateway;
 	}
@@ -54,11 +54,11 @@ class Fraud_Prevention_Service {
 	 *
 	 * @param null $session Session instance.
 	 * @param null $gateway WC_Payment_Gateway_WCPay instance.
-	 * @return Fraud_Prevention_Service
+	 * @return FraudPreventionService
 	 */
 	public static function get_instance( $session = null, $gateway = null ): self {
 		if ( null === self::$instance ) {
-			self::$instance = new self( $session ?? WC()->session, $gateway ?? WC_Payments::get_gateway() );
+			self::$instance = new self( $session ?? WC()->session, $gateway ?? WooPayments::get_gateway() );
 		}
 
 		return self::$instance;
@@ -117,7 +117,7 @@ class Fraud_Prevention_Service {
 	 * Sets a instance to be used in request cycle.
 	 * Introduced primarily for supporting unit tests.
 	 *
-	 * @param Fraud_Prevention_Service|null $instance Instance of self.
+	 * @param FraudPreventionService|null $instance Instance of self.
 	 */
 	public static function set_instance( ?self $instance = null ) {
 		self::$instance = $instance;
@@ -176,3 +176,5 @@ class Fraud_Prevention_Service {
 		return hash_equals( $session_token, $token );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Fraud_Prevention\\Fraud_Prevention_Service', false ) || \class_alias( FraudPreventionService::class, 'WCPay\\Fraud_Prevention\\Fraud_Prevention_Service', false );

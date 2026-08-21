@@ -5,7 +5,7 @@
  * @package WCPay\PaymentMethods\Configs\Constants
  */
 
-namespace WCPay\PaymentMethods\Configs\Constants;
+namespace Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Constants;
 
 /**
  * Class defining payment method capability constants.
@@ -60,3 +60,5 @@ class PaymentMethodCapability {
 	 */
 	public const EXPRESS_CHECKOUT = 'express_checkout';
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\PaymentMethods\\Configs\\Constants\\PaymentMethodCapability', false ) || \class_alias( PaymentMethodCapability::class, 'WCPay\\PaymentMethods\\Configs\\Constants\\PaymentMethodCapability', false );

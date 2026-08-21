@@ -5,17 +5,17 @@
  * @package WooCommerce\Payments\Tests
  */
 
-namespace WCPay\Tests\Internal\Abilities\Domain;
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Abilities\Domain;
 
-use WCPAY_UnitTestCase;
-use WCPay\Internal\Abilities\AbilitiesRegistrar;
-use WCPay\Internal\Abilities\Domain\UploadDisputeEvidenceFile;
-use WCPay\Internal\Service\FileService;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+use Automattic\WooCommerce\Internal\WooPayments\Abilities\AbilitiesRegistrar;
+use Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\UploadDisputeEvidenceFile;
+use Automattic\WooCommerce\Internal\WooPayments\Service\FileService;
 
 /**
- * @coversDefaultClass \WCPay\Internal\Abilities\Domain\UploadDisputeEvidenceFile
+ * @coversDefaultClass \Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\UploadDisputeEvidenceFile
  */
-class UploadDisputeEvidenceFileTest extends WCPAY_UnitTestCase {
+class UploadDisputeEvidenceFileTest extends WooPaymentsUnitTestCase {
 
 	public function test_name(): void {
 		$this->assertSame( 'woocommerce-payments/upload-dispute-evidence-file', UploadDisputeEvidenceFile::get_name() );

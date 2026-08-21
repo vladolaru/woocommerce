@@ -138,7 +138,7 @@ addFilter(
 			window.wcAdminFeatures && window.wcAdminFeatures.navigation;
 		const connectionPageTitle = isNavigationEnabled
 			? 'WooPayments'
-			: __( 'Connect', 'woocommerce-payments' );
+			: __( 'Connect', 'woocommerce' );
 
 		pages.push( {
 			container: ConnectAccountPage,
@@ -157,7 +157,7 @@ addFilter(
 			wpOpenMenu: menuID,
 			breadcrumbs: [
 				rootLink,
-				__( 'Onboarding', 'woocommerce-payments' ),
+				__( 'Onboarding', 'woocommerce' ),
 			],
 			navArgs: {
 				id: 'wc-payments-onboarding',
@@ -171,7 +171,7 @@ addFilter(
 			wpOpenMenu: menuID,
 			breadcrumbs: [
 				rootLink,
-				__( 'Continue onboarding', 'woocommerce-payments' ),
+				__( 'Continue onboarding', 'woocommerce' ),
 			],
 			navArgs: {
 				id: 'wc-payments-continue-onboarding',
@@ -183,7 +183,7 @@ addFilter(
 			container: OverviewPage,
 			path: '/payments/overview',
 			wpOpenMenu: menuID,
-			breadcrumbs: [ rootLink, __( 'Overview', 'woocommerce-payments' ) ],
+			breadcrumbs: [ rootLink, __( 'Overview', 'woocommerce' ) ],
 			navArgs: {
 				id: 'wc-payments-overview',
 			},
@@ -194,7 +194,7 @@ addFilter(
 			container: DepositsPage,
 			path: '/payments/payouts',
 			wpOpenMenu: menuID,
-			breadcrumbs: [ rootLink, __( 'Payouts', 'woocommerce-payments' ) ],
+			breadcrumbs: [ rootLink, __( 'Payouts', 'woocommerce' ) ],
 			navArgs: {
 				id: 'wc-payments-deposits',
 			},
@@ -208,9 +208,9 @@ addFilter(
 				rootLink,
 				[
 					'/payments/payouts',
-					__( 'Payouts', 'woocommerce-payments' ),
+					__( 'Payouts', 'woocommerce' ),
 				],
-				__( 'Payout details', 'woocommerce-payments' ),
+				__( 'Payout details', 'woocommerce' ),
 			],
 			navArgs: {
 				id: 'wc-payments-deposit-details',
@@ -224,7 +224,7 @@ addFilter(
 			wpOpenMenu: menuID,
 			breadcrumbs: [
 				rootLink,
-				__( 'Transactions', 'woocommerce-payments' ),
+				__( 'Transactions', 'woocommerce' ),
 			],
 			navArgs: {
 				id: 'wc-payments-transactions',
@@ -239,9 +239,9 @@ addFilter(
 				rootLink,
 				[
 					'/payments/transactions',
-					__( 'Transactions', 'woocommerce-payments' ),
+					__( 'Transactions', 'woocommerce' ),
 				],
-				__( 'Payment details', 'woocommerce-payments' ),
+				__( 'Payment details', 'woocommerce' ),
 			],
 			navArgs: {
 				id: 'wc-payments-transaction-details',
@@ -253,7 +253,7 @@ addFilter(
 			container: DisputesPage,
 			path: '/payments/disputes',
 			wpOpenMenu: menuID,
-			breadcrumbs: [ rootLink, __( 'Disputes', 'woocommerce-payments' ) ],
+			breadcrumbs: [ rootLink, __( 'Disputes', 'woocommerce' ) ],
 			navArgs: {
 				id: 'wc-payments-disputes',
 			},
@@ -268,9 +268,9 @@ addFilter(
 				rootLink,
 				[
 					'/payments/disputes',
-					__( 'Disputes', 'woocommerce-payments' ),
+					__( 'Disputes', 'woocommerce' ),
 				],
-				__( 'Dispute details', 'woocommerce-payments' ),
+				__( 'Dispute details', 'woocommerce' ),
 			],
 			navArgs: {
 				id: 'wc-payments-disputes-details-legacy-redirect',
@@ -287,9 +287,9 @@ addFilter(
 				rootLink,
 				[
 					'/payments/disputes',
-					__( 'Disputes', 'woocommerce-payments' ),
+					__( 'Disputes', 'woocommerce' ),
 				],
-				__( 'Challenge dispute', 'woocommerce-payments' ),
+				__( 'Challenge dispute', 'woocommerce' ),
 			],
 			navArgs: {
 				id: 'wc-payments-disputes-challenge',
@@ -310,7 +310,7 @@ addFilter(
 			wpOpenMenu: menuID,
 			breadcrumbs: [
 				rootLink,
-				__( 'Set up multiple currencies', 'woocommerce-payments' ),
+				__( 'Set up multiple currencies', 'woocommerce' ),
 			],
 			capability: 'manage_woocommerce',
 		} );
@@ -320,7 +320,7 @@ addFilter(
 			wpOpenMenu: menuID,
 			breadcrumbs: [
 				rootLink,
-				__( 'Card readers', 'woocommerce-payments' ),
+				__( 'Card readers', 'woocommerce' ),
 			],
 			navArgs: {
 				id: 'wc-payments-card-readers',
@@ -333,7 +333,7 @@ addFilter(
 			wpOpenMenu: menuID,
 			breadcrumbs: [
 				rootLink,
-				__( 'Capital Loans', 'woocommerce-payments' ),
+				__( 'Capital Loans', 'woocommerce' ),
 			],
 			navArgs: {
 				id: 'wc-payments-capital',
@@ -347,7 +347,7 @@ addFilter(
 				wpOpenMenu: menuID,
 				breadcrumbs: [
 					rootLink,
-					__( 'Documents', 'woocommerce-payments' ),
+					__( 'Documents', 'woocommerce' ),
 				],
 				navArgs: {
 					id: 'wc-payments-documents',
@@ -383,7 +383,7 @@ function getMenuSettings() {
 		menuID: `toplevel_page_wc-admin-path--payments-${ topLevelPage }`,
 		rootLink: [
 			`/payments/${ topLevelPage }`,
-			__( 'Payments', 'woocommerce-payments' ),
+			__( 'Payments', 'woocommerce' ),
 		],
 	};
 }

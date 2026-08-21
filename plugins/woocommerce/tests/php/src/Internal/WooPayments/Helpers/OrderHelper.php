@@ -5,16 +5,24 @@
  * @package WooCommerce/Tests
  */
 
-use WCPay\Constants\Country_Code;
-use WCPay\Constants\Currency_Code;
-use WCPay\Constants\Order_Status;
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers;
+
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CountryCode;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CurrencyCode;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\OrderStatus;
+use WC_Order;
+use WC_Order_Item_Product;
+use WC_Order_Item_Shipping;
+use WC_Product;
+use WC_Shipping_Rate;
+use WC_Tax;
 
 /**
  * Class WC_Helper_Order.
  *
  * This helper class should ONLY be used for unit tests!.
  */
-class WC_Helper_Order {
+class OrderHelper {
 
 	/**
 	 * Delete an order.
@@ -27,17 +35,17 @@ class WC_Helper_Order {
 
 		// Delete all products in the order.
 		foreach ( $order->get_items() as $item ) {
-			WC_Helper_Product::delete_product( $item['product_id'] );
+			ProductHelper::delete_product( $item['product_id'] );
 		}
 
-		WC_Helper_Shipping::delete_simple_flat_rate();
+		ShippingHelper::delete_simple_flat_rate();
 
 		// Delete the order post.
 		$order->delete( true );
 	}
 
 	public static function woocommerce_currency_usd() {
-		return Currency_Code::UNITED_STATES_DOLLAR;
+		return CurrencyCode::UNITED_STATES_DOLLAR;
 	}
 
 	/**
@@ -61,13 +69,13 @@ class WC_Helper_Order {
 		}
 
 		if ( ! is_a( $product, 'WC_Product' ) ) {
-			$product = WC_Helper_Product::create_simple_product();
+			$product = ProductHelper::create_simple_product();
 		}
 
-		WC_Helper_Shipping::create_simple_flat_rate();
+		ShippingHelper::create_simple_flat_rate();
 
 		$order_data = [
-			'status'        => Order_Status::PENDING,
+			'status'        => OrderStatus::PENDING,
 			'customer_id'   => $customer_id,
 			'customer_note' => '',
 			'created_via'   => 'checkout',
@@ -100,7 +108,7 @@ class WC_Helper_Order {
 		$order->set_billing_city( 'WooCity' );
 		$order->set_billing_state( 'NY' );
 		$order->set_billing_postcode( '12345' );
-		$order->set_billing_country( Country_Code::UNITED_STATES );
+		$order->set_billing_country( CountryCode::UNITED_STATES );
 		$order->set_billing_email( 'admin@example.org' );
 		$order->set_billing_phone( '555-32123' );
 

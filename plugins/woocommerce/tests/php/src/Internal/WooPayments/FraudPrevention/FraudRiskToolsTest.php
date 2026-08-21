@@ -5,26 +5,32 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\Constants\Country_Code;
-use WCPay\Fraud_Prevention\Fraud_Risk_Tools;
-use WCPay\Fraud_Prevention\Models\Rule;
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\FraudPrevention;
+
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CountryCode;
+use Automattic\WooCommerce\Internal\WooPayments\FraudPrevention\FraudRiskTools;
+use Automattic\WooCommerce\Internal\WooPayments\FraudPrevention\Models\Rule;
+use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\Features;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+use PHPUnit_Framework_MockObject_MockObject;
 
 /**
  * Fraud_Prevention_Service_Test unit tests.
  */
-class Fraud_Risk_Tools_Test extends WCPAY_UnitTestCase {
+class FraudRiskToolsTest extends WooPaymentsUnitTestCase {
 
 	/**
 	 * Mock WC_Payments_Account.
 	 *
-	 * @var WC_Payments_Account|PHPUnit_Framework_MockObject_MockObject
+	 * @var Account|PHPUnit_Framework_MockObject_MockObject
 	 */
 	private $mock_wcpay_account;
 
 	/**
 	 * Fraud_Risk_Tools mock object.
 	 *
-	 * @var PHPUnit_Framework_MockObject_MockObject|Fraud_Risk_Tools
+	 * @var PHPUnit_Framework_MockObject_MockObject|FraudRiskTools
 	 */
 	private $fraud_risk_tools;
 
@@ -286,9 +292,9 @@ class Fraud_Risk_Tools_Test extends WCPAY_UnitTestCase {
 	public function set_up() {
 		parent::set_up();
 
-		$this->mock_wcpay_account = $this->createMock( WC_Payments_Account::class );
+		$this->mock_wcpay_account = $this->createMock( Account::class );
 
-		$this->fraud_risk_tools = new Fraud_Risk_Tools( $this->mock_wcpay_account );
+		$this->fraud_risk_tools = new FraudRiskTools( $this->mock_wcpay_account );
 	}
 
 	public function test_registers_action_properly() {
@@ -337,7 +343,7 @@ class Fraud_Risk_Tools_Test extends WCPAY_UnitTestCase {
 
 	public function test_it_gets_the_correct_for_specific_allowed_selling_locations_type() {
 		update_option( 'woocommerce_allowed_countries', 'specific' );
-		update_option( 'woocommerce_specific_allowed_countries', [ Country_Code::UNITED_STATES, Country_Code::CANADA ] );
+		update_option( 'woocommerce_specific_allowed_countries', [ CountryCode::UNITED_STATES, CountryCode::CANADA ] );
 
 		$this->standard_protection_level_with_specific_selling_locations = $this->fix_outcomes( $this->standard_protection_level_with_specific_selling_locations );
 		$settings = $this->fraud_risk_tools->get_standard_protection_settings();
@@ -347,7 +353,7 @@ class Fraud_Risk_Tools_Test extends WCPAY_UnitTestCase {
 
 	public function test_it_gets_the_correct_for_all_except_selling_locations_type() {
 		update_option( 'woocommerce_allowed_countries', 'all_except' );
-		update_option( 'woocommerce_all_except_countries', [ Country_Code::UNITED_STATES, Country_Code::CANADA ] );
+		update_option( 'woocommerce_all_except_countries', [ CountryCode::UNITED_STATES, CountryCode::CANADA ] );
 
 		$this->standard_protection_level_with_all_except_selling_locations = $this->fix_outcomes( $this->standard_protection_level_with_all_except_selling_locations );
 		$settings = $this->fraud_risk_tools->get_standard_protection_settings();
@@ -377,7 +383,7 @@ class Fraud_Risk_Tools_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_it_gets_ruleset_result_labels_for_known_rules() {
-		$labels = Fraud_Risk_Tools::get_ruleset_result_labels(
+		$labels = FraudRiskTools::get_ruleset_result_labels(
 			[
 				'avs_verification'         => 'block',
 				'order_items_threshold'    => 'review',
@@ -395,7 +401,7 @@ class Fraud_Risk_Tools_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_it_falls_back_to_humanized_labels_for_unknown_ruleset_results() {
-		$labels = Fraud_Risk_Tools::get_ruleset_result_labels(
+		$labels = FraudRiskTools::get_ruleset_result_labels(
 			[
 				'some_new_rule'    => 'block',
 				'avs_verification' => 'some_new_outcome',
@@ -412,13 +418,13 @@ class Fraud_Risk_Tools_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_it_gets_no_ruleset_result_labels_for_empty_or_invalid_results() {
-		$this->assertSame( [], Fraud_Risk_Tools::get_ruleset_result_labels( [] ) );
+		$this->assertSame( [], FraudRiskTools::get_ruleset_result_labels( [] ) );
 
-		$this->assertSame( [], Fraud_Risk_Tools::get_ruleset_result_labels( [ 'avs_verification' => [ 'unexpected' => 'shape' ] ] ) );
+		$this->assertSame( [], FraudRiskTools::get_ruleset_result_labels( [ 'avs_verification' => [ 'unexpected' => 'shape' ] ] ) );
 	}
 
 	private function fix_outcomes( $ruleset ) {
-		$review_feature_enabled = WC_Payments_Features::is_frt_review_feature_active();
+		$review_feature_enabled = Features::is_frt_review_feature_active();
 		foreach ( $ruleset as &$rule ) {
 			if ( Rule::FRAUD_OUTCOME_REVIEW === $rule['outcome'] && ! $review_feature_enabled ) {
 				$rule['outcome'] = Rule::FRAUD_OUTCOME_BLOCK;

@@ -5,16 +5,16 @@
  * @package WooCommerce Payments
  */
 
-namespace WCPay\Core\Server\Request;
+namespace Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
 
-use WCPay\Core\Exceptions\Server\Request\Invalid_Request_Parameter_Exception;
-use WCPay\Core\Server\Request;
-use WC_Payments_API_Client;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Exceptions\Server\Request\InvalidRequestParameterException;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
 
 /**
  * Request class for preparing a terminal payment before confirmation.
  */
-class Prepare_Terminal_Payment extends Request {
+class PrepareTerminalPayment extends Request {
 	use Intention;
 
 	/**
@@ -36,7 +36,7 @@ class Prepare_Terminal_Payment extends Request {
 	 *
 	 * @param string $id Sets the intent ID, which will be used in the request URL.
 	 *
-	 * @throws Invalid_Request_Parameter_Exception
+	 * @throws InvalidRequestParameterException
 	 */
 	protected function set_id( string $id ) {
 		$this->validate_stripe_id( $id );
@@ -58,7 +58,7 @@ class Prepare_Terminal_Payment extends Request {
 	 * @return string
 	 */
 	public function get_api(): string {
-		return WC_Payments_API_Client::INTENTIONS_API . '/' . $this->id . '/prepare_terminal_payment';
+		return ApiClient::INTENTIONS_API . '/' . $this->id . '/prepare_terminal_payment';
 	}
 
 	/**
@@ -68,3 +68,5 @@ class Prepare_Terminal_Payment extends Request {
 		return 'POST';
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Core\\Server\\Request\\Prepare_Terminal_Payment', false ) || \class_alias( PrepareTerminalPayment::class, 'WCPay\\Core\\Server\\Request\\Prepare_Terminal_Payment', false );

@@ -5,51 +5,58 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\Internal\Service\DisputeReadinessService;
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\RestApi;
 
-require_once WCPAY_ABSPATH . 'includes/admin/class-wc-rest-payments-dispute-readiness-controller.php';
+use Automattic\WooCommerce\Internal\WooPayments\Service\DisputeReadinessService;
+use Automattic\WooCommerce\Internal\WooPayments\Features;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\RestApi\DisputeReadinessRestController;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+use WP_Error;
+
+require_once WCPAY_ABSPATH . '../src/Internal/WooPayments/RestApi/DisputeReadinessRestController.php';
 
 /**
  * WC_REST_Payments_Dispute_Readiness_Controller unit tests.
  */
-class WC_REST_Payments_Dispute_Readiness_Controller_Test extends WCPAY_UnitTestCase {
+class DisputeReadinessRestControllerTest extends WooPaymentsUnitTestCase {
 	/**
 	 * Controller under test.
 	 *
-	 * @var WC_REST_Payments_Dispute_Readiness_Controller
+	 * @var DisputeReadinessRestController
 	 */
 	private $controller;
 
 	/**
 	 * Service mock.
 	 *
-	 * @var DisputeReadinessService|PHPUnit\Framework\MockObject\MockObject
+	 * @var DisputeReadinessService|\PHPUnit\Framework\MockObject\MockObject
 	 */
 	private $service;
 
 	/**
 	 * API client mock.
 	 *
-	 * @var WC_Payments_API_Client|PHPUnit\Framework\MockObject\MockObject
+	 * @var ApiClient|\PHPUnit\Framework\MockObject\MockObject
 	 */
 	private $api_client;
 
 	public function set_up() {
 		parent::set_up();
 
-		$this->api_client = $this->createMock( WC_Payments_API_Client::class );
+		$this->api_client = $this->createMock( ApiClient::class );
 		$this->service    = $this->createMock( DisputeReadinessService::class );
-		$this->controller = new WC_REST_Payments_Dispute_Readiness_Controller( $this->api_client, $this->service );
+		$this->controller = new DisputeReadinessRestController( $this->api_client, $this->service );
 	}
 
 	public function tear_down() {
-		delete_option( WC_Payments_Features::DISPUTE_READINESS_OVERVIEW );
+		delete_option( Features::DISPUTE_READINESS_OVERVIEW );
 
 		parent::tear_down();
 	}
 
 	public function test_get_readiness_returns_disabled_payload_when_feature_flag_is_off() {
-		update_option( WC_Payments_Features::DISPUTE_READINESS_OVERVIEW, '0' );
+		update_option( Features::DISPUTE_READINESS_OVERVIEW, '0' );
 
 		$disabled_payload = [
 			'overview' => [
@@ -86,7 +93,7 @@ class WC_REST_Payments_Dispute_Readiness_Controller_Test extends WCPAY_UnitTestC
 	}
 
 	public function test_dismiss_card_returns_error_when_feature_flag_is_off() {
-		update_option( WC_Payments_Features::DISPUTE_READINESS_OVERVIEW, '0' );
+		update_option( Features::DISPUTE_READINESS_OVERVIEW, '0' );
 
 		$this->service->expects( $this->never() )
 			->method( 'dismiss_overview_card' );
@@ -115,7 +122,7 @@ class WC_REST_Payments_Dispute_Readiness_Controller_Test extends WCPAY_UnitTestC
 	}
 
 	public function test_confirm_statement_descriptor_returns_error_when_feature_flag_is_off() {
-		update_option( WC_Payments_Features::DISPUTE_READINESS_OVERVIEW, '0' );
+		update_option( Features::DISPUTE_READINESS_OVERVIEW, '0' );
 
 		$this->service->expects( $this->never() )
 			->method( 'confirm_statement_descriptor' );

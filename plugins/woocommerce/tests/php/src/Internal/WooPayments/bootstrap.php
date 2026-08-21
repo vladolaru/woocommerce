@@ -5,8 +5,8 @@
  * @package WooCommerce\Payments
  */
 
-use WCPay\Container;
-use WCPay\Internal\DependencyManagement\ExtendedContainer;
+use Automattic\WooCommerce\Internal\WooPayments\Container;
+use Automattic\WooCommerce\Internal\WooPayments\DependencyManagement\ExtendedContainer;
 
 $_tests_dir = getenv( 'WP_TESTS_DIR' );
 
@@ -65,56 +65,56 @@ function _manually_load_plugin() {
 
 	$_plugin_dir = __DIR__ . '/../../';
 
-	require $_plugin_dir . 'woocommerce-payments.php';
+	require $_plugin_dir . '../../../woopayments/woocommerce-payments.php';
 
-	require_once $_plugin_dir . 'includes/class-wc-payments-db.php';
-	require_once $_plugin_dir . 'includes/wc-payment-api/models/class-wc-payments-api-charge.php';
-	require_once $_plugin_dir . 'includes/wc-payment-api/models/class-wc-payments-api-abstract-intention.php';
-	require_once $_plugin_dir . 'includes/wc-payment-api/models/class-wc-payments-api-payment-intention.php';
-	require_once $_plugin_dir . 'includes/wc-payment-api/models/class-wc-payments-api-setup-intention.php';
-	require_once $_plugin_dir . 'includes/wc-payment-api/class-wc-payments-api-client.php';
-	require_once $_plugin_dir . 'includes/wc-payment-api/class-wc-payments-http-interface.php';
-	require_once $_plugin_dir . 'includes/wc-payment-api/class-wc-payments-http.php';
+	require_once $_plugin_dir . '../../../src/Internal/WooPayments/Db.php';
+	require_once $_plugin_dir . '../../../src/Internal/WooPayments/PaymentApi/Models/ApiCharge.php';
+	require_once $_plugin_dir . '../../../src/Internal/WooPayments/PaymentApi/Models/AbstractApiIntention.php';
+	require_once $_plugin_dir . '../../../src/Internal/WooPayments/PaymentApi/Models/ApiPaymentIntention.php';
+	require_once $_plugin_dir . '../../../src/Internal/WooPayments/PaymentApi/Models/ApiSetupIntention.php';
+	require_once $_plugin_dir . '../../../src/Internal/WooPayments/PaymentApi/ApiClient.php';
+	require_once $_plugin_dir . '../../../src/Internal/WooPayments/PaymentApi/HttpInterface.php';
+	require_once $_plugin_dir . '../../../src/Internal/WooPayments/PaymentApi/Http.php';
 
 	// Load the gateway files, so subscriptions can be tested.
-	require_once $_plugin_dir . 'includes/compat/subscriptions/trait-wc-payments-subscriptions-utilities.php';
-	require_once $_plugin_dir . 'includes/compat/subscriptions/trait-wc-payment-gateway-wcpay-subscriptions.php';
-	require_once $_plugin_dir . 'includes/class-wc-payment-gateway-wcpay.php';
+	require_once $_plugin_dir . '../../../src/Internal/WooPayments/Compatibility/Subscriptions/SubscriptionsUtilities.php';
+	require_once $_plugin_dir . '../../../src/Internal/WooPayments/Compatibility/Subscriptions/GatewaySubscriptionsTrait.php';
+	require_once $_plugin_dir . '../../../src/Internal/WooPayments/Gateway.php';
 
-	require_once $_plugin_dir . 'includes/exceptions/class-rest-request-exception.php';
-	require_once $_plugin_dir . 'includes/admin/class-wc-payments-admin.php';
-	require_once $_plugin_dir . 'includes/admin/class-wc-payments-admin-settings.php';
-	require_once $_plugin_dir . 'includes/admin/attach-rate/class-wc-payments-abstract-admin-notice.php';
-	require_once $_plugin_dir . 'includes/admin/attach-rate/class-wc-payments-one-and-done-notice.php';
-	require_once $_plugin_dir . 'includes/admin/attach-rate/class-wc-payments-test-to-live-notice.php';
-	require_once $_plugin_dir . 'includes/admin/attach-rate/class-wc-payments-post-kyc-activation-notice.php';
-	require_once $_plugin_dir . 'includes/admin/attach-rate/class-wc-payments-admin-notices.php';
-	require_once $_plugin_dir . 'includes/admin/class-wc-payments-rest-controller.php';
-	require_once $_plugin_dir . 'includes/admin/class-wc-rest-payments-accounts-controller.php';
-	require_once $_plugin_dir . 'includes/admin/class-wc-rest-payments-orders-controller.php';
-	require_once $_plugin_dir . 'includes/admin/class-wc-rest-payments-fraud-outcomes-controller.php';
-	require_once $_plugin_dir . 'includes/admin/class-wc-rest-payments-onboarding-controller.php';
-	require_once $_plugin_dir . 'includes/admin/class-wc-rest-payments-webhook-controller.php';
-	require_once $_plugin_dir . 'includes/admin/class-wc-rest-payments-terminal-locations-controller.php';
-	require_once $_plugin_dir . 'includes/admin/class-wc-rest-payments-tos-controller.php';
-	require_once $_plugin_dir . 'includes/admin/class-wc-rest-payments-settings-controller.php';
-	require_once $_plugin_dir . 'includes/admin/class-wc-rest-payments-settings-option-controller.php';
-	require_once $_plugin_dir . 'includes/admin/class-wc-rest-payments-survey-controller.php';
-	require_once $_plugin_dir . 'includes/admin/tracks/class-tracker.php';
-	require_once $_plugin_dir . 'includes/admin/class-wc-rest-payments-reader-controller.php';
-	require_once $_plugin_dir . 'includes/admin/class-wc-rest-payments-files-controller.php';
-	require_once $_plugin_dir . 'includes/admin/class-wc-rest-payments-pm-promotions-controller.php';
-	require_once $_plugin_dir . 'includes/reports/class-wc-rest-payments-reports-transactions-controller.php';
-	require_once $_plugin_dir . 'includes/reports/class-wc-rest-payments-reports-fees-controller.php';
-	require_once $_plugin_dir . 'includes/reports/class-wc-rest-payments-reports-balance-controller.php';
-	require_once $_plugin_dir . 'includes/reports/class-wc-rest-payments-reports-authorizations-controller.php';
-	require_once $_plugin_dir . 'includes/admin/class-wc-rest-payments-payment-intents-controller.php';
-	require_once $_plugin_dir . 'includes/class-woopay-tracker.php';
-	require_once $_plugin_dir . 'includes/admin/class-wc-rest-payments-customer-controller.php';
-	require_once $_plugin_dir . 'includes/admin/class-wc-rest-payments-refunds-controller.php';
+	require_once $_plugin_dir . '../../../src/Internal/WooPayments/Exceptions/RestRequestException.php';
+	require_once $_plugin_dir . '../../../src/Internal/WooPayments/Admin/Admin.php';
+	require_once $_plugin_dir . '../../../src/Internal/WooPayments/Admin/AdminSettings.php';
+	require_once $_plugin_dir . '../../../src/Internal/WooPayments/Admin/AttachRate/AbstractAdminNotice.php';
+	require_once $_plugin_dir . '../../../src/Internal/WooPayments/Admin/AttachRate/OneAndDoneNotice.php';
+	require_once $_plugin_dir . '../../../src/Internal/WooPayments/Admin/AttachRate/TestToLiveNotice.php';
+	require_once $_plugin_dir . '../../../src/Internal/WooPayments/Admin/AttachRate/PostKycActivationNotice.php';
+	require_once $_plugin_dir . '../../../src/Internal/WooPayments/Admin/AttachRate/AdminNotices.php';
+	require_once $_plugin_dir . '../../../src/Internal/WooPayments/RestApi/BaseRestController.php';
+	require_once $_plugin_dir . '../../../src/Internal/WooPayments/RestApi/AccountsRestController.php';
+	require_once $_plugin_dir . '../../../src/Internal/WooPayments/RestApi/OrdersRestController.php';
+	require_once $_plugin_dir . '../../../src/Internal/WooPayments/RestApi/FraudOutcomesRestController.php';
+	require_once $_plugin_dir . '../../../src/Internal/WooPayments/RestApi/OnboardingRestController.php';
+	require_once $_plugin_dir . '../../../src/Internal/WooPayments/RestApi/WebhookRestController.php';
+	require_once $_plugin_dir . '../../../src/Internal/WooPayments/RestApi/TerminalLocationsRestController.php';
+	require_once $_plugin_dir . '../../../src/Internal/WooPayments/RestApi/TosRestController.php';
+	require_once $_plugin_dir . '../../../src/Internal/WooPayments/RestApi/SettingsRestController.php';
+	require_once $_plugin_dir . '../../../src/Internal/WooPayments/RestApi/SettingsOptionRestController.php';
+	require_once $_plugin_dir . '../../../src/Internal/WooPayments/RestApi/SurveyRestController.php';
+	require_once $_plugin_dir . '../../../src/Internal/WooPayments/Tracker.php';
+	require_once $_plugin_dir . '../../../src/Internal/WooPayments/RestApi/ReaderRestController.php';
+	require_once $_plugin_dir . '../../../src/Internal/WooPayments/RestApi/FilesRestController.php';
+	require_once $_plugin_dir . '../../../src/Internal/WooPayments/RestApi/PaymentMethodPromotionsRestController.php';
+	require_once $_plugin_dir . '../../../src/Internal/WooPayments/RestApi/Reports/ReportsTransactionsRestController.php';
+	require_once $_plugin_dir . '../../../src/Internal/WooPayments/RestApi/Reports/ReportsFeesRestController.php';
+	require_once $_plugin_dir . '../../../src/Internal/WooPayments/RestApi/Reports/ReportsBalanceRestController.php';
+	require_once $_plugin_dir . '../../../src/Internal/WooPayments/RestApi/Reports/ReportsAuthorizationsRestController.php';
+	require_once $_plugin_dir . '../../../src/Internal/WooPayments/RestApi/PaymentIntentsRestController.php';
+	require_once $_plugin_dir . '../../../src/Internal/WooPayments/WooPayTracker.php';
+	require_once $_plugin_dir . '../../../src/Internal/WooPayments/RestApi/CustomerRestController.php';
+	require_once $_plugin_dir . '../../../src/Internal/WooPayments/RestApi/RefundsRestController.php';
 
 	// Load currency helper class early to ensure its implementation is used over the one resolved during further test initialization.
-	require_once __DIR__ . '/helpers/class-wc-helper-site-currency.php';
+	require_once __DIR__ . '/../../../helpers/WooPayments/Stubs/class-wc-helper-site-currency.php';
 
 	// Assist testing methods and classes with keyword `final`.
 	// Woo Core uses the similar approach from this package, and implements it as class `CodeHacker`.
@@ -133,7 +133,7 @@ require_once __DIR__ . '/../../vendor/yoast/phpunit-polyfills/phpunitpolyfills-a
 
 // Start up the WP testing environment.
 require $_tests_dir . '/includes/bootstrap.php';
-require __DIR__ . '/../WCPAY_UnitTestCase.php';
+require __DIR__ . '/WooPaymentsUnitTestCase.php';
 
 // We use outdated PHPUnit version, which emits deprecation errors in PHP 7.4 (deprecated reflection APIs).
 if ( defined( 'PHP_VERSION_ID' ) && PHP_VERSION_ID >= 70400 ) {
@@ -149,9 +149,9 @@ if ( defined( 'PHP_VERSION_ID' ) && PHP_VERSION_ID >= 70400 ) {
  * This function should only be used to load any mocked Subscriptions Core classes that need to be loaded before the PHPUnit FileLoader.
  */
 function wcpay_init_subscriptions_core() {
-	require_once __DIR__ . '/helpers/class-wcs-helper-background-repairer.php';
-	require_once __DIR__ . '/helpers/class-wc-helper-subscriptions.php';
-	require_once __DIR__ . '/helpers/class-wc-subscriptions-change-payment-gateway.php';
+	require_once __DIR__ . '/../../../helpers/WooPayments/Stubs/class-wcs-helper-background-repairer.php';
+	require_once __DIR__ . '/../../../helpers/WooPayments/Stubs/class-wc-helper-subscriptions.php';
+	require_once __DIR__ . '/../../../helpers/WooPayments/Stubs/class-wc-subscriptions-change-payment-gateway.php';
 }
 
 // Placeholder for the test container.

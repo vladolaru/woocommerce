@@ -5,24 +5,30 @@
  * @package WooCommerce\Payments\Tests
  */
 
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\ExpressCheckout;
+
 use Automattic\WooCommerce\StoreApi\Exceptions\RouteException;
 use PHPUnit\Framework\MockObject\MockObject;
+use Automattic\WooCommerce\Internal\WooPayments\ExpressCheckout\ExpressCheckoutCurrencyGuard;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+use WC_Order;
+use WP_REST_Request;
 
 /**
  * Unit tests for the ECE currency guard that rejects order placement when
  * the cart currency has drifted away from the one the Stripe Element booted
  * with.
  */
-class WC_Payments_Express_Checkout_Currency_Guard_Test extends WCPAY_UnitTestCase {
+class ExpressCheckoutCurrencyGuardTest extends WooPaymentsUnitTestCase {
 
 	/**
-	 * @var WC_Payments_Express_Checkout_Currency_Guard
+	 * @var ExpressCheckoutCurrencyGuard
 	 */
 	private $guard;
 
 	public function set_up() {
 		parent::set_up();
-		$this->guard = new WC_Payments_Express_Checkout_Currency_Guard();
+		$this->guard = new ExpressCheckoutCurrencyGuard();
 	}
 
 	/**
@@ -113,7 +119,7 @@ class WC_Payments_Express_Checkout_Currency_Guard_Test extends WCPAY_UnitTestCas
 	}
 
 	public function test_register_hooks_the_assertion_on_store_api_order_build() {
-		WC_Payments_Express_Checkout_Currency_Guard::register();
+		ExpressCheckoutCurrencyGuard::register();
 
 		$this->assertNotFalse(
 			has_action( 'woocommerce_store_api_checkout_update_order_from_request' ),

@@ -5,21 +5,23 @@
  * @package WooCommerce\Payments
  */
 
-use WCPay\MultiCurrency\Interfaces\MultiCurrencySettingsInterface;
+namespace Automattic\WooCommerce\Internal\WooPayments;
+
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Interfaces\MultiCurrencySettingsInterface;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * WC_Payments_Settings_Service.
  */
-class WC_Payments_Settings_Service implements MultiCurrencySettingsInterface {
+class SettingsService implements MultiCurrencySettingsInterface {
 	/**
 	 * Checks if dev mode is enabled.
 	 *
 	 * @return bool
 	 */
 	public function is_dev_mode(): bool {
-		return WC_Payments::mode()->is_dev();
+		return WooPayments::mode()->is_dev();
 	}
 
 	/**
@@ -40,3 +42,5 @@ class WC_Payments_Settings_Service implements MultiCurrencySettingsInterface {
 		return WCPAY_VERSION_NUMBER;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Settings_Service', false ) || \class_alias( SettingsService::class, 'WC_Payments_Settings_Service', false );

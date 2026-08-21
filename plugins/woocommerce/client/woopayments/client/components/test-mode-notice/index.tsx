@@ -30,21 +30,21 @@ interface Props {
 }
 
 const nounToUse = {
-	documents: __( 'document', 'woocommerce-payments' ),
-	deposits: __( 'payout', 'woocommerce-payments' ),
-	disputes: __( 'dispute', 'woocommerce-payments' ),
-	loans: __( 'loan', 'woocommerce-payments' ),
-	payments: __( 'order', 'woocommerce-payments' ),
-	transactions: __( 'order', 'woocommerce-payments' ),
+	documents: __( 'document', 'woocommerce' ),
+	deposits: __( 'payout', 'woocommerce' ),
+	disputes: __( 'dispute', 'woocommerce' ),
+	loans: __( 'loan', 'woocommerce' ),
+	payments: __( 'order', 'woocommerce' ),
+	transactions: __( 'order', 'woocommerce' ),
 };
 
 const verbToUse = {
-	documents: __( 'created', 'woocommerce-payments' ),
-	deposits: __( 'created', 'woocommerce-payments' ),
-	disputes: __( 'created', 'woocommerce-payments' ),
-	loans: __( 'created', 'woocommerce-payments' ),
-	payments: __( 'placed', 'woocommerce-payments' ),
-	transactions: __( 'placed', 'woocommerce-payments' ),
+	documents: __( 'created', 'woocommerce' ),
+	deposits: __( 'created', 'woocommerce' ),
+	disputes: __( 'created', 'woocommerce' ),
+	loans: __( 'created', 'woocommerce' ),
+	payments: __( 'placed', 'woocommerce' ),
+	transactions: __( 'placed', 'woocommerce' ),
 };
 
 const getNoticeContent = (
@@ -63,7 +63,7 @@ const getNoticeContent = (
 								/* translators: %1$s: WooPayments */
 								__(
 									'{{strong}}%1$s is in sandbox mode.{{/strong}} You need to set up a live %1$s account before you can accept real transactions.',
-									'woocommerce-payments'
+									'woocommerce'
 								),
 								'WooPayments'
 							),
@@ -84,7 +84,7 @@ const getNoticeContent = (
 									'{{strong}}%1$s is in test mode{{/strong}} because your store is running in a development or staging environment. ' +
 										'To use live mode, switch to a production {{wpEnvLink}}WordPress environment{{/wpEnvLink}} or remove the WCPAY_DEV_MODE constant. ' +
 										'{{learnMoreLink}}Learn more{{/learnMoreLink}}',
-									'woocommerce-payments'
+									'woocommerce'
 								),
 								'WooPayments'
 							),
@@ -123,7 +123,7 @@ const getNoticeContent = (
 							/* translators: %1$s: WooPayments */
 							__(
 								'{{strong}}%1$s is in test mode.{{/strong}} All transactions will be simulated. {{learnMoreLink}}Learn more{{/learnMoreLink}}',
-								'woocommerce-payments'
+								'woocommerce'
 							),
 							'WooPayments'
 						),
@@ -162,7 +162,7 @@ const getNoticeContent = (
 								__(
 									'Viewing test %1$s. Test mode is active because your store is in a development or staging environment. ' +
 										'{{learnMoreLink}}Learn more{{/learnMoreLink}}',
-									'woocommerce-payments'
+									'woocommerce'
 								),
 								currentPage === 'deposits'
 									? 'payouts'
@@ -192,7 +192,7 @@ const getNoticeContent = (
 									'%1$s was in test mode when this %2$s was %3$s. To view live %2$ss, disable test mode in {{settingsLink}}%1$s settings{{/settingsLink}}.',
 									'%1$s was in test mode when these %2$ss were %3$s. To view live %2$ss, disable test mode in {{settingsLink}}%1$s settings{{/settingsLink}}.',
 									currentPage === 'deposits' ? 2 : 1,
-									'woocommerce-payments'
+									'woocommerce'
 								),
 								'WooPayments',
 								nounToUse[ currentPage ],
@@ -216,7 +216,7 @@ const getNoticeContent = (
 							/* translators: %1$s: WooPayments */
 							__(
 								'Viewing test %1$s. To view live %1s, disable test mode in {{settingsLink}}%2s settings{{/settingsLink}}.',
-								'woocommerce-payments'
+								'woocommerce'
 							),
 							currentPage === 'deposits'
 								? 'payouts'

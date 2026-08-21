@@ -5,7 +5,7 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\MultiCurrency;
+namespace Automattic\WooCommerce\Internal\WooPayments\MultiCurrency;
 
 use WC_Widget;
 
@@ -47,23 +47,23 @@ class CurrencySwitcherWidget extends WC_Widget {
 		$this->compatibility  = $compatibility;
 
 		$this->widget_id          = 'currency_switcher_widget';
-		$this->widget_name        = __( 'Currency Switcher Widget', 'woocommerce-payments' );
-		$this->widget_description = __( 'Let your customers switch between your enabled currencies', 'woocommerce-payments' );
+		$this->widget_name        = __( 'Currency Switcher Widget', 'woocommerce' );
+		$this->widget_description = __( 'Let your customers switch between your enabled currencies', 'woocommerce' );
 		$this->settings           = [
 			'title'  => [
 				'type'  => 'text',
 				'std'   => '',
-				'label' => __( 'Title', 'woocommerce-payments' ),
+				'label' => __( 'Title', 'woocommerce' ),
 			],
 			'symbol' => [
 				'type'  => 'checkbox',
 				'std'   => true,
-				'label' => __( 'Display currency symbols', 'woocommerce-payments' ),
+				'label' => __( 'Display currency symbols', 'woocommerce' ),
 			],
 			'flag'   => [
 				'type'  => 'checkbox',
 				'std'   => false,
-				'label' => __( 'Display flags in supported devices', 'woocommerce-payments' ),
+				'label' => __( 'Display flags in supported devices', 'woocommerce' ),
 			],
 		];
 
@@ -106,7 +106,7 @@ class CurrencySwitcherWidget extends WC_Widget {
 			<select
 				name="currency"
 				class="js-woopayments-currency-switcher"
-				aria-label="<?php echo esc_attr( ! empty( $title ) ? $title : __( 'Select your currency', 'woocommerce-payments' ) ); ?>"
+				aria-label="<?php echo esc_attr( ! empty( $title ) ? $title : __( 'Select your currency', 'woocommerce' ) ); ?>"
 				onchange="this.form.submit()"
 			>
 				<?php
@@ -170,3 +170,5 @@ class CurrencySwitcherWidget extends WC_Widget {
 		// phpcs:enable WordPress.Security.NonceVerification
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\MultiCurrency\\CurrencySwitcherWidget', false ) || \class_alias( CurrencySwitcherWidget::class, 'WCPay\\MultiCurrency\\CurrencySwitcherWidget', false );

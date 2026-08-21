@@ -27,10 +27,10 @@ import {
 
 registerBlockType( 'woocommerce-payments/multi-currency-switcher', {
 	apiVersion: 3,
-	title: __( 'Currency Switcher Block', 'woocommerce-payments' ),
+	title: __( 'Currency Switcher Block', 'woocommerce' ),
 	description: __(
 		'Let your customers switch between your enabled currencies',
-		'woocommerce-payments'
+		'woocommerce'
 	),
 	icon: (
 		<svg
@@ -209,7 +209,7 @@ registerBlockType( 'woocommerce-payments/multi-currency-switcher', {
 					<PanelBody
 						title={ __(
 							'Multi-Currency settings',
-							'woocommerce-payments'
+							'woocommerce'
 						) }
 					>
 						<ExternalLink
@@ -219,15 +219,15 @@ registerBlockType( 'woocommerce-payments/multi-currency-switcher', {
 						>
 							{ __(
 								'Adjust and edit your Multi-Currency settings',
-								'woocommerce-payments'
+								'woocommerce'
 							) }
 						</ExternalLink>
 					</PanelBody>
-					<PanelBody title={ __( 'Layout', 'woocommerce-payments' ) }>
+					<PanelBody title={ __( 'Layout', 'woocommerce' ) }>
 						<CheckboxControl
 							label={ __(
 								'Display flags',
-								'woocommerce-payments'
+								'woocommerce'
 							) }
 							checked={ flag }
 							onChange={ onChangeFlag }
@@ -237,7 +237,7 @@ registerBlockType( 'woocommerce-payments/multi-currency-switcher', {
 						<CheckboxControl
 							label={ __(
 								'Display currency symbols',
-								'woocommerce-payments'
+								'woocommerce'
 							) }
 							checked={ symbol }
 							onChange={ onChangeSymbol }
@@ -245,7 +245,7 @@ registerBlockType( 'woocommerce-payments/multi-currency-switcher', {
 						/>
 
 						<CheckboxControl
-							label={ __( 'Border', 'woocommerce-payments' ) }
+							label={ __( 'Border', 'woocommerce' ) }
 							checked={ border }
 							onChange={ onChangeBorder }
 							__nextHasNoMarginBottom
@@ -254,7 +254,7 @@ registerBlockType( 'woocommerce-payments/multi-currency-switcher', {
 						<RangeControl
 							label={ __(
 								'Border radius',
-								'woocommerce-payments'
+								'woocommerce'
 							) }
 							value={ borderRadius }
 							onChange={ onChangeBorderRadius }
@@ -265,10 +265,10 @@ registerBlockType( 'woocommerce-payments/multi-currency-switcher', {
 						/>
 					</PanelBody>
 					<PanelBody
-						title={ __( 'Typography', 'woocommerce-payments' ) }
+						title={ __( 'Typography', 'woocommerce' ) }
 					>
 						<RangeControl
-							label={ __( 'Size', 'woocommerce-payments' ) }
+							label={ __( 'Size', 'woocommerce' ) }
 							value={ fontSize }
 							onChange={ onChangeFontSize }
 							min={ 6 }
@@ -279,7 +279,7 @@ registerBlockType( 'woocommerce-payments/multi-currency-switcher', {
 						<RangeControl
 							label={ __(
 								'Line height',
-								'woocommerce-payments'
+								'woocommerce'
 							) }
 							value={ fontLineHeight }
 							onChange={ onChangeFontLineHeight }
@@ -291,24 +291,24 @@ registerBlockType( 'woocommerce-payments/multi-currency-switcher', {
 						/>
 					</PanelBody>
 					<PanelBody
-						title={ __( 'Color settings', 'woocommerce-payments' ) }
+						title={ __( 'Color settings', 'woocommerce' ) }
 					>
 						<ColorPaletteControl
 							onChange={ onChangeFontColor }
 							value={ fontColor }
-							label={ __( 'Text', 'woocommerce-payments' ) }
+							label={ __( 'Text', 'woocommerce' ) }
 						/>
 
 						<ColorPaletteControl
 							onChange={ onChangeBackgroundColor }
 							value={ backgroundColor }
-							label={ __( 'Background', 'woocommerce-payments' ) }
+							label={ __( 'Background', 'woocommerce' ) }
 						/>
 
 						<ColorPaletteControl
 							onChange={ onChangeBorderColor }
 							value={ borderColor }
-							label={ __( 'Border', 'woocommerce-payments' ) }
+							label={ __( 'Border', 'woocommerce' ) }
 						/>
 					</PanelBody>
 				</InspectorControls>
@@ -318,14 +318,14 @@ registerBlockType( 'woocommerce-payments/multi-currency-switcher', {
 						name="currency"
 						aria-label={ __(
 							'Select your currency',
-							'woocommerce-payments'
+							'woocommerce'
 						) }
 						disabled={ isLoading }
 						style={ styles.select }
 					>
 						{ isLoading && (
 							<option>
-								{ __( 'Loading…', 'woocommerce-payments' ) }
+								{ __( 'Loading…', 'woocommerce' ) }
 							</option>
 						) }
 						{ ! isLoading &&

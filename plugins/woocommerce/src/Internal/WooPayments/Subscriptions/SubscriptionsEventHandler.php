@@ -5,16 +5,20 @@
  * @package WooCommerce\Payments
  */
 
-use WCPay\Core\Server\Request\Get_Charge;
-use WCPay\Exceptions\API_Exception;
-use WCPay\Exceptions\Invalid_Webhook_Data_Exception;
-use WCPay\Exceptions\Order_Not_Found_Exception;
-use WCPay\Logger;
+namespace Automattic\WooCommerce\Internal\WooPayments\Subscriptions;
+
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\GetCharge;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\InvalidWebhookDataException;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\OrderNotFoundException;
+use Automattic\WooCommerce\Internal\WooPayments\Logger;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use WCS_Staging;
 
 /**
  * Subscriptions Event/Webhook Handler class
  */
-class WC_Payments_Subscriptions_Event_Handler {
+class SubscriptionsEventHandler {
 
 	/**
 	 * Maximum amount of payment retries to handle before cancelling the subscription.
@@ -26,24 +30,24 @@ class WC_Payments_Subscriptions_Event_Handler {
 	/**
 	 * Invoice Service.
 	 *
-	 * @var WC_Payments_Invoice_Service
+	 * @var InvoiceService
 	 */
 	private $invoice_service;
 
 	/**
 	 * Subscription Service.
 	 *
-	 * @var WC_Payments_Subscription_Service
+	 * @var SubscriptionService
 	 */
 	private $subscription_service;
 
 	/**
 	 * Subscriptions event handler constructor.
 	 *
-	 * @param WC_Payments_Invoice_Service      $invoice_service      Invoice service.
-	 * @param WC_Payments_Subscription_Service $subscription_service Subscription service.
+	 * @param InvoiceService      $invoice_service      Invoice service.
+	 * @param SubscriptionService $subscription_service Subscription service.
 	 */
-	public function __construct( WC_Payments_Invoice_Service $invoice_service, WC_Payments_Subscription_Service $subscription_service ) {
+	public function __construct( InvoiceService $invoice_service, SubscriptionService $subscription_service ) {
 		$this->invoice_service      = $invoice_service;
 		$this->subscription_service = $subscription_service;
 	}
@@ -53,7 +57,7 @@ class WC_Payments_Subscriptions_Event_Handler {
 	 *
 	 * @param array $body The event body that triggered the webhook.
 	 *
-	 * @throws Invalid_Webhook_Data_Exception Required parameters not found.
+	 * @throws InvalidWebhookDataException Required parameters not found.
 	 */
 	public function handle_invoice_upcoming( array $body ) {
 		$event_object          = $this->get_event_property( $body, [ 'data', 'object' ] );
@@ -66,17 +70,17 @@ class WC_Payments_Subscriptions_Event_Handler {
 		 * Subscriptions which renew on the staging site will lead to paused subscriptions at Stripe and result in
 		 * missed renewal payments.
 		 */
-		if ( WC_Payments_Subscriptions::is_duplicate_site() ) {
+		if ( Subscriptions::is_duplicate_site() ) {
 			$this->log_skipped_webhook_due_to_staging( 'invoice.upcoming', $wcpay_subscription_id );
 			return;
 		}
 
 		$wcpay_discounts = $this->get_event_property( $event_object, 'discounts' );
 		$wcpay_lines     = $this->get_event_property( $event_object, [ 'lines', 'data' ] );
-		$subscription    = WC_Payments_Subscription_Service::get_subscription_from_wcpay_subscription_id( $wcpay_subscription_id );
+		$subscription    = SubscriptionService::get_subscription_from_wcpay_subscription_id( $wcpay_subscription_id );
 
 		if ( ! $subscription ) {
-			throw new Invalid_Webhook_Data_Exception( __( 'Cannot find subscription to handle the "invoice.upcoming" event.', 'woocommerce-payments' ) );
+			throw new InvalidWebhookDataException( __( 'Cannot find subscription to handle the "invoice.upcoming" event.', 'woocommerce' ) );
 		}
 
 		$wcpay_subscription = $this->subscription_service->get_wcpay_subscription( $subscription );
@@ -88,7 +92,7 @@ class WC_Payments_Subscriptions_Event_Handler {
 				$this->subscription_service->cancel_subscription( $subscription );
 			} else {
 				$this->subscription_service->suspend_subscription( $subscription );
-				$subscription->add_order_note( __( 'Suspended WooPayments Subscription in invoice.upcoming webhook handler because subscription next_payment date is 0.', 'woocommerce-payments' ) );
+				$subscription->add_order_note( __( 'Suspended WooPayments Subscription in invoice.upcoming webhook handler because subscription next_payment date is 0.', 'woocommerce' ) );
 				Logger::log(
 					sprintf(
 						'Suspended WooPayments Subscription in invoice.upcoming webhook handler because subscription next_payment date is 0. WC ID: %d; WooPayments ID: %s.',
@@ -99,7 +103,7 @@ class WC_Payments_Subscriptions_Event_Handler {
 			}
 		} else {
 			// Translators: %s Scheduled/upcoming payment date in Y-m-d H:i:s format.
-			$subscription->add_order_note( sprintf( __( 'Next automatic payment scheduled for %s.', 'woocommerce-payments' ), get_date_from_gmt( gmdate( 'Y-m-d H:i:s', $wcpay_subscription['current_period_end'] ), wc_date_format() . ' ' . wc_time_format() ) ) );
+			$subscription->add_order_note( sprintf( __( 'Next automatic payment scheduled for %s.', 'woocommerce' ), get_date_from_gmt( gmdate( 'Y-m-d H:i:s', $wcpay_subscription['current_period_end'] ), wc_date_format() . ' ' . wc_time_format() ) ) );
 
 			$this->subscription_service->update_dates_to_match_wcpay_subscription( $wcpay_subscription, $subscription );
 			$this->invoice_service->validate_invoice( $wcpay_lines, $wcpay_discounts ? $wcpay_discounts : [], $subscription );
@@ -111,8 +115,8 @@ class WC_Payments_Subscriptions_Event_Handler {
 	 *
 	 * @param array $body The event body that triggered the webhook.
 	 *
-	 * @throws Invalid_Webhook_Data_Exception Required parameters not found.
-	 * @throws Order_Not_Found_Exception
+	 * @throws InvalidWebhookDataException Required parameters not found.
+	 * @throws OrderNotFoundException
 	 */
 	public function handle_invoice_paid( array $body ) {
 		$event_data            = $this->get_event_property( $body, 'data' );
@@ -126,32 +130,32 @@ class WC_Payments_Subscriptions_Event_Handler {
 		 * Subscriptions which renew on the staging site will lead to paused subscriptions at Stripe and result in
 		 * missed renewal payments.
 		 */
-		if ( WC_Payments_Subscriptions::is_duplicate_site() ) {
+		if ( Subscriptions::is_duplicate_site() ) {
 			$this->log_skipped_webhook_due_to_staging( 'invoice.paid', $wcpay_subscription_id );
 			return;
 		}
 
 		$wcpay_invoice_id = $this->get_event_property( $event_object, 'id' );
-		$subscription     = WC_Payments_Subscription_Service::get_subscription_from_wcpay_subscription_id( $wcpay_subscription_id );
+		$subscription     = SubscriptionService::get_subscription_from_wcpay_subscription_id( $wcpay_subscription_id );
 
 		if ( ! $subscription ) {
-			throw new Invalid_Webhook_Data_Exception( __( 'Cannot find subscription for the incoming "invoice.paid" event.', 'woocommerce-payments' ) );
+			throw new InvalidWebhookDataException( __( 'Cannot find subscription for the incoming "invoice.paid" event.', 'woocommerce' ) );
 		}
 
 		// This incoming invoice.paid event is linked to the subscription parent invoice and can be ignored.
-		if ( WC_Payments_Invoice_Service::get_subscription_invoice_id( $subscription ) === $wcpay_invoice_id ) {
+		if ( InvoiceService::get_subscription_invoice_id( $subscription ) === $wcpay_invoice_id ) {
 			return;
 		}
 
-		$order = wc_get_order( WC_Payments_Invoice_Service::get_order_id_by_invoice_id( $wcpay_invoice_id ) );
+		$order = wc_get_order( InvoiceService::get_order_id_by_invoice_id( $wcpay_invoice_id ) );
 
 		if ( ! $order ) {
 			$order = wcs_create_renewal_order( $subscription );
 
 			if ( is_wp_error( $order ) ) {
-				throw new Invalid_Webhook_Data_Exception( __( 'Unable to generate renewal order for subscription on the "invoice.paid" event.', 'woocommerce-payments' ) );
+				throw new InvalidWebhookDataException( __( 'Unable to generate renewal order for subscription on the "invoice.paid" event.', 'woocommerce' ) );
 			} else {
-				$order->set_payment_method( WC_Payment_Gateway_WCPay::GATEWAY_ID );
+				$order->set_payment_method( Gateway::GATEWAY_ID );
 				$this->invoice_service->set_order_invoice_id( $order, $wcpay_invoice_id );
 			}
 		}
@@ -206,7 +210,7 @@ class WC_Payments_Subscriptions_Event_Handler {
 	 *
 	 * @param array $body The event body that triggered the webhook.
 	 *
-	 * @throws Invalid_Webhook_Data_Exception Required parameters not found.
+	 * @throws InvalidWebhookDataException Required parameters not found.
 	 */
 	public function handle_invoice_payment_failed( array $body ) {
 		$event_data            = $this->get_event_property( $body, 'data' );
@@ -220,25 +224,25 @@ class WC_Payments_Subscriptions_Event_Handler {
 		 * Subscriptions which renew on the staging site will lead to paused subscriptions at Stripe and result in
 		 * missed renewal payments.
 		 */
-		if ( WC_Payments_Subscriptions::is_duplicate_site() ) {
+		if ( Subscriptions::is_duplicate_site() ) {
 			$this->log_skipped_webhook_due_to_staging( 'invoice.payment_failed', $wcpay_subscription_id );
 			return;
 		}
 
 		$wcpay_invoice_id = $this->get_event_property( $event_object, 'id' );
 		$attempts         = (int) $this->get_event_property( $event_object, 'attempt_count' );
-		$subscription     = WC_Payments_Subscription_Service::get_subscription_from_wcpay_subscription_id( $wcpay_subscription_id );
+		$subscription     = SubscriptionService::get_subscription_from_wcpay_subscription_id( $wcpay_subscription_id );
 
 		if ( ! $subscription ) {
-			throw new Invalid_Webhook_Data_Exception( __( 'Cannot find subscription for the incoming "invoice.payment_failed" event.', 'woocommerce-payments' ) );
+			throw new InvalidWebhookDataException( __( 'Cannot find subscription for the incoming "invoice.payment_failed" event.', 'woocommerce' ) );
 		}
 
 		$charge = null;
 		if ( isset( $event_object['charge'] ) ) {
 			try {
-				$charge = Get_Charge::create( $event_object['charge'] );
+				$charge = GetCharge::create( $event_object['charge'] );
 				$charge = $charge->send();
-			} catch ( API_Exception $e ) {
+			} catch ( ApiException $e ) {
 				Logger::error( sprintf( 'Unable to retrieve charge data for invoice.payment_failed webhook. Charge ID: %s; Error: %s', $event_object['charge'], $e->getMessage() ) );
 			}
 		}
@@ -251,15 +255,15 @@ class WC_Payments_Subscriptions_Event_Handler {
 			}
 		}
 
-		$order = wc_get_order( WC_Payments_Invoice_Service::get_order_id_by_invoice_id( $wcpay_invoice_id ) );
+		$order = wc_get_order( InvoiceService::get_order_id_by_invoice_id( $wcpay_invoice_id ) );
 
 		if ( ! $order ) {
 			$order = wcs_create_renewal_order( $subscription );
 
 			if ( is_wp_error( $order ) ) {
-				throw new Invalid_Webhook_Data_Exception( __( 'Unable to generate renewal order for subscription to record the incoming "invoice.payment_failed" event.', 'woocommerce-payments' ) );
+				throw new InvalidWebhookDataException( __( 'Unable to generate renewal order for subscription to record the incoming "invoice.payment_failed" event.', 'woocommerce' ) );
 			} else {
-				$order->set_payment_method( WC_Payment_Gateway_WCPay::GATEWAY_ID );
+				$order->set_payment_method( Gateway::GATEWAY_ID );
 				$this->invoice_service->set_order_invoice_id( $order, $wcpay_invoice_id );
 			}
 		}
@@ -272,7 +276,7 @@ class WC_Payments_Subscriptions_Event_Handler {
 						'WooPayments subscription renewal attempt %1$d failed with the following message "%2$s" and failure code <code>%3$s</code>',
 						'WooPayments subscription renewal attempt %1$d failed with the following message "%2$s" and failure code <code>%3$s</code>',
 						$attempts,
-						'woocommerce-payments'
+						'woocommerce'
 					),
 					$attempts,
 					$error_details,
@@ -284,7 +288,7 @@ class WC_Payments_Subscriptions_Event_Handler {
 					// Translators: %1$s contains failure message. %2$s contains error code.
 					__(
 						'Payment for the order failed with the following message: "%1$s" and failure code <code>%2$s</code>',
-						'woocommerce-payments'
+						'woocommerce'
 					),
 					$error_details,
 					$error_code
@@ -292,7 +296,7 @@ class WC_Payments_Subscriptions_Event_Handler {
 			);
 		} else {
 			// Translators: %d Number of failed renewal attempts.
-			$subscription->add_order_note( sprintf( _n( 'WooPayments subscription renewal attempt %d failed.', 'WooPayments subscription renewal attempt %d failed.', $attempts, 'woocommerce-payments' ), $attempts ) );
+			$subscription->add_order_note( sprintf( _n( 'WooPayments subscription renewal attempt %d failed.', 'WooPayments subscription renewal attempt %d failed.', $attempts, 'woocommerce' ), $attempts ) );
 		}
 
 		if ( self::MAX_RETRIES > $attempts ) {
@@ -318,7 +322,7 @@ class WC_Payments_Subscriptions_Event_Handler {
 	 *
 	 * @return mixed
 	 *
-	 * @throws Invalid_Webhook_Data_Exception Event data not found by key.
+	 * @throws InvalidWebhookDataException Event data not found by key.
 	 */
 	private function get_event_property( array $event_data, $key ) {
 		$keys = is_array( $key ) ? $key : [ $key ];
@@ -327,7 +331,7 @@ class WC_Payments_Subscriptions_Event_Handler {
 		foreach ( $keys as $k ) {
 			if ( ! isset( $data[ $k ] ) ) {
 				// Translators: %s Property name not found in event data array.
-				throw new Invalid_Webhook_Data_Exception( sprintf( __( '%s not found in array', 'woocommerce-payments' ), $k ) );
+				throw new InvalidWebhookDataException( sprintf( __( '%s not found in array', 'woocommerce' ), $k ) );
 			}
 
 			$data = $data[ $k ];
@@ -355,3 +359,5 @@ class WC_Payments_Subscriptions_Event_Handler {
 		);
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Subscriptions_Event_Handler', false ) || \class_alias( SubscriptionsEventHandler::class, 'WC_Payments_Subscriptions_Event_Handler', false );

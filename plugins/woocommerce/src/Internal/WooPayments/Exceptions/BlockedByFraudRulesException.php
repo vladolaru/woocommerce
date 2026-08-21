@@ -5,7 +5,7 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Exceptions;
+namespace Automattic\WooCommerce\Internal\WooPayments\Exceptions;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -15,7 +15,7 @@ defined( 'ABSPATH' ) || exit;
  * returned with the error, so callers can surface which rules fired without an
  * extra API request.
  */
-class Blocked_By_Fraud_Rules_Exception extends API_Exception {
+class BlockedByFraudRulesException extends ApiException {
 	/**
 	 * The risk filter results that blocked the payment, as a map of rule key => outcome.
 	 *
@@ -47,3 +47,5 @@ class Blocked_By_Fraud_Rules_Exception extends API_Exception {
 		return $this->ruleset_results;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Exceptions\\Blocked_By_Fraud_Rules_Exception', false ) || \class_alias( BlockedByFraudRulesException::class, 'WCPay\\Exceptions\\Blocked_By_Fraud_Rules_Exception', false );

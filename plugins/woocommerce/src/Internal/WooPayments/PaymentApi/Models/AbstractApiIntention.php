@@ -5,14 +5,17 @@
  * @package WooCommerce\Payments
  */
 
-use WCPay\Constants\Intent_Status;
+namespace Automattic\WooCommerce\Internal\WooPayments\PaymentApi\Models;
+
+use Automattic\WooCommerce\Internal\WooPayments\Constants\IntentStatus;
+use DateTime;
 
 /**
  * An abstract object representing payment and setup intents used by the WooCommerce Payments API.
  *
  * Only add shared getters and properties in this class. Otherwise, add them inherited classes.
  */
-abstract class WC_Payments_API_Abstract_Intention implements \JsonSerializable {
+abstract class AbstractApiIntention implements \JsonSerializable {
 	/**
 	 * Intention ID
 	 *
@@ -209,7 +212,7 @@ abstract class WC_Payments_API_Abstract_Intention implements \JsonSerializable {
 	 * @return bool
 	 */
 	public function is_authorized(): bool {
-		return in_array( $this->status, Intent_Status::AUTHORIZED_STATUSES, true );
+		return in_array( $this->status, IntentStatus::AUTHORIZED_STATUSES, true );
 	}
 
 	/**
@@ -217,3 +220,5 @@ abstract class WC_Payments_API_Abstract_Intention implements \JsonSerializable {
 	 */
 	abstract public function jsonSerialize(): array;
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_API_Abstract_Intention', false ) || \class_alias( AbstractApiIntention::class, 'WC_Payments_API_Abstract_Intention', false );

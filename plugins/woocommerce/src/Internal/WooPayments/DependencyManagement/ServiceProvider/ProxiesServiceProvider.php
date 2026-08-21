@@ -5,11 +5,11 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Internal\DependencyManagement\ServiceProvider;
+namespace Automattic\WooCommerce\Internal\WooPayments\DependencyManagement\ServiceProvider;
 
-use WCPay\Internal\DependencyManagement\AbstractServiceProvider;
-use WCPay\Internal\Proxy\HooksProxy;
-use WCPay\Internal\Proxy\LegacyProxy;
+use Automattic\WooCommerce\Internal\WooPayments\DependencyManagement\AbstractServiceProvider;
+use Automattic\WooCommerce\Internal\WooPayments\Proxy\HooksProxy;
+use Automattic\WooCommerce\Internal\WooPayments\Proxy\LegacyProxy;
 
 /**
  * WCPay proxies service provider.
@@ -35,3 +35,5 @@ class ProxiesServiceProvider extends AbstractServiceProvider {
 		$container->addShared( HooksProxy::class );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Internal\\DependencyManagement\\ServiceProvider\\ProxiesServiceProvider', false ) || \class_alias( ProxiesServiceProvider::class, 'WCPay\\Internal\\DependencyManagement\\ServiceProvider\\ProxiesServiceProvider', false );

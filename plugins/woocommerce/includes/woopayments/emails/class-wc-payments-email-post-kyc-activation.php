@@ -5,18 +5,23 @@
  * @package WooCommerce\Emails
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments\Emails;
+
+use WC_Email;
+use WC_Tracks;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-if ( ! class_exists( 'WC_Payments_Email_Post_Kyc_Activation' ) ) :
+if ( ! class_exists( 'Automattic\WooCommerce\Internal\WooPayments\Emails\EmailPostKycActivation' ) ) :
 
 	/**
 	 * Post-KYC Activation Email.
 	 *
 	 * Sent to merchants on day 7, 14, and 30 after KYC completion when they have not yet made their first sale.
 	 */
-	class WC_Payments_Email_Post_Kyc_Activation extends WC_Email {
+	class EmailPostKycActivation extends WC_Email {
 
 		/**
 		 * Stage of the nudge sequence (7, 14, or 30).
@@ -31,9 +36,9 @@ if ( ! class_exists( 'WC_Payments_Email_Post_Kyc_Activation' ) ) :
 		public function __construct() {
 			$this->id             = 'wcpay_post_kyc_activation';
 			$this->customer_email = false;
-			$this->title          = __( 'First sale reminder', 'woocommerce-payments' );
-			$this->description    = __( "We'll send a couple of reminders during your first month of accepting payments, to help you bring in your first sale. Stops automatically once you've taken one.", 'woocommerce-payments' );
-			$this->template_base  = WCPAY_ABSPATH . 'templates/';
+			$this->title          = __( 'First sale reminder', 'woocommerce' );
+			$this->description    = __( "We'll send a couple of reminders during your first month of accepting payments, to help you bring in your first sale. Stops automatically once you've taken one.", 'woocommerce' );
+			$this->template_base  = WCPAY_ABSPATH . '../templates/';
 			$this->template_html  = 'emails/post-kyc-activation.php';
 			$this->template_plain = 'emails/plain/post-kyc-activation.php';
 			$this->plugin_id      = 'woocommerce_woocommerce_payments_';
@@ -53,7 +58,7 @@ if ( ! class_exists( 'WC_Payments_Email_Post_Kyc_Activation' ) ) :
 		 * @return string
 		 */
 		public function get_default_subject(): string {
-			return __( 'Ready for your first sale on {site_title}?', 'woocommerce-payments' );
+			return __( 'Ready for your first sale on {site_title}?', 'woocommerce' );
 		}
 
 		/**
@@ -62,7 +67,7 @@ if ( ! class_exists( 'WC_Payments_Email_Post_Kyc_Activation' ) ) :
 		 * @return string
 		 */
 		public function get_default_heading(): string {
-			return __( 'Your store is ready — let’s make your first sale', 'woocommerce-payments' );
+			return __( 'Your store is ready — let’s make your first sale', 'woocommerce' );
 		}
 
 		/**
@@ -140,7 +145,7 @@ if ( ! class_exists( 'WC_Payments_Email_Post_Kyc_Activation' ) ) :
 		 * @return string
 		 */
 		public function get_cta_label(): string {
-			return __( 'Promote my store', 'woocommerce-payments' );
+			return __( 'Promote my store', 'woocommerce' );
 		}
 
 		/**
@@ -162,7 +167,7 @@ if ( ! class_exists( 'WC_Payments_Email_Post_Kyc_Activation' ) ) :
 					'email'              => $this,
 				],
 				'',
-				WCPAY_ABSPATH . 'templates/'
+				WCPAY_ABSPATH . '../templates/'
 			);
 		}
 
@@ -185,7 +190,7 @@ if ( ! class_exists( 'WC_Payments_Email_Post_Kyc_Activation' ) ) :
 					'email'              => $this,
 				],
 				'',
-				WCPAY_ABSPATH . 'templates/'
+				WCPAY_ABSPATH . '../templates/'
 			);
 		}
 
@@ -195,10 +200,12 @@ if ( ! class_exists( 'WC_Payments_Email_Post_Kyc_Activation' ) ) :
 		 * @return string
 		 */
 		public function get_default_additional_content(): string {
-			return __( 'Thanks for choosing WooPayments.', 'woocommerce-payments' );
+			return __( 'Thanks for choosing WooPayments.', 'woocommerce' );
 		}
 	}
 
 endif;
 
-return new WC_Payments_Email_Post_Kyc_Activation();
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Email_Post_Kyc_Activation', false ) || ! \class_exists( EmailPostKycActivation::class, false ) || \class_alias( EmailPostKycActivation::class, 'WC_Payments_Email_Post_Kyc_Activation', false );
+
+return new EmailPostKycActivation();

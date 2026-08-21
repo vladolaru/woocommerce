@@ -5,15 +5,15 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Tests\Internal\Abilities;
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Abilities;
 
-use WCPAY_UnitTestCase;
-use WCPay\Internal\Abilities\AbilitiesRegistrar;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+use Automattic\WooCommerce\Internal\WooPayments\Abilities\AbilitiesRegistrar;
 
 /**
  * Tests for the AbilitiesRegistrar scaffold.
  */
-class AbilitiesRegistrarTest extends WCPAY_UnitTestCase {
+class AbilitiesRegistrarTest extends WooPaymentsUnitTestCase {
 
 	const FEATURE_FILTER = 'woocommerce_payments_abilities_enabled';
 
@@ -37,7 +37,7 @@ class AbilitiesRegistrarTest extends WCPAY_UnitTestCase {
 		$this->assertFalse(
 			has_filter(
 				'woocommerce_ability_definition_classes',
-				[ AbilitiesRegistrar::class, 'append_classes' ]
+				[ 'WCPay\\Internal\\Abilities\\AbilitiesRegistrar', 'append_classes' ]
 			),
 			'Expected init() to skip the WC 10.9 filter wire when the feature filter is unset.'
 		);
@@ -202,7 +202,7 @@ class AbilitiesRegistrarTest extends WCPAY_UnitTestCase {
 		AbilitiesRegistrar::init();
 
 		$this->assertNotFalse(
-			has_filter( 'woocommerce_ability_definition_classes', [ AbilitiesRegistrar::class, 'append_classes' ] )
+			has_filter( 'woocommerce_ability_definition_classes', [ 'WCPay\\Internal\\Abilities\\AbilitiesRegistrar', 'append_classes' ] )
 		);
 
 		remove_filter( self::FEATURE_FILTER, '__return_true' );

@@ -5,35 +5,46 @@
  * @package WooCommerce\Payments\Tests
  */
 
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments;
+
+use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\HttpInterface;
+use Automattic\WooCommerce\Internal\WooPayments\Status;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use Exception;
+use PHPUnit_Framework_MockObject_MockObject;
+use WC_Order;
+
 /**
  * WC_Payments_Status unit tests.
  */
-class WC_Payments_Status_Test extends WCPAY_UnitTestCase {
+class StatusTest extends WooPaymentsUnitTestCase {
 	/**
 	 * System under test.
 	 *
-	 * @var WC_Payments_Status
+	 * @var Status
 	 */
 	private $status;
 
 	/**
 	 * Mock gateway.
 	 *
-	 * @var WC_Payment_Gateway_WCPay|PHPUnit_Framework_MockObject_MockObject
+	 * @var Gateway|PHPUnit_Framework_MockObject_MockObject
 	 */
 	private $mock_gateway;
 
 	/**
 	 * Mock HTTP client.
 	 *
-	 * @var WC_Payments_Http_Interface|PHPUnit_Framework_MockObject_MockObject
+	 * @var HttpInterface|PHPUnit_Framework_MockObject_MockObject
 	 */
 	private $mock_http;
 
 	/**
 	 * Mock account service.
 	 *
-	 * @var WC_Payments_Account|PHPUnit_Framework_MockObject_MockObject
+	 * @var Account|PHPUnit_Framework_MockObject_MockObject
 	 */
 	private $mock_account;
 
@@ -46,11 +57,11 @@ class WC_Payments_Status_Test extends WCPAY_UnitTestCase {
 		// Set up an admin user with proper capabilities.
 		wp_set_current_user( 1 );
 
-		$this->mock_gateway = $this->createMock( WC_Payment_Gateway_WCPay::class );
-		$this->mock_http    = $this->createMock( WC_Payments_Http_Interface::class );
-		$this->mock_account = $this->createMock( WC_Payments_Account::class );
+		$this->mock_gateway = $this->createMock( Gateway::class );
+		$this->mock_http    = $this->createMock( HttpInterface::class );
+		$this->mock_account = $this->createMock( Account::class );
 
-		$this->status = new WC_Payments_Status(
+		$this->status = new Status(
 			$this->mock_gateway,
 			$this->mock_http,
 			$this->mock_account
@@ -61,7 +72,7 @@ class WC_Payments_Status_Test extends WCPAY_UnitTestCase {
 	 * Post-test teardown.
 	 */
 	public function tear_down(): void {
-		WC_Payments::mode()->live();
+		WooPayments::mode()->live();
 		parent::tear_down();
 	}
 
@@ -277,7 +288,7 @@ class WC_Payments_Status_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_dev_mode_row_shows_disabled_when_dev_mode_off(): void {
 		$this->set_up_connected_mocks();
-		WC_Payments::mode()->live();
+		WooPayments::mode()->live();
 
 		ob_start();
 		$this->status->render_status_report_section();

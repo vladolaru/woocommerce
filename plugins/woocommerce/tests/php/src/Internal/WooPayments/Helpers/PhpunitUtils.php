@@ -5,10 +5,12 @@
  * @package WooCommerce/Tests
  */
 
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers;
+
 /**
  * Class PHPUnit_Utils.
  */
-class PHPUnit_Utils {
+class PhpunitUtils {
 
 	/**
 	 * Utility function to call a protected/private class method.

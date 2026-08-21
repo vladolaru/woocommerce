@@ -5,7 +5,9 @@
  * @package WooCommerce\Payments
  */
 
-use WCPay\Constants\Country_Code;
+namespace Automattic\WooCommerce\Internal\WooPayments;
+
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CountryCode;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -14,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * WC Payments Features class
  */
-class WC_Payments_Features {
+class Features {
 	/**
 	 * If you need to remove or deprecate a flag:
 	 * - Please update the `Erase_Deprecated_Flags_And_Options` migration with:
@@ -41,7 +43,7 @@ class WC_Payments_Features {
 	 * @return bool True if account can accept card payments, false otherwise.
 	 */
 	public static function are_payments_enabled() {
-		$account = WC_Payments::get_database_cache()->get( WCPay\Database_Cache::ACCOUNT_KEY, true );
+		$account = WooPayments::get_database_cache()->get( \Automattic\WooCommerce\Internal\WooPayments\DatabaseCache::ACCOUNT_KEY, true );
 
 		return is_array( $account ) && ( $account['payments_enabled'] ?? false );
 	}
@@ -53,7 +55,7 @@ class WC_Payments_Features {
 	 */
 	public static function is_woopay_enabled() {
 		$is_woopay_eligible               = self::is_woopay_eligible(); // Feature flag.
-		$is_woopay_enabled                = 'yes' === WC_Payments::get_gateway()->get_option( 'platform_checkout' );
+		$is_woopay_enabled                = 'yes' === WooPayments::get_gateway()->get_option( 'platform_checkout' );
 		$is_woopay_express_button_enabled = self::is_woopay_express_checkout_enabled();
 
 		return $is_woopay_eligible && $is_woopay_enabled && $is_woopay_express_button_enabled;
@@ -197,11 +199,11 @@ class WC_Payments_Features {
 		}
 
 		// read directly from cache, ignore cache expiration check.
-		$account = WC_Payments::get_database_cache()->get( WCPay\Database_Cache::ACCOUNT_KEY, true );
+		$account = WooPayments::get_database_cache()->get( \Automattic\WooCommerce\Internal\WooPayments\DatabaseCache::ACCOUNT_KEY, true );
 
-		$is_account_rejected = WC_Payments::get_account_service()->is_account_rejected();
+		$is_account_rejected = WooPayments::get_account_service()->is_account_rejected();
 
-		$is_account_under_review = WC_Payments::get_account_service()->is_account_under_review();
+		$is_account_under_review = WooPayments::get_account_service()->is_account_under_review();
 
 		return is_array( $account )
 			&& ( $account['platform_checkout_eligible'] ?? false )
@@ -215,7 +217,7 @@ class WC_Payments_Features {
 	 * @return bool
 	 */
 	public static function is_documents_section_enabled() {
-		$account = WC_Payments::get_database_cache()->get( WCPay\Database_Cache::ACCOUNT_KEY, true );
+		$account = WooPayments::get_database_cache()->get( \Automattic\WooCommerce\Internal\WooPayments\DatabaseCache::ACCOUNT_KEY, true );
 		return is_array( $account ) && ( $account['is_documents_enabled'] ?? false );
 	}
 
@@ -235,7 +237,7 @@ class WC_Payments_Features {
 	 * @return bool True if Direct Checkout is enabled, false otherwise.
 	 */
 	public static function is_woopay_direct_checkout_enabled() {
-		$account_cache                   = WC_Payments::get_database_cache()->get( WCPay\Database_Cache::ACCOUNT_KEY, true );
+		$account_cache                   = WooPayments::get_database_cache()->get( \Automattic\WooCommerce\Internal\WooPayments\DatabaseCache::ACCOUNT_KEY, true );
 		$is_direct_checkout_eligible     = is_array( $account_cache ) && ( $account_cache['platform_direct_checkout_eligible'] ?? false );
 		$is_direct_checkout_flag_enabled = '1' === get_option( self::WOOPAY_DIRECT_CHECKOUT_FLAG_NAME, '1' );
 
@@ -248,7 +250,7 @@ class WC_Payments_Features {
 	 * @return bool
 	 */
 	public static function is_woopay_global_theme_support_eligible() {
-		$account_cache = WC_Payments::get_database_cache()->get( WCPay\Database_Cache::ACCOUNT_KEY, true );
+		$account_cache = WooPayments::get_database_cache()->get( \Automattic\WooCommerce\Internal\WooPayments\DatabaseCache::ACCOUNT_KEY, true );
 
 		return is_array( $account_cache ) && ( $account_cache['platform_global_theme_support_enabled'] ?? false );
 	}
@@ -293,7 +295,7 @@ class WC_Payments_Features {
 		}
 
 		$store_base_location = wc_get_base_location();
-		return ! empty( $store_base_location['country'] ) && Country_Code::UNITED_STATES === $store_base_location['country'];
+		return ! empty( $store_base_location['country'] ) && CountryCode::UNITED_STATES === $store_base_location['country'];
 	}
 
 	/**
@@ -372,7 +374,7 @@ class WC_Payments_Features {
 	 * @return bool
 	 */
 	public static function is_reports_area_enabled(): bool {
-		$account     = WC_Payments::get_database_cache()->get( WCPay\Database_Cache::ACCOUNT_KEY, true );
+		$account     = WooPayments::get_database_cache()->get( \Automattic\WooCommerce\Internal\WooPayments\DatabaseCache::ACCOUNT_KEY, true );
 		$server_flag = is_array( $account ) ? ( $account['reports_area_enabled'] ?? null ) : null;
 
 		if ( null !== $server_flag ) {
@@ -402,7 +404,7 @@ class WC_Payments_Features {
 		}
 
 		// Dev mode bypasses WC version requirements for local testing.
-		if ( WC_Payments::mode()->is_dev() ) {
+		if ( WooPayments::mode()->is_dev() ) {
 			return true;
 		}
 
@@ -436,7 +438,7 @@ class WC_Payments_Features {
 	 * @return bool
 	 */
 	public static function is_ece_confirmation_tokens_enabled(): bool {
-		$account = WC_Payments::get_database_cache()->get( WCPay\Database_Cache::ACCOUNT_KEY, true );
+		$account = WooPayments::get_database_cache()->get( \Automattic\WooCommerce\Internal\WooPayments\DatabaseCache::ACCOUNT_KEY, true );
 
 		return is_array( $account ) && ! ( $account['ece_confirmation_tokens_disabled'] ?? false );
 	}
@@ -478,3 +480,5 @@ class WC_Payments_Features {
 		return 'yes' === $woopayments_enabled_setting;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Features', false ) || \class_alias( Features::class, 'WC_Payments_Features', false );

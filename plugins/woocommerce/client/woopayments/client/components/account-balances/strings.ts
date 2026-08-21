@@ -4,8 +4,8 @@
 import { __ } from '@wordpress/i18n';
 
 export const fundLabelStrings = {
-	available: __( 'Available funds', 'woocommerce-payments' ),
-	total: __( 'Total balance', 'woocommerce-payments' ),
+	available: __( 'Available funds', 'woocommerce' ),
+	total: __( 'Total balance', 'woocommerce' ),
 };
 
 export const documentationUrls = {

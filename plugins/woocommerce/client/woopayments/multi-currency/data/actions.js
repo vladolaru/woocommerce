@@ -94,7 +94,7 @@ export function* submitEnabledCurrenciesUpdate( currencies ) {
 		yield updateCurrencies( result );
 
 		yield dispatch( 'core/notices' ).createSuccessNotice(
-			__( 'Enabled currencies updated.', 'woocommerce-payments' )
+			__( 'Enabled currencies updated.', 'woocommerce' )
 		);
 
 		recordEvent( 'wcpay_multi_currency_enabled_currencies_updated', {
@@ -103,7 +103,7 @@ export function* submitEnabledCurrenciesUpdate( currencies ) {
 		} );
 	} catch ( e ) {
 		yield dispatch( 'core/notices' ).createErrorNotice(
-			__( 'Error updating enabled currencies.', 'woocommerce-payments' )
+			__( 'Error updating enabled currencies.', 'woocommerce' )
 		);
 	}
 }
@@ -119,11 +119,11 @@ export function* submitCurrencySettings( currencyCode, settings ) {
 		yield updateCurrencySettings( currencyCode, result );
 
 		yield dispatch( 'core/notices' ).createSuccessNotice(
-			__( 'Currency settings updated.', 'woocommerce-payments' )
+			__( 'Currency settings updated.', 'woocommerce' )
 		);
 	} catch ( e ) {
 		yield dispatch( 'core/notices' ).createErrorNotice(
-			__( 'Error updating currency settings.', 'woocommerce-payments' )
+			__( 'Error updating currency settings.', 'woocommerce' )
 		);
 	}
 }
@@ -154,13 +154,13 @@ export function* saveStoreSettings( suppressNotices = false ) {
 
 		if ( ! suppressNotices ) {
 			yield dispatch( 'core/notices' ).createSuccessNotice(
-				__( 'Store settings saved.', 'woocommerce-payments' )
+				__( 'Store settings saved.', 'woocommerce' )
 			);
 		}
 	} catch ( e ) {
 		error = e;
 		yield dispatch( 'core/notices' ).createErrorNotice(
-			__( 'Error saving store settings.', 'woocommerce-payments' )
+			__( 'Error saving store settings.', 'woocommerce' )
 		);
 	} finally {
 		yield updateIsSavingStoreSettings( false, error );
@@ -174,7 +174,7 @@ export function saveOption( optionName, value ) {
 		data: { value },
 	} ).catch( () => {
 		dispatch( 'core/notices' ).createErrorNotice(
-			__( 'Error saving option', 'woocommerce-payments' )
+			__( 'Error saving option', 'woocommerce' )
 		);
 	} );
 }

@@ -5,16 +5,24 @@
  * @package WooCommerce\Payments\Tests
  */
 
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments;
+
 use PHPUnit\Framework\MockObject\MockObject;
-use WCPay\Core\Server\Request;
-use WCPay\Core\Server\Response;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Response;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\Http;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use WC_Unit_Test_Case;
+use WP_Error;
+use WP_Http;
 
 /**
  * This stub assists IDE in recognizing PHPUnit tests.
  *
  * Class WP_UnitTestCase
  */
-class WCPAY_UnitTestCase extends WP_UnitTestCase {
+class WooPaymentsUnitTestCase extends WC_Unit_Test_Case {
 	public function set_up() {
 		parent::set_up();
 
@@ -74,7 +82,7 @@ class WCPAY_UnitTestCase extends WP_UnitTestCase {
 	 * @return array
 	 */
 	public function filter_mock_wc_geolocation( $geolocation, $ip_address ) {
-		$ip_geolocation_test_data = json_decode( file_get_contents( __DIR__ . '/unit/test-data/ip-geolocation.json' ), true );
+		$ip_geolocation_test_data = json_decode( file_get_contents( __DIR__ . '/fixtures/test-data/ip-geolocation.json' ), true );
 
 		if ( ! empty( $ip_geolocation_test_data[ $ip_address ] ) ) {
 			$geolocation = array_merge( $geolocation, $ip_geolocation_test_data[ $ip_address ] );
@@ -118,15 +126,15 @@ class WCPAY_UnitTestCase extends WP_UnitTestCase {
 	 * @param  int                    $total_api_calls              Number of same api calls that will be executed. Used when you want to send multiple request, using the same instance of class, i.e. retry mechanism.
 	 * @param  string|null            $request_class_constructor_id Used when constructor class gets ID (like intent id or charge id) and passes it as a constructor dependency in mocked request class.
 	 * @param  mixed                  $response                     The expected response.
-	 * @param  WC_Payments_API_Client $api_client_mock              Specific API client mock if necessary.
-	 * @param  WC_Payments_Http       $http_mock                    Specific HTTP mock if necessary.
+	 * @param  ApiClient $api_client_mock              Specific API client mock if necessary.
+	 * @param  Http       $http_mock                    Specific HTTP mock if necessary.
 	 * @param  bool                   $force_request_mock           When true, a request will be mocked even if $total_api_calls is 0.
 	 *
 	 * @return Request|MockObject                                   The mocked request.
 	 */
 	protected function mock_wcpay_request( string $request_class, int $total_api_calls = 1, $request_class_constructor_id = null, $response = null, $api_client_mock = null, $http_mock = null, $force_request_mock = false ) {
-		$http_mock       = $http_mock ? $http_mock : $this->createMock( WC_Payments_Http::class );
-		$api_client_mock = $api_client_mock ? $api_client_mock : $this->createMock( WC_Payments_API_Client::class );
+		$http_mock       = $http_mock ? $http_mock : $this->createMock( Http::class );
+		$api_client_mock = $api_client_mock ? $api_client_mock : $this->createMock( ApiClient::class );
 
 		if ( 1 > $total_api_calls && ! $force_request_mock ) {
 			$api_client_mock->expects( $this->never() )->method( 'send_request' );
@@ -186,7 +194,7 @@ class WCPAY_UnitTestCase extends WP_UnitTestCase {
 	 * @return array|null The current payment_gateway_map.
 	 */
 	protected function get_payment_gateway_map() {
-		$reflection = new \ReflectionClass( WC_Payments::class );
+		$reflection = new \ReflectionClass( WooPayments::class );
 		$property   = $reflection->getProperty( 'payment_gateway_map' );
 		$property->setAccessible( true );
 		$value = $property->getValue( null );
@@ -200,7 +208,7 @@ class WCPAY_UnitTestCase extends WP_UnitTestCase {
 	 * @param array $gateway_map Associative array of gateway_id => gateway_instance.
 	 */
 	protected function set_payment_gateway_map( $gateway_map ) {
-		$reflection = new \ReflectionClass( WC_Payments::class );
+		$reflection = new \ReflectionClass( WooPayments::class );
 		$property   = $reflection->getProperty( 'payment_gateway_map' );
 		$property->setAccessible( true );
 		$property->setValue( null, $gateway_map );
@@ -213,7 +221,7 @@ class WCPAY_UnitTestCase extends WP_UnitTestCase {
 	 * @return array|null The current payment_method_map.
 	 */
 	protected function get_payment_method_map() {
-		$reflection = new \ReflectionClass( WC_Payments::class );
+		$reflection = new \ReflectionClass( WooPayments::class );
 		$property   = $reflection->getProperty( 'payment_method_map' );
 		$property->setAccessible( true );
 		$value = $property->getValue( null );
@@ -227,7 +235,7 @@ class WCPAY_UnitTestCase extends WP_UnitTestCase {
 	 * @param array $method_map Associative array of payment_method_id => payment_method_instance.
 	 */
 	protected function set_payment_method_map( $method_map ) {
-		$reflection = new \ReflectionClass( WC_Payments::class );
+		$reflection = new \ReflectionClass( WooPayments::class );
 		$property   = $reflection->getProperty( 'payment_method_map' );
 		$property->setAccessible( true );
 		$property->setValue( null, $method_map );

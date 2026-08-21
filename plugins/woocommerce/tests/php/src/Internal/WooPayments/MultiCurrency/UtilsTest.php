@@ -5,14 +5,18 @@
  * @package WooCommerce\Payments\Tests
  */
 
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\MultiCurrency;
+
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+
 /**
  * WCPay\MultiCurrency\Utils unit tests.
  */
-class WCPay_Multi_Currency_Utils_Tests extends WCPAY_UnitTestCase {
+class UtilsTest extends WooPaymentsUnitTestCase {
 	/**
 	 * WCPay\MultiCurrency\Utils instance.
 	 *
-	 * @var WCPay\MultiCurrency\Utils
+	 * @var \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Utils
 	 */
 	private $utils;
 
@@ -22,7 +26,7 @@ class WCPay_Multi_Currency_Utils_Tests extends WCPAY_UnitTestCase {
 	public function set_up() {
 		parent::set_up();
 
-		$this->utils = new WCPay\MultiCurrency\Utils();
+		$this->utils = new \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Utils();
 	}
 
 	public function test_is_call_in_backtrace_return_false() {

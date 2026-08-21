@@ -5,15 +5,25 @@
  * @package WooCommerce\Payments\Admin
  */
 
-use WCPay\Core\Server\Request\Refund_Charge;
-use WCPay\Exceptions\API_Exception;
+namespace Automattic\WooCommerce\Internal\WooPayments\RestApi;
+
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\RefundCharge;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
+use Automattic\WooCommerce\Internal\WooPayments\Utils;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use WC_Order;
+use WC_Order_Refund;
+use WP_Error;
+use WP_REST_Request;
+use WP_REST_Response;
+use WP_REST_Server;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * REST controller for the timeline, which includes all events related to an intention.
  */
-class WC_REST_Payments_Refunds_Controller extends WC_Payments_REST_Controller {
+class RefundsRestController extends BaseRestController {
 	/**
 	 * Endpoint path.
 	 *
@@ -58,7 +68,7 @@ class WC_REST_Payments_Refunds_Controller extends WC_Payments_REST_Controller {
 					return rest_ensure_response(
 						new WP_Error(
 							'wcpay_refund_payment',
-							__( 'Failed to create refund', 'woocommerce-payments' )
+							__( 'Failed to create refund', 'woocommerce' )
 						)
 					);
 				}
@@ -68,9 +78,9 @@ class WC_REST_Payments_Refunds_Controller extends WC_Payments_REST_Controller {
 
 		try {
 			return rest_ensure_response( $this->process_charge_refund( $charge_id, $amount, $reason ) );
-		} catch ( API_Exception $e ) {
+		} catch ( ApiException $e ) {
 			if ( 'insufficient_balance_for_refund' === $e->get_error_code() && $order instanceof WC_Order ) {
-				WC_Payments::get_order_service()->handle_insufficient_balance_for_refund( $order, $amount );
+				WooPayments::get_order_service()->handle_insufficient_balance_for_refund( $order, $amount );
 			}
 			return rest_ensure_response( new WP_Error( 'wcpay_refund_payment', $e->getMessage() ) );
 		}
@@ -87,7 +97,7 @@ class WC_REST_Payments_Refunds_Controller extends WC_Payments_REST_Controller {
 	private function process_order_refund( WC_Order $order, $amount, $reason ) {
 		return wc_create_refund(
 			[
-				'amount'         => WC_Payments_Utils::interpret_stripe_amount( $amount, $order->get_currency() ),
+				'amount'         => Utils::interpret_stripe_amount( $amount, $order->get_currency() ),
 				'reason'         => $reason,
 				'order_id'       => $order->get_id(),
 				'refund_payment' => true,
@@ -105,7 +115,7 @@ class WC_REST_Payments_Refunds_Controller extends WC_Payments_REST_Controller {
 	 * @return array
 	 */
 	private function process_charge_refund( $charge_id, $amount, $reason ) {
-		$refund_request = Refund_Charge::create( $charge_id );
+		$refund_request = RefundCharge::create( $charge_id );
 		$refund_request->set_charge( $charge_id );
 		$refund_request->set_amount( $amount );
 		$refund_request->set_full_reason( $reason );
@@ -113,3 +123,5 @@ class WC_REST_Payments_Refunds_Controller extends WC_Payments_REST_Controller {
 		return $refund_request->send();
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_REST_Payments_Refunds_Controller', false ) || \class_alias( RefundsRestController::class, 'WC_REST_Payments_Refunds_Controller', false );

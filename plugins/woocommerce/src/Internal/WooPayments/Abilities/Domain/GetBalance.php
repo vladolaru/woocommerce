@@ -5,10 +5,10 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Internal\Abilities\Domain;
+namespace Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain;
 
 use Automattic\WooCommerce\Abilities\AbilityDefinition;
-use WCPay\Internal\Abilities\AbilitiesRegistrar;
+use Automattic\WooCommerce\Internal\WooPayments\Abilities\AbilitiesRegistrar;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -20,7 +20,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * @internal Only loaded when WooCommerce 10.9+ is active.
  *
- * @see \WC_REST_Payments_Reports_Balance_Controller::get_balance_summary()
+ * @see \Automattic\WooCommerce\Internal\WooPayments\RestApi\Reports\ReportsBalanceRestController::get_balance_summary()
  */
 class GetBalance extends AbstractWCPayAbility implements AbilityDefinition {
 
@@ -42,8 +42,8 @@ class GetBalance extends AbstractWCPayAbility implements AbilityDefinition {
 	 */
 	public static function get_registration_args(): array {
 		return [
-			'label'               => __( 'Get balance summary', 'woocommerce-payments' ),
-			'description'         => __( 'Return the balance summary (charges, refunds, disputes, fees, payouts, ending balance) for a currency over a date range.', 'woocommerce-payments' ),
+			'label'               => __( 'Get balance summary', 'woocommerce' ),
+			'description'         => __( 'Return the balance summary (charges, refunds, disputes, fees, payouts, ending balance) for a currency over a date range.', 'woocommerce' ),
 			'category'            => AbilitiesRegistrar::CATEGORY_SLUG,
 			'input_schema'        => [
 				'type'                 => 'object',
@@ -51,15 +51,15 @@ class GetBalance extends AbstractWCPayAbility implements AbilityDefinition {
 				'properties'           => [
 					'date_start' => [
 						'type'        => 'string',
-						'description' => __( 'Start of the period (ISO-8601 date-time).', 'woocommerce-payments' ),
+						'description' => __( 'Start of the period (ISO-8601 date-time).', 'woocommerce' ),
 					],
 					'date_end'   => [
 						'type'        => 'string',
-						'description' => __( 'End of the period (ISO-8601 date-time).', 'woocommerce-payments' ),
+						'description' => __( 'End of the period (ISO-8601 date-time).', 'woocommerce' ),
 					],
 					'currency'   => [
 						'type'        => 'string',
-						'description' => __( 'Three-letter ISO-4217 currency code.', 'woocommerce-payments' ),
+						'description' => __( 'Three-letter ISO-4217 currency code.', 'woocommerce' ),
 					],
 				],
 				'additionalProperties' => false,
@@ -83,7 +83,7 @@ class GetBalance extends AbstractWCPayAbility implements AbilityDefinition {
 	/**
 	 * Execute the get-balance ability.
 	 *
-	 * @see \WC_REST_Payments_Reports_Balance_Controller::get_balance_summary()
+	 * @see \Automattic\WooCommerce\Internal\WooPayments\RestApi\Reports\ReportsBalanceRestController::get_balance_summary()
 	 *
 	 * @param array<string, mixed> $input Required: date_start, date_end, currency.
 	 * @return array|\WP_Error
@@ -97,7 +97,7 @@ class GetBalance extends AbstractWCPayAbility implements AbilityDefinition {
 					'wcpay_missing_' . $field,
 					sprintf(
 						/* translators: %s: required field name. */
-						__( 'A %s is required to read the balance summary.', 'woocommerce-payments' ),
+						__( 'A %s is required to read the balance summary.', 'woocommerce' ),
 						$field
 					)
 				);
@@ -115,3 +115,5 @@ class GetBalance extends AbstractWCPayAbility implements AbilityDefinition {
 		);
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Internal\\Abilities\\Domain\\GetBalance', false ) || \class_alias( GetBalance::class, 'WCPay\\Internal\\Abilities\\Domain\\GetBalance', false );

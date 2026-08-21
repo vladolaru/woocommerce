@@ -5,19 +5,24 @@
  * @package WooCommerce\Payments
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
 
-use WCPay\Exceptions\{ Amount_Too_Small_Exception, API_Exception, Connection_Exception };
-use WCPay\Constants\Country_Code;
-use WCPay\Constants\Currency_Code;
-use WCPay\PaymentMethods\Configs\Registry\PaymentMethodDefinitionRegistry;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\{ AmountTooSmallException, ApiException, ConnectionException };
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CountryCode;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CurrencyCode;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Registry\PaymentMethodDefinitionRegistry;
+use Exception;
+use WC_Order;
+use WC_Order_Refund;
 
 /**
  * WC Payments Utils class
  */
-class WC_Payments_Utils {
+class Utils {
 
 	/**
 	 * Max depth used when processing arrays, for example in redact_array.
@@ -145,7 +150,7 @@ class WC_Payments_Utils {
 	 *
 	 * @return int The amount in cents.
 	 */
-	public static function prepare_amount( $amount, $currency = Currency_Code::UNITED_STATES_DOLLAR ): int {
+	public static function prepare_amount( $amount, $currency = CurrencyCode::UNITED_STATES_DOLLAR ): int {
 		$conversion_rate = 100;
 
 		if ( self::is_zero_decimal_currency( strtolower( $currency ) ) ) {
@@ -221,21 +226,21 @@ class WC_Payments_Utils {
 	 */
 	public static function zero_decimal_currencies(): array {
 		return [
-			strtolower( Currency_Code::BURUNDIAN_FRANC ), // Burundian Franc.
-			strtolower( Currency_Code::CHILEAN_PESO ), // Chilean Peso.
-			strtolower( Currency_Code::DJIBOUTIAN_FRANC ), // Djiboutian Franc.
-			strtolower( Currency_Code::GUINEAN_FRANC ), // Guinean Franc.
-			strtolower( Currency_Code::JAPANESE_YEN ), // Japanese Yen.
-			strtolower( Currency_Code::COMORIAN_FRANC ), // Comorian Franc.
-			strtolower( Currency_Code::SOUTH_KOREAN_WON ), // South Korean Won.
-			strtolower( Currency_Code::MALAGASY_ARIARY ), // Malagasy Ariary.
-			strtolower( Currency_Code::PARAGUAYAN_GUARANI ), // Paraguayan Guaraní.
-			strtolower( Currency_Code::RWANDAN_FRANC ), // Rwandan Franc.
-			strtolower( Currency_Code::VIETNAMESE_DONG ), // Vietnamese Đồng.
-			strtolower( Currency_Code::VANUATU_VATU ), // Vanuatu Vatu.
-			strtolower( Currency_Code::CENTRAL_AFRICAN_CFA_FRANC ), // Central African CFA Franc.
-			strtolower( Currency_Code::WEST_AFRICAN_CFA_FRANC ), // West African CFA Franc.
-			strtolower( Currency_Code::CFP_FRANC ), // CFP Franc.
+			strtolower( CurrencyCode::BURUNDIAN_FRANC ), // Burundian Franc.
+			strtolower( CurrencyCode::CHILEAN_PESO ), // Chilean Peso.
+			strtolower( CurrencyCode::DJIBOUTIAN_FRANC ), // Djiboutian Franc.
+			strtolower( CurrencyCode::GUINEAN_FRANC ), // Guinean Franc.
+			strtolower( CurrencyCode::JAPANESE_YEN ), // Japanese Yen.
+			strtolower( CurrencyCode::COMORIAN_FRANC ), // Comorian Franc.
+			strtolower( CurrencyCode::SOUTH_KOREAN_WON ), // South Korean Won.
+			strtolower( CurrencyCode::MALAGASY_ARIARY ), // Malagasy Ariary.
+			strtolower( CurrencyCode::PARAGUAYAN_GUARANI ), // Paraguayan Guaraní.
+			strtolower( CurrencyCode::RWANDAN_FRANC ), // Rwandan Franc.
+			strtolower( CurrencyCode::VIETNAMESE_DONG ), // Vietnamese Đồng.
+			strtolower( CurrencyCode::VANUATU_VATU ), // Vanuatu Vatu.
+			strtolower( CurrencyCode::CENTRAL_AFRICAN_CFA_FRANC ), // Central African CFA Franc.
+			strtolower( CurrencyCode::WEST_AFRICAN_CFA_FRANC ), // West African CFA Franc.
+			strtolower( CurrencyCode::CFP_FRANC ), // CFP Franc.
 		];
 	}
 
@@ -262,45 +267,45 @@ class WC_Payments_Utils {
 	 */
 	public static function supported_countries(): array {
 		return [
-			Country_Code::UNITED_ARAB_EMIRATES => __( 'United Arab Emirates', 'woocommerce-payments' ),
-			Country_Code::AUSTRIA              => __( 'Austria', 'woocommerce-payments' ),
-			Country_Code::AUSTRALIA            => __( 'Australia', 'woocommerce-payments' ),
-			Country_Code::BELGIUM              => __( 'Belgium', 'woocommerce-payments' ),
-			Country_Code::BULGARIA             => __( 'Bulgaria', 'woocommerce-payments' ),
-			Country_Code::CANADA               => __( 'Canada', 'woocommerce-payments' ),
-			Country_Code::SWITZERLAND          => __( 'Switzerland', 'woocommerce-payments' ),
-			Country_Code::CYPRUS               => __( 'Cyprus', 'woocommerce-payments' ),
-			Country_Code::CZECHIA              => __( 'Czech Republic', 'woocommerce-payments' ),
-			Country_Code::GERMANY              => __( 'Germany', 'woocommerce-payments' ),
-			Country_Code::DENMARK              => __( 'Denmark', 'woocommerce-payments' ),
-			Country_Code::ESTONIA              => __( 'Estonia', 'woocommerce-payments' ),
-			Country_Code::FINLAND              => __( 'Finland', 'woocommerce-payments' ),
-			Country_Code::SPAIN                => __( 'Spain', 'woocommerce-payments' ),
-			Country_Code::FRANCE               => __( 'France', 'woocommerce-payments' ),
-			Country_Code::CROATIA              => __( 'Croatia', 'woocommerce-payments' ),
-			Country_Code::JAPAN                => __( 'Japan', 'woocommerce-payments' ),
-			Country_Code::LUXEMBOURG           => __( 'Luxembourg', 'woocommerce-payments' ),
-			Country_Code::UNITED_KINGDOM       => __( 'United Kingdom (UK)', 'woocommerce-payments' ),
-			Country_Code::GREECE               => __( 'Greece', 'woocommerce-payments' ),
-			Country_Code::HONG_KONG            => __( 'Hong Kong', 'woocommerce-payments' ),
-			Country_Code::HUNGARY              => __( 'Hungary', 'woocommerce-payments' ),
-			Country_Code::IRELAND              => __( 'Ireland', 'woocommerce-payments' ),
-			Country_Code::ITALY                => __( 'Italy', 'woocommerce-payments' ),
-			Country_Code::LITHUANIA            => __( 'Lithuania', 'woocommerce-payments' ),
-			Country_Code::LATVIA               => __( 'Latvia', 'woocommerce-payments' ),
-			Country_Code::MALTA                => __( 'Malta', 'woocommerce-payments' ),
-			Country_Code::NETHERLANDS          => __( 'Netherlands', 'woocommerce-payments' ),
-			Country_Code::NORWAY               => __( 'Norway', 'woocommerce-payments' ),
-			Country_Code::NEW_ZEALAND          => __( 'New Zealand', 'woocommerce-payments' ),
-			Country_Code::POLAND               => __( 'Poland', 'woocommerce-payments' ),
-			Country_Code::PORTUGAL             => __( 'Portugal', 'woocommerce-payments' ),
-			Country_Code::ROMANIA              => __( 'Romania', 'woocommerce-payments' ),
-			Country_Code::SWEDEN               => __( 'Sweden', 'woocommerce-payments' ),
-			Country_Code::SLOVENIA             => __( 'Slovenia', 'woocommerce-payments' ),
-			Country_Code::SLOVAKIA             => __( 'Slovakia', 'woocommerce-payments' ),
-			Country_Code::SINGAPORE            => __( 'Singapore', 'woocommerce-payments' ),
-			Country_Code::UNITED_STATES        => __( 'United States (US)', 'woocommerce-payments' ),
-			Country_Code::PUERTO_RICO          => __( 'Puerto Rico', 'woocommerce-payments' ),
+			CountryCode::UNITED_ARAB_EMIRATES => __( 'United Arab Emirates', 'woocommerce' ),
+			CountryCode::AUSTRIA              => __( 'Austria', 'woocommerce' ),
+			CountryCode::AUSTRALIA            => __( 'Australia', 'woocommerce' ),
+			CountryCode::BELGIUM              => __( 'Belgium', 'woocommerce' ),
+			CountryCode::BULGARIA             => __( 'Bulgaria', 'woocommerce' ),
+			CountryCode::CANADA               => __( 'Canada', 'woocommerce' ),
+			CountryCode::SWITZERLAND          => __( 'Switzerland', 'woocommerce' ),
+			CountryCode::CYPRUS               => __( 'Cyprus', 'woocommerce' ),
+			CountryCode::CZECHIA              => __( 'Czech Republic', 'woocommerce' ),
+			CountryCode::GERMANY              => __( 'Germany', 'woocommerce' ),
+			CountryCode::DENMARK              => __( 'Denmark', 'woocommerce' ),
+			CountryCode::ESTONIA              => __( 'Estonia', 'woocommerce' ),
+			CountryCode::FINLAND              => __( 'Finland', 'woocommerce' ),
+			CountryCode::SPAIN                => __( 'Spain', 'woocommerce' ),
+			CountryCode::FRANCE               => __( 'France', 'woocommerce' ),
+			CountryCode::CROATIA              => __( 'Croatia', 'woocommerce' ),
+			CountryCode::JAPAN                => __( 'Japan', 'woocommerce' ),
+			CountryCode::LUXEMBOURG           => __( 'Luxembourg', 'woocommerce' ),
+			CountryCode::UNITED_KINGDOM       => __( 'United Kingdom (UK)', 'woocommerce' ),
+			CountryCode::GREECE               => __( 'Greece', 'woocommerce' ),
+			CountryCode::HONG_KONG            => __( 'Hong Kong', 'woocommerce' ),
+			CountryCode::HUNGARY              => __( 'Hungary', 'woocommerce' ),
+			CountryCode::IRELAND              => __( 'Ireland', 'woocommerce' ),
+			CountryCode::ITALY                => __( 'Italy', 'woocommerce' ),
+			CountryCode::LITHUANIA            => __( 'Lithuania', 'woocommerce' ),
+			CountryCode::LATVIA               => __( 'Latvia', 'woocommerce' ),
+			CountryCode::MALTA                => __( 'Malta', 'woocommerce' ),
+			CountryCode::NETHERLANDS          => __( 'Netherlands', 'woocommerce' ),
+			CountryCode::NORWAY               => __( 'Norway', 'woocommerce' ),
+			CountryCode::NEW_ZEALAND          => __( 'New Zealand', 'woocommerce' ),
+			CountryCode::POLAND               => __( 'Poland', 'woocommerce' ),
+			CountryCode::PORTUGAL             => __( 'Portugal', 'woocommerce' ),
+			CountryCode::ROMANIA              => __( 'Romania', 'woocommerce' ),
+			CountryCode::SWEDEN               => __( 'Sweden', 'woocommerce' ),
+			CountryCode::SLOVENIA             => __( 'Slovenia', 'woocommerce' ),
+			CountryCode::SLOVAKIA             => __( 'Slovakia', 'woocommerce' ),
+			CountryCode::SINGAPORE            => __( 'Singapore', 'woocommerce' ),
+			CountryCode::UNITED_STATES        => __( 'United States (US)', 'woocommerce' ),
+			CountryCode::PUERTO_RICO          => __( 'Puerto Rico', 'woocommerce' ),
 		];
 	}
 
@@ -314,10 +319,10 @@ class WC_Payments_Utils {
 		$brand = strtolower( str_replace( '-', '_', $brand ) );
 
 		$brand_display_names = [
-			'cartes_bancaires' => __( 'Cartes Bancaires', 'woocommerce-payments' ),
-			'cb'               => __( 'Cartes Bancaires', 'woocommerce-payments' ),
-			'eftpos'           => __( 'eftpos', 'woocommerce-payments' ),
-			'eftpos_au'        => __( 'eftpos', 'woocommerce-payments' ),
+			'cartes_bancaires' => __( 'Cartes Bancaires', 'woocommerce' ),
+			'cb'               => __( 'Cartes Bancaires', 'woocommerce' ),
+			'eftpos'           => __( 'eftpos', 'woocommerce' ),
+			'eftpos_au'        => __( 'eftpos', 'woocommerce' ),
 		];
 
 		if ( isset( $brand_display_names[ $brand ] ) ) {
@@ -414,7 +419,7 @@ class WC_Payments_Utils {
 	 * @return array The charge_id(s) for the order or subscription.
 	 */
 	public static function get_charge_ids_from_search_term( $term ) {
-		$order_term = __( 'Order #', 'woocommerce-payments' );
+		$order_term = __( 'Order #', 'woocommerce' );
 		if ( substr( $term, 0, strlen( $order_term ) ) === $order_term ) {
 			$term_parts = explode( $order_term, $term, 2 );
 			$order_id   = isset( $term_parts[1] ) ? $term_parts[1] : '';
@@ -424,7 +429,7 @@ class WC_Payments_Utils {
 			}
 		}
 
-		$subscription_term = __( 'Subscription #', 'woocommerce-payments' );
+		$subscription_term = __( 'Subscription #', 'woocommerce' );
 		if ( function_exists( 'wcs_get_subscription' ) && substr( $term, 0, strlen( $subscription_term ) ) === $subscription_term ) {
 			$term_parts      = explode( $subscription_term, $term, 2 );
 			$subscription_id = isset( $term_parts[1] ) ? $term_parts[1] : '';
@@ -771,9 +776,9 @@ class WC_Payments_Utils {
 
 		// These notices can be shown when placing an order or adding a new payment method, so we aim for
 		// more generic messages instead of specific order/payment messages when the API Exception is redacted.
-		if ( $e instanceof Connection_Exception ) {
-			$error_message = __( 'There was an error while processing this request. If you continue to see this notice, please contact the admin.', 'woocommerce-payments' );
-		} elseif ( $e instanceof Amount_Too_Small_Exception ) {
+		if ( $e instanceof ConnectionException ) {
+			$error_message = __( 'There was an error while processing this request. If you continue to see this notice, please contact the admin.', 'woocommerce' );
+		} elseif ( $e instanceof AmountTooSmallException ) {
 			$minimum_amount = $e->get_minimum_amount();
 			$currency       = $e->get_currency();
 
@@ -786,19 +791,19 @@ class WC_Payments_Utils {
 				// translators: %s a formatted price.
 				__(
 					'The selected payment method requires a total amount of at least %s.',
-					'woocommerce-payments'
+					'woocommerce'
 				),
 				wp_strip_all_tags( html_entity_decode( $price ) )
 			);
-		} elseif ( $e instanceof API_Exception && 'amount_too_large' === $e->get_error_code() ) {
+		} elseif ( $e instanceof ApiException && 'amount_too_large' === $e->get_error_code() ) {
 			$error_message = $e->getMessage();
-		} elseif ( $e instanceof API_Exception && 'wcpay_bad_request' === $e->get_error_code() ) {
-			$error_message = __( 'We\'re not able to process this request. Please refresh the page and try again.', 'woocommerce-payments' );
-		} elseif ( $e instanceof API_Exception && ! empty( $e->get_error_type() ) && 'card_error' !== $e->get_error_type() ) {
-			$error_message = __( 'We\'re not able to process this request. Please refresh the page and try again.', 'woocommerce-payments' );
-		} elseif ( $e instanceof API_Exception && 'card_error' === $e->get_error_type() && 'incorrect_zip' === $e->get_error_code() && ! $blocked_by_fraud_rules ) {
-			$error_message = __( 'We couldn’t verify the postal code in your billing address. Make sure the information is current with your card issuing bank and try again.', 'woocommerce-payments' );
-		} elseif ( $e instanceof API_Exception && 'card_error' === $e->get_error_type() ) {
+		} elseif ( $e instanceof ApiException && 'wcpay_bad_request' === $e->get_error_code() ) {
+			$error_message = __( 'We\'re not able to process this request. Please refresh the page and try again.', 'woocommerce' );
+		} elseif ( $e instanceof ApiException && ! empty( $e->get_error_type() ) && 'card_error' !== $e->get_error_type() ) {
+			$error_message = __( 'We\'re not able to process this request. Please refresh the page and try again.', 'woocommerce' );
+		} elseif ( $e instanceof ApiException && 'card_error' === $e->get_error_type() && 'incorrect_zip' === $e->get_error_code() && ! $blocked_by_fraud_rules ) {
+			$error_message = __( 'We couldn’t verify the postal code in your billing address. Make sure the information is current with your card issuing bank and try again.', 'woocommerce' );
+		} elseif ( $e instanceof ApiException && 'card_error' === $e->get_error_type() ) {
 			$localized_messages = self::get_localized_messages();
 			$error_code         = $e->get_error_code();
 			$decline_code       = $e->get_decline_code();
@@ -806,13 +811,13 @@ class WC_Payments_Utils {
 			if ( ! empty( $decline_code ) && isset( $localized_messages[ $decline_code ] ) ) {
 				$error_message = sprintf(
 					// translators: This is an error API response.
-					_x( 'Error: %1$s', 'API error message to throw as Exception', 'woocommerce-payments' ),
+					_x( 'Error: %1$s', 'API error message to throw as Exception', 'woocommerce' ),
 					$localized_messages[ $decline_code ]
 				);
 			} elseif ( isset( $localized_messages[ $error_code ] ) ) {
 				$error_message = sprintf(
 					// translators: This is an error API response.
-					_x( 'Error: %1$s', 'API error message to throw as Exception', 'woocommerce-payments' ),
+					_x( 'Error: %1$s', 'API error message to throw as Exception', 'woocommerce' ),
 					$localized_messages[ $error_code ]
 				);
 			}
@@ -841,29 +846,29 @@ class WC_Payments_Utils {
 		return apply_filters(
 			'wcpay_localized_messages',
 			[
-				'invalid_number'                        => __( 'The card number is not a valid credit card number.', 'woocommerce-payments' ),
-				'invalid_expiry_month'                  => __( 'Your card\'s expiration month is invalid.', 'woocommerce-payments' ),
-				'invalid_expiry_year'                   => __( 'Your card\'s expiration year is invalid.', 'woocommerce-payments' ),
-				'invalid_cvc'                           => __( 'Your card\'s security code is invalid.', 'woocommerce-payments' ),
-				'incorrect_number'                      => __( 'Your card number is incorrect.', 'woocommerce-payments' ),
-				'incomplete_number'                     => __( 'Your card number is incomplete.', 'woocommerce-payments' ),
-				'incomplete_cvc'                        => __( 'Your card\'s security code is incomplete.', 'woocommerce-payments' ),
-				'incomplete_expiry'                     => __( 'Your card\'s expiration date is incomplete.', 'woocommerce-payments' ),
-				'expired_card'                          => __( 'Your card has expired.', 'woocommerce-payments' ),
-				'incorrect_cvc'                         => __( "Your card's security code is incorrect.", 'woocommerce-payments' ),
-				'postal_code_invalid'                   => __( 'Invalid zip code, please correct and try again.', 'woocommerce-payments' ),
-				'invalid_expiry_year_past'              => __( 'Your card\'s expiration year is in the past.', 'woocommerce-payments' ),
-				'card_declined'                         => __( 'Your card was declined.', 'woocommerce-payments' ),
-				'missing'                               => __( 'There is no card on a customer that is being charged.', 'woocommerce-payments' ),
-				'processing_error'                      => __( 'An error occurred while processing your card. Try again in a little bit.', 'woocommerce-payments' ),
-				'invalid_sofort_country'                => __( 'The billing country is not accepted by Sofort. Please try another country.', 'woocommerce-payments' ),
-				'email_invalid'                         => __( 'Invalid email address, please correct and try again.', 'woocommerce-payments' ),
-				'country_code_invalid'                  => __( 'Invalid country code, please try again with a valid country code.', 'woocommerce-payments' ),
-				'tax_id_invalid'                        => __( 'Invalid Tax ID, please try again with a valid tax ID.', 'woocommerce-payments' ),
-				'invalid_wallet_type'                   => __( 'Invalid wallet payment type, please try again or use an alternative method.', 'woocommerce-payments' ),
-				'payment_intent_authentication_failure' => __( 'We are unable to authenticate your payment method. Please choose a different payment method and try again.', 'woocommerce-payments' ),
-				'authentication_required'               => __( 'Your card was declined because additional authentication is required. Please contact your card issuer or try a different payment method.', 'woocommerce-payments' ),
-				'insufficient_funds'                    => __( 'Your card has insufficient funds.', 'woocommerce-payments' ),
+				'invalid_number'                        => __( 'The card number is not a valid credit card number.', 'woocommerce' ),
+				'invalid_expiry_month'                  => __( 'Your card\'s expiration month is invalid.', 'woocommerce' ),
+				'invalid_expiry_year'                   => __( 'Your card\'s expiration year is invalid.', 'woocommerce' ),
+				'invalid_cvc'                           => __( 'Your card\'s security code is invalid.', 'woocommerce' ),
+				'incorrect_number'                      => __( 'Your card number is incorrect.', 'woocommerce' ),
+				'incomplete_number'                     => __( 'Your card number is incomplete.', 'woocommerce' ),
+				'incomplete_cvc'                        => __( 'Your card\'s security code is incomplete.', 'woocommerce' ),
+				'incomplete_expiry'                     => __( 'Your card\'s expiration date is incomplete.', 'woocommerce' ),
+				'expired_card'                          => __( 'Your card has expired.', 'woocommerce' ),
+				'incorrect_cvc'                         => __( "Your card's security code is incorrect.", 'woocommerce' ),
+				'postal_code_invalid'                   => __( 'Invalid zip code, please correct and try again.', 'woocommerce' ),
+				'invalid_expiry_year_past'              => __( 'Your card\'s expiration year is in the past.', 'woocommerce' ),
+				'card_declined'                         => __( 'Your card was declined.', 'woocommerce' ),
+				'missing'                               => __( 'There is no card on a customer that is being charged.', 'woocommerce' ),
+				'processing_error'                      => __( 'An error occurred while processing your card. Try again in a little bit.', 'woocommerce' ),
+				'invalid_sofort_country'                => __( 'The billing country is not accepted by Sofort. Please try another country.', 'woocommerce' ),
+				'email_invalid'                         => __( 'Invalid email address, please correct and try again.', 'woocommerce' ),
+				'country_code_invalid'                  => __( 'Invalid country code, please try again with a valid country code.', 'woocommerce' ),
+				'tax_id_invalid'                        => __( 'Invalid Tax ID, please try again with a valid tax ID.', 'woocommerce' ),
+				'invalid_wallet_type'                   => __( 'Invalid wallet payment type, please try again or use an alternative method.', 'woocommerce' ),
+				'payment_intent_authentication_failure' => __( 'We are unable to authenticate your payment method. Please choose a different payment method and try again.', 'woocommerce' ),
+				'authentication_required'               => __( 'Your card was declined because additional authentication is required. Please contact your card issuer or try a different payment method.', 'woocommerce' ),
+				'insufficient_funds'                    => __( 'Your card has insufficient funds.', 'woocommerce' ),
 			]
 		);
 	}
@@ -877,7 +882,7 @@ class WC_Payments_Utils {
 	 */
 	public static function get_filtered_error_status_code( Exception $e ): int {
 		$status_code = null;
-		if ( $e instanceof API_Exception ) {
+		if ( $e instanceof ApiException ) {
 			$status_code = $e->get_http_code();
 		}
 
@@ -1162,7 +1167,7 @@ class WC_Payments_Utils {
 	public static function get_currency_format_for_wc_price( string $currency ): array {
 		$currency = strtoupper( $currency );
 
-		$currency_data = WC_Payments::get_localization_service()->get_currency_format( $currency );
+		$currency_data = WooPayments::get_localization_service()->get_currency_format( $currency );
 
 		$currency_format_for_wc_price = [];
 		foreach ( $currency_data as $key => $format ) {
@@ -1279,36 +1284,36 @@ class WC_Payments_Utils {
 	public static function get_dispute_reason_description( string $reason ): string {
 		switch ( $reason ) {
 			case 'bank_cannot_process':
-				return __( 'Bank cannot process', 'woocommerce-payments' );
+				return __( 'Bank cannot process', 'woocommerce' );
 			case 'check_returned':
-				return __( 'Check returned', 'woocommerce-payments' );
+				return __( 'Check returned', 'woocommerce' );
 			case 'credit_not_processed':
-				return __( 'Credit not processed', 'woocommerce-payments' );
+				return __( 'Credit not processed', 'woocommerce' );
 			case 'customer_initiated':
-				return __( 'Customer initiated', 'woocommerce-payments' );
+				return __( 'Customer initiated', 'woocommerce' );
 			case 'debit_not_authorized':
-				return __( 'Debit not authorized', 'woocommerce-payments' );
+				return __( 'Debit not authorized', 'woocommerce' );
 			case 'duplicate':
-				return __( 'Duplicate', 'woocommerce-payments' );
+				return __( 'Duplicate', 'woocommerce' );
 			case 'fraudulent':
-				return __( 'Transaction unauthorized', 'woocommerce-payments' );
+				return __( 'Transaction unauthorized', 'woocommerce' );
 			case 'incorrect_account_details':
-				return __( 'Incorrect account details', 'woocommerce-payments' );
+				return __( 'Incorrect account details', 'woocommerce' );
 			case 'insufficient_funds':
-				return __( 'Insufficient funds', 'woocommerce-payments' );
+				return __( 'Insufficient funds', 'woocommerce' );
 			case 'product_not_received':
-				return __( 'Product not received', 'woocommerce-payments' );
+				return __( 'Product not received', 'woocommerce' );
 			case 'product_unacceptable':
-				return __( 'Product unacceptable', 'woocommerce-payments' );
+				return __( 'Product unacceptable', 'woocommerce' );
 			case 'subscription_canceled':
-				return __( 'Subscription canceled', 'woocommerce-payments' );
+				return __( 'Subscription canceled', 'woocommerce' );
 			case 'unrecognized':
-				return __( 'Unrecognized', 'woocommerce-payments' );
+				return __( 'Unrecognized', 'woocommerce' );
 			case 'noncompliant':
-				return __( 'Non-compliant', 'woocommerce-payments' );
+				return __( 'Non-compliant', 'woocommerce' );
 			default:
 			case 'general':
-				return __( 'General', 'woocommerce-payments' );
+				return __( 'General', 'woocommerce' );
 		}
 	}
 
@@ -1324,19 +1329,19 @@ class WC_Payments_Utils {
 	public static function get_early_fraud_warning_fraud_type_description( string $fraud_type ): string {
 		switch ( $fraud_type ) {
 			case 'card_never_received':
-				return __( 'Card never received', 'woocommerce-payments' );
+				return __( 'Card never received', 'woocommerce' );
 			case 'fraudulent_card_application':
-				return __( 'Fraudulent card application', 'woocommerce-payments' );
+				return __( 'Fraudulent card application', 'woocommerce' );
 			case 'made_with_counterfeit_card':
-				return __( 'Made with counterfeit card', 'woocommerce-payments' );
+				return __( 'Made with counterfeit card', 'woocommerce' );
 			case 'made_with_lost_card':
-				return __( 'Made with lost card', 'woocommerce-payments' );
+				return __( 'Made with lost card', 'woocommerce' );
 			case 'made_with_stolen_card':
-				return __( 'Made with stolen card', 'woocommerce-payments' );
+				return __( 'Made with stolen card', 'woocommerce' );
 			case 'misc':
-				return __( 'Other', 'woocommerce-payments' );
+				return __( 'Other', 'woocommerce' );
 			case 'unauthorized_use_of_card':
-				return __( 'Unauthorized use of card', 'woocommerce-payments' );
+				return __( 'Unauthorized use of card', 'woocommerce' );
 			default:
 				return '';
 		}
@@ -1436,36 +1441,36 @@ class WC_Payments_Utils {
 	 */
 	public static function get_european_economic_area_countries() {
 		return [
-			Country_Code::AUSTRIA,
-			Country_Code::BELGIUM,
-			Country_Code::BULGARIA,
-			Country_Code::CROATIA,
-			Country_Code::CYPRUS,
-			Country_Code::CZECHIA,
-			Country_Code::DENMARK,
-			Country_Code::ESTONIA,
-			Country_Code::FINLAND,
-			Country_Code::FRANCE,
-			Country_Code::GERMANY,
-			Country_Code::GREECE,
-			Country_Code::HUNGARY,
-			Country_Code::IRELAND,
-			Country_Code::ICELAND,
-			Country_Code::ITALY,
-			Country_Code::LATVIA,
-			Country_Code::LIECHTENSTEIN,
-			Country_Code::LITHUANIA,
-			Country_Code::LUXEMBOURG,
-			Country_Code::MALTA,
-			Country_Code::NORWAY,
-			Country_Code::NETHERLANDS,
-			Country_Code::POLAND,
-			Country_Code::PORTUGAL,
-			Country_Code::ROMANIA,
-			Country_Code::SLOVAKIA,
-			Country_Code::SLOVENIA,
-			Country_Code::SPAIN,
-			Country_Code::SWEDEN,
+			CountryCode::AUSTRIA,
+			CountryCode::BELGIUM,
+			CountryCode::BULGARIA,
+			CountryCode::CROATIA,
+			CountryCode::CYPRUS,
+			CountryCode::CZECHIA,
+			CountryCode::DENMARK,
+			CountryCode::ESTONIA,
+			CountryCode::FINLAND,
+			CountryCode::FRANCE,
+			CountryCode::GERMANY,
+			CountryCode::GREECE,
+			CountryCode::HUNGARY,
+			CountryCode::IRELAND,
+			CountryCode::ICELAND,
+			CountryCode::ITALY,
+			CountryCode::LATVIA,
+			CountryCode::LIECHTENSTEIN,
+			CountryCode::LITHUANIA,
+			CountryCode::LUXEMBOURG,
+			CountryCode::MALTA,
+			CountryCode::NORWAY,
+			CountryCode::NETHERLANDS,
+			CountryCode::POLAND,
+			CountryCode::PORTUGAL,
+			CountryCode::ROMANIA,
+			CountryCode::SLOVAKIA,
+			CountryCode::SLOVENIA,
+			CountryCode::SPAIN,
+			CountryCode::SWEDEN,
 		];
 	}
 
@@ -1519,3 +1524,5 @@ class WC_Payments_Utils {
 		return str_replace( $rest_prefix, '', $request_path );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Utils', false ) || \class_alias( Utils::class, 'WC_Payments_Utils', false );

@@ -84,7 +84,7 @@ export function* getPmPromotions(): unknown {
 			'createErrorNotice',
 			__(
 				'Error retrieving promotions. Please try again later.',
-				'woocommerce-payments'
+				'woocommerce'
 			)
 		);
 		yield controls.dispatch(

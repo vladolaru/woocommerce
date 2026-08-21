@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace WCPay\Vendor\League\Container\Argument;
+namespace Automattic\WooCommerce\Internal\WooPayments\Vendor\League\Container\Argument;
 
 class ResolvableArgument implements ResolvableArgumentInterface
 {
@@ -18,3 +18,5 @@ class ResolvableArgument implements ResolvableArgumentInterface
         return $this->value;
     }
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Vendor\\League\\Container\\Argument\\ResolvableArgument', false ) || \class_alias( ResolvableArgument::class, 'WCPay\\Vendor\\League\\Container\\Argument\\ResolvableArgument', false );

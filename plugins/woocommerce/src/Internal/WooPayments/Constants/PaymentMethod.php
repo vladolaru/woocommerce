@@ -5,7 +5,7 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Constants;
+namespace Automattic\WooCommerce\Internal\WooPayments\Constants;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @phpstan-immutable
  */
-class Payment_Method extends Base_Constant {
+class PaymentMethod extends BaseConstant {
 	/**
 	 * FLAG: PAYMENT_METHODS_LIST
 	 * We need to see how we can use the definitions to replace these constants.
@@ -66,3 +66,5 @@ class Payment_Method extends Base_Constant {
 		self::WECHAT_PAY,
 	];
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Constants\\Payment_Method', false ) || \class_alias( PaymentMethod::class, 'WCPay\\Constants\\Payment_Method', false );

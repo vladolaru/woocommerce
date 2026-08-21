@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace WCPay\Vendor\League\Container\ServiceProvider;
+namespace Automattic\WooCommerce\Internal\WooPayments\Vendor\League\Container\ServiceProvider;
 
 use Generator;
-use WCPay\Vendor\League\Container\Exception\ContainerException;
-use WCPay\Vendor\League\Container\{ContainerAwareInterface, ContainerAwareTrait};
+use Automattic\WooCommerce\Internal\WooPayments\Vendor\League\Container\Exception\ContainerException;
+use Automattic\WooCommerce\Internal\WooPayments\Vendor\League\Container\{ContainerAwareInterface, ContainerAwareTrait};
 
 class ServiceProviderAggregate implements ServiceProviderAggregateInterface
 {
@@ -76,3 +76,5 @@ class ServiceProviderAggregate implements ServiceProviderAggregateInterface
         }
     }
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Vendor\\League\\Container\\ServiceProvider\\ServiceProviderAggregate', false ) || \class_alias( ServiceProviderAggregate::class, 'WCPay\\Vendor\\League\\Container\\ServiceProvider\\ServiceProviderAggregate', false );

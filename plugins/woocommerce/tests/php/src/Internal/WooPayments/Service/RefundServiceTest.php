@@ -5,29 +5,29 @@
  * @package WooCommerce\Payments\Tests
  */
 
-namespace WCPay\Tests\Internal\Service;
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Service;
 
-use WCPay\Core\Server\Request\Refund_Charge;
-use WCPay\Internal\Service\RefundService;
-use WCPAY_UnitTestCase;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\RefundCharge;
+use Automattic\WooCommerce\Internal\WooPayments\Service\RefundService;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
 
 /**
- * @covers \WCPay\Internal\Service\RefundService
+ * @covers \Automattic\WooCommerce\Internal\WooPayments\Service\RefundService
  */
-class RefundServiceTest extends WCPAY_UnitTestCase {
+class RefundServiceTest extends WooPaymentsUnitTestCase {
 
 	/**
 	 * @var RefundService
 	 */
 	private $sut;
 
-	protected function setUp(): void {
+	public function setUp(): void {
 		parent::setUp();
 		$this->sut = new RefundService();
 	}
 
 	public function test_refund_charge_builds_request_with_all_params(): void {
-		$request = $this->mock_wcpay_request( Refund_Charge::class );
+		$request = $this->mock_wcpay_request( RefundCharge::class );
 		$request->expects( $this->once() )->method( 'set_charge' )->with( 'ch_1' );
 		$request->expects( $this->once() )->method( 'set_amount' )->with( 500 );
 		$request->expects( $this->once() )->method( 'set_reason' )->with( 'requested_by_customer' );
@@ -41,7 +41,7 @@ class RefundServiceTest extends WCPAY_UnitTestCase {
 	}
 
 	public function test_refund_charge_omits_optional_params_when_null(): void {
-		$request = $this->mock_wcpay_request( Refund_Charge::class );
+		$request = $this->mock_wcpay_request( RefundCharge::class );
 		$request->expects( $this->once() )->method( 'set_charge' )->with( 'ch_2' );
 		$request->expects( $this->never() )->method( 'set_amount' );
 		$request->expects( $this->never() )->method( 'set_reason' );
@@ -55,7 +55,7 @@ class RefundServiceTest extends WCPAY_UnitTestCase {
 	}
 
 	public function test_refund_charge_skips_idempotency_key_when_empty_string(): void {
-		$request = $this->mock_wcpay_request( Refund_Charge::class );
+		$request = $this->mock_wcpay_request( RefundCharge::class );
 		$request->expects( $this->once() )->method( 'set_charge' )->with( 'ch_3' );
 		$request->expects( $this->never() )->method( 'set_idempotency_key' );
 		$request->expects( $this->once() )->method( 'set_source' )->with( 'woopayments_ability' );
@@ -67,11 +67,11 @@ class RefundServiceTest extends WCPAY_UnitTestCase {
 	}
 
 	public function test_refund_charge_returns_wp_error_when_request_throws(): void {
-		$request = $this->mock_wcpay_request( Refund_Charge::class );
+		$request = $this->mock_wcpay_request( RefundCharge::class );
 		$request->expects( $this->once() )->method( 'set_charge' )->with( 'ch_4' );
 		$request->expects( $this->once() )->method( 'set_source' )->with( 'woopayments_ability' );
 		$request->expects( $this->once() )->method( 'format_response' )
-			->willThrowException( new \WCPay\Exceptions\API_Exception( 'boom', 'test_err', 500 ) );
+			->willThrowException( new \Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException( 'boom', 'test_err', 500 ) );
 
 		$result = $this->sut->refund_charge( 'ch_4', null, null, 'ik_4' );
 

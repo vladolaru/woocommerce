@@ -20,35 +20,35 @@ addFilter(
 		advancedFilters.filters = {
 			currency: {
 				labels: {
-					add: __( 'Customer currency', 'woocommerce-payments' ),
+					add: __( 'Customer currency', 'woocommerce' ),
 					remove: __(
 						'Remove customer currency filter',
-						'woocommerce-payments'
+						'woocommerce'
 					),
 					rule: __(
 						'Select a customer currency filter match',
-						'woocommerce-payments'
+						'woocommerce'
 					),
 					title: __(
 						'{{title}}Customer Currency{{/title}} {{rule /}} {{filter /}}',
-						'woocommerce-payments'
+						'woocommerce'
 					),
 					filter: __(
 						'Select a customer currency',
-						'woocommerce-payments'
+						'woocommerce'
 					),
 				},
 				rules: [
 					{
 						value: 'is',
 						/* translators: Sentence fragment, logical, "Is" refers to searching for orders matching a chosen currency. */
-						label: __( 'Is', 'woocommerce-payments' ),
+						label: __( 'Is', 'woocommerce' ),
 					},
 					{
 						value: 'is_not',
 						// eslint-disable-next-line max-len
 						/* translators: Sentence fragment, logical, "Is Not" refers to searching for orders not matching a chosen currency. */
-						label: __( 'Is Not', 'woocommerce-payments' ),
+						label: __( 'Is Not', 'woocommerce' ),
 					},
 				],
 				input: {
@@ -84,11 +84,11 @@ addFilter(
 				isNumeric: false,
 				isSortable: false,
 				key: 'customer_currency',
-				label: __( 'Customer currency', 'woocommerce-payments' ),
+				label: __( 'Customer currency', 'woocommerce' ),
 				required: false,
 				screenReaderLabel: __(
 					'Customer currency',
-					'woocommerce-payments'
+					'woocommerce'
 				),
 			},
 		];
@@ -120,13 +120,13 @@ addFilter(
 	'woocommerce-payments',
 	( filters ) => [
 		{
-			label: __( 'Customer currency', 'woocommerce-payments' ),
+			label: __( 'Customer currency', 'woocommerce' ),
 			param: 'currency',
 			staticParams: [],
 			showFilters: () => true,
 			filters: [
 				{
-					label: __( 'All currencies', 'woocommerce-payments' ),
+					label: __( 'All currencies', 'woocommerce' ),
 					value: 'all',
 				},
 				...getCustomerCurrencies(),

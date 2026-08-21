@@ -52,7 +52,7 @@ const PluginDisableSurvey = ( {
 			title={
 				<img
 					src={ WooPaymentsIcon }
-					alt={ __( 'WooPayments Logo', 'woocommerce-payments' ) }
+					alt={ __( 'WooPayments Logo', 'woocommerce' ) }
 					className="woopayments-disable-survey-logo"
 				/>
 			}
@@ -70,7 +70,7 @@ const PluginDisableSurvey = ( {
 			<iframe
 				title={ __(
 					'WooPayments Disable Survey',
-					'woocommerce-payments'
+					'woocommerce'
 				) }
 				src="https://automattic.survey.fm/woopayments-exit-feedback"
 				className="woopayments-disable-survey-iframe"

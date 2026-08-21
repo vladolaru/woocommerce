@@ -5,23 +5,23 @@
  * @package WooCommerce\Payments\Tests
  */
 
-namespace unit\migrations;
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Migrations;
 
-use WCPay\Migrations\Erase_Deprecated_Flags_And_Options;
-use WCPAY_UnitTestCase;
+use Automattic\WooCommerce\Internal\WooPayments\Migrations\EraseDeprecatedFlagsAndOptions;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
 
 /**
  * WCPay\Migrations\Erase_Deprecated_Flags_And_Options unit tests.
  */
-class Erase_Deprecated_Flags_And_Options_Test extends WCPAY_UnitTestCase {
+class EraseDeprecatedFlagsAndOptionsTest extends WooPaymentsUnitTestCase {
 
 	/**
-	 * @var Erase_Deprecated_Flags_And_Options
+	 * @var EraseDeprecatedFlagsAndOptions
 	 */
 	private $migration;
 
 	public function set_up() {
-		$this->migration = new Erase_Deprecated_Flags_And_Options();
+		$this->migration = new EraseDeprecatedFlagsAndOptions();
 		// one of the old options, for which we'll test for.
 		update_option( '_wcpay_feature_grouped_settings', '1' );
 		// an unrelated option, that should not be deleted.

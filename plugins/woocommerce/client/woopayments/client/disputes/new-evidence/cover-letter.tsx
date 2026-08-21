@@ -21,7 +21,7 @@ const CoverLetter: React.FC< CoverLetterProps > = ( {
 			<html>
 			<head>
 				<meta charset="UTF-8">
-				<title>${ __( 'Cover Letter', 'woocommerce-payments' ) }</title>
+				<title>${ __( 'Cover Letter', 'woocommerce' ) }</title>
 				<style>
 					body {
 						font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
@@ -79,7 +79,7 @@ const CoverLetter: React.FC< CoverLetterProps > = ( {
 						border-radius: 4px;
 						cursor: pointer;
 					">
-						${ __( 'Print Cover Letter', 'woocommerce-payments' ) }
+						${ __( 'Print Cover Letter', 'woocommerce' ) }
 					</button>
 				</div>
 			</body>
@@ -113,7 +113,7 @@ const CoverLetter: React.FC< CoverLetterProps > = ( {
 	return (
 		<section className="wcpay-dispute-evidence-cover-letter">
 			<TextareaControl
-				label={ __( 'COVER LETTER', 'woocommerce-payments' ) }
+				label={ __( 'COVER LETTER', 'woocommerce' ) }
 				value={ value }
 				onChange={ onChange }
 				rows={ 30 }
@@ -127,7 +127,7 @@ const CoverLetter: React.FC< CoverLetterProps > = ( {
 				onClick={ handleViewCoverLetter }
 				__next40pxDefaultSize
 			>
-				{ __( 'Preview cover letter', 'woocommerce-payments' ) + ' ' }
+				{ __( 'Preview cover letter', 'woocommerce' ) + ' ' }
 				&#8599;
 			</Button>
 		</section>

@@ -5,12 +5,17 @@
  * @package WooCommerce\Payments\Admin
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments\RestApi;
+
+use WP_REST_Request;
+use WP_REST_Server;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
  * REST controller for order processing.
  */
-class WC_REST_Payments_Fraud_Outcomes_Controller extends WC_Payments_REST_Controller {
+class FraudOutcomesRestController extends BaseRestController {
 
 	/**
 	 * Endpoint path.
@@ -45,3 +50,5 @@ class WC_REST_Payments_Fraud_Outcomes_Controller extends WC_Payments_REST_Contro
 		return $this->forward_request( 'get_latest_fraud_outcome', [ $id ] );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_REST_Payments_Fraud_Outcomes_Controller', false ) || \class_alias( FraudOutcomesRestController::class, 'WC_REST_Payments_Fraud_Outcomes_Controller', false );

@@ -5,7 +5,7 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Internal\Experiment;
+namespace Automattic\WooCommerce\Internal\WooPayments\Experiment;
 
 /**
  * A/B/C experiment for the in-app review prompt designs (WOOPMNT-6080).
@@ -88,3 +88,5 @@ final class ReviewPromptExperiment extends Experiment {
 		];
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Internal\\Experiment\\ReviewPromptExperiment', false ) || \class_alias( ReviewPromptExperiment::class, 'WCPay\\Internal\\Experiment\\ReviewPromptExperiment', false );

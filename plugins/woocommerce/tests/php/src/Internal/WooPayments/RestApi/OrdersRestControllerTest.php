@@ -5,53 +5,74 @@
  * @package WooCommerce\Payments\Tests
  */
 
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\RestApi;
+
 use PHPUnit\Framework\MockObject\MockObject;
-use WCPay\Core\Server\Request\Create_Intention;
-use WCPay\Core\Server\Request\Get_Intention;
-use WCPay\Core\Server\Request\Prepare_Terminal_Payment;
-use WCPay\Exceptions\API_Exception;
-use WCPay\Constants\Order_Status;
-use WCPay\Constants\Intent_Status;
-use WCPay\Constants\Payment_Method;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\CreateIntention;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\GetIntention;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\PrepareTerminalPayment;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\OrderStatus;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\IntentStatus;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentMethod;
+use Automattic\WooCommerce\Internal\WooPayments\CustomerService;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\OrderService;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\Models\ApiCharge;
+use Automattic\WooCommerce\Internal\WooPayments\RestApi\OrdersRestController;
+use Automattic\WooCommerce\Internal\WooPayments\TokenService;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\IntentionHelper;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\OrderHelper;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+use DateTime;
+use Exception;
+use WC_Order;
+use WC_Subscription;
+use WC_Subscriptions;
+use WP_Error;
+use WP_REST_Request;
+use WP_User;
 
 /**
  * WC_REST_Payments_Orders_Controller unit tests.
  */
-class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
+class OrdersRestControllerTest extends WooPaymentsUnitTestCase {
 	/**
 	 * Controller under test.
 	 *
-	 * @var WC_REST_Payments_Orders_Controller
+	 * @var OrdersRestController
 	 */
 	private $controller;
 
 	/**
-	 * @var WC_Payments_API_Client|MockObject
+	 * @var ApiClient|MockObject
 	 */
 	private $mock_api_client;
 
 	/**
-	 * @var WC_Payment_Gateway_WCPay|MockObject
+	 * @var Gateway|MockObject
 	 */
 	private $mock_gateway;
 
 	/**
-	 * @var WC_Payments_Customer_Service|MockObject
+	 * @var CustomerService|MockObject
 	 */
 	private $mock_customer_service;
 
 	/**
-	 * @var WC_Payments_Order_Service
+	 * @var OrderService
 	 */
 	private $order_service;
 
 	/**
-	 * @var WC_Payments_Token_Service|MockObject
+	 * @var TokenService|MockObject
 	 */
 	private $mock_token_service;
 
 	/**
-	 * @var WC_Payments_Token_Service
+	 * @var TokenService
 	 */
 	private $original_token_service;
 
@@ -76,18 +97,18 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 		// Set the user so that we can pass the authentication.
 		wp_set_current_user( 1 );
 
-		$this->mock_api_client       = $this->createMock( WC_Payments_API_Client::class );
-		$this->mock_gateway          = $this->createMock( WC_Payment_Gateway_WCPay::class );
-		$this->mock_customer_service = $this->createMock( WC_Payments_Customer_Service::class );
-		$this->mock_token_service    = $this->createMock( WC_Payments_Token_Service::class );
-		$this->order_service         = $this->getMockBuilder( 'WC_Payments_Order_Service' )
+		$this->mock_api_client       = $this->createMock( ApiClient::class );
+		$this->mock_gateway          = $this->createMock( Gateway::class );
+		$this->mock_customer_service = $this->createMock( CustomerService::class );
+		$this->mock_token_service    = $this->createMock( TokenService::class );
+		$this->order_service         = $this->getMockBuilder( 'Automattic\WooCommerce\Internal\WooPayments\OrderService' )
 			->setConstructorArgs( [ $this->mock_api_client ] )
 			->setMethods( [ 'attach_intent_info_to_order' ] )
 			->getMock();
 
-		$this->original_token_service = WC_Payments::get_token_service();
-		WC_Payments::set_token_service( $this->mock_token_service );
-		$this->controller = new WC_REST_Payments_Orders_Controller(
+		$this->original_token_service = WooPayments::get_token_service();
+		WooPayments::set_token_service( $this->mock_token_service );
+		$this->controller = new OrdersRestController(
 			$this->mock_api_client,
 			$this->mock_gateway,
 			$this->mock_customer_service,
@@ -96,22 +117,22 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function tear_down() {
-		WC_Payments::set_token_service( $this->original_token_service );
+		WooPayments::set_token_service( $this->original_token_service );
 		parent::tear_down();
 	}
 
 	public function test_capture_terminal_payment_success() {
 		$order       = $this->create_mock_order();
-		$mock_intent = WC_Helper_Intention::create_intention(
+		$mock_intent = IntentionHelper::create_intention(
 			[
-				'status'   => Intent_Status::REQUIRES_CAPTURE,
+				'status'   => IntentStatus::REQUIRES_CAPTURE,
 				'metadata' => [
 					'order_id' => $order->get_id(),
 				],
 			]
 		);
 
-		$request = $this->mock_wcpay_request( Get_Intention::class, 1, $this->mock_intent_id );
+		$request = $this->mock_wcpay_request( GetIntention::class, 1, $this->mock_intent_id );
 
 		$request->expects( $this->once() )
 			->method( 'format_response' )
@@ -123,7 +144,7 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 			->with( $this->isInstanceOf( WC_Order::class ) )
 			->willReturn(
 				[
-					'status' => Intent_Status::SUCCEEDED,
+					'status' => IntentStatus::SUCCEEDED,
 					'id'     => $this->mock_intent_id,
 				]
 			);
@@ -150,7 +171,7 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 		$this->assertEquals( 200, $response->status );
 		$this->assertEquals(
 			[
-				'status' => Intent_Status::SUCCEEDED,
+				'status' => IntentStatus::SUCCEEDED,
 				'id'     => $this->mock_intent_id,
 			],
 			$response_data
@@ -159,14 +180,14 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 		$result_order = wc_get_order( $order->get_id() );
 		$this->assertEquals( 'woocommerce_payments', $result_order->get_payment_method() );
 		$this->assertEquals( 'WooCommerce In-Person Payments', $result_order->get_payment_method_title() );
-		$this->assertEquals( Order_Status::COMPLETED, $result_order->get_status() );
+		$this->assertEquals( OrderStatus::COMPLETED, $result_order->get_status() );
 		$url = '/wc/v3/' . ( $this->is_wpcom() ? 'sites/3/' : '' ) . 'payments/readers/receipts/' . $this->mock_intent_id;
 		$this->assertStringEndsWith( $url, $result_order->get_meta( 'receipt_url' ) );
 	}
 
 	public function test_capture_terminal_payment_succeeded_intent() {
 		$order       = $this->create_mock_order();
-		$mock_intent = WC_Helper_Intention::create_intention(
+		$mock_intent = IntentionHelper::create_intention(
 			[
 				'metadata' => [
 					'order_id' => $order->get_id(),
@@ -174,7 +195,7 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 			]
 		);
 
-		$request = $this->mock_wcpay_request( Get_Intention::class, 1, $this->mock_intent_id );
+		$request = $this->mock_wcpay_request( GetIntention::class, 1, $this->mock_intent_id );
 
 		$request->expects( $this->once() )
 			->method( 'format_response' )
@@ -206,7 +227,7 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 		$this->assertSame( 200, $response->status );
 		$this->assertEquals(
 			[
-				'status' => Intent_Status::SUCCEEDED,
+				'status' => IntentStatus::SUCCEEDED,
 				'id'     => $this->mock_intent_id,
 			],
 			$response_data
@@ -215,7 +236,7 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 		$result_order = wc_get_order( $order->get_id() );
 		$this->assertSame( 'woocommerce_payments', $result_order->get_payment_method() );
 		$this->assertSame( 'WooCommerce In-Person Payments', $result_order->get_payment_method_title() );
-		$this->assertSame( Order_Status::COMPLETED, $result_order->get_status() );
+		$this->assertSame( OrderStatus::COMPLETED, $result_order->get_status() );
 		$url = '/wc/v3/' . ( $this->is_wpcom() ? 'sites/3/' : '' ) . 'payments/readers/receipts/';
 		$this->assertStringEndsWith( $url . $this->mock_intent_id, $result_order->get_meta( 'receipt_url' ) );
 	}
@@ -224,9 +245,9 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 		// This scenario may occur when `process_webhook_payment_intent_succeeded`
 		// is triggered before the terminal payment is captured in the backend.
 		$order = $this->create_mock_order();
-		$order->update_status( Order_Status::COMPLETED );
+		$order->update_status( OrderStatus::COMPLETED );
 
-		$mock_intent = WC_Helper_Intention::create_intention(
+		$mock_intent = IntentionHelper::create_intention(
 			[
 				'metadata' => [
 					'order_id' => $order->get_id(),
@@ -234,7 +255,7 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 			]
 		);
 
-		$request = $this->mock_wcpay_request( Get_Intention::class, 1, 'pm_mock' );
+		$request = $this->mock_wcpay_request( GetIntention::class, 1, 'pm_mock' );
 
 		$request->expects( $this->once() )
 			->method( 'format_response' )
@@ -266,7 +287,7 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 		$this->assertSame( 200, $response->status );
 		$this->assertEquals(
 			[
-				'status' => Intent_Status::SUCCEEDED,
+				'status' => IntentStatus::SUCCEEDED,
 				'id'     => $this->mock_intent_id,
 			],
 			$response_data
@@ -275,7 +296,7 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 		$result_order = wc_get_order( $order->get_id() );
 		$this->assertSame( 'woocommerce_payments', $result_order->get_payment_method() );
 		$this->assertSame( 'WooCommerce In-Person Payments', $result_order->get_payment_method_title() );
-		$this->assertSame( Order_Status::COMPLETED, $result_order->get_status() );
+		$this->assertSame( OrderStatus::COMPLETED, $result_order->get_status() );
 		$url = '/wc/v3/' . ( $this->is_wpcom() ? 'sites/3/' : '' ) . 'payments/readers/receipts/';
 		$this->assertStringEndsWith( $url . $this->mock_intent_id, $result_order->get_meta( 'receipt_url' ) );
 	}
@@ -283,9 +304,9 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 	public function test_capture_terminal_payment_intent_non_capturable() {
 		$order = $this->create_mock_order();
 
-		$mock_intent = WC_Helper_Intention::create_intention( [ 'status' => Intent_Status::REQUIRES_PAYMENT_METHOD ] );
+		$mock_intent = IntentionHelper::create_intention( [ 'status' => IntentStatus::REQUIRES_PAYMENT_METHOD ] );
 
-		$request = $this->mock_wcpay_request( Get_Intention::class, 1, $mock_intent->get_id() );
+		$request = $this->mock_wcpay_request( GetIntention::class, 1, $mock_intent->get_id() );
 
 		$request->expects( $this->once() )
 			->method( 'format_response' )
@@ -318,9 +339,9 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 	public function test_capture_terminal_succeeded_payment_intent_missing_order_id() {
 		$order = $this->create_mock_order();
 
-		$mock_intent = WC_Helper_Intention::create_intention( [ 'status' => Intent_Status::SUCCEEDED ] );
+		$mock_intent = IntentionHelper::create_intention( [ 'status' => IntentStatus::SUCCEEDED ] );
 
-		$request = $this->mock_wcpay_request( Get_Intention::class, 1, $this->mock_intent_id );
+		$request = $this->mock_wcpay_request( GetIntention::class, 1, $this->mock_intent_id );
 
 		$request->expects( $this->once() )
 			->method( 'format_response' )
@@ -348,7 +369,7 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 		$data = $response->get_error_data();
 		$this->assertArrayHasKey( 'status', $data );
 		$this->assertSame( 409, $data['status'] );
-		$this->assertFalse( $order->has_status( Order_Status::COMPLETED ) );
+		$this->assertFalse( $order->has_status( OrderStatus::COMPLETED ) );
 	}
 
 	public function test_capture_terminal_payment_refunded_order() {
@@ -362,7 +383,7 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 			]
 		);
 
-		$request = $this->mock_wcpay_request( Get_Intention::class, 0, $this->mock_intent_id );
+		$request = $this->mock_wcpay_request( GetIntention::class, 0, $this->mock_intent_id );
 
 		$this->mock_gateway
 			->expects( $this->never() )
@@ -391,16 +412,16 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 	public function test_capture_terminal_payment_error_when_capturing() {
 		$order = $this->create_mock_order();
 
-		$mock_intent = WC_Helper_Intention::create_intention(
+		$mock_intent = IntentionHelper::create_intention(
 			[
-				'status'   => Intent_Status::REQUIRES_CAPTURE,
+				'status'   => IntentStatus::REQUIRES_CAPTURE,
 				'metadata' => [
 					'order_id' => $order->get_id(),
 				],
 			]
 		);
 
-		$get_intent_request = $this->mock_wcpay_request( Get_Intention::class, 1, $this->mock_intent_id );
+		$get_intent_request = $this->mock_wcpay_request( GetIntention::class, 1, $this->mock_intent_id );
 
 		$get_intent_request->expects( $this->once() )
 			->method( 'format_response' )
@@ -440,16 +461,16 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 	public function test_capture_terminal_payment_error_invalid_arguments() {
 		$order = $this->create_mock_order();
 
-		$mock_intent = WC_Helper_Intention::create_intention(
+		$mock_intent = IntentionHelper::create_intention(
 			[
-				'status'   => Intent_Status::REQUIRES_CAPTURE,
+				'status'   => IntentStatus::REQUIRES_CAPTURE,
 				'metadata' => [
 					'order_id' => $order->get_id(),
 				],
 			]
 		);
 
-		$request = $this->mock_wcpay_request( Get_Intention::class, 1, $this->mock_intent_id );
+		$request = $this->mock_wcpay_request( GetIntention::class, 1, $this->mock_intent_id );
 
 		$request->expects( $this->once() )
 			->method( 'format_response' )
@@ -496,7 +517,7 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 	public function test_capture_terminal_payment_handles_exceptions() {
 		$order = $this->create_mock_order();
 
-		$request = $this->mock_wcpay_request( Get_Intention::class, 1, $this->mock_intent_id );
+		$request = $this->mock_wcpay_request( GetIntention::class, 1, $this->mock_intent_id );
 		$request->expects( $this->once() )
 			->method( 'format_response' )
 			->willThrowException( new Exception( 'test error' ) );
@@ -539,9 +560,9 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 
 		$update_response = [
 			'id'     => $this->mock_intent_id,
-			'status' => Intent_Status::REQUIRES_CONFIRMATION,
+			'status' => IntentStatus::REQUIRES_CONFIRMATION,
 		];
-		$prepare_request = $this->mock_wcpay_request( Prepare_Terminal_Payment::class, 1, $this->mock_intent_id, $update_response );
+		$prepare_request = $this->mock_wcpay_request( PrepareTerminalPayment::class, 1, $this->mock_intent_id, $update_response );
 		$prepare_request->expects( $this->once() )
 			->method( 'set_order_id' )
 			->with( $order->get_id() );
@@ -650,13 +671,13 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 	public function test_prepare_terminal_payment_intent_order_mismatch() {
 		$order = $this->create_mock_order();
 
-		$prepare_request = $this->mock_wcpay_request( Prepare_Terminal_Payment::class, 1, $this->mock_intent_id );
+		$prepare_request = $this->mock_wcpay_request( PrepareTerminalPayment::class, 1, $this->mock_intent_id );
 		$prepare_request->expects( $this->once() )
 			->method( 'set_order_id' )
 			->with( $order->get_id() );
 		$prepare_request->expects( $this->once() )
 			->method( 'format_response' )
-			->willThrowException( new API_Exception( 'PaymentIntent order mismatch.', 'payment_intent_order_mismatch', 400 ) );
+			->willThrowException( new ApiException( 'PaymentIntent order mismatch.', 'payment_intent_order_mismatch', 400 ) );
 
 		$request = new WP_REST_Request( 'POST' );
 		$request->set_body_params(
@@ -678,7 +699,7 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 	public function test_prepare_terminal_payment_handles_exceptions() {
 		$order = $this->create_mock_order();
 
-		$prepare_request = $this->mock_wcpay_request( Prepare_Terminal_Payment::class, 1, $this->mock_intent_id );
+		$prepare_request = $this->mock_wcpay_request( PrepareTerminalPayment::class, 1, $this->mock_intent_id );
 		$prepare_request->expects( $this->once() )
 			->method( 'set_order_id' )
 			->with( $order->get_id() );
@@ -706,13 +727,13 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 	public function test_prepare_terminal_payment_passes_through_api_exceptions() {
 		$order = $this->create_mock_order();
 
-		$prepare_request = $this->mock_wcpay_request( Prepare_Terminal_Payment::class, 1, $this->mock_intent_id );
+		$prepare_request = $this->mock_wcpay_request( PrepareTerminalPayment::class, 1, $this->mock_intent_id );
 		$prepare_request->expects( $this->once() )
 			->method( 'set_order_id' )
 			->with( $order->get_id() );
 		$prepare_request->expects( $this->once() )
 			->method( 'format_response' )
-			->willThrowException( new API_Exception( 'No such payment_intent: pi_sensitive', 'resource_missing', 404 ) );
+			->willThrowException( new ApiException( 'No such payment_intent: pi_sensitive', 'resource_missing', 404 ) );
 
 		$request = new WP_REST_Request( 'POST' );
 		$request->set_body_params(
@@ -737,9 +758,9 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 		$order = $this->create_mock_order();
 
 		// Arrange: Create a mock intent to work with.
-		$mock_intent = WC_Helper_Intention::create_intention(
+		$mock_intent = IntentionHelper::create_intention(
 			[
-				'status'   => Intent_Status::REQUIRES_CAPTURE,
+				'status'   => IntentStatus::REQUIRES_CAPTURE,
 				'metadata' => [
 					'order_id' => $order->get_id(),
 				],
@@ -747,7 +768,7 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 		);
 
 		// Arrange: Create a mock request for an intent.
-		$request = $this->mock_wcpay_request( Get_Intention::class, 1, $this->mock_intent_id );
+		$request = $this->mock_wcpay_request( GetIntention::class, 1, $this->mock_intent_id );
 		$request->expects( $this->once() )
 			->method( 'format_response' )
 			->willReturn( $mock_intent );
@@ -759,7 +780,7 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 			->with( $this->isInstanceOf( WC_Order::class ) )
 			->willReturn(
 				[
-					'status' => Intent_Status::SUCCEEDED,
+					'status' => IntentStatus::SUCCEEDED,
 					'id'     => $this->mock_intent_id,
 				]
 			);
@@ -781,7 +802,7 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 		$this->assertSame( 200, $response->status );
 		$this->assertSame(
 			[
-				'status' => Intent_Status::SUCCEEDED,
+				'status' => IntentStatus::SUCCEEDED,
 				'id'     => $this->mock_intent_id,
 			],
 			$response_data
@@ -798,11 +819,11 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 
 	public function test_capture_authorization_succeeded_intent_throws_error() {
 		$order = $this->create_mock_order();
-		$order->set_payment_method( WC_Payment_Gateway_WCPay::GATEWAY_ID );
+		$order->set_payment_method( Gateway::GATEWAY_ID );
 		$order->set_payment_method_title( 'WooPayments' );
 		$order->save();
 
-		$mock_intent = WC_Helper_Intention::create_intention(
+		$mock_intent = IntentionHelper::create_intention(
 			[
 				'metadata' => [
 					'order_id' => $order->get_id(),
@@ -810,7 +831,7 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 			]
 		);
 
-		$request = $this->mock_wcpay_request( Get_Intention::class, 1, $this->mock_intent_id );
+		$request = $this->mock_wcpay_request( GetIntention::class, 1, $this->mock_intent_id );
 		$request->expects( $this->once() )
 			->method( 'format_response' )
 			->willReturn( $mock_intent );
@@ -845,13 +866,13 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 
 	public function test_capture_authorization_intent_non_capturable() {
 		$order = $this->create_mock_order();
-		$order->set_payment_method( WC_Payment_Gateway_WCPay::GATEWAY_ID );
+		$order->set_payment_method( Gateway::GATEWAY_ID );
 		$order->set_payment_method_title( 'WooPayments' );
 		$order->save();
 
-		$mock_intent = WC_Helper_Intention::create_intention( [ 'status' => Intent_Status::REQUIRES_PAYMENT_METHOD ] );
+		$mock_intent = IntentionHelper::create_intention( [ 'status' => IntentStatus::REQUIRES_PAYMENT_METHOD ] );
 
-		$request = $this->mock_wcpay_request( Get_Intention::class, 1, $this->mock_intent_id );
+		$request = $this->mock_wcpay_request( GetIntention::class, 1, $this->mock_intent_id );
 		$request->expects( $this->once() )
 			->method( 'format_response' )
 			->willReturn( $mock_intent );
@@ -883,9 +904,9 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 	public function test_capture_authorization_with_succeeded_payment_intent_and_missing_order_id_throws_error() {
 		$order = $this->create_mock_order();
 
-		$mock_intent = WC_Helper_Intention::create_intention( [ 'status' => Intent_Status::SUCCEEDED ] );
+		$mock_intent = IntentionHelper::create_intention( [ 'status' => IntentStatus::SUCCEEDED ] );
 
-		$request = $this->mock_wcpay_request( Get_Intention::class, 1, $this->mock_intent_id );
+		$request = $this->mock_wcpay_request( GetIntention::class, 1, $this->mock_intent_id );
 		$request->expects( $this->once() )
 			->method( 'format_response' )
 			->willReturn( $mock_intent );
@@ -912,12 +933,12 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 		$data = $response->get_error_data();
 		$this->assertArrayHasKey( 'status', $data );
 		$this->assertSame( 409, $data['status'] );
-		$this->assertFalse( $order->has_status( Order_Status::COMPLETED ) );
+		$this->assertFalse( $order->has_status( OrderStatus::COMPLETED ) );
 	}
 
 	public function test_capture_authorization_refunded_order() {
 		$order = $this->create_mock_order();
-		WC_Helper_Intention::create_intention( [ 'status' => Intent_Status::SUCCEEDED ] );
+		IntentionHelper::create_intention( [ 'status' => IntentStatus::SUCCEEDED ] );
 
 		wc_create_refund(
 			[
@@ -927,7 +948,7 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 			]
 		);
 
-		$request = $this->mock_wcpay_request( Get_Intention::class, 0, $this->mock_intent_id );
+		$request = $this->mock_wcpay_request( GetIntention::class, 0, $this->mock_intent_id );
 
 		$this->mock_gateway
 			->expects( $this->never() )
@@ -952,16 +973,16 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 	public function test_capture_authorization_error_when_capturing() {
 		$order = $this->create_mock_order();
 
-		$mock_intent = WC_Helper_Intention::create_intention(
+		$mock_intent = IntentionHelper::create_intention(
 			[
-				'status'   => Intent_Status::REQUIRES_CAPTURE,
+				'status'   => IntentStatus::REQUIRES_CAPTURE,
 				'metadata' => [
 					'order_id' => $order->get_id(),
 				],
 			]
 		);
 
-		$request = $this->mock_wcpay_request( Get_Intention::class, 1, $this->mock_intent_id );
+		$request = $this->mock_wcpay_request( GetIntention::class, 1, $this->mock_intent_id );
 		$request->expects( $this->once() )
 			->method( 'format_response' )
 			->willReturn( $mock_intent );
@@ -996,16 +1017,16 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 	public function test_capture_authorization_error_invalid_arguments() {
 		$order = $this->create_mock_order();
 
-		$mock_intent = WC_Helper_Intention::create_intention(
+		$mock_intent = IntentionHelper::create_intention(
 			[
-				'status'   => Intent_Status::REQUIRES_CAPTURE,
+				'status'   => IntentStatus::REQUIRES_CAPTURE,
 				'metadata' => [
 					'order_id' => $order->get_id(),
 				],
 			]
 		);
 
-		$request = $this->mock_wcpay_request( Get_Intention::class, 1, $this->mock_intent_id );
+		$request = $this->mock_wcpay_request( GetIntention::class, 1, $this->mock_intent_id );
 		$request->expects( $this->once() )
 			->method( 'format_response' )
 			->willReturn( $mock_intent );
@@ -1047,7 +1068,7 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 	public function test_capture_authorization_handles_exceptions() {
 		$order = $this->create_mock_order();
 
-		$request = $this->mock_wcpay_request( Get_Intention::class, 1, $this->mock_intent_id );
+		$request = $this->mock_wcpay_request( GetIntention::class, 1, $this->mock_intent_id );
 		$request->expects( $this->once() )
 			->method( 'format_response' )
 			->willThrowException( new Exception( 'test error' ) );
@@ -1102,8 +1123,8 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_create_customer_from_order_guest_without_customer_id() {
-		$order         = WC_Helper_Order::create_order( 0 );
-		$customer_data = WC_Payments_Customer_Service::map_customer_data( $order );
+		$order         = OrderHelper::create_order( 0 );
+		$customer_data = CustomerService::map_customer_data( $order );
 
 		$this->mock_customer_service
 			->expects( $this->once() )
@@ -1168,8 +1189,8 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_create_customer_from_order_guest_with_customer_id() {
-		$order         = WC_Helper_Order::create_order( 0 );
-		$customer_data = WC_Payments_Customer_Service::map_customer_data( $order );
+		$order         = OrderHelper::create_order( 0 );
+		$customer_data = CustomerService::map_customer_data( $order );
 
 		$order->update_meta_data( '_stripe_customer_id', 'cus_guest' );
 		$order->save();
@@ -1218,8 +1239,8 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_create_customer_from_order_non_guest_with_customer_id() {
-		$order         = WC_Helper_Order::create_order();
-		$customer_data = WC_Payments_Customer_Service::map_customer_data( $order );
+		$order         = OrderHelper::create_order();
+		$customer_data = CustomerService::map_customer_data( $order );
 
 		$this->mock_customer_service
 			->expects( $this->once() )
@@ -1259,8 +1280,8 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_create_customer_from_order_with_invalid_status() {
-		$order = WC_Helper_Order::create_order();
-		$order->set_status( Order_Status::COMPLETED );
+		$order = OrderHelper::create_order();
+		$order->set_status( OrderStatus::COMPLETED );
 		$order->save();
 
 		$this->mock_customer_service
@@ -1291,8 +1312,8 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_create_customer_from_order_non_guest_with_customer_id_from_order_meta() {
-		$order         = WC_Helper_Order::create_order();
-		$customer_data = WC_Payments_Customer_Service::map_customer_data( $order );
+		$order         = OrderHelper::create_order();
+		$customer_data = CustomerService::map_customer_data( $order );
 
 		$order->update_meta_data( '_stripe_customer_id', 'cus_exist' );
 		$order->save();
@@ -1333,8 +1354,8 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_create_customer_from_order_non_guest_without_customer_id() {
-		$order         = WC_Helper_Order::create_order();
-		$customer_data = WC_Payments_Customer_Service::map_customer_data( $order );
+		$order         = OrderHelper::create_order();
+		$customer_data = CustomerService::map_customer_data( $order );
 
 		$this->mock_customer_service
 			->expects( $this->once() )
@@ -1375,16 +1396,16 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 
 	public function test_create_terminal_intent_success() {
 		$order  = $this->create_mock_order();
-		$intent = WC_Helper_Intention::create_intention(
+		$intent = IntentionHelper::create_intention(
 			[
 				'id'       => 'pi_abcxyz',
 				'amount'   => 5000,
 				'currency' => 'usd',
-				'status'   => Intent_Status::REQUIRES_PAYMENT_METHOD,
+				'status'   => IntentStatus::REQUIRES_PAYMENT_METHOD,
 			]
 		);
 
-		$request = $this->mock_wcpay_request( Create_Intention::class );
+		$request = $this->mock_wcpay_request( CreateIntention::class );
 
 		$request->expects( $this->once() )
 			->method( 'set_amount' )
@@ -1443,13 +1464,13 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 	public function test_create_terminal_intent_will_return_error_response_if_server_request_fails() {
 		$order = $this->create_mock_order();
 
-		$request = $this->mock_wcpay_request( Create_Intention::class );
+		$request = $this->mock_wcpay_request( CreateIntention::class );
 
 		$request->expects( $this->once() )
 			->method( 'format_response' )
 			->will(
 				$this->throwException(
-					new API_Exception(
+					new ApiException(
 						'Something went wrong!',
 						'resource_missing',
 						400
@@ -1558,21 +1579,21 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 			->with( $this->isInstanceOf( WC_Order::class ) )
 			->willReturn(
 				[
-					'status' => Intent_Status::CANCELED,
+					'status' => IntentStatus::CANCELED,
 					'id'     => $this->mock_intent_id,
 				]
 			);
 
-		$mock_intent   = WC_Helper_Intention::create_intention(
+		$mock_intent   = IntentionHelper::create_intention(
 			[
 				'id'       => $this->mock_intent_id,
-				'status'   => Intent_Status::REQUIRES_CAPTURE,
+				'status'   => IntentStatus::REQUIRES_CAPTURE,
 				'metadata' => [
 					'order_id' => $order->get_id(),
 				],
 			]
 		);
-		$wcpay_request = $this->mock_wcpay_request( Get_Intention::class, 1, $this->mock_intent_id );
+		$wcpay_request = $this->mock_wcpay_request( GetIntention::class, 1, $this->mock_intent_id );
 
 		$wcpay_request->expects( $this->once() )
 			->method( 'format_response' )
@@ -1584,7 +1605,7 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 		$this->assertEquals( 200, $response->status );
 		$this->assertEquals(
 			[
-				'status' => Intent_Status::CANCELED,
+				'status' => IntentStatus::CANCELED,
 				'id'     => $this->mock_intent_id,
 			],
 			$response_data
@@ -1608,7 +1629,7 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 			->expects( $this->never() )
 			->method( 'cancel_authorization' );
 
-		$this->mock_wcpay_request( Get_Intention::class, 0 );
+		$this->mock_wcpay_request( GetIntention::class, 0 );
 
 		$response = $this->controller->cancel_authorization( $request );
 
@@ -1642,7 +1663,7 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 			->expects( $this->never() )
 			->method( 'cancel_authorization' );
 
-		$this->mock_wcpay_request( Get_Intention::class, 0 );
+		$this->mock_wcpay_request( GetIntention::class, 0 );
 
 		$response = $this->controller->cancel_authorization( $request );
 
@@ -1665,16 +1686,16 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 			]
 		);
 
-		$mock_intent   = WC_Helper_Intention::create_intention(
+		$mock_intent   = IntentionHelper::create_intention(
 			[
 				'id'       => $this->mock_intent_id,
-				'status'   => Intent_Status::REQUIRES_CAPTURE,
+				'status'   => IntentStatus::REQUIRES_CAPTURE,
 				'metadata' => [
 					'order_id' => $order->get_id() + 1,
 				],
 			]
 		);
-		$wcpay_request = $this->mock_wcpay_request( Get_Intention::class, 1, $this->mock_intent_id );
+		$wcpay_request = $this->mock_wcpay_request( GetIntention::class, 1, $this->mock_intent_id );
 
 		$wcpay_request->expects( $this->once() )
 			->method( 'format_response' )
@@ -1706,16 +1727,16 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 			]
 		);
 
-		$mock_intent   = WC_Helper_Intention::create_intention(
+		$mock_intent   = IntentionHelper::create_intention(
 			[
 				'id'       => $this->mock_intent_id,
-				'status'   => Intent_Status::REQUIRES_CAPTURE,
+				'status'   => IntentStatus::REQUIRES_CAPTURE,
 				'metadata' => [
 					'order_id' => $order->get_id(),
 				],
 			]
 		);
-		$wcpay_request = $this->mock_wcpay_request( Get_Intention::class, 1, $this->mock_intent_id );
+		$wcpay_request = $this->mock_wcpay_request( GetIntention::class, 1, $this->mock_intent_id );
 
 		$wcpay_request->expects( $this->once() )
 			->method( 'format_response' )
@@ -1726,7 +1747,7 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 			->with( $this->isInstanceOf( WC_Order::class ) )
 			->willReturn(
 				[
-					'status' => Intent_Status::REQUIRES_CAPTURE,
+					'status' => IntentStatus::REQUIRES_CAPTURE,
 					'id'     => $this->mock_intent_id,
 				]
 			);
@@ -1742,12 +1763,12 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 	private function create_mock_order() {
 		$charge = $this->create_charge_object();
 
-		$order = WC_Helper_Order::create_order();
+		$order = OrderHelper::create_order();
 		$order->set_transaction_id( $this->mock_intent_id );
 		$order->update_meta_data( '_intent_id', $this->mock_intent_id );
 		$order->update_meta_data( '_charge_id', $charge->get_id() );
-		$order->update_meta_data( '_intention_status', Intent_Status::REQUIRES_CAPTURE );
-		$order->update_status( Order_Status::ON_HOLD );
+		$order->update_meta_data( '_intention_status', IntentStatus::REQUIRES_CAPTURE );
+		$order->update_status( OrderStatus::ON_HOLD );
 		return $order;
 	}
 
@@ -1763,8 +1784,8 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 
 	public function provider_get_terminal_intent_payment_method(): array {
 		return [
-			[ null, [ Payment_Method::CARD_PRESENT ] ],
-			[ [ Payment_Method::CARD_PRESENT, Payment_Method::INTERAC_PRESENT ], [ Payment_Method::CARD_PRESENT, Payment_Method::INTERAC_PRESENT ] ],
+			[ null, [ PaymentMethod::CARD_PRESENT ] ],
+			[ [ PaymentMethod::CARD_PRESENT, PaymentMethod::INTERAC_PRESENT ], [ PaymentMethod::CARD_PRESENT, PaymentMethod::INTERAC_PRESENT ] ],
 		];
 	}
 
@@ -1791,20 +1812,20 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_capture_terminal_payment_allows_charging_order_with_intent_meta( string $order_meta_intent_status ) {
 		$order = $this->create_mock_order();
-		$order->update_meta_data( WC_Payments_Order_Service::INTENT_ID_META_KEY, $this->mock_intent_id );
-		$order->update_meta_data( WC_Payments_Order_Service::INTENTION_STATUS_META_KEY, $order_meta_intent_status );
+		$order->update_meta_data( OrderService::INTENT_ID_META_KEY, $this->mock_intent_id );
+		$order->update_meta_data( OrderService::INTENTION_STATUS_META_KEY, $order_meta_intent_status );
 		$order->save_meta_data();
 
-		$mock_intent = WC_Helper_Intention::create_intention(
+		$mock_intent = IntentionHelper::create_intention(
 			[
-				'status'   => Intent_Status::REQUIRES_CAPTURE,
+				'status'   => IntentStatus::REQUIRES_CAPTURE,
 				'metadata' => [
 					'order_id' => $order->get_id(),
 				],
 			]
 		);
 
-		$request = $this->mock_wcpay_request( Get_Intention::class, 1, $this->mock_intent_id );
+		$request = $this->mock_wcpay_request( GetIntention::class, 1, $this->mock_intent_id );
 
 		$request->expects( $this->once() )
 			->method( 'format_response' )
@@ -1816,7 +1837,7 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 			->with( $this->isInstanceOf( WC_Order::class ) )
 			->willReturn(
 				[
-					'status' => Intent_Status::SUCCEEDED,
+					'status' => IntentStatus::SUCCEEDED,
 					'id'     => $this->mock_intent_id,
 				]
 			);
@@ -1840,7 +1861,7 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 		$this->assertSame( 200, $response->status );
 		$this->assertSame(
 			[
-				'status' => Intent_Status::SUCCEEDED,
+				'status' => IntentStatus::SUCCEEDED,
 				'id'     => $this->mock_intent_id,
 			],
 			$response_data
@@ -1850,7 +1871,7 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 	public function provider_capture_terminal_payment_allows_charging_order_with_intent_meta(): array {
 		return [
 			[ '' ],
-			[ Intent_Status::REQUIRES_CAPTURE ],
+			[ IntentStatus::REQUIRES_CAPTURE ],
 		];
 	}
 
@@ -1859,11 +1880,11 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_capture_terminal_payment_prevents_double_charging_order_with_intent_meta( string $order_meta_intent_id, string $order_meta_intent_status, string $request_intent_id ) {
 		$order = $this->create_mock_order();
-		$order->update_meta_data( WC_Payments_Order_Service::INTENT_ID_META_KEY, $order_meta_intent_id );
-		$order->update_meta_data( WC_Payments_Order_Service::INTENTION_STATUS_META_KEY, $order_meta_intent_status );
+		$order->update_meta_data( OrderService::INTENT_ID_META_KEY, $order_meta_intent_id );
+		$order->update_meta_data( OrderService::INTENTION_STATUS_META_KEY, $order_meta_intent_status );
 		$order->save_meta_data();
 
-		$request = $this->mock_wcpay_request( Get_Intention::class, 0, $request_intent_id );
+		$request = $this->mock_wcpay_request( GetIntention::class, 0, $request_intent_id );
 
 		$this->mock_gateway
 			->expects( $this->never() )
@@ -1891,13 +1912,13 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 
 	public function provider_capture_terminal_payment_prevents_double_charging_order_with_intent_meta(): array {
 		return [
-			[ 'pi_abc', Intent_Status::REQUIRES_CAPTURE, 'pi_xyz' ],
+			[ 'pi_abc', IntentStatus::REQUIRES_CAPTURE, 'pi_xyz' ],
 			[ 'pi_abc', '', 'pi_xyz' ],
-			[ 'pi_abc', Intent_Status::SUCCEEDED, 'pi_abc' ],
-			[ 'pi_abc', Intent_Status::SUCCEEDED, 'pi_xyz' ],
-			[ 'pi_abc', Intent_Status::CANCELED, 'pi_abc' ],
-			[ 'pi_abc', Intent_Status::CANCELED, 'pi_xyz' ],
-			[ 'pi_abc', Intent_Status::PROCESSING, 'pi_abc' ],
+			[ 'pi_abc', IntentStatus::SUCCEEDED, 'pi_abc' ],
+			[ 'pi_abc', IntentStatus::SUCCEEDED, 'pi_xyz' ],
+			[ 'pi_abc', IntentStatus::CANCELED, 'pi_abc' ],
+			[ 'pi_abc', IntentStatus::CANCELED, 'pi_xyz' ],
+			[ 'pi_abc', IntentStatus::PROCESSING, 'pi_abc' ],
 		];
 	}
 
@@ -1931,7 +1952,7 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 		$created = new DateTime();
 		$created->setTimestamp( $this->mock_charge_created );
 
-		return new WC_Payments_API_Charge( $this->mock_charge_id, 1500, $created );
+		return new ApiCharge( $this->mock_charge_id, 1500, $created );
 	}
 
 	public function test_capture_terminal_payment_with_subscription_product_sets_generated_card_on_user() {
@@ -1945,7 +1966,7 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 
 		$generated_card_id = 'pm_generatedCardId';
 
-		$mock_intent = WC_Helper_Intention::create_intention(
+		$mock_intent = IntentionHelper::create_intention(
 			[
 				'charge'   => [
 					'payment_method_details' => [
@@ -1958,11 +1979,11 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 				'metadata' => [
 					'order_id' => $order->get_id(),
 				],
-				'status'   => Intent_Status::REQUIRES_CAPTURE,
+				'status'   => IntentStatus::REQUIRES_CAPTURE,
 			]
 		);
 
-		$request = $this->mock_wcpay_request( Get_Intention::class, 1, $this->mock_intent_id );
+		$request = $this->mock_wcpay_request( GetIntention::class, 1, $this->mock_intent_id );
 
 		$request->expects( $this->once() )
 			->method( 'format_response' )
@@ -1974,7 +1995,7 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 			->with( $this->isInstanceOf( WC_Order::class ) )
 			->willReturn(
 				[
-					'status' => Intent_Status::SUCCEEDED,
+					'status' => IntentStatus::SUCCEEDED,
 					'id'     => $this->mock_intent_id,
 				]
 			);
@@ -2023,7 +2044,7 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 
 		$generated_card_id = 'pm_generatedCardId';
 
-		$mock_intent = WC_Helper_Intention::create_intention(
+		$mock_intent = IntentionHelper::create_intention(
 			[
 				'charge'   => [
 					'payment_method_details' => [
@@ -2036,11 +2057,11 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 				'metadata' => [
 					'order_id' => $order->get_id(),
 				],
-				'status'   => Intent_Status::REQUIRES_CAPTURE,
+				'status'   => IntentStatus::REQUIRES_CAPTURE,
 			]
 		);
 
-		$request = $this->mock_wcpay_request( Get_Intention::class, 1, $this->mock_intent_id );
+		$request = $this->mock_wcpay_request( GetIntention::class, 1, $this->mock_intent_id );
 
 		$request->expects( $this->once() )
 			->method( 'format_response' )
@@ -2052,7 +2073,7 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 			->with( $this->isInstanceOf( WC_Order::class ) )
 			->willReturn(
 				[
-					'status' => Intent_Status::SUCCEEDED,
+					'status' => IntentStatus::SUCCEEDED,
 					'id'     => $this->mock_intent_id,
 				]
 			);
@@ -2142,7 +2163,7 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 		$this->mock_wcs_order_contains_subscription( true );
 		$this->mock_wcs_get_subscriptions_for_order( [ $subscription ] );
 
-		$mock_intent = WC_Helper_Intention::create_intention(
+		$mock_intent = IntentionHelper::create_intention(
 			[
 				'charge'   => [
 					'payment_method_details' => [
@@ -2153,11 +2174,11 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 				'metadata' => [
 					'order_id' => $order->get_id(),
 				],
-				'status'   => Intent_Status::REQUIRES_CAPTURE,
+				'status'   => IntentStatus::REQUIRES_CAPTURE,
 			]
 		);
 
-		$request = $this->mock_wcpay_request( Get_Intention::class, 1, $this->mock_intent_id );
+		$request = $this->mock_wcpay_request( GetIntention::class, 1, $this->mock_intent_id );
 
 		$request->expects( $this->once() )
 			->method( 'format_response' )
@@ -2169,7 +2190,7 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 			->with( $this->isInstanceOf( WC_Order::class ) )
 			->willReturn(
 				[
-					'status' => Intent_Status::SUCCEEDED,
+					'status' => IntentStatus::SUCCEEDED,
 					'id'     => $this->mock_intent_id,
 				]
 			);
@@ -2204,16 +2225,16 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 			'minimum_amount_currency' => 'USD',
 		];
 		$order          = $this->create_mock_order();
-		$mock_intent    = WC_Helper_Intention::create_intention(
+		$mock_intent    = IntentionHelper::create_intention(
 			[
-				'status'   => Intent_Status::REQUIRES_CAPTURE,
+				'status'   => IntentStatus::REQUIRES_CAPTURE,
 				'metadata' => [
 					'order_id' => $order->get_id(),
 				],
 			]
 		);
 
-		$request = $this->mock_wcpay_request( Get_Intention::class, 1, $this->mock_intent_id );
+		$request = $this->mock_wcpay_request( GetIntention::class, 1, $this->mock_intent_id );
 
 		$request->expects( $this->once() )
 			->method( 'format_response' )
@@ -2225,7 +2246,7 @@ class WC_REST_Payments_Orders_Controller_Test extends WCPAY_UnitTestCase {
 			->with( $this->isInstanceOf( WC_Order::class ) )
 			->willReturn(
 				[
-					'status'        => Intent_Status::REQUIRES_CAPTURE,
+					'status'        => IntentStatus::REQUIRES_CAPTURE,
 					'id'            => $this->mock_intent_id,
 					'http_code'     => 400,
 					'error_code'    => 'amount_too_small',

@@ -17,16 +17,16 @@ type TimeOfDay = 'morning' | 'afternoon' | 'evening';
 const greetingStrings = {
 	withName: {
 		/** translators: %s name of the person being greeted. */
-		morning: __( 'Good morning, %s', 'woocommerce-payments' ),
+		morning: __( 'Good morning, %s', 'woocommerce' ),
 		/** translators: %s name of the person being greeted. */
-		afternoon: __( 'Good afternoon, %s', 'woocommerce-payments' ),
+		afternoon: __( 'Good afternoon, %s', 'woocommerce' ),
 		/** translators: %s name of the person being greeted. */
-		evening: __( 'Good evening, %s', 'woocommerce-payments' ),
+		evening: __( 'Good evening, %s', 'woocommerce' ),
 	},
 	withoutName: {
-		morning: __( 'Good morning', 'woocommerce-payments' ),
-		afternoon: __( 'Good afternoon', 'woocommerce-payments' ),
-		evening: __( 'Good evening', 'woocommerce-payments' ),
+		morning: __( 'Good morning', 'woocommerce' ),
+		afternoon: __( 'Good afternoon', 'woocommerce' ),
+		evening: __( 'Good evening', 'woocommerce' ),
 	},
 };
 

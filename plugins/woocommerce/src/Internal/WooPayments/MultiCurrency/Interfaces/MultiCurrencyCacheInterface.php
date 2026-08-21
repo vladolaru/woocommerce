@@ -5,7 +5,7 @@
  * @package WooCommerce\Payments\MultiCurrency\Interfaces
  */
 
-namespace WCPay\MultiCurrency\Interfaces;
+namespace Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Interfaces;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -44,3 +44,5 @@ interface MultiCurrencyCacheInterface {
 	 */
 	public function delete( string $key );
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \interface_exists( 'WCPay\\MultiCurrency\\Interfaces\\MultiCurrencyCacheInterface', false ) || \class_alias( MultiCurrencyCacheInterface::class, 'WCPay\\MultiCurrency\\Interfaces\\MultiCurrencyCacheInterface', false );

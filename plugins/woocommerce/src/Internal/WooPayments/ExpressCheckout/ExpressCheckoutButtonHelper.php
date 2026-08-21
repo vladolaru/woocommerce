@@ -5,16 +5,39 @@
  * @package WooCommerce\Payments
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments\ExpressCheckout;
+
 defined( 'ABSPATH' ) || exit;
 
-use WCPay\Exceptions\Invalid_Price_Exception;
-use WCPay\Logger;
-use WCPay\PaymentMethods\Configs\Definitions\AmazonPayDefinition;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\InvalidPriceException;
+use Automattic\WooCommerce\Internal\WooPayments\Logger;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\AmazonPayDefinition;
+use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\Features;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\Utils;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use WC_Cart;
+use WC_Data_Store;
+use WC_Deposits_Plans_Manager;
+use WC_Deposits_Product_Manager;
+use WC_Order;
+use WC_Order_Refund;
+use WC_Pre_Orders_Cart;
+use WC_Pre_Orders_Product;
+use WC_Product;
+use WC_Product_Addons_Helper;
+use WC_Product_Variable;
+use WC_Subscriptions_Cart;
+use WC_Subscriptions_Product;
+use WC_Tax;
+use WP_Post;
+use WP_Query;
 
 /**
  * Express Checkout Button Helper class.
  */
-class WC_Payments_Express_Checkout_Button_Helper {
+class ExpressCheckoutButtonHelper {
 	/**
 	 * Nonce action securing the tokenized cart Store API requests. Created
 	 * client-side and verified on each tokenized-cart entry point, so it lives
@@ -25,14 +48,14 @@ class WC_Payments_Express_Checkout_Button_Helper {
 	/**
 	 * WC_Payment_Gateway_WCPay instance.
 	 *
-	 * @var WC_Payment_Gateway_WCPay
+	 * @var Gateway
 	 */
 	private $gateway;
 
 	/**
 	 * WC_Payments_Account instance to get information about the account
 	 *
-	 * @var WC_Payments_Account
+	 * @var Account
 	 */
 	private $account;
 
@@ -63,10 +86,10 @@ class WC_Payments_Express_Checkout_Button_Helper {
 	/**
 	 * Initialize class actions.
 	 *
-	 * @param WC_Payment_Gateway_WCPay $gateway WCPay gateway.
-	 * @param WC_Payments_Account      $account Account information.
+	 * @param Gateway $gateway WCPay gateway.
+	 * @param Account      $account Account information.
 	 */
-	public function __construct( WC_Payment_Gateway_WCPay $gateway, WC_Payments_Account $account ) {
+	public function __construct( Gateway $gateway, Account $account ) {
 		$this->gateway = $gateway;
 		$this->account = $account;
 	}
@@ -121,7 +144,7 @@ class WC_Payments_Express_Checkout_Button_Helper {
 
 				$item = [
 					'label'  => $product_name . $quantity_label,
-					'amount' => WC_Payments_Utils::prepare_amount( $amount + $item_tax, $currency ),
+					'amount' => Utils::prepare_amount( $amount + $item_tax, $currency ),
 				];
 
 				$items[] = $item;
@@ -146,8 +169,8 @@ class WC_Payments_Express_Checkout_Button_Helper {
 
 		if ( ! $this->cart_prices_include_tax() ) {
 			$items[] = [
-				'label'  => esc_html( __( 'Tax', 'woocommerce-payments' ) ),
-				'amount' => WC_Payments_Utils::prepare_amount( $tax, $currency ),
+				'label'  => esc_html( __( 'Tax', 'woocommerce' ) ),
+				'amount' => Utils::prepare_amount( $tax, $currency ),
 			];
 		}
 
@@ -155,16 +178,16 @@ class WC_Payments_Express_Checkout_Button_Helper {
 			$shipping_tax = $this->cart_prices_include_tax() ? WC()->cart->shipping_tax_total : 0;
 			$items[]      = [
 				'key'    => 'total_shipping',
-				'label'  => esc_html( __( 'Shipping', 'woocommerce-payments' ) ),
-				'amount' => WC_Payments_Utils::prepare_amount( $shipping + $shipping_tax, $currency ),
+				'label'  => esc_html( __( 'Shipping', 'woocommerce' ) ),
+				'amount' => Utils::prepare_amount( $shipping + $shipping_tax, $currency ),
 			];
 		}
 
 		if ( WC()->cart->has_discount() ) {
 			$items[] = [
 				'key'    => 'total_discount',
-				'label'  => esc_html( __( 'Discount', 'woocommerce-payments' ) ),
-				'amount' => WC_Payments_Utils::prepare_amount( $discounts, $currency ),
+				'label'  => esc_html( __( 'Discount', 'woocommerce' ) ),
+				'amount' => Utils::prepare_amount( $discounts, $currency ),
 			];
 		}
 
@@ -178,7 +201,7 @@ class WC_Payments_Express_Checkout_Button_Helper {
 		foreach ( $cart_fees as $fee ) {
 			$items[] = [
 				'label'  => $fee->name,
-				'amount' => WC_Payments_Utils::prepare_amount( $fee->amount, $currency ),
+				'amount' => Utils::prepare_amount( $fee->amount, $currency ),
 			];
 		}
 
@@ -195,7 +218,7 @@ class WC_Payments_Express_Checkout_Button_Helper {
 				 * @param string   $order_total    The raw cart total, as a numeric string.
 				 * @param WC_Cart  $cart           The WooCommerce cart object.
 				 */
-				'amount'  => max( 0, apply_filters( 'wcpay_calculated_total', WC_Payments_Utils::prepare_amount( $order_total, $currency ), $order_total, WC()->cart ) ),
+				'amount'  => max( 0, apply_filters( 'wcpay_calculated_total', Utils::prepare_amount( $order_total, $currency ), $order_total, WC()->cart ) ),
 				'pending' => false,
 			],
 		];
@@ -362,15 +385,15 @@ class WC_Payments_Express_Checkout_Button_Helper {
 	public function can_use_amazon_pay() {
 		// When express checkout methods are displayed in the payment methods list,
 		// Amazon Pay should not appear as a separate express button.
-		if ( \WC_Payments::get_gateway()->is_express_checkout_in_payment_methods_enabled() ) {
+		if ( \Automattic\WooCommerce\Internal\WooPayments\WooPayments::get_gateway()->is_express_checkout_in_payment_methods_enabled() ) {
 			return false;
 		}
 
-		if ( ! WC_Payments_Features::is_amazon_pay_enabled() ) {
+		if ( ! Features::is_amazon_pay_enabled() ) {
 			return false;
 		}
 
-		$amazon_pay_gateway = WC_Payments::get_payment_gateway_by_id( AmazonPayDefinition::get_id() );
+		$amazon_pay_gateway = WooPayments::get_payment_gateway_by_id( AmazonPayDefinition::get_id() );
 		if ( ! $amazon_pay_gateway ) {
 			return false;
 		}
@@ -581,7 +604,7 @@ class WC_Payments_Express_Checkout_Button_Helper {
 	public function should_show_express_checkout_button() {
 		// When express checkout methods are displayed in the payment methods list,
 		// don't show them as separate express buttons.
-		if ( \WC_Payments::get_gateway()->is_express_checkout_in_payment_methods_enabled() ) {
+		if ( \Automattic\WooCommerce\Internal\WooPayments\WooPayments::get_gateway()->is_express_checkout_in_payment_methods_enabled() ) {
 			return false;
 		}
 
@@ -591,7 +614,7 @@ class WC_Payments_Express_Checkout_Button_Helper {
 		}
 
 		// If no SSL, bail.
-		if ( ! WC_Payments::mode()->is_test() && ! is_ssl() ) {
+		if ( ! WooPayments::mode()->is_test() && ! is_ssl() ) {
 			Logger::log( 'Stripe Express Checkout live mode requires SSL.' );
 
 			return false;
@@ -788,7 +811,7 @@ class WC_Payments_Express_Checkout_Button_Helper {
 
 		try {
 			$price = $this->get_product_price( $product );
-		} catch ( Invalid_Price_Exception $e ) {
+		} catch ( InvalidPriceException $e ) {
 			Logger::log( $e->getMessage() );
 			return false;
 		}
@@ -798,7 +821,7 @@ class WC_Payments_Express_Checkout_Button_Helper {
 
 		$items[] = [
 			'label'  => $product->get_name(),
-			'amount' => WC_Payments_Utils::prepare_amount( $price, $currency ),
+			'amount' => Utils::prepare_amount( $price, $currency ),
 		];
 
 		$total_tax = 0;
@@ -806,22 +829,22 @@ class WC_Payments_Express_Checkout_Button_Helper {
 			$total_tax += $tax;
 
 			$items[] = [
-				'label'   => __( 'Tax', 'woocommerce-payments' ),
-				'amount'  => WC_Payments_Utils::prepare_amount( $tax, $currency ),
+				'label'   => __( 'Tax', 'woocommerce' ),
+				'amount'  => Utils::prepare_amount( $tax, $currency ),
 				'pending' => 0 === $tax,
 			];
 		}
 
 		if ( wc_shipping_enabled() && 0 !== wc_get_shipping_method_count( true ) && $product->needs_shipping() ) {
 			$items[] = [
-				'label'   => __( 'Shipping', 'woocommerce-payments' ),
+				'label'   => __( 'Shipping', 'woocommerce' ),
 				'amount'  => 0,
 				'pending' => true,
 			];
 
 			$data['shippingOptions'] = [
 				'id'     => 'pending',
-				'label'  => __( 'Pending', 'woocommerce-payments' ),
+				'label'  => __( 'Pending', 'woocommerce' ),
 				'detail' => '',
 				'amount' => 0,
 			];
@@ -837,7 +860,7 @@ class WC_Payments_Express_Checkout_Button_Helper {
 			 * @param string $total_label The order total label.
 			 */
 			'label'   => apply_filters( 'wcpay_payment_request_total_label', $this->get_total_label() ),
-			'amount'  => WC_Payments_Utils::prepare_amount( $price + $total_tax, $currency ),
+			'amount'  => Utils::prepare_amount( $price + $total_tax, $currency ),
 			'pending' => true,
 		];
 
@@ -1018,7 +1041,7 @@ class WC_Payments_Express_Checkout_Button_Helper {
 	 * @param int    $deposit_plan_id The ID of the deposit plan.
 	 * @return mixed Total price.
 	 *
-	 * @throws Invalid_Price_Exception Whenever a product has no price.
+	 * @throws InvalidPriceException Whenever a product has no price.
 	 */
 	public function get_product_price( $product, ?bool $is_deposit = null, int $deposit_plan_id = 0 ) {
 		// If prices should include tax, using tax inclusive price.
@@ -1063,10 +1086,10 @@ class WC_Payments_Express_Checkout_Button_Helper {
 		if ( ! is_numeric( $base_price ) || ! is_numeric( $sign_up_fee ) ) {
 			$error_message = sprintf(
 				// Translators: %d is the numeric ID of the product without a price.
-				__( 'Express checkout does not support products without prices! Please add a price to product #%d', 'woocommerce-payments' ),
+				__( 'Express checkout does not support products without prices! Please add a price to product #%d', 'woocommerce' ),
 				(int) $product->get_id()
 			);
-			throw new Invalid_Price_Exception(
+			throw new InvalidPriceException(
 				esc_html( $error_message )
 			);
 		}
@@ -1108,3 +1131,5 @@ class WC_Payments_Express_Checkout_Button_Helper {
 		return trim( wc_strtolower( remove_accents( $value ) ) );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Express_Checkout_Button_Helper', false ) || \class_alias( ExpressCheckoutButtonHelper::class, 'WC_Payments_Express_Checkout_Button_Helper', false );

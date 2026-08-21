@@ -38,10 +38,10 @@ const PaymentMethodInformationObject: Record< string, PaymentMethodMapEntry > =
 		{
 			jcb: {
 				id: 'jcb',
-				label: __( 'JCB', 'woocommerce-payments' ),
+				label: __( 'JCB', 'woocommerce' ),
 				description: __(
 					'Let your customers pay with JCB, the only international payment brand based in Japan.',
-					'woocommerce-payments'
+					'woocommerce'
 				),
 				icon: JCBIcon,
 				currencies: [ 'JPY' ],

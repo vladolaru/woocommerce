@@ -5,15 +5,18 @@
  * @package WooCommerce\Payments\Admin
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments\Notes;
+
 use Automattic\WooCommerce\Admin\Notes\Note;
 use Automattic\WooCommerce\Admin\Notes\NoteTraits;
+use Automattic\WooCommerce\Internal\WooPayments\Utils;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * Class WC_Payments_Notes_Instant_Deposits_Eligible
  */
-class WC_Payments_Notes_Instant_Deposits_Eligible {
+class NoteInstantDepositsEligible {
 	use NoteTraits;
 
 	/**
@@ -30,15 +33,15 @@ class WC_Payments_Notes_Instant_Deposits_Eligible {
 		$note->set_title(
 			sprintf(
 				/* translators: %s: WooPayments */
-				__( 'You’re now eligible to receive Instant Payouts with %s', 'woocommerce-payments' ),
+				__( 'You’re now eligible to receive Instant Payouts with %s', 'woocommerce' ),
 				'WooPayments'
 			)
 		);
 		$note->set_content(
-			WC_Payments_Utils::esc_interpolated_html(
+			Utils::esc_interpolated_html(
 				sprintf(
 					/* translators: %s: WooPayments */
-					__( "Get immediate access to your funds when you need them – including nights, weekends, and holidays. With %s' <a>Instant Payouts feature</a>, you're able to transfer your earnings to a debit card within minutes.", 'woocommerce-payments' ),
+					__( "Get immediate access to your funds when you need them – including nights, weekends, and holidays. With %s' <a>Instant Payouts feature</a>, you're able to transfer your earnings to a debit card within minutes.", 'woocommerce' ),
 					'WooPayments'
 				),
 				[ 'a' => '<a href="https://woocommerce.com/document/woopayments/payouts/instant-payouts/">' ]
@@ -50,7 +53,7 @@ class WC_Payments_Notes_Instant_Deposits_Eligible {
 		$note->set_source( 'woocommerce-payments' );
 		$note->add_action(
 			self::NOTE_NAME,
-			__( 'Request an instant payout', 'woocommerce-payments' ),
+			__( 'Request an instant payout', 'woocommerce' ),
 			'https://woocommerce.com/document/woopayments/payouts/instant-payouts/#request-an-instant-payout',
 			'unactioned',
 			true
@@ -59,3 +62,5 @@ class WC_Payments_Notes_Instant_Deposits_Eligible {
 		return $note;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Notes_Instant_Deposits_Eligible', false ) || \class_alias( NoteInstantDepositsEligible::class, 'WC_Payments_Notes_Instant_Deposits_Eligible', false );

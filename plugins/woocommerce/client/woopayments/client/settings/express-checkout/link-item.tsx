@@ -76,7 +76,7 @@ const LinkExpressCheckoutItem = (): React.ReactElement | null => {
 										'By enabling this feature, you agree to the ' +
 											'{{stripeLinkTerms}}Link by Stripe terms{{/stripeLinkTerms}}, ' +
 											'and {{privacyPolicy}}Privacy Policy{{/privacyPolicy}}.',
-										'woocommerce-payments'
+										'woocommerce'
 									),
 									components: {
 										stripeLinkTerms: (
@@ -107,7 +107,7 @@ const LinkExpressCheckoutItem = (): React.ReactElement | null => {
 						href="https://woocommerce.com/document/woopayments/payment-methods/link-by-stripe/"
 						isSecondary
 					>
-						{ __( 'Read more', 'woocommerce-payments' ) }
+						{ __( 'Read more', 'woocommerce' ) }
 					</Button>
 				</PaymentMethodItem.Action>
 			</PaymentMethodItem.Body>
@@ -115,7 +115,7 @@ const LinkExpressCheckoutItem = (): React.ReactElement | null => {
 				<InlineNotice status="warning" isDismissible={ false }>
 					{ __(
 						'To enable Link by Stripe, you must first disable WooPay.',
-						'woocommerce-payments'
+						'woocommerce'
 					) }
 				</InlineNotice>
 			) }

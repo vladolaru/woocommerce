@@ -4,16 +4,16 @@
 import { __ } from '@wordpress/i18n';
 
 export const numberWords = [
-	__( 'any', 'woocommerce-payments' ),
-	__( 'one', 'woocommerce-payments' ),
-	__( 'two', 'woocommerce-payments' ),
-	__( 'three', 'woocommerce-payments' ),
-	__( 'four', 'woocommerce-payments' ),
-	__( 'five', 'woocommerce-payments' ),
-	__( 'six', 'woocommerce-payments' ),
-	__( 'seven', 'woocommerce-payments' ),
-	__( 'eight', 'woocommerce-payments' ),
-	__( 'nine', 'woocommerce-payments' ),
+	__( 'any', 'woocommerce' ),
+	__( 'one', 'woocommerce' ),
+	__( 'two', 'woocommerce' ),
+	__( 'three', 'woocommerce' ),
+	__( 'four', 'woocommerce' ),
+	__( 'five', 'woocommerce' ),
+	__( 'six', 'woocommerce' ),
+	__( 'seven', 'woocommerce' ),
+	__( 'eight', 'woocommerce' ),
+	__( 'nine', 'woocommerce' ),
 ];
 
 export const recommendedCurrencyCodes = [

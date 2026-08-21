@@ -57,7 +57,7 @@ const GeneralSettings = () => {
 					{ ! isTestModeOnboarding && (
 						<>
 							<h4>
-								{ __( 'Test mode', 'woocommerce-payments' ) }
+								{ __( 'Test mode', 'woocommerce' ) }
 							</h4>
 							<CheckboxControl
 								checked={ isDevModeEnabled || isEnabled }
@@ -80,11 +80,11 @@ const GeneralSettings = () => {
 									isDevModeEnabled
 										? __(
 												'Enable test mode (enabled by development mode)',
-												'woocommerce-payments'
+												'woocommerce'
 										  )
 										: __(
 												'Enable test mode',
-												'woocommerce-payments'
+												'woocommerce'
 										  )
 								}
 								help={
@@ -95,7 +95,7 @@ const GeneralSettings = () => {
 													'Test mode is active because your store is running in a development or staging environment. ' +
 														'To disable it, switch to a production {{wpEnvLink}}WordPress environment{{/wpEnvLink}} or remove the WCPAY_DEV_MODE constant. ' +
 														'{{learnMoreLink}}Learn more{{/learnMoreLink}}',
-													'woocommerce-payments'
+													'woocommerce'
 												),
 												/* eslint-enable max-len */
 												components: {
@@ -123,7 +123,7 @@ const GeneralSettings = () => {
 												mixedString: __(
 													'Use {{testCardHelpLink}}test card numbers{{/testCardHelpLink}} to simulate ' +
 														'various transactions. {{learnMoreLink}}Learn more{{/learnMoreLink}}',
-													'woocommerce-payments'
+													'woocommerce'
 												),
 												components: {
 													testCardHelpLink: (

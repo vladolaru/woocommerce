@@ -38,7 +38,7 @@ const buttonSizeOptions = [
 		label: makeButtonSizeText(
 			__(
 				'Small {{helpText}}(40 px){{/helpText}}',
-				'woocommerce-payments'
+				'woocommerce'
 			)
 		),
 		value: 'small',
@@ -47,7 +47,7 @@ const buttonSizeOptions = [
 		label: makeButtonSizeText(
 			__(
 				'Medium {{helpText}}(48 px){{/helpText}}',
-				'woocommerce-payments'
+				'woocommerce'
 			)
 		),
 		value: 'medium',
@@ -56,7 +56,7 @@ const buttonSizeOptions = [
 		label: makeButtonSizeText(
 			__(
 				'Large {{helpText}}(55 px){{/helpText}}',
-				'woocommerce-payments'
+				'woocommerce'
 			)
 		),
 		value: 'large',
@@ -70,7 +70,7 @@ const GeneralSettings = () => {
 		<CardBody className="wcpay-card-body">
 			<ExpressCheckoutSettingsNotices currentMethod="amazon_pay" />
 			<RadioControl
-				label={ __( 'Button size', 'woocommerce-payments' ) }
+				label={ __( 'Button size', 'woocommerce' ) }
 				selected={ size }
 				options={ buttonSizeOptions }
 				onChange={ setSize }
@@ -104,12 +104,12 @@ const AmazonPaySettings = ( { section } ) => {
 							onChange={ updateIsAmazonPayEnabled }
 							label={ __(
 								'Enable Amazon Pay as an express payment button',
-								'woocommerce-payments'
+								'woocommerce'
 							) }
 							help={ __(
 								'Show Amazon Pay buttons on store pages for faster purchases. ' +
 									'Customers with Amazon accounts can use their stored payment information.',
-								'woocommerce-payments'
+								'woocommerce'
 							) }
 							__nextHasNoMarginBottom
 						/>
@@ -125,13 +125,13 @@ const AmazonPaySettings = ( { section } ) => {
 								}
 								label={ __(
 									'Enable express checkout methods as options in the payment methods list',
-									'woocommerce-payments'
+									'woocommerce'
 								) }
 								help={ __(
 									// Amazon Pay settings page always has Amazon Pay available.
 									'Apple Pay, Google Pay, and Amazon Pay will appear as options in the payment methods list ' +
 										'instead of as separate express checkout buttons.',
-									'woocommerce-payments'
+									'woocommerce'
 								) }
 								__nextHasNoMarginBottom
 							/>
@@ -161,7 +161,7 @@ const AmazonPaySettings = ( { section } ) => {
 										) }
 										label={ __(
 											'Show on product page',
-											'woocommerce-payments'
+											'woocommerce'
 										) }
 										__nextHasNoMarginBottom
 									/>
@@ -185,7 +185,7 @@ const AmazonPaySettings = ( { section } ) => {
 										) }
 										label={ __(
 											'Show on cart page',
-											'woocommerce-payments'
+											'woocommerce'
 										) }
 										__nextHasNoMarginBottom
 									/>
@@ -209,7 +209,7 @@ const AmazonPaySettings = ( { section } ) => {
 										) }
 										label={ __(
 											'Show on checkout page',
-											'woocommerce-payments'
+											'woocommerce'
 										) }
 										__nextHasNoMarginBottom
 									/>

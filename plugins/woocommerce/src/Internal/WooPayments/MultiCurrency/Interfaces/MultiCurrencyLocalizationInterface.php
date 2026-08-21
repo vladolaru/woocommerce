@@ -5,7 +5,7 @@
  * @package WooCommerce\Payments\MultiCurrency\Interfaces
  */
 
-namespace WCPay\MultiCurrency\Interfaces;
+namespace Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Interfaces;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -29,3 +29,5 @@ interface MultiCurrencyLocalizationInterface {
 	 */
 	public function get_country_locale_data( $country ): array;
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \interface_exists( 'WCPay\\MultiCurrency\\Interfaces\\MultiCurrencyLocalizationInterface', false ) || \class_alias( MultiCurrencyLocalizationInterface::class, 'WCPay\\MultiCurrency\\Interfaces\\MultiCurrencyLocalizationInterface', false );

@@ -5,33 +5,39 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\MultiCurrency\Compatibility\WooCommerceProductAddOns;
-use WCPay\MultiCurrency\MultiCurrency;
-use WCPay\MultiCurrency\Utils;
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\MultiCurrency\Compatibility;
+
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Compatibility\WooCommerceProductAddOns;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Utils;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\ProductHelper;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+use PHPUnit_Framework_MockObject_MockObject;
+use WC_Order_Item_Product;
 
 /**
  * WCPay\MultiCurrency\Compatibility\WooCommerceProductAddOns unit tests.
  */
-class WCPay_Multi_Currency_WooCommerceProductAddOns_Tests extends WCPAY_UnitTestCase {
+class WooCommerceProductAddOnsTest extends WooPaymentsUnitTestCase {
 
 	/**
 	 * Mock WCPay\MultiCurrency\MultiCurrency.
 	 *
-	 * @var WCPay\MultiCurrency\MultiCurrency|PHPUnit_Framework_MockObject_MockObject
+	 * @var \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency|PHPUnit_Framework_MockObject_MockObject
 	 */
 	private $mock_multi_currency;
 
 	/**
 	 * Mock WCPay\MultiCurrency\Utils.
 	 *
-	 * @var WCPay\MultiCurrency\Utils|PHPUnit_Framework_MockObject_MockObject
+	 * @var \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Utils|PHPUnit_Framework_MockObject_MockObject
 	 */
 	private $mock_utils;
 
 	/**
 	 * WCPay\MultiCurrency\Compatibility\WooCommerceProductAddOns instance.
 	 *
-	 * @var WCPay\MultiCurrency\Compatibility\WooCommerceProductAddOns
+	 * @var \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Compatibility\WooCommerceProductAddOns
 	 */
 	private $woocommerce_product_add_ons;
 
@@ -109,7 +115,7 @@ class WCPay_Multi_Currency_WooCommerceProductAddOns_Tests extends WCPAY_UnitTest
 	}
 
 	public function test_should_convert_product_price_return_false_when_product_meta_addons_converted_set() {
-		$product = WC_Helper_Product::create_simple_product();
+		$product = ProductHelper::create_simple_product();
 		$product->update_meta_data( '_wcpay_multi_currency_addons_converted', 1 );
 		$this->assertFalse( $this->woocommerce_product_add_ons->should_convert_product_price( true, $product ) );
 	}
@@ -128,7 +134,7 @@ class WCPay_Multi_Currency_WooCommerceProductAddOns_Tests extends WCPAY_UnitTest
 		$this->mock_multi_currency->method( 'get_price' )->with( $price, 'product' )->willReturn( (float) $price );
 		for ( $i = 1; $i < 5; $i++ ) {
 			$expected = $price * $i;
-			$this->assertEquals( $expected, $this->woocommerce_product_add_ons->get_product_calculation_price( $expected, $i, WC_Helper_Product::create_simple_product() ) );
+			$this->assertEquals( $expected, $this->woocommerce_product_add_ons->get_product_calculation_price( $expected, $i, ProductHelper::create_simple_product() ) );
 		}
 	}
 
@@ -145,7 +151,7 @@ class WCPay_Multi_Currency_WooCommerceProductAddOns_Tests extends WCPAY_UnitTest
 
 		// Create an Order Item, add a new product to the Order Item.
 		$item = new WC_Order_Item_Product();
-		$item->set_props( [ 'product' => WC_Helper_Product::create_simple_product() ] );
+		$item->set_props( [ 'product' => ProductHelper::create_simple_product() ] );
 		$item->save();
 
 		$expected = [
@@ -167,7 +173,7 @@ class WCPay_Multi_Currency_WooCommerceProductAddOns_Tests extends WCPAY_UnitTest
 
 		// Create an Order Item, add a new product to the Order Item.
 		$item = new WC_Order_Item_Product();
-		$item->set_props( [ 'product' => WC_Helper_Product::create_simple_product() ] );
+		$item->set_props( [ 'product' => ProductHelper::create_simple_product() ] );
 		$item->save();
 
 		$expected = [
@@ -191,7 +197,7 @@ class WCPay_Multi_Currency_WooCommerceProductAddOns_Tests extends WCPAY_UnitTest
 
 		// Create an Order Item, add a new product to the Order Item.
 		$item = new WC_Order_Item_Product();
-		$item->set_props( [ 'product' => WC_Helper_Product::create_simple_product() ] );
+		$item->set_props( [ 'product' => ProductHelper::create_simple_product() ] );
 		$item->save();
 
 		$expected = [
@@ -214,7 +220,7 @@ class WCPay_Multi_Currency_WooCommerceProductAddOns_Tests extends WCPAY_UnitTest
 
 		// Create an Order Item, add a new product to the Order Item.
 		$item = new WC_Order_Item_Product();
-		$item->set_props( [ 'product' => WC_Helper_Product::create_simple_product() ] );
+		$item->set_props( [ 'product' => ProductHelper::create_simple_product() ] );
 		$item->save();
 
 		$expected = [
@@ -235,7 +241,7 @@ class WCPay_Multi_Currency_WooCommerceProductAddOns_Tests extends WCPAY_UnitTest
 		];
 		$cart_item = [
 			'addons'   => [ $addon ],
-			'data'     => WC_Helper_Product::create_simple_product(),
+			'data'     => ProductHelper::create_simple_product(),
 			'quantity' => 1,
 		];
 		$prices    = [
@@ -275,7 +281,7 @@ class WCPay_Multi_Currency_WooCommerceProductAddOns_Tests extends WCPAY_UnitTest
 		];
 		$cart_item = [
 			'addons'   => [ $addon ],
-			'data'     => WC_Helper_Product::create_simple_product(),
+			'data'     => ProductHelper::create_simple_product(),
 			'quantity' => 1,
 		];
 		$prices    = [
@@ -316,7 +322,7 @@ class WCPay_Multi_Currency_WooCommerceProductAddOns_Tests extends WCPAY_UnitTest
 		];
 		$cart_item = [
 			'addons'   => [ $addon ],
-			'data'     => WC_Helper_Product::create_simple_product(),
+			'data'     => ProductHelper::create_simple_product(),
 			'quantity' => 1,
 		];
 		$prices    = [
@@ -354,7 +360,7 @@ class WCPay_Multi_Currency_WooCommerceProductAddOns_Tests extends WCPAY_UnitTest
 		];
 		$cart_item = [
 			'addons'   => [ $addon ],
-			'data'     => WC_Helper_Product::create_simple_product(),
+			'data'     => ProductHelper::create_simple_product(),
 			'quantity' => 1,
 		];
 		$prices    = [
@@ -395,7 +401,7 @@ class WCPay_Multi_Currency_WooCommerceProductAddOns_Tests extends WCPAY_UnitTest
 		];
 		$cart_item = [
 			'addons'   => [ $addon ],
-			'data'     => WC_Helper_Product::create_simple_product(),
+			'data'     => ProductHelper::create_simple_product(),
 			'quantity' => 1,
 		];
 		$expected  = [
@@ -418,7 +424,7 @@ class WCPay_Multi_Currency_WooCommerceProductAddOns_Tests extends WCPAY_UnitTest
 		];
 		$cart_item = [
 			'addons'                   => [ $addon ],
-			'data'                     => WC_Helper_Product::create_simple_product(),
+			'data'                     => ProductHelper::create_simple_product(),
 			'quantity'                 => 1,
 			'addons_price_before_calc' => 0.0,
 		];
@@ -442,7 +448,7 @@ class WCPay_Multi_Currency_WooCommerceProductAddOns_Tests extends WCPAY_UnitTest
 		];
 		$cart_item = [
 			'addons'                   => [ $addon ],
-			'data'                     => WC_Helper_Product::create_simple_product(),
+			'data'                     => ProductHelper::create_simple_product(),
 			'quantity'                 => 1,
 			'addons_price_before_calc' => 10,
 		];
@@ -468,7 +474,7 @@ class WCPay_Multi_Currency_WooCommerceProductAddOns_Tests extends WCPAY_UnitTest
 		];
 		$cart_item = [
 			'addons'   => [ $addon ],
-			'data'     => WC_Helper_Product::create_simple_product(),
+			'data'     => ProductHelper::create_simple_product(),
 			'quantity' => 1,
 		];
 		$expected  = [
@@ -505,7 +511,7 @@ class WCPay_Multi_Currency_WooCommerceProductAddOns_Tests extends WCPAY_UnitTest
 		];
 		$cart_item = [
 			'addons'   => [ $addon ],
-			'data'     => WC_Helper_Product::create_simple_product(),
+			'data'     => ProductHelper::create_simple_product(),
 			'quantity' => 1,
 		];
 		$expected  = [
@@ -527,7 +533,7 @@ class WCPay_Multi_Currency_WooCommerceProductAddOns_Tests extends WCPAY_UnitTest
 			'field_type' => 'checkbox',
 			'price_type' => 'percentage_based',
 		];
-		$product   = WC_Helper_Product::create_simple_product();
+		$product   = ProductHelper::create_simple_product();
 		$cart_item = [
 			'addons'                   => [ $addon ],
 			'data'                     => $product,

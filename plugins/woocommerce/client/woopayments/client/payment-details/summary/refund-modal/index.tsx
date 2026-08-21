@@ -91,7 +91,7 @@ const RefundModal: React.FC< RefundModalProps > = ( {
 	return (
 		<ConfirmationModal
 			className="wcpay-refund-modal"
-			title={ __( 'Refund transaction', 'woocommerce-payments' ) }
+			title={ __( 'Refund transaction', 'woocommerce' ) }
 			actions={
 				<>
 					<Button
@@ -99,7 +99,7 @@ const RefundModal: React.FC< RefundModalProps > = ( {
 						variant="secondary"
 						__next40pxDefaultSize
 					>
-						{ __( 'Cancel', 'woocommerce-payments' ) }
+						{ __( 'Cancel', 'woocommerce' ) }
 					</Button>
 					<Button
 						onClick={ handleRefund }
@@ -108,7 +108,7 @@ const RefundModal: React.FC< RefundModalProps > = ( {
 						disabled={ isRefundInProgress }
 						__next40pxDefaultSize
 					>
-						{ __( 'Refund transaction', 'woocommerce-payments' ) }
+						{ __( 'Refund transaction', 'woocommerce' ) }
 					</Button>
 				</>
 			}
@@ -118,7 +118,7 @@ const RefundModal: React.FC< RefundModalProps > = ( {
 				<p>
 					{ __(
 						'Issuing a refund will close the inquiry, returning the amount in question back to the cardholder. No additional fees apply.',
-						'woocommerce-payments'
+						'woocommerce'
 					) }
 				</p>
 			) }
@@ -127,7 +127,7 @@ const RefundModal: React.FC< RefundModalProps > = ( {
 					mixedString: sprintf(
 						__(
 							'This will issue a full refund of {{strong}}%s{{/strong}} to the customer.',
-							'woocommerce-payments'
+							'woocommerce'
 						),
 						formattedAmount
 					),
@@ -140,27 +140,27 @@ const RefundModal: React.FC< RefundModalProps > = ( {
 				className="wcpay-refund-modal__reason"
 				label={ __(
 					'Select a reason (Optional)',
-					'woocommerce-payments'
+					'woocommerce'
 				) }
 				selected={ reason || undefined }
 				options={ [
 					{
-						label: __( 'Duplicate order', 'woocommerce-payments' ),
+						label: __( 'Duplicate order', 'woocommerce' ),
 						value: 'duplicate',
 					},
 					{
-						label: __( 'Fraudulent', 'woocommerce-payments' ),
+						label: __( 'Fraudulent', 'woocommerce' ),
 						value: 'fraudulent',
 					},
 					{
 						label: __(
 							'Requested by customer',
-							'woocommerce-payments'
+							'woocommerce'
 						),
 						value: 'requested_by_customer',
 					},
 					{
-						label: __( 'Other', 'woocommerce-payments' ),
+						label: __( 'Other', 'woocommerce' ),
 						value: 'other',
 					},
 				] }
@@ -171,7 +171,7 @@ const RefundModal: React.FC< RefundModalProps > = ( {
 					{ createInterpolateElement(
 						__(
 							'Need to refund part of the order? <link>Go to the order</link>.',
-							'woocommerce-payments'
+							'woocommerce'
 						),
 						{
 							link: (

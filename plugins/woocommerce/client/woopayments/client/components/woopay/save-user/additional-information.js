@@ -8,7 +8,7 @@ const AdditionalInformation = () => {
 		<div className="additional-information">
 			{ __(
 				"Next time you buy here and on other Woo-powered stores, we'll send you a code to securely purchase with WooPay.",
-				'woocommerce-payments'
+				'woocommerce'
 			) }
 		</div>
 	);

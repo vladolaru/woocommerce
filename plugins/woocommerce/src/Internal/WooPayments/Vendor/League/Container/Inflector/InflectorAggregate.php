@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace WCPay\Vendor\League\Container\Inflector;
+namespace Automattic\WooCommerce\Internal\WooPayments\Vendor\League\Container\Inflector;
 
 use Generator;
-use WCPay\Vendor\League\Container\ContainerAwareTrait;
+use Automattic\WooCommerce\Internal\WooPayments\Vendor\League\Container\ContainerAwareTrait;
 
 class InflectorAggregate implements InflectorAggregateInterface
 {
@@ -42,3 +42,5 @@ class InflectorAggregate implements InflectorAggregateInterface
         yield from $this->inflectors;
     }
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Vendor\\League\\Container\\Inflector\\InflectorAggregate', false ) || \class_alias( InflectorAggregate::class, 'WCPay\\Vendor\\League\\Container\\Inflector\\InflectorAggregate', false );

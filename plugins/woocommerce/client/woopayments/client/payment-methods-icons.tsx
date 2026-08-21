@@ -38,43 +38,43 @@ const iconComponent =
 
 export const AmericanExpressIcon = iconComponent(
 	AmexAsset,
-	__( 'American Express', 'woocommerce-payments' )
+	__( 'American Express', 'woocommerce' )
 );
 export const CBIcon = iconComponent(
 	CBAsset,
-	__( 'Cartes Bancaires', 'woocommerce-payments' )
+	__( 'Cartes Bancaires', 'woocommerce' )
 );
 export const DinersClubIcon = iconComponent(
 	DinersClubAsset,
-	__( 'Diners Club', 'woocommerce-payments' )
+	__( 'Diners Club', 'woocommerce' )
 );
 export const DiscoverIcon = iconComponent(
 	DiscoverAsset,
-	__( 'Discover', 'woocommerce-payments' )
+	__( 'Discover', 'woocommerce' )
 );
 export const JCBIcon = iconComponent(
 	JCBAsset,
-	__( 'JCB', 'woocommerce-payments' )
+	__( 'JCB', 'woocommerce' )
 );
 export const MastercardIcon = iconComponent(
 	MasterCardAsset,
-	__( 'Mastercard', 'woocommerce-payments' )
+	__( 'Mastercard', 'woocommerce' )
 );
 export const UnionPayIcon = iconComponent(
 	UnionPayAsset,
-	__( 'UnionPay', 'woocommerce-payments' )
+	__( 'UnionPay', 'woocommerce' )
 );
 export const VisaIcon = iconComponent(
 	VisaAsset,
-	__( 'Visa', 'woocommerce-payments' )
+	__( 'Visa', 'woocommerce' )
 );
 export const WooIcon = iconComponent(
 	WooAsset,
-	__( 'WooPay', 'woocommerce-payments' ),
+	__( 'WooPay', 'woocommerce' ),
 	false
 );
 export const WooIconShort = iconComponent(
 	WooAssetShort,
-	__( 'WooPay', 'woocommerce-payments' ),
+	__( 'WooPay', 'woocommerce' ),
 	false
 );

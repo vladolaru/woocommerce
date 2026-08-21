@@ -51,7 +51,7 @@ const LearnMoreButton: React.FC< LearnMoreButtonProps > = ( { href } ) => {
 			target="_blank"
 			rel="noopener noreferrer"
 		>
-			{ __( 'Learn more', 'woocommerce-payments' ) + ' ' }
+			{ __( 'Learn more', 'woocommerce' ) + ' ' }
 			&#8599;
 		</Button>
 	);
@@ -71,7 +71,7 @@ export const DisputeSteps: React.FC< Props > = ( {
 			// Translators: %1$s is the store name, %2$s is the charge date.
 			__(
 				`Problem with your purchase from %1$s on %2$s?`,
-				'woocommerce-payments'
+				'woocommerce'
 			),
 			wcpaySettings.storeName,
 			chargeDate
@@ -83,7 +83,7 @@ export const DisputeSteps: React.FC< Props > = ( {
 				`Hello %1$s,\n\n` +
 					`We noticed that on %2$s, you disputed a %3$s charge on %4$s. We wanted to contact you to make sure everything was all right with your purchase and see if there's anything else we can do to resolve any problems you might have had.\n\n` +
 					`Alternatively, if the dispute was a mistake, you can easily withdraw it by calling the number on the back of your card. Thank you so much - we appreciate your business and look forward to working with you.`,
-				'woocommerce-payments'
+				'woocommerce'
 			),
 			customerName,
 			disputeDate,
@@ -100,10 +100,10 @@ export const DisputeSteps: React.FC< Props > = ( {
 			<Accordion>
 				<AccordionBody
 					lg
-					title={ __( 'Steps you can take', 'woocommerce-payments' ) }
+					title={ __( 'Steps you can take', 'woocommerce' ) }
 					subtitle={ __(
 						'We recommend reviewing your options before responding before the deadline. ',
-						'woocommerce-payments'
+						'woocommerce'
 					) }
 				>
 					<AccordionRow>
@@ -113,11 +113,11 @@ export const DisputeSteps: React.FC< Props > = ( {
 									icon={ <Icon icon={ envelope } /> }
 									title={ __(
 										'Contact your customer',
-										'woocommerce-payments'
+										'woocommerce'
 									) }
 									description={ __(
 										'Identify the issue and work towards a resolution where possible.',
-										'woocommerce-payments'
+										'woocommerce'
 									) }
 									action={
 										customer?.email ? (
@@ -129,7 +129,7 @@ export const DisputeSteps: React.FC< Props > = ( {
 											>
 												{ __(
 													'Email customer',
-													'woocommerce-payments'
+													'woocommerce'
 												) }
 											</Button>
 										) : null
@@ -139,11 +139,11 @@ export const DisputeSteps: React.FC< Props > = ( {
 									icon={ <Icon icon={ comment } /> }
 									title={ __(
 										'Ask for the dispute to be withdrawn',
-										'woocommerce-payments'
+										'woocommerce'
 									) }
 									description={ __(
 										"If you've managed to resolve the issue with your customer, help them with the withdrawal of their dispute.",
-										'woocommerce-payments'
+										'woocommerce'
 									) }
 									action={
 										<LearnMoreButton href="https://woocommerce.com/document/woopayments/fraud-and-disputes/managing-disputes/#withdrawals" />
@@ -153,11 +153,11 @@ export const DisputeSteps: React.FC< Props > = ( {
 									icon={ <Icon icon={ page } /> }
 									title={ __(
 										'Challenge or accept the dispute',
-										'woocommerce-payments'
+										'woocommerce'
 									) }
 									description={ __(
 										"Disagree with the dispute? You can challenge it with the customer's bank. Otherwise, accept it to close the case — the order amount and dispute fee won't be refunded.",
-										'woocommerce-payments'
+										'woocommerce'
 									) }
 								/>
 							</div>
@@ -175,13 +175,13 @@ export const DisputeSteps: React.FC< Props > = ( {
 											? sprintf(
 													__(
 														'<strong>The outcome of this dispute will be determined by %1$s.</strong> WooPayments has no influence over the decision and is not liable for any chargebacks.',
-														'woocommerce-payments'
+														'woocommerce'
 													),
 													bankName
 											  )
 											: __(
 													"<strong>The outcome of this dispute will be determined by the cardholder's bank.</strong> WooPayments has no influence over the decision and is not liable for any chargebacks.",
-													'woocommerce-payments'
+													'woocommerce'
 											  ),
 										{
 											strong: <strong />,
@@ -203,10 +203,10 @@ export const NonCompliantDisputeSteps: React.FC = () => {
 			<Accordion defaultExpanded={ true }>
 				<AccordionBody
 					lg
-					title={ __( 'Steps you can take', 'woocommerce-payments' ) }
+					title={ __( 'Steps you can take', 'woocommerce' ) }
 					subtitle={ __(
 						'We recommend reviewing your options before responding by the deadline. ',
-						'woocommerce-payments'
+						'woocommerce'
 					) }
 				>
 					<AccordionRow>
@@ -216,11 +216,11 @@ export const NonCompliantDisputeSteps: React.FC = () => {
 									icon={ <Icon icon={ page } /> }
 									title={ __(
 										'Accepting the dispute',
-										'woocommerce-payments'
+										'woocommerce'
 									) }
 									description={ __(
 										'Accepting the dispute means you’ll forfeit the funds, pay the standard dispute fee, and avoid the $500 USD Visa network fee.',
-										'woocommerce-payments'
+										'woocommerce'
 									) }
 									action={
 										<LearnMoreButton href="https://woocommerce.com/document/woopayments/fraud-and-disputes/managing-disputes/#visa-compliance-disputes" />
@@ -230,11 +230,11 @@ export const NonCompliantDisputeSteps: React.FC = () => {
 									icon={ <Icon icon={ envelope } /> }
 									title={ __(
 										'Challenge the dispute',
-										'woocommerce-payments'
+										'woocommerce'
 									) }
 									description={ __(
 										'Challenging the dispute will incur a $500 USD Visa network fee, which is charged when you submit evidence. This fee will be refunded if you win the dispute.',
-										'woocommerce-payments'
+										'woocommerce'
 									) }
 									action={
 										<LearnMoreButton href="https://woocommerce.com/document/woopayments/fraud-and-disputes/managing-disputes/#visa-compliance-disputes" />
@@ -253,7 +253,7 @@ export const NonCompliantDisputeSteps: React.FC = () => {
 									{ createInterpolateElement(
 										__(
 											'<strong>The outcome of this dispute will be determined by Visa.</strong> WooPayments has no influence over the decision and is not liable for any chargebacks.',
-											'woocommerce-payments'
+											'woocommerce'
 										),
 										{
 											strong: <strong />,
@@ -287,7 +287,7 @@ export const InquirySteps: React.FC< Props > = ( {
 			// Translators: %1$s is the store name, %2$s is the charge date.
 			__(
 				`Problem with your purchase from %1$s on %2$s?`,
-				'woocommerce-payments'
+				'woocommerce'
 			),
 			wcpaySettings.storeName,
 			chargeDate
@@ -299,7 +299,7 @@ export const InquirySteps: React.FC< Props > = ( {
 				`Hello %1$s,\n\n` +
 					`We noticed that on %2$s, you raised a question with your payment provider about a %3$s charge made on %4$s. We wanted to reach out to ensure everything is all right with your purchase and to see if there's anything we can do to resolve any problems you might have had.\n\n` +
 					`Alternatively, if this was a mistake, please contact your payment provider to resolve it. Thank you so much - we appreciate your business and look forward to working with you.`,
-				'woocommerce-payments'
+				'woocommerce'
 			),
 			customerName,
 			disputeDate,
@@ -316,10 +316,10 @@ export const InquirySteps: React.FC< Props > = ( {
 			<Accordion>
 				<AccordionBody
 					lg
-					title={ __( 'Steps you can take', 'woocommerce-payments' ) }
+					title={ __( 'Steps you can take', 'woocommerce' ) }
 					subtitle={ __(
 						'We recommend reviewing your options before responding by the deadline. ',
-						'woocommerce-payments'
+						'woocommerce'
 					) }
 				>
 					<AccordionRow>
@@ -329,11 +329,11 @@ export const InquirySteps: React.FC< Props > = ( {
 									icon={ <Icon icon={ envelope } /> }
 									title={ __(
 										'Contact your customer',
-										'woocommerce-payments'
+										'woocommerce'
 									) }
 									description={ __(
 										'Identify the issue and work towards a resolution where possible.',
-										'woocommerce-payments'
+										'woocommerce'
 									) }
 									action={
 										customer?.email ? (
@@ -345,7 +345,7 @@ export const InquirySteps: React.FC< Props > = ( {
 											>
 												{ __(
 													'Email customer',
-													'woocommerce-payments'
+													'woocommerce'
 												) }
 											</Button>
 										) : null
@@ -355,11 +355,11 @@ export const InquirySteps: React.FC< Props > = ( {
 									icon={ <Icon icon={ page } /> }
 									title={ __(
 										'Submit evidence or issue a refund',
-										'woocommerce-payments'
+										'woocommerce'
 									) }
 									description={ __(
 										"Disagree with the claim? You can challenge it by submitting evidence to the customer's bank. Otherwise, you can settle the inquiry by issuing a refund.",
-										'woocommerce-payments'
+										'woocommerce'
 									) }
 									action={
 										<LearnMoreButton href="https://woocommerce.com/document/woopayments/fraud-and-disputes/managing-disputes/#inquiries" />
@@ -380,13 +380,13 @@ export const InquirySteps: React.FC< Props > = ( {
 											? sprintf(
 													__(
 														'<strong>The outcome of this inquiry will be determined by %1$s.</strong> WooPayments has no influence over the decision and is not liable for any chargebacks.',
-														'woocommerce-payments'
+														'woocommerce'
 													),
 													bankName
 											  )
 											: __(
 													"<strong>The outcome of this inquiry will be determined by the cardholder's bank.</strong> WooPayments has no influence over the decision and is not liable for any chargebacks.",
-													'woocommerce-payments'
+													'woocommerce'
 											  ),
 										{
 											strong: <strong />,
@@ -420,7 +420,7 @@ export const NotDefendableInquirySteps: React.FC< Props > = ( {
 			// Translators: %1$s is the store name, %2$s is the charge date.
 			__(
 				`Problem with your purchase from %1$s on %2$s?`,
-				'woocommerce-payments'
+				'woocommerce'
 			),
 			wcpaySettings.storeName,
 			chargeDate
@@ -432,7 +432,7 @@ export const NotDefendableInquirySteps: React.FC< Props > = ( {
 				`Hello %1$s,\n\n` +
 					`We noticed that on %2$s, you raised a question with your payment provider about a %3$s charge made on %4$s. We wanted to reach out to ensure everything is all right with your purchase and to see if there's anything we can do to resolve any problems you might have had.\n\n` +
 					`Alternatively, if this was a mistake, please contact your payment provider to resolve it. Thank you so much - we appreciate your business and look forward to working with you.`,
-				'woocommerce-payments'
+				'woocommerce'
 			),
 			customerName,
 			disputeDate,
@@ -451,10 +451,10 @@ export const NotDefendableInquirySteps: React.FC< Props > = ( {
 			<Accordion>
 				<AccordionBody
 					lg
-					title={ __( 'Steps you can take', 'woocommerce-payments' ) }
+					title={ __( 'Steps you can take', 'woocommerce' ) }
 					subtitle={ __(
 						'We recommend reviewing your options before responding by the deadline. ',
-						'woocommerce-payments'
+						'woocommerce'
 					) }
 				>
 					<AccordionRow>
@@ -464,17 +464,17 @@ export const NotDefendableInquirySteps: React.FC< Props > = ( {
 									icon={ <Icon icon={ envelope } /> }
 									title={ __(
 										'Contact your customer',
-										'woocommerce-payments'
+										'woocommerce'
 									) }
 									description={
 										isReturn
 											? __(
 													"Reach out to the customer to check if they're returning the item(s).",
-													'woocommerce-payments'
+													'woocommerce'
 											  )
 											: __(
 													'Identify the issue and work towards a resolution where possible.',
-													'woocommerce-payments'
+													'woocommerce'
 											  )
 									}
 									action={
@@ -487,7 +487,7 @@ export const NotDefendableInquirySteps: React.FC< Props > = ( {
 											>
 												{ __(
 													'Email customer',
-													'woocommerce-payments'
+													'woocommerce'
 												) }
 											</Button>
 										) : null
@@ -497,17 +497,17 @@ export const NotDefendableInquirySteps: React.FC< Props > = ( {
 									icon={ <Icon icon={ page } /> }
 									title={ __(
 										'Issue a refund',
-										'woocommerce-payments'
+										'woocommerce'
 									) }
 									description={
 										isReturn
 											? __(
 													"Once you've received the item(s), refund the customer before the deadline to prevent this escalating to a dispute.",
-													'woocommerce-payments'
+													'woocommerce'
 											  )
 											: __(
 													'If appropriate, issue a refund to resolve the inquiry before the deadline.',
-													'woocommerce-payments'
+													'woocommerce'
 											  )
 									}
 								/>
@@ -516,11 +516,11 @@ export const NotDefendableInquirySteps: React.FC< Props > = ( {
 										icon={ <Icon icon={ envelope } /> }
 										title={ __(
 											'Respond when the inquiry becomes a dispute',
-											'woocommerce-payments'
+											'woocommerce'
 										) }
 										description={ __(
 											"If the returned item(s) aren't received, the inquiry may escalate to a dispute after 21 days. You can then submit evidence and challenge it (a dispute fee applies), or accept the dispute and forfeit the funds.",
-											'woocommerce-payments'
+											'woocommerce'
 										) }
 										action={
 											<LearnMoreButton href="https://woocommerce.com/document/woopayments/payment-methods/buy-now-pay-later/#klarna-inquiries-returns" />
@@ -542,7 +542,7 @@ export const NotDefendableInquirySteps: React.FC< Props > = ( {
 											/* translators: %s is the payment provider name, eg "Klarna". */
 											__(
 												'<strong>The outcome of this inquiry will be determined by %s.</strong> WooPayments has no influence over the decision and is not liable for any chargebacks.',
-												'woocommerce-payments'
+												'woocommerce'
 											),
 											bankName
 										),

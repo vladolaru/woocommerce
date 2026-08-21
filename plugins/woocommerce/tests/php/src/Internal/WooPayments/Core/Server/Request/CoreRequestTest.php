@@ -5,11 +5,15 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\Core\Exceptions\Server\Request\Invalid_Request_Parameter_Exception;
-use WCPay\Core\Server\Request;
-use WCPay\Core\Server\Request\Paginated;
-use WCPay\Core\Server\Request\List_Transactions;
-use WCPay\Core\Server\Request\Update_Intention;
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Core\Server\Request;
+
+use Automattic\WooCommerce\Internal\WooPayments\Core\Exceptions\Server\Request\InvalidRequestParameterException;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\Paginated;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\ListTransactions;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\UpdateIntention;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
 
 // phpcs:disable
 class My_Request extends Request {
@@ -18,7 +22,7 @@ class My_Request extends Request {
 	];
 
 	public function get_api(): string {
-		return WC_Payments_API_Client::INTENTIONS_API;
+		return ApiClient::INTENTIONS_API;
 	}
 
 	public function get_method(): string {
@@ -57,7 +61,7 @@ class Another_ThirdParty_Request extends WooPay_Request {
 	}
 }
 
-class Request_With_Id extends Update_Intention {
+class Request_With_Id extends UpdateIntention {
 
 }
 // phpcs:enable
@@ -66,7 +70,7 @@ class Request_With_Id extends Update_Intention {
 /**
  * WCPay\Core\Server\Capture_Intention_Test unit tests.
  */
-class WCPay_Core_Request_Test extends WCPAY_UnitTestCase {
+class CoreRequestTest extends WooPaymentsUnitTestCase {
 	/**
 	 * Tests the most basic function of `traverse_class_constants`,
 	 * which is to go though all classes in the tree, and return a constant in the right order.
@@ -76,13 +80,13 @@ class WCPay_Core_Request_Test extends WCPAY_UnitTestCase {
 		$tree     = [
 			Request::class,
 			Paginated::class,
-			List_Transactions::class,
+			ListTransactions::class,
 		];
 		foreach ( $tree as $class_name ) {
 			$expected = array_merge( $expected, constant( $class_name . '::DEFAULT_PARAMS' ) );
 		}
 
-		$result = List_Transactions::traverse_class_constants( 'DEFAULT_PARAMS' );
+		$result = ListTransactions::traverse_class_constants( 'DEFAULT_PARAMS' );
 		$this->assertSame( $expected, $result );
 	}
 
@@ -144,7 +148,7 @@ class WCPay_Core_Request_Test extends WCPAY_UnitTestCase {
 	public function test_extension_works_with_ids() {
 		$intent_id = 'pi_XYZ';
 		$hook      = 'some_request_class_with_id';
-		$base      = Update_Intention::create( $intent_id );
+		$base      = UpdateIntention::create( $intent_id );
 
 		add_filter(
 			$hook,
@@ -162,7 +166,7 @@ class WCPay_Core_Request_Test extends WCPAY_UnitTestCase {
 	 * Tests that send() throws an exception when the request class has no hook defined.
 	 */
 	public function test_send_throws_exception_when_hook_is_empty() {
-		$this->expectException( Invalid_Request_Parameter_Exception::class );
+		$this->expectException( InvalidRequestParameterException::class );
 		$this->expectExceptionMessage( 'must define a non-empty hook name' );
 
 		// My_Request doesn't define a $hook property, so it defaults to empty string.

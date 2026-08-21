@@ -5,14 +5,17 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use Automattic\WooCommerce\StoreApi\Utilities\JsonWebToken;
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments;
 
-require_once WCPAY_ABSPATH . '/includes/class-wc-payments-payment-request-session-handler.php';
+use Automattic\WooCommerce\StoreApi\Utilities\JsonWebToken;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentRequestSessionHandler;
+
+require_once WCPAY_ABSPATH . '/../src/Internal/WooPayments/PaymentRequestSessionHandler.php';
 
 /**
  * WC_Payments_Payment_Request_Session_Handler unit tests.
  */
-class WC_Payments_Payment_Request_Session_Handler_Test extends WCPAY_UnitTestCase {
+class PaymentRequestSessionHandlerTest extends WooPaymentsUnitTestCase {
 
 	/**
 	 * Previous user ID.
@@ -96,7 +99,7 @@ class WC_Payments_Payment_Request_Session_Handler_Test extends WCPAY_UnitTestCas
 
 		$_SERVER['HTTP_X_WOOPAYMENTS_TOKENIZED_CART_SESSION'] = '';
 
-		$session_handler = new WC_Payments_Payment_Request_Session_Handler();
+		$session_handler = new PaymentRequestSessionHandler();
 		$session_handler->init();
 
 		$session_handler->set( 'test_key', 'test_value' );
@@ -140,7 +143,7 @@ class WC_Payments_Payment_Request_Session_Handler_Test extends WCPAY_UnitTestCas
 
 		$_SERVER['HTTP_X_WOOPAYMENTS_TOKENIZED_CART_SESSION'] = '';
 
-		$session_handler = new WC_Payments_Payment_Request_Session_Handler();
+		$session_handler = new PaymentRequestSessionHandler();
 		$session_handler->init();
 
 		$session_handler->set( 'test_key', 'test_value' );
@@ -224,7 +227,7 @@ class WC_Payments_Payment_Request_Session_Handler_Test extends WCPAY_UnitTestCas
 		);
 		$this->__create_fake_session_cookie( get_current_user_id() );
 
-		$session_handler = new WC_Payments_Payment_Request_Session_Handler();
+		$session_handler = new PaymentRequestSessionHandler();
 		$session_handler->init();
 
 		$this->assertEquals( $mock_header_session_id, $session_handler->session_id );

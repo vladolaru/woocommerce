@@ -5,14 +5,17 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\Fraud_Prevention\Models\Rule;
-use WCPay\Fraud_Prevention\Models\Check;
-use WCPay\Exceptions\Fraud_Ruleset_Exception;
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\FraudPrevention\Models;
+
+use Automattic\WooCommerce\Internal\WooPayments\FraudPrevention\Models\Rule;
+use Automattic\WooCommerce\Internal\WooPayments\FraudPrevention\Models\Check;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\FraudRulesetException;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
 
 /**
  * Fraud_Prevention_Models_Rule_Test unit tests.
  */
-class Fraud_Prevention_Models_Rule_Test extends WCPAY_UnitTestCase {
+class RuleTest extends WooPaymentsUnitTestCase {
 	/**
 	 * Simple check mock.
 	 *
@@ -48,7 +51,7 @@ class Fraud_Prevention_Models_Rule_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_it_fails_to_create_a_rule_instance_from_array_missing_key() {
-		$this->expectException( Fraud_Ruleset_Exception::class );
+		$this->expectException( FraudRulesetException::class );
 
 		Rule::from_array(
 			[
@@ -59,7 +62,7 @@ class Fraud_Prevention_Models_Rule_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_it_fails_to_create_a_rule_instance_from_array_check_is_not_array() {
-		$this->expectException( Fraud_Ruleset_Exception::class );
+		$this->expectException( FraudRulesetException::class );
 
 		Rule::from_array(
 			[
@@ -71,7 +74,7 @@ class Fraud_Prevention_Models_Rule_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_it_fails_to_create_a_rule_instance_from_array_check_is_empty() {
-		$this->expectException( Fraud_Ruleset_Exception::class );
+		$this->expectException( FraudRulesetException::class );
 
 		Rule::from_array(
 			[
@@ -83,7 +86,7 @@ class Fraud_Prevention_Models_Rule_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_it_fails_to_create_a_rule_instance_from_array_outcome_is_invalid() {
-		$this->expectException( Fraud_Ruleset_Exception::class );
+		$this->expectException( FraudRulesetException::class );
 
 		Rule::from_array(
 			[
@@ -95,7 +98,7 @@ class Fraud_Prevention_Models_Rule_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_it_fails_to_create_a_rule_instance_from_array_check_is_invalid() {
-		$this->expectException( Fraud_Ruleset_Exception::class );
+		$this->expectException( FraudRulesetException::class );
 
 		Rule::from_array(
 			[
@@ -135,7 +138,7 @@ class Fraud_Prevention_Models_Rule_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_it_fails_to_instantiate_rule_class() {
-		$this->expectException( Fraud_Ruleset_Exception::class );
+		$this->expectException( FraudRulesetException::class );
 
 		$check = Check::from_array( $this->mock_check );
 		new Rule( 'rule_mock', 'invalid-outcome', $check );

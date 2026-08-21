@@ -5,15 +5,19 @@
  * @package WooCommerce\Payments\Admin
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments\Notes;
+
 use Automattic\WooCommerce\Admin\Notes\Note;
 use Automattic\WooCommerce\Admin\Notes\NoteTraits;
+use Automattic\WooCommerce\Internal\WooPayments\Features;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * Class WC_Payments_Notes_Stripe_Billing_Deprecation
  */
-class WC_Payments_Notes_Stripe_Billing_Deprecation {
+class NoteStripeBillingDeprecation {
 	use NoteTraits {
 		can_be_added as protected trait_can_be_added;
 	}
@@ -40,7 +44,7 @@ class WC_Payments_Notes_Stripe_Billing_Deprecation {
 		}
 
 		// If wcpay version is > 10.2.99 bail to not show the notice indefinitely.
-		if ( version_compare( WC_Payments::get_file_version( WCPAY_PLUGIN_FILE ), '10.2.99', '>' ) ) {
+		if ( version_compare( WooPayments::get_file_version( WCPAY_PLUGIN_FILE ), '10.2.99', '>' ) ) {
 			return false;
 		}
 
@@ -53,13 +57,13 @@ class WC_Payments_Notes_Stripe_Billing_Deprecation {
 	public static function get_note() {
 		$note = new Note();
 
-		$note->set_title( __( 'Built-in subscriptions functionality has been removed. Here\'s what to do', 'woocommerce-payments' ) );
-		$note->set_content( __( 'To continue offering subscriptions and gain access to your data, please install WooCommerce Subscriptions. WooPayments no longer supports this feature.', 'woocommerce-payments' ) );
+		$note->set_title( __( 'Built-in subscriptions functionality has been removed. Here\'s what to do', 'woocommerce' ) );
+		$note->set_content( __( 'To continue offering subscriptions and gain access to your data, please install WooCommerce Subscriptions. WooPayments no longer supports this feature.', 'woocommerce' ) );
 
 		$note->set_type( Note::E_WC_ADMIN_NOTE_INFORMATIONAL );
 		$note->set_name( self::NOTE_NAME );
 		$note->set_source( 'woocommerce-payments' );
-		$note->add_action( 'get-woocommerce-subscriptions', __( 'Install WooCommerce Subscriptions', 'woocommerce-payments' ), self::NOTE_SUBSCRIPTIONS_URL );
+		$note->add_action( 'get-woocommerce-subscriptions', __( 'Install WooCommerce Subscriptions', 'woocommerce' ), self::NOTE_SUBSCRIPTIONS_URL );
 
 		return $note;
 	}
@@ -70,9 +74,11 @@ class WC_Payments_Notes_Stripe_Billing_Deprecation {
 	 * @return bool
 	 */
 	protected static function is_bundled_subscriptions_enabled() {
-		$has_bundled_subs = WC_Payments_Features::is_wcpay_subscriptions_enabled() || WC_Payments_Features::is_stripe_billing_enabled();
+		$has_bundled_subs = Features::is_wcpay_subscriptions_enabled() || Features::is_stripe_billing_enabled();
 		$has_wc_subs      = class_exists( 'WC_Subscriptions' );
 
 		return $has_bundled_subs && ! $has_wc_subs;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Notes_Stripe_Billing_Deprecation', false ) || \class_alias( NoteStripeBillingDeprecation::class, 'WC_Payments_Notes_Stripe_Billing_Deprecation', false );

@@ -25,12 +25,12 @@ const formatPaymentMethodDetails = ( charge ) => {
 	} = charge.payment_method_details.klarna;
 
 	const paymentMethodCategoryTranslations = {
-		pay_later: __( 'pay_later', 'woocommerce-payments' ),
-		pay_now: __( 'pay_now', 'woocommerce-payments' ),
-		pay_with_financing: __( 'pay_with_financing', 'woocommerce-payments' ),
+		pay_later: __( 'pay_later', 'woocommerce' ),
+		pay_now: __( 'pay_now', 'woocommerce' ),
+		pay_with_financing: __( 'pay_with_financing', 'woocommerce' ),
 		pay_in_installments: __(
 			'pay_in_installments',
-			'woocommerce-payments'
+			'woocommerce'
 		),
 	};
 
@@ -78,21 +78,21 @@ const KlarnaDetails = ( { charge = {}, isLoading } ) => {
 			<div className="payment-method-details__column">
 				<Detail
 					isLoading={ isLoading }
-					label={ __( 'ID', 'woocommerce-payments' ) }
+					label={ __( 'ID', 'woocommerce' ) }
 				>
 					{ id }
 				</Detail>
 
 				<Detail
 					isLoading={ isLoading }
-					label={ __( 'Category', 'woocommerce-payments' ) }
+					label={ __( 'Category', 'woocommerce' ) }
 				>
 					{ paymentMethodCategory }
 				</Detail>
 
 				<Detail
 					isLoading={ isLoading }
-					label={ __( 'Preferred Locale', 'woocommerce-payments' ) }
+					label={ __( 'Preferred Locale', 'woocommerce' ) }
 				>
 					{ preferredLocale }
 				</Detail>
@@ -101,21 +101,21 @@ const KlarnaDetails = ( { charge = {}, isLoading } ) => {
 			<div className="payment-method-details__column">
 				<Detail
 					isLoading={ isLoading }
-					label={ __( 'Owner', 'woocommerce-payments' ) }
+					label={ __( 'Owner', 'woocommerce' ) }
 				>
 					{ name }
 				</Detail>
 
 				<Detail
 					isLoading={ isLoading }
-					label={ __( 'Owner email', 'woocommerce-payments' ) }
+					label={ __( 'Owner email', 'woocommerce' ) }
 				>
 					{ email }
 				</Detail>
 
 				<Detail
 					isLoading={ isLoading }
-					label={ __( 'Address', 'woocommerce-payments' ) }
+					label={ __( 'Address', 'woocommerce' ) }
 				>
 					<span
 						dangerouslySetInnerHTML={ {

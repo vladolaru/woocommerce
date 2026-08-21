@@ -35,14 +35,14 @@ const WCPaySubscriptionsToggle = () => {
 		<CheckboxControl
 			label={ sprintf(
 				/* translators: %s: WooPayments */
-				__( 'Enable Subscriptions with %s', 'woocommerce-payments' ),
+				__( 'Enable Subscriptions with %s', 'woocommerce' ),
 				'WooPayments'
 			) }
 			help={ interpolateComponents( {
 				mixedString: __(
 					// eslint-disable-next-line max-len
 					'This feature is deprecated. Existing subscription renewals will continue to work, but creating or managing subscriptions is no longer available. Install {{learnMoreLink}}WooCommerce Subscriptions{{/learnMoreLink}} to continue managing subscriptions.',
-					'woocommerce-payments'
+					'woocommerce'
 				),
 				components: {
 					learnMoreLink: (

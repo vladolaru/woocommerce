@@ -23,7 +23,7 @@ export function* getCharge( id ) {
 		yield controls.dispatch(
 			'core/notices',
 			'createErrorNotice',
-			__( 'Error retrieving transaction.', 'woocommerce-payments' )
+			__( 'Error retrieving transaction.', 'woocommerce' )
 		);
 		yield updateErrorForCharge( id, null, e );
 	}
@@ -39,7 +39,7 @@ export function* getChargeFromOrder( id ) {
 		yield controls.dispatch(
 			'core/notices',
 			'createErrorNotice',
-			__( 'Error retrieving transaction.', 'woocommerce-payments' )
+			__( 'Error retrieving transaction.', 'woocommerce' )
 		);
 		yield updateErrorForCharge( id, null, e );
 	}

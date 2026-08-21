@@ -5,97 +5,114 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\Core\Server\Request\Get_Intention;
-use WCPay\Constants\Currency_Code;
-use WCPay\Constants\Order_Status;
-use WCPay\Constants\Intent_Status;
-use WCPay\Core\Server\Request\List_Charge_Refunds;
-use WCPay\Core\Server\Request\Refund_Charge;
-use WCPay\Core\Server\Response;
-use WCPay\Duplicate_Payment_Prevention_Service;
-use WCPay\Duplicates_Detection_Service;
-use WCPay\Exceptions\API_Exception;
-use WCPay\Payment_Methods\UPE_Payment_Method;
-use WCPay\PaymentMethods\Configs\Definitions\CardDefinition;
-use WCPay\Session_Rate_Limiter;
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments;
+
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\GetIntention;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CurrencyCode;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\OrderStatus;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\IntentStatus;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\ListChargeRefunds;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\RefundCharge;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Response;
+use Automattic\WooCommerce\Internal\WooPayments\DuplicatePaymentPreventionService;
+use Automattic\WooCommerce\Internal\WooPayments\DuplicatesDetectionService;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\UpePaymentMethod;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\CardDefinition;
+use Automattic\WooCommerce\Internal\WooPayments\SessionRateLimiter;
+use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\ActionSchedulerService;
+use Automattic\WooCommerce\Internal\WooPayments\CustomerService;
+use Automattic\WooCommerce\Internal\WooPayments\FraudService;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\LocalizationService;
+use Automattic\WooCommerce\Internal\WooPayments\OrderService;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\TokenService;
+use Automattic\WooCommerce\Internal\WooPayments\Utils;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\IntentionHelper;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\OrderHelper;
+use Exception;
+use PHPUnit_Framework_MockObject_MockObject;
+use WP_Error;
 
 // Need to use WC_Mock_Data_Store.
-require_once __DIR__ . '/helpers/class-wc-mock-wc-data-store.php';
+require_once __DIR__ . '/Helpers/MockWcDataStore.php';
 
 /**
  * WC_Payment_Gateway_WCPay::process_refund unit tests.
  */
-class WC_Payment_Gateway_WCPay_Process_Refund_Test extends WCPAY_UnitTestCase {
+class GatewayProcessRefundTest extends WooPaymentsUnitTestCase {
 	/**
 	 * System under test.
 	 *
-	 * @var WC_Payment_Gateway_WCPay
+	 * @var Gateway
 	 */
 	private $wcpay_gateway;
 
 	/**
 	 * Mock WC_Payments_API_Client.
 	 *
-	 * @var WC_Payments_API_Client|PHPUnit_Framework_MockObject_MockObject
+	 * @var ApiClient|PHPUnit_Framework_MockObject_MockObject
 	 */
 	private $mock_api_client;
 
 	/**
 	 * Mock WC_Payments_Account.
 	 *
-	 * @var WC_Payments_Account|PHPUnit_Framework_MockObject_MockObject
+	 * @var Account|PHPUnit_Framework_MockObject_MockObject
 	 */
 	private $mock_wcpay_account;
 
 	/**
 	 * Mock WC_Payments_Customer_Service.
 	 *
-	 * @var WC_Payments_Customer_Service|PHPUnit_Framework_MockObject_MockObject
+	 * @var CustomerService|PHPUnit_Framework_MockObject_MockObject
 	 */
 	private $mock_customer_service;
 
 	/**
 	 * Mock WC_Payments_Token_Service.
 	 *
-	 * @var WC_Payments_Token_Service|PHPUnit_Framework_MockObject_MockObject
+	 * @var TokenService|PHPUnit_Framework_MockObject_MockObject
 	 */
 	private $mock_token_service;
 
 	/**
 	 * Mock WC_Payments_Action_Scheduler_Service.
 	 *
-	 * @var WC_Payments_Action_Scheduler_Service|PHPUnit_Framework_MockObject_MockObject
+	 * @var ActionSchedulerService|PHPUnit_Framework_MockObject_MockObject
 	 */
 	private $mock_action_scheduler_service;
 
 	/**
 	 * Mock Session_Rate_Limiter.
 	 *
-	 * @var Session_Rate_Limiter|PHPUnit_Framework_MockObject_MockObject
+	 * @var SessionRateLimiter|PHPUnit_Framework_MockObject_MockObject
 	 */
 	private $mock_rate_limiter;
 
 	/**
 	 * Mock WC_Payments_Order_Service.
 	 *
-	 * @var WC_Payments_Order_Service|PHPUnit_Framework_MockObject_MockObject
+	 * @var OrderService|PHPUnit_Framework_MockObject_MockObject
 	 */
 	private $mock_order_service;
 
 	public function set_up() {
 		parent::set_up();
 
-		$this->mock_api_client               = $this->createMock( WC_Payments_API_Client::class );
-		$this->mock_wcpay_account            = $this->createMock( WC_Payments_Account::class );
-		$this->mock_customer_service         = $this->createMock( WC_Payments_Customer_Service::class );
-		$this->mock_token_service            = $this->createMock( WC_Payments_Token_Service::class );
-		$this->mock_action_scheduler_service = $this->createMock( WC_Payments_Action_Scheduler_Service::class );
-		$this->mock_rate_limiter             = $this->createMock( Session_Rate_Limiter::class );
-		$this->mock_order_service            = $this->getMockBuilder( WC_Payments_Order_Service::class )->disableOriginalConstructor()->onlyMethods( [ 'get_charge_id_for_order', 'get_payment_method_id_for_order', 'get_intent_id_for_order', 'get_intention_status_for_order', 'get_wcpay_refund_status_for_order', 'get_wcpay_intent_currency_for_order', 'handle_insufficient_balance_for_refund' ] )->getMock();
-		$mock_dpps                           = $this->createMock( Duplicate_Payment_Prevention_Service::class );
-		$mock_payment_method                 = $this->createMock( UPE_Payment_Method::class );
+		$this->mock_api_client               = $this->createMock( ApiClient::class );
+		$this->mock_wcpay_account            = $this->createMock( Account::class );
+		$this->mock_customer_service         = $this->createMock( CustomerService::class );
+		$this->mock_token_service            = $this->createMock( TokenService::class );
+		$this->mock_action_scheduler_service = $this->createMock( ActionSchedulerService::class );
+		$this->mock_rate_limiter             = $this->createMock( SessionRateLimiter::class );
+		$this->mock_order_service            = $this->getMockBuilder( OrderService::class )->disableOriginalConstructor()->onlyMethods( [ 'get_charge_id_for_order', 'get_payment_method_id_for_order', 'get_intent_id_for_order', 'get_intention_status_for_order', 'get_wcpay_refund_status_for_order', 'get_wcpay_intent_currency_for_order', 'handle_insufficient_balance_for_refund' ] )->getMock();
+		$mock_dpps                           = $this->createMock( DuplicatePaymentPreventionService::class );
+		$mock_payment_method                 = $this->createMock( UpePaymentMethod::class );
 
-		$this->wcpay_gateway = new WC_Payment_Gateway_WCPay(
+		$this->wcpay_gateway = new Gateway(
 			$this->mock_api_client,
 			$this->mock_wcpay_account,
 			$this->mock_customer_service,
@@ -105,9 +122,9 @@ class WC_Payment_Gateway_WCPay_Process_Refund_Test extends WCPAY_UnitTestCase {
 			[ 'card' => $mock_payment_method ],
 			$this->mock_order_service,
 			$mock_dpps,
-			$this->createMock( WC_Payments_Localization_Service::class ),
-			$this->createMock( WC_Payments_Fraud_Service::class ),
-			$this->createMock( Duplicates_Detection_Service::class ),
+			$this->createMock( LocalizationService::class ),
+			$this->createMock( FraudService::class ),
+			$this->createMock( DuplicatesDetectionService::class ),
 			$this->mock_rate_limiter
 		);
 	}
@@ -116,7 +133,7 @@ class WC_Payment_Gateway_WCPay_Process_Refund_Test extends WCPAY_UnitTestCase {
 		$intent_id = 'pi_xxxxxxxxxxxxx';
 		$charge_id = 'ch_yyyyyyyyyyyyy';
 
-		$order = WC_Helper_Order::create_order();
+		$order = OrderHelper::create_order();
 		$order->update_meta_data( '_intent_id', $intent_id );
 		$order->update_meta_data( '_charge_id', $charge_id );
 		$order->save();
@@ -140,12 +157,12 @@ class WC_Payment_Gateway_WCPay_Process_Refund_Test extends WCPAY_UnitTestCase {
 				'reason'                   => null,
 				'receipt_number'           => null,
 				'source_transfer_reversal' => null,
-				'status'                   => Intent_Status::SUCCEEDED,
+				'status'                   => IntentStatus::SUCCEEDED,
 				'transfer_reversal'        => null,
 				'currency'                 => 'usd',
 			]
 		);
-		$request  = $this->mock_wcpay_request( Refund_Charge::class );
+		$request  = $this->mock_wcpay_request( RefundCharge::class );
 
 		$request->expects( $this->once() )
 			->method( 'set_charge' )
@@ -153,7 +170,7 @@ class WC_Payment_Gateway_WCPay_Process_Refund_Test extends WCPAY_UnitTestCase {
 
 		$request->expects( $this->once() )
 			->method( 'set_amount' )
-			->with( WC_Payments_Utils::prepare_amount( $amount ) );
+			->with( Utils::prepare_amount( $amount ) );
 
 		$request->expects( $this->once() )
 			->method( 'format_response' )
@@ -171,7 +188,7 @@ class WC_Payment_Gateway_WCPay_Process_Refund_Test extends WCPAY_UnitTestCase {
 	public function test_process_refund_should_work_without_payment_method_id_meta() {
 
 		$charge_id = 'ch_yyyyyyyyy';
-		$order     = WC_Helper_Order::create_order();
+		$order     = OrderHelper::create_order();
 		$order->update_meta_data( '_charge_id', 'ch_yyyyyyyyy' );
 		$order->save();
 		$amount = 5000;
@@ -193,7 +210,7 @@ class WC_Payment_Gateway_WCPay_Process_Refund_Test extends WCPAY_UnitTestCase {
 				'status'   => 'succeeded',
 			]
 		);
-		$request  = $this->mock_wcpay_request( Refund_Charge::class );
+		$request  = $this->mock_wcpay_request( RefundCharge::class );
 		$request->expects( $this->once() )
 			->method( 'set_charge' )
 			->with( $charge_id );
@@ -223,7 +240,7 @@ class WC_Payment_Gateway_WCPay_Process_Refund_Test extends WCPAY_UnitTestCase {
 		$charge_id = 'ch_yyyyyyyyyyyyy';
 		$amount    = 19.99;
 
-		$order = WC_Helper_Order::create_order();
+		$order = OrderHelper::create_order();
 		$order->update_meta_data( '_intent_id', $intent_id );
 		$order->update_meta_data( '_charge_id', $charge_id );
 		$order->save();
@@ -247,19 +264,19 @@ class WC_Payment_Gateway_WCPay_Process_Refund_Test extends WCPAY_UnitTestCase {
 				'reason'                   => null,
 				'receipt_number'           => null,
 				'source_transfer_reversal' => null,
-				'status'                   => Intent_Status::SUCCEEDED,
+				'status'                   => IntentStatus::SUCCEEDED,
 				'transfer_reversal'        => null,
 				'currency'                 => 'usd',
 			]
 		);
-		$request  = $this->mock_wcpay_request( Refund_Charge::class );
+		$request  = $this->mock_wcpay_request( RefundCharge::class );
 		$request->expects( $this->once() )
 			->method( 'set_charge' )
 			->with( $charge_id );
 
 		$request->expects( $this->once() )
 			->method( 'set_amount' )
-			->with( WC_Payments_Utils::prepare_amount( $amount ) );
+			->with( Utils::prepare_amount( $amount ) );
 
 		$request->expects( $this->once() )
 			->method( 'format_response' )
@@ -291,7 +308,7 @@ class WC_Payment_Gateway_WCPay_Process_Refund_Test extends WCPAY_UnitTestCase {
 		$amount    = 19.99;
 		$currency  = 'eur';
 
-		$order = WC_Helper_Order::create_order();
+		$order = OrderHelper::create_order();
 		$order->update_meta_data( '_intent_id', $intent_id );
 		$order->update_meta_data( '_charge_id', $charge_id );
 		$order->save();
@@ -318,19 +335,19 @@ class WC_Payment_Gateway_WCPay_Process_Refund_Test extends WCPAY_UnitTestCase {
 				'reason'                   => null,
 				'receipt_number'           => null,
 				'source_transfer_reversal' => null,
-				'status'                   => Intent_Status::SUCCEEDED,
+				'status'                   => IntentStatus::SUCCEEDED,
 				'transfer_reversal'        => null,
 				'currency'                 => $currency,
 			]
 		);
-		$request  = $this->mock_wcpay_request( Refund_Charge::class );
+		$request  = $this->mock_wcpay_request( RefundCharge::class );
 		$request->expects( $this->once() )
 			->method( 'set_charge' )
 			->with( $charge_id );
 
 		$request->expects( $this->once() )
 			->method( 'set_amount' )
-			->with( WC_Payments_Utils::prepare_amount( $amount, $currency ) );
+			->with( Utils::prepare_amount( $amount, $currency ) );
 
 		$request->expects( $this->once() )
 			->method( 'format_response' )
@@ -362,7 +379,7 @@ class WC_Payment_Gateway_WCPay_Process_Refund_Test extends WCPAY_UnitTestCase {
 		$currency  = 'eur';
 		$reason    = 'some reason';
 
-		$order = WC_Helper_Order::create_order();
+		$order = OrderHelper::create_order();
 		$order->update_meta_data( '_intent_id', $intent_id );
 		$order->update_meta_data( '_charge_id', $charge_id );
 		$order->save();
@@ -388,15 +405,15 @@ class WC_Payment_Gateway_WCPay_Process_Refund_Test extends WCPAY_UnitTestCase {
 				'reason'                   => null,
 				'receipt_number'           => null,
 				'source_transfer_reversal' => null,
-				'status'                   => Intent_Status::SUCCEEDED,
+				'status'                   => IntentStatus::SUCCEEDED,
 				'transfer_reversal'        => null,
 				'currency'                 => $currency,
 			]
 		);
-		$request  = $this->mock_wcpay_request( Refund_Charge::class );
+		$request  = $this->mock_wcpay_request( RefundCharge::class );
 		$request->expects( $this->once() )
 			->method( 'set_amount' )
-			->with( WC_Payments_Utils::prepare_amount( $amount, $currency ) );
+			->with( Utils::prepare_amount( $amount, $currency ) );
 
 		$request->expects( $this->once() )
 			->method( 'set_charge' )
@@ -435,13 +452,13 @@ class WC_Payment_Gateway_WCPay_Process_Refund_Test extends WCPAY_UnitTestCase {
 		$charge_id         = 'ch_yyyyyyyyyyyyy';
 		$payment_method_id = 'pm_zzzzzzzzzzzzz';
 		$amount            = 19.99;
-		$currency          = Currency_Code::EURO;
+		$currency          = CurrencyCode::EURO;
 
-		$order = WC_Helper_Order::create_order( null, 30 );
+		$order = OrderHelper::create_order( null, 30 );
 		$order->update_meta_data( '_intent_id', $intent_id );
 		$order->update_meta_data( '_charge_id', $charge_id );
 		$order->update_meta_data( '_payment_method_id', $payment_method_id );
-		$order->update_meta_data( WC_Payments_Utils::ORDER_INTENT_CURRENCY_META_KEY, $currency );
+		$order->update_meta_data( Utils::ORDER_INTENT_CURRENCY_META_KEY, $currency );
 		$order->save();
 
 		update_post_meta( $order->get_id(), '_order_currency', $currency );
@@ -473,7 +490,7 @@ class WC_Payment_Gateway_WCPay_Process_Refund_Test extends WCPAY_UnitTestCase {
 				]
 			);
 
-		$list_request = $this->mock_wcpay_request( List_Charge_Refunds::class );
+		$list_request = $this->mock_wcpay_request( ListChargeRefunds::class );
 		$list_request->expects( $this->once() )
 			->method( 'set_charge' )
 			->with( $charge_id );
@@ -495,7 +512,7 @@ class WC_Payment_Gateway_WCPay_Process_Refund_Test extends WCPAY_UnitTestCase {
 								'reason'                   => null,
 								'receipt_number'           => null,
 								'source_transfer_reversal' => null,
-								'status'                   => Intent_Status::SUCCEEDED,
+								'status'                   => IntentStatus::SUCCEEDED,
 								'transfer_reversal'        => null,
 								'currency'                 => 'eur',
 							],
@@ -504,7 +521,7 @@ class WC_Payment_Gateway_WCPay_Process_Refund_Test extends WCPAY_UnitTestCase {
 				)
 			);
 
-		$this->mock_wcpay_request( Refund_Charge::class, 0 );
+		$this->mock_wcpay_request( RefundCharge::class, 0 );
 
 		$result = $this->wcpay_gateway->process_refund( $order->get_id(), $amount );
 
@@ -526,7 +543,7 @@ class WC_Payment_Gateway_WCPay_Process_Refund_Test extends WCPAY_UnitTestCase {
 		$charge_id = 'ch_mock';
 		$amount    = 50;
 
-		$order = WC_Helper_Order::create_order();
+		$order = OrderHelper::create_order();
 		$order->update_meta_data( '_intent_id', $intent_id );
 		$order->update_meta_data( '_charge_id', $charge_id );
 		$order->save();
@@ -549,14 +566,14 @@ class WC_Payment_Gateway_WCPay_Process_Refund_Test extends WCPAY_UnitTestCase {
 			// Arrange: Mock Stripe's call with an empty payment method ID.
 			$this->mock_api_client->method( 'get_payment_method' )->with( '' )->willThrowException( new Exception( 'Missing required parameter: type.' ) );
 
-			$request = $this->mock_wcpay_request( Get_Intention::class, 1, $intent_id );
+			$request = $this->mock_wcpay_request( GetIntention::class, 1, $intent_id );
 			$request->expects( $this->once() )
 				->method( 'format_response' )
 				->willReturn(
-					WC_Helper_Intention::create_intention( [ 'charge' => [ 'payment_method_details' => [ 'type' => 'interac_present' ] ] ] )
+					IntentionHelper::create_intention( [ 'charge' => [ 'payment_method_details' => [ 'type' => 'interac_present' ] ] ] )
 				);
 
-		$list_request = $this->mock_wcpay_request( List_Charge_Refunds::class );
+		$list_request = $this->mock_wcpay_request( ListChargeRefunds::class );
 		$list_request->expects( $this->once() )
 			->method( 'set_charge' )
 			->with( $charge_id );
@@ -576,7 +593,7 @@ class WC_Payment_Gateway_WCPay_Process_Refund_Test extends WCPAY_UnitTestCase {
 							'reason'                   => null,
 							'receipt_number'           => null,
 							'source_transfer_reversal' => null,
-							'status'                   => Intent_Status::SUCCEEDED,
+							'status'                   => IntentStatus::SUCCEEDED,
 							'transfer_reversal'        => null,
 							'currency'                 => 'usd',
 						],
@@ -584,7 +601,7 @@ class WC_Payment_Gateway_WCPay_Process_Refund_Test extends WCPAY_UnitTestCase {
 				]
 			);
 
-		$this->mock_wcpay_request( Refund_Charge::class, 0 );
+		$this->mock_wcpay_request( RefundCharge::class, 0 );
 
 		$result = $this->wcpay_gateway->process_refund( $order->get_id(), $order->get_total() );
 
@@ -606,11 +623,11 @@ class WC_Payment_Gateway_WCPay_Process_Refund_Test extends WCPAY_UnitTestCase {
 		$charge_id         = 'ch_yyyyyyyyyyyyy';
 		$payment_method_id = 'pm_zzzzzzzzzzzzz';
 
-		$order = WC_Helper_Order::create_order( null, 30 );
+		$order = OrderHelper::create_order( null, 30 );
 		$order->update_meta_data( '_intent_id', $intent_id );
 		$order->update_meta_data( '_charge_id', $charge_id );
 		$order->update_meta_data( '_payment_method_id', $payment_method_id );
-		$order->update_meta_data( WC_Payments_Utils::ORDER_INTENT_CURRENCY_META_KEY, Currency_Code::EURO );
+		$order->update_meta_data( Utils::ORDER_INTENT_CURRENCY_META_KEY, CurrencyCode::EURO );
 		$order->save();
 
 		$this->mock_order_service
@@ -637,7 +654,7 @@ class WC_Payment_Gateway_WCPay_Process_Refund_Test extends WCPAY_UnitTestCase {
 				]
 			);
 
-		$list_request = $this->mock_wcpay_request( List_Charge_Refunds::class );
+		$list_request = $this->mock_wcpay_request( ListChargeRefunds::class );
 		$list_request->expects( $this->once() )
 			->method( 'set_charge' )
 			->with( $charge_id );
@@ -649,7 +666,7 @@ class WC_Payment_Gateway_WCPay_Process_Refund_Test extends WCPAY_UnitTestCase {
 				]
 			);
 
-		$this->mock_wcpay_request( Refund_Charge::class, 0 );
+		$this->mock_wcpay_request( RefundCharge::class, 0 );
 
 		$result = $this->wcpay_gateway->process_refund( $order->get_id(), 19.99 );
 
@@ -662,11 +679,11 @@ class WC_Payment_Gateway_WCPay_Process_Refund_Test extends WCPAY_UnitTestCase {
 		$charge_id         = 'ch_yyyyyyyyyyyyy';
 		$payment_method_id = 'pm_zzzzzzzzzzzzz';
 
-		$order = WC_Helper_Order::create_order( null, 30 );
+		$order = OrderHelper::create_order( null, 30 );
 		$order->update_meta_data( '_intent_id', $intent_id );
 		$order->update_meta_data( '_charge_id', $charge_id );
 		$order->update_meta_data( '_payment_method_id', $payment_method_id );
-		$order->update_meta_data( WC_Payments_Utils::ORDER_INTENT_CURRENCY_META_KEY, Currency_Code::EURO );
+		$order->update_meta_data( Utils::ORDER_INTENT_CURRENCY_META_KEY, CurrencyCode::EURO );
 		$order->save();
 
 		$this->mock_order_service
@@ -693,7 +710,7 @@ class WC_Payment_Gateway_WCPay_Process_Refund_Test extends WCPAY_UnitTestCase {
 				]
 			);
 
-		$list_request = $this->mock_wcpay_request( List_Charge_Refunds::class );
+		$list_request = $this->mock_wcpay_request( ListChargeRefunds::class );
 		$list_request->expects( $this->once() )
 			->method( 'set_charge' )
 			->with( $charge_id );
@@ -721,7 +738,7 @@ class WC_Payment_Gateway_WCPay_Process_Refund_Test extends WCPAY_UnitTestCase {
 				]
 			);
 
-		$this->mock_wcpay_request( Refund_Charge::class, 0 );
+		$this->mock_wcpay_request( RefundCharge::class, 0 );
 
 		$result = $this->wcpay_gateway->process_refund( $order->get_id(), 19.99 );
 
@@ -736,7 +753,7 @@ class WC_Payment_Gateway_WCPay_Process_Refund_Test extends WCPAY_UnitTestCase {
 		$amount            = 19.99;
 		$currency          = 'eur';
 
-		$order = WC_Helper_Order::create_order();
+		$order = OrderHelper::create_order();
 		$order->update_meta_data( '_intent_id', $intent_id );
 		$order->update_meta_data( '_charge_id', $charge_id );
 		$order->update_meta_data( '_payment_method_id', $payment_method_id );
@@ -787,18 +804,18 @@ class WC_Payment_Gateway_WCPay_Process_Refund_Test extends WCPAY_UnitTestCase {
 				'reason'                   => null,
 				'receipt_number'           => null,
 				'source_transfer_reversal' => null,
-				'status'                   => Intent_Status::SUCCEEDED,
+				'status'                   => IntentStatus::SUCCEEDED,
 				'transfer_reversal'        => null,
 				'currency'                 => $currency,
 			]
 		);
-		$request  = $this->mock_wcpay_request( Refund_Charge::class );
+		$request  = $this->mock_wcpay_request( RefundCharge::class );
 		$request->expects( $this->once() )
 			->method( 'set_charge' )
 			->with( $charge_id );
 		$request->expects( $this->once() )
 			->method( 'set_amount' )
-			->with( WC_Payments_Utils::prepare_amount( $amount, $currency ) );
+			->with( Utils::prepare_amount( $amount, $currency ) );
 
 		$request->expects( $this->once() )
 			->method( 'format_response' )
@@ -823,11 +840,11 @@ class WC_Payment_Gateway_WCPay_Process_Refund_Test extends WCPAY_UnitTestCase {
 		$intent_id = 'pi_xxxxxxxxxxxxx';
 		$charge_id = 'ch_yyyyyyyyyyyyy';
 
-		$order = WC_Helper_Order::create_order();
+		$order = OrderHelper::create_order();
 		$order->update_meta_data( '_intent_id', $intent_id );
 		$order->update_meta_data( '_charge_id', $charge_id );
-		$order->update_meta_data( '_intention_status', Intent_Status::REQUIRES_CAPTURE );
-		$order->update_status( Order_Status::ON_HOLD );
+		$order->update_meta_data( '_intention_status', IntentStatus::REQUIRES_CAPTURE );
+		$order->update_status( OrderStatus::ON_HOLD );
 		$order->save();
 
 		$this->mock_order_service
@@ -854,7 +871,7 @@ class WC_Payment_Gateway_WCPay_Process_Refund_Test extends WCPAY_UnitTestCase {
 		$intent_id = 'pi_xxxxxxxxxxxxx';
 		$charge_id = 'ch_yyyyyyyyyyyyy';
 
-		$order = WC_Helper_Order::create_order();
+		$order = OrderHelper::create_order();
 		$order->update_meta_data( '_intent_id', $intent_id );
 		$order->update_meta_data( '_charge_id', $charge_id );
 		$order->save();
@@ -869,7 +886,7 @@ class WC_Payment_Gateway_WCPay_Process_Refund_Test extends WCPAY_UnitTestCase {
 		$intent_id = 'pi_xxxxxxxxxxxxx';
 		$charge_id = 'ch_yyyyyyyyyyyyy';
 
-		$order = WC_Helper_Order::create_order();
+		$order = OrderHelper::create_order();
 		$order->update_meta_data( '_intent_id', $intent_id );
 		$order->update_meta_data( '_charge_id', $charge_id );
 		$order->save();
@@ -891,7 +908,7 @@ class WC_Payment_Gateway_WCPay_Process_Refund_Test extends WCPAY_UnitTestCase {
 		$intent_id = 'pi_xxxxxxxxxxxxx';
 		$charge_id = 'ch_yyyyyyyyyyyyy';
 
-		$order = WC_Helper_Order::create_order();
+		$order = OrderHelper::create_order();
 		$order->update_meta_data( '_intent_id', $intent_id );
 		$order->update_meta_data( '_charge_id', $charge_id );
 		$order->save();
@@ -915,18 +932,18 @@ class WC_Payment_Gateway_WCPay_Process_Refund_Test extends WCPAY_UnitTestCase {
 				'reason'                   => null,
 				'receipt_number'           => null,
 				'source_transfer_reversal' => null,
-				'status'                   => Intent_Status::SUCCEEDED,
+				'status'                   => IntentStatus::SUCCEEDED,
 				'transfer_reversal'        => null,
 				'currency'                 => 'usd',
 			]
 		);
-		$request  = $this->mock_wcpay_request( Refund_Charge::class );
+		$request  = $this->mock_wcpay_request( RefundCharge::class );
 		$request->expects( $this->once() )
 			->method( 'set_charge' )
 			->with( $charge_id );
 		$request->expects( $this->once() )
 			->method( 'set_amount' )
-			->with( WC_Payments_Utils::prepare_amount( $amount ) );
+			->with( Utils::prepare_amount( $amount ) );
 
 		$request->expects( $this->once() )
 			->method( 'format_response' )
@@ -947,15 +964,15 @@ class WC_Payment_Gateway_WCPay_Process_Refund_Test extends WCPAY_UnitTestCase {
 		$intent_id = 'pi_xxxxxxxxxxxxx';
 		$charge_id = 'ch_yyyyyyyyyyyyy';
 
-		$order = WC_Helper_Order::create_order();
+		$order = OrderHelper::create_order();
 		$order->update_meta_data( '_intent_id', $intent_id );
 		$order->update_meta_data( '_charge_id', $charge_id );
-		$order->update_status( Order_Status::PROCESSING );
+		$order->update_status( OrderStatus::PROCESSING );
 		$order->save();
 
 		$order_id = $order->get_id();
 
-		$request = $this->mock_wcpay_request( Refund_Charge::class );
+		$request = $this->mock_wcpay_request( RefundCharge::class );
 
 		$request->expects( $this->once() )
 			->method( 'set_charge' )
@@ -984,17 +1001,17 @@ class WC_Payment_Gateway_WCPay_Process_Refund_Test extends WCPAY_UnitTestCase {
 		$intent_id = 'pi_xxxxxxxxxxxxx';
 		$charge_id = 'ch_yyyyyyyyyyyyy';
 
-		$order = WC_Helper_Order::create_order();
+		$order = OrderHelper::create_order();
 		$order->update_meta_data( '_intent_id', $intent_id );
 		$order->update_meta_data( '_charge_id', $charge_id );
-		$order->update_status( Order_Status::PROCESSING );
+		$order->update_status( OrderStatus::PROCESSING );
 		$order->save();
 
-		$request = $this->mock_wcpay_request( Get_Intention::class, 1, $intent_id );
+		$request = $this->mock_wcpay_request( GetIntention::class, 1, $intent_id );
 
 		$request->expects( $this->once() )
 			->method( 'format_response' )
-			->willReturn( WC_Helper_Intention::create_intention() );
+			->willReturn( IntentionHelper::create_intention() );
 
 		$this->mock_order_service
 			->method( 'get_intent_id_for_order' )
@@ -1006,7 +1023,7 @@ class WC_Payment_Gateway_WCPay_Process_Refund_Test extends WCPAY_UnitTestCase {
 
 		$order_id = $order->get_id();
 
-		$request = $this->mock_wcpay_request( Refund_Charge::class );
+		$request = $this->mock_wcpay_request( RefundCharge::class );
 
 		$request->expects( $this->once() )
 			->method( 'set_charge' )
@@ -1027,18 +1044,18 @@ class WC_Payment_Gateway_WCPay_Process_Refund_Test extends WCPAY_UnitTestCase {
 		$intent_id = 'pi_xxxxxxxxxxxxx';
 		$charge_id = 'ch_yyyyyyyyyyyyy';
 
-		$order = WC_Helper_Order::create_order();
+		$order = OrderHelper::create_order();
 		$order->update_meta_data( '_intent_id', $intent_id );
 		$order->update_meta_data( '_charge_id', $charge_id );
-		WC_Payments_Utils::set_order_intent_currency( $order, Currency_Code::EURO );
-		$order->update_status( Order_Status::PROCESSING );
+		Utils::set_order_intent_currency( $order, CurrencyCode::EURO );
+		$order->update_status( OrderStatus::PROCESSING );
 		$order->save();
 
-		$request = $this->mock_wcpay_request( Get_Intention::class, 1, $intent_id );
+		$request = $this->mock_wcpay_request( GetIntention::class, 1, $intent_id );
 
 		$request->expects( $this->once() )
 			->method( 'format_response' )
-			->willReturn( WC_Helper_Intention::create_intention() );
+			->willReturn( IntentionHelper::create_intention() );
 
 		$this->mock_order_service
 			->method( 'get_intent_id_for_order' )
@@ -1046,7 +1063,7 @@ class WC_Payment_Gateway_WCPay_Process_Refund_Test extends WCPAY_UnitTestCase {
 
 		$this->mock_order_service
 			->method( 'get_wcpay_intent_currency_for_order' )
-			->willReturn( Currency_Code::EURO );
+			->willReturn( CurrencyCode::EURO );
 
 		$this->mock_order_service
 			->method( 'get_charge_id_for_order' )
@@ -1054,7 +1071,7 @@ class WC_Payment_Gateway_WCPay_Process_Refund_Test extends WCPAY_UnitTestCase {
 
 		$order_id = $order->get_id();
 
-		$request = $this->mock_wcpay_request( Refund_Charge::class );
+		$request = $this->mock_wcpay_request( RefundCharge::class );
 
 		$request->expects( $this->once() )
 			->method( 'set_charge' )
@@ -1063,7 +1080,7 @@ class WC_Payment_Gateway_WCPay_Process_Refund_Test extends WCPAY_UnitTestCase {
 		$request
 			->expects( $this->once() )
 			->method( 'format_response' )
-			->willThrowException( new API_Exception( 'Test message', 'server_error', 500 ) );
+			->willThrowException( new ApiException( 'Test message', 'server_error', 500 ) );
 
 		$result = $this->wcpay_gateway->process_refund( $order_id, 19.99 );
 
@@ -1087,15 +1104,15 @@ class WC_Payment_Gateway_WCPay_Process_Refund_Test extends WCPAY_UnitTestCase {
 		$intent_id = 'pi_xxxxxxxxxxxxx';
 		$charge_id = 'ch_yyyyyyyyyyyyy';
 
-		$order = WC_Helper_Order::create_order();
+		$order = OrderHelper::create_order();
 		$order->update_meta_data( '_intent_id', $intent_id );
 		$order->update_meta_data( '_charge_id', $charge_id );
-		$order->update_status( Order_Status::PROCESSING );
+		$order->update_status( OrderStatus::PROCESSING );
 		$order->save();
 
 		$order_id = $order->get_id();
 
-		$request = $this->mock_wcpay_request( Refund_Charge::class );
+		$request = $this->mock_wcpay_request( RefundCharge::class );
 
 		$request->expects( $this->once() )
 			->method( 'set_charge' )
@@ -1103,7 +1120,7 @@ class WC_Payment_Gateway_WCPay_Process_Refund_Test extends WCPAY_UnitTestCase {
 
 		$request->expects( $this->once() )
 			->method( 'format_response' )
-			->willThrowException( new API_Exception( 'Balance too low', 'insufficient_balance_for_refund', 400 ) );
+			->willThrowException( new ApiException( 'Balance too low', 'insufficient_balance_for_refund', 400 ) );
 
 		$this->mock_order_service
 			->method( 'get_charge_id_for_order' )
@@ -1125,7 +1142,7 @@ class WC_Payment_Gateway_WCPay_Process_Refund_Test extends WCPAY_UnitTestCase {
 		$intent_id = 'pi_xxxxxxxxxxxxx';
 		$charge_id = 'ch_yyyyyyyyyyyyy';
 
-		$order = WC_Helper_Order::create_order();
+		$order = OrderHelper::create_order();
 		$order->update_meta_data( '_intent_id', $intent_id );
 		$order->update_meta_data( '_charge_id', $charge_id );
 		$order->save();
@@ -1142,12 +1159,12 @@ class WC_Payment_Gateway_WCPay_Process_Refund_Test extends WCPAY_UnitTestCase {
 				'reason'                   => null,
 				'receipt_number'           => null,
 				'source_transfer_reversal' => null,
-				'status'                   => Intent_Status::SUCCEEDED,
+				'status'                   => IntentStatus::SUCCEEDED,
 				'transfer_reversal'        => null,
 				'currency'                 => 'usd',
 			]
 		);
-		$request  = $this->mock_wcpay_request( Refund_Charge::class );
+		$request  = $this->mock_wcpay_request( RefundCharge::class );
 
 		$request->expects( $this->once() )
 			->method( 'set_charge' )
@@ -1155,7 +1172,7 @@ class WC_Payment_Gateway_WCPay_Process_Refund_Test extends WCPAY_UnitTestCase {
 
 		$request->expects( $this->once() )
 			->method( 'set_amount' )
-			->with( WC_Payments_Utils::prepare_amount( $amount ) );
+			->with( Utils::prepare_amount( $amount ) );
 
 		$request->expects( $this->once() )
 			->method( 'format_response' )

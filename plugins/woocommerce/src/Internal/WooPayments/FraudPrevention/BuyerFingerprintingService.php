@@ -5,25 +5,25 @@
  * @package WCPay\Fraud_Prevention
  */
 
-namespace WCPay\Fraud_Prevention;
+namespace Automattic\WooCommerce\Internal\WooPayments\FraudPrevention;
 
 use WC_Geolocation;
 
 /**
  * Class Buyer_Fingerprinting_Service
  */
-class Buyer_Fingerprinting_Service {
+class BuyerFingerprintingService {
 	/**
 	 * Singleton instance.
 	 *
-	 * @var Buyer_Fingerprinting_Service
+	 * @var BuyerFingerprintingService
 	 */
 	private static $instance;
 
 	/**
 	 * Returns singleton instance.
 	 *
-	 * @return Buyer_Fingerprinting_Service
+	 * @return BuyerFingerprintingService
 	 */
 	public static function get_instance(): self {
 		if ( null === self::$instance ) {
@@ -37,7 +37,7 @@ class Buyer_Fingerprinting_Service {
 	 * Sets a instance to be used in request cycle.
 	 * Introduced primarily for supporting unit tests.
 	 *
-	 * @param Buyer_Fingerprinting_Service|null $instance Instance of self.
+	 * @param BuyerFingerprintingService|null $instance Instance of self.
 	 */
 	public static function set_instance( ?self $instance = null ) {
 		self::$instance = $instance;
@@ -90,3 +90,5 @@ class Buyer_Fingerprinting_Service {
 		);
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Fraud_Prevention\\Buyer_Fingerprinting_Service', false ) || \class_alias( BuyerFingerprintingService::class, 'WCPay\\Fraud_Prevention\\Buyer_Fingerprinting_Service', false );

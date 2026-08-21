@@ -5,12 +5,12 @@
  * @package WCPay\PaymentMethods\Configs\Definitions
  */
 
-namespace WCPay\PaymentMethods\Configs\Definitions;
+namespace Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions;
 
-use WCPay\PaymentMethods\Configs\Interfaces\PaymentMethodDefinitionInterface;
-use WCPay\PaymentMethods\Configs\Constants\PaymentMethodCapability;
-use WCPay\PaymentMethods\Configs\Utils\PaymentMethodUtils;
-use WCPay\Constants\Country_Test_Cards;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Interfaces\PaymentMethodDefinitionInterface;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Constants\PaymentMethodCapability;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Utils\PaymentMethodUtils;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CountryTestCards;
 
 /**
  * Class implementing the Card payment method definition.
@@ -61,7 +61,7 @@ class CardDefinition implements PaymentMethodDefinitionInterface {
 	 * @return string
 	 */
 	public static function get_title( ?string $_unused_account_country = null ): string {
-		return __( 'Card', 'woocommerce-payments' );
+		return __( 'Card', 'woocommerce' );
 	}
 
 	/**
@@ -82,10 +82,10 @@ class CardDefinition implements PaymentMethodDefinitionInterface {
 
 		$details       = $payment_details[ self::get_id() ];
 		$funding_types = [
-			'credit'  => __( 'credit', 'woocommerce-payments' ),
-			'debit'   => __( 'debit', 'woocommerce-payments' ),
-			'prepaid' => __( 'prepaid', 'woocommerce-payments' ),
-			'unknown' => __( 'unknown', 'woocommerce-payments' ),
+			'credit'  => __( 'credit', 'woocommerce' ),
+			'debit'   => __( 'debit', 'woocommerce' ),
+			'prepaid' => __( 'prepaid', 'woocommerce' ),
+			'unknown' => __( 'unknown', 'woocommerce' ),
 		];
 
 		$card_network = $details['display_brand'] ?? $details['network'] ?? $details['networks']['preferred'] ?? $details['networks']['available'][0] ?? 'card';
@@ -94,7 +94,7 @@ class CardDefinition implements PaymentMethodDefinitionInterface {
 
 		$payment_method_title = sprintf(
 			// Translators: %1$s card brand, %2$s card funding (prepaid, credit, etc.).
-			__( '%1$s %2$s card', 'woocommerce-payments' ),
+			__( '%1$s %2$s card', 'woocommerce' ),
 			ucwords( $card_network ),
 			$funding_types[ $details['funding'] ?? 'unknown' ]
 		);
@@ -110,7 +110,7 @@ class CardDefinition implements PaymentMethodDefinitionInterface {
 	 * @return string
 	 */
 	public static function get_settings_label( ?string $_unused_account_country = null ): string {
-		return __( 'Credit / Debit Cards', 'woocommerce-payments' );
+		return __( 'Credit / Debit Cards', 'woocommerce' );
 	}
 
 	/**
@@ -122,7 +122,7 @@ class CardDefinition implements PaymentMethodDefinitionInterface {
 	public static function get_description( ?string $_unused_account_country = null ): string {
 		return __(
 			'Let your customers pay with major credit and debit cards without leaving your store.',
-			'woocommerce-payments'
+			'woocommerce'
 		);
 	}
 
@@ -201,11 +201,11 @@ class CardDefinition implements PaymentMethodDefinitionInterface {
 	 * @return string HTML string containing testing instructions
 	 */
 	public static function get_testing_instructions( string $account_country ): string {
-		$test_card_number = Country_Test_Cards::get_test_card_for_country( $account_country );
+		$test_card_number = CountryTestCards::get_test_card_for_country( $account_country );
 
 		return sprintf(
 			// Translators: %s is a test card number.
-			__( 'Use test card <number>%s</number> or refer to our <a>testing guide</a>.', 'woocommerce-payments' ),
+			__( 'Use test card <number>%s</number> or refer to our <a>testing guide</a>.', 'woocommerce' ),
 			$test_card_number
 		);
 	}
@@ -255,3 +255,5 @@ class CardDefinition implements PaymentMethodDefinitionInterface {
 		return null;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\PaymentMethods\\Configs\\Definitions\\CardDefinition', false ) || \class_alias( CardDefinition::class, 'WCPay\\PaymentMethods\\Configs\\Definitions\\CardDefinition', false );

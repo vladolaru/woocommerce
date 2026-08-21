@@ -5,15 +5,15 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Internal\Service;
+namespace Automattic\WooCommerce\Internal\WooPayments\Service;
 
 use WC_Order_Item;
 use WC_Order_Item_Product;
 use WC_Order_Item_Fee;
-use WC_Payments_Account;
-use WC_Payments_Utils;
-use WCPay\Exceptions\Order_Not_Found_Exception;
-use WCPay\Internal\Proxy\LegacyProxy;
+use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\Utils;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\OrderNotFoundException;
+use Automattic\WooCommerce\Internal\WooPayments\Proxy\LegacyProxy;
 
 /**
  * Service for generating Level 3 data from orders.
@@ -29,7 +29,7 @@ class Level3Service {
 	/**
 	 * WC_Payments_Account instance to get information about the account
 	 *
-	 * @var WC_Payments_Account
+	 * @var Account
 	 */
 	private $account;
 
@@ -44,12 +44,12 @@ class Level3Service {
 	 * Service constructor.
 	 *
 	 * @param OrderService        $order_service Order service.
-	 * @param WC_Payments_Account $account       WooPayments account.
+	 * @param Account $account       WooPayments account.
 	 * @param LegacyProxy         $legacy_proxy  Legacy proxy.
 	 */
 	public function __construct(
 		OrderService $order_service,
-		WC_Payments_Account $account,
+		Account $account,
 		LegacyProxy $legacy_proxy
 	) {
 		$this->order_service = $order_service;
@@ -62,7 +62,7 @@ class Level3Service {
 	 *
 	 * @param int $order_id The order that is being paid for.
 	 * @return array        The level 3 data to send to the API.
-	 * @throws Order_Not_Found_Exception
+	 * @throws OrderNotFoundException
 	 */
 	public function get_data_from_order( int $order_id ): array {
 		$order = $this->order_service->_deprecated_get_order( $order_id );
@@ -92,13 +92,13 @@ class Level3Service {
 
 		// The customer’s U.S. shipping ZIP code.
 		$shipping_address_zip = $order->get_shipping_postcode();
-		if ( WC_Payments_Utils::is_valid_us_zip_code( $shipping_address_zip ) ) {
+		if ( Utils::is_valid_us_zip_code( $shipping_address_zip ) ) {
 			$level3_data['shipping_address_zip'] = $shipping_address_zip;
 		}
 
 		// The merchant’s U.S. shipping ZIP code.
 		$store_postcode = $this->legacy_proxy->call_function( 'get_option', 'woocommerce_store_postcode' );
-		if ( WC_Payments_Utils::is_valid_us_zip_code( $store_postcode ) ) {
+		if ( Utils::is_valid_us_zip_code( $store_postcode ) ) {
 			$level3_data['shipping_from_zip'] = $store_postcode;
 		}
 
@@ -189,7 +189,7 @@ class Level3Service {
 			if ( $difference > 0 ) {
 				$line_items[] = (object) [
 					'product_code'        => 'rounding-fix',
-					'product_description' => __( 'Rounding fix', 'woocommerce-payments' ),
+					'product_description' => __( 'Rounding fix', 'woocommerce' ),
 					'unit_cost'           => $difference,
 					'quantity'            => 1,
 					'tax_amount'          => 0,
@@ -240,6 +240,8 @@ class Level3Service {
 	 * @return int The amount in cents.
 	 */
 	private function prepare_amount( float $amount, string $currency ): int {
-		return WC_Payments_Utils::prepare_amount( $amount, $currency );
+		return Utils::prepare_amount( $amount, $currency );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Internal\\Service\\Level3Service', false ) || \class_alias( Level3Service::class, 'WCPay\\Internal\\Service\\Level3Service', false );

@@ -5,6 +5,10 @@
  * @package WooCommerce\Payments\Tests
  */
 
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Admin;
+
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+
 /**
  * Tests for the export_id route parameter regex used in transaction report
  * download endpoints.
@@ -14,7 +18,7 @@
  *  - Block path traversal via literal separators (/ and \) and percent-encoded
  *    variants (%2f, %5c, %2e%2e%2f, etc.) by rejecting the % character.
  */
-class WC_REST_Payments_Download_Export_Id_Route_Test extends WCPAY_UnitTestCase {
+class WcRestPaymentsDownloadExportIdRouteTest extends WooPaymentsUnitTestCase {
 
 	/**
 	 * The regex that the export_id capture group uses in download routes.

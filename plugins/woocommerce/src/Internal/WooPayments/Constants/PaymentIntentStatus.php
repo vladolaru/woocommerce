@@ -5,7 +5,7 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Constants;
+namespace Automattic\WooCommerce\Internal\WooPayments\Constants;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -15,10 +15,12 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Payment_Intent_Status was deprecated in favor of Intent_Status.
  *
  * @deprecated 6.4.0
- * @see Intent_Status
+ * @see IntentStatus
  *
  * @phpstan-immutable
  */
-class Payment_Intent_Status extends Intent_Status {
+class PaymentIntentStatus extends IntentStatus {
 
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Constants\\Payment_Intent_Status', false ) || \class_alias( PaymentIntentStatus::class, 'WCPay\\Constants\\Payment_Intent_Status', false );

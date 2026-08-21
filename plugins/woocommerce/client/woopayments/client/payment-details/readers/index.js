@@ -39,7 +39,7 @@ const PaymentCardReaderChargeDetails = ( props ) => {
 					<CardBody>
 						{ __(
 							'Readers details not loaded',
-							'woocommerce-payments'
+							'woocommerce'
 						) }
 					</CardBody>
 				</Card>
@@ -62,25 +62,25 @@ const RenderPaymentCardReaderChargeDetails = ( props ) => {
 	const headers = [
 		{
 			key: 'reader_id',
-			label: __( 'Reader id', 'woocommerce-payments' ),
+			label: __( 'Reader id', 'woocommerce' ),
 			visible: true,
 			isLeftAligned: true,
 		},
 		{
 			key: 'status',
-			label: __( 'Status', 'woocommerce-payments' ),
+			label: __( 'Status', 'woocommerce' ),
 			visible: true,
 			isLeftAligned: true,
 		},
 		{
 			key: 'count',
-			label: __( 'Transactions', 'woocommerce-payments' ),
+			label: __( 'Transactions', 'woocommerce' ),
 			visible: true,
 			isLeftAligned: true,
 		},
 		{
 			key: 'fee',
-			label: __( 'Fee', 'woocommerce-payments' ),
+			label: __( 'Fee', 'woocommerce' ),
 			visible: true,
 			isLeftAligned: true,
 		},
@@ -137,7 +137,7 @@ const RenderPaymentCardReaderChargeDetails = ( props ) => {
 			<TestModeNotice currentPage="payments" isDetailsView={ true } />
 			<TableCard
 				className="transactions-list woocommerce-report-table has-search"
-				title={ __( 'Card readers', 'woocommerce-payments' ) }
+				title={ __( 'Card readers', 'woocommerce' ) }
 				isLoading={ isLoading }
 				rowsPerPage={ parseInt( getQuery().per_page ?? '', 10 ) || 25 }
 				totalRows={ rows.length }

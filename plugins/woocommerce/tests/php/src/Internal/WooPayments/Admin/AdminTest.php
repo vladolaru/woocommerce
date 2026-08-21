@@ -5,71 +5,85 @@
  * @package WooCommerce\Payments\Tests
  */
 
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Admin;
+
 use PHPUnit\Framework\MockObject\MockObject;
-use WCPay\Database_Cache;
+use Automattic\WooCommerce\Internal\WooPayments\DatabaseCache;
 use Automattic\Jetpack\Constants;
+use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\Admin\Admin;
+use Automattic\WooCommerce\Internal\WooPayments\Admin\AdminSettings;
+use Automattic\WooCommerce\Internal\WooPayments\Features;
+use Automattic\WooCommerce\Internal\WooPayments\FraudService;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\IncentivesService;
+use Automattic\WooCommerce\Internal\WooPayments\OnboardingService;
+use Automattic\WooCommerce\Internal\WooPayments\OrderService;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethodPromotionsService;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
 
 /**
  * WC_Payments_Admin unit tests.
  */
-class WC_Payments_Admin_Test extends WCPAY_UnitTestCase {
+class AdminTest extends WooPaymentsUnitTestCase {
 
 	/**
-	 * @var WC_Payments_Account|MockObject
+	 * @var Account|MockObject
 	 */
 	private $mock_account;
 
 	/**
-	 * @var WC_Payment_Gateway_WCPay|MockObject
+	 * @var Gateway|MockObject
 	 */
 	private $mock_gateway;
 
 	/**
 	 * Mock WC_Payments_API_Client.
 	 *
-	 * @var WC_Payments_API_Client|MockObject
+	 * @var ApiClient|MockObject
 	 */
 	private $mock_api_client;
 
 	/**
 	 * Mock Onboarding Service.
 	 *
-	 * @var WC_Payments_Onboarding_Service|MockObject;
+	 * @var OnboardingService|MockObject;
 	 */
 	private $mock_onboarding_service;
 
 	/**
 	 * Mock Order Service.
 	 *
-	 * @var WC_Payments_Order_Service|MockObject;
+	 * @var OrderService|MockObject;
 	 */
 	private $mock_order_service;
 
 	/**
 	 * Mock Incentives Service.
 	 *
-	 * @var WC_Payments_Incentives_Service|MockObject;
+	 * @var IncentivesService|MockObject;
 	 */
 	private $mock_incentives_service;
 
 	/**
 	 * Mock Fraud Service.
 	 *
-	 * @var WC_Payments_Fraud_Service|MockObject;
+	 * @var FraudService|MockObject;
 	 */
 	private $mock_fraud_service;
 
 	/**
 	 * Mock PM Promotions Service.
 	 *
-	 * @var WC_Payments_PM_Promotions_Service|MockObject;
+	 * @var PaymentMethodPromotionsService|MockObject;
 	 */
 	private $mock_pm_promotions_service;
 
 	/**
 	 * Mock database cache.
 	 *
-	 * @var Database_Cache|MockObject;
+	 * @var DatabaseCache|MockObject;
 	 */
 	private $mock_database_cache;
 
@@ -81,7 +95,7 @@ class WC_Payments_Admin_Test extends WCPAY_UnitTestCase {
 	private $current_screen_backup;
 
 	/**
-	 * @var WC_Payments_Admin
+	 * @var Admin
 	 */
 	private $payments_admin;
 
@@ -98,39 +112,39 @@ class WC_Payments_Admin_Test extends WCPAY_UnitTestCase {
 			do_action( 'current_screen', $GLOBALS['current_screen'] ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
 		}
 
-		$this->mock_api_client = $this->getMockBuilder( WC_Payments_API_Client::class )
+		$this->mock_api_client = $this->getMockBuilder( ApiClient::class )
 			->disableOriginalConstructor()
 			->getMock();
 
-		$this->mock_gateway = $this->getMockBuilder( WC_Payment_Gateway_WCPay::class )
+		$this->mock_gateway = $this->getMockBuilder( Gateway::class )
 			->disableOriginalConstructor()
 			->getMock();
 
-		$this->mock_account = $this->getMockBuilder( WC_Payments_Account::class )
+		$this->mock_account = $this->getMockBuilder( Account::class )
 			->disableOriginalConstructor()
 			->getMock();
 
-		$this->mock_onboarding_service = $this->getMockBuilder( WC_Payments_Onboarding_Service::class )
+		$this->mock_onboarding_service = $this->getMockBuilder( OnboardingService::class )
 			->disableOriginalConstructor()
 			->getMock();
 
-		$this->mock_order_service = $this->getMockBuilder( WC_Payments_Order_Service::class )
+		$this->mock_order_service = $this->getMockBuilder( OrderService::class )
 			->disableOriginalConstructor()
 			->getMock();
 
-		$this->mock_incentives_service = $this->getMockBuilder( WC_Payments_Incentives_Service::class )
+		$this->mock_incentives_service = $this->getMockBuilder( IncentivesService::class )
 			->disableOriginalConstructor()
 			->getMock();
 
-		$this->mock_fraud_service = $this->getMockBuilder( WC_Payments_Fraud_Service::class )
+		$this->mock_fraud_service = $this->getMockBuilder( FraudService::class )
 			->disableOriginalConstructor()
 			->getMock();
 
-		$this->mock_pm_promotions_service = $this->getMockBuilder( WC_Payments_PM_Promotions_Service::class )
+		$this->mock_pm_promotions_service = $this->getMockBuilder( PaymentMethodPromotionsService::class )
 			->disableOriginalConstructor()
 			->getMock();
 
-		$this->mock_database_cache = $this->getMockBuilder( Database_Cache::class )
+		$this->mock_database_cache = $this->getMockBuilder( DatabaseCache::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -142,7 +156,7 @@ class WC_Payments_Admin_Test extends WCPAY_UnitTestCase {
 			]
 		);
 
-		$this->payments_admin = new WC_Payments_Admin(
+		$this->payments_admin = new Admin(
 			$this->mock_api_client,
 			$this->mock_gateway,
 			$this->mock_account,
@@ -175,7 +189,7 @@ class WC_Payments_Admin_Test extends WCPAY_UnitTestCase {
 		$this->payments_admin->add_payments_menu();
 
 		$item_names_by_urls = wp_list_pluck( $submenu['wc-admin&path=/payments/overview'], 0, 2 );
-		$settings_item_name = $item_names_by_urls[ WC_Payments_Admin_Settings::get_settings_url() ];
+		$settings_item_name = $item_names_by_urls[ AdminSettings::get_settings_url() ];
 
 		$this->assertEquals( 'Settings', $settings_item_name );
 	}
@@ -204,7 +218,7 @@ class WC_Payments_Admin_Test extends WCPAY_UnitTestCase {
 		$this->payments_admin->add_payments_menu();
 
 		$item_names_by_urls = wp_list_pluck( $menu, 0, 2 );
-		$this->assertEquals( 'Payments' . WC_Payments_Admin::MENU_NOTIFICATION_BADGE, $item_names_by_urls['wc-admin&path=/payments/connect'] );
+		$this->assertEquals( 'Payments' . Admin::MENU_NOTIFICATION_BADGE, $item_names_by_urls['wc-admin&path=/payments/connect'] );
 		$this->assertArrayNotHasKey( 'wc-admin&path=/payments/overview', $item_names_by_urls );
 	}
 
@@ -230,7 +244,7 @@ class WC_Payments_Admin_Test extends WCPAY_UnitTestCase {
 		global $submenu;
 
 		add_filter(
-			'pre_option_' . WC_Payments_Features::REPORTS_AREA_FLAG_NAME,
+			'pre_option_' . Features::REPORTS_AREA_FLAG_NAME,
 			function () {
 				return '1';
 			}
@@ -246,7 +260,7 @@ class WC_Payments_Admin_Test extends WCPAY_UnitTestCase {
 		try {
 			$this->payments_admin->add_payments_menu();
 
-			$item_names_by_urls = wp_list_pluck( $submenu[ WC_Payments_Admin::PAYMENTS_SUBMENU_SLUG ], 0, 2 );
+			$item_names_by_urls = wp_list_pluck( $submenu[ Admin::PAYMENTS_SUBMENU_SLUG ], 0, 2 );
 
 			// These pages should be registered for rejected/under-review accounts.
 			$this->assertArrayHasKey( 'wc-admin&path=/payments/overview', $item_names_by_urls );
@@ -259,7 +273,7 @@ class WC_Payments_Admin_Test extends WCPAY_UnitTestCase {
 			$this->assertArrayNotHasKey( 'wc-admin&path=/payments/settings/regular', $item_names_by_urls );
 			$this->assertArrayNotHasKey( 'wc-admin&path=/payments/documents', $item_names_by_urls );
 		} finally {
-			remove_all_filters( 'pre_option_' . WC_Payments_Features::REPORTS_AREA_FLAG_NAME );
+			remove_all_filters( 'pre_option_' . Features::REPORTS_AREA_FLAG_NAME );
 		}
 	}
 
@@ -280,14 +294,14 @@ class WC_Payments_Admin_Test extends WCPAY_UnitTestCase {
 
 		$this->payments_admin->add_payments_menu();
 
-		$item_names_by_urls = wp_list_pluck( $submenu[ WC_Payments_Admin::PAYMENTS_SUBMENU_SLUG ], 0, 2 );
+		$item_names_by_urls = wp_list_pluck( $submenu[ Admin::PAYMENTS_SUBMENU_SLUG ], 0, 2 );
 
 		$this->assertArrayNotHasKey( 'wc-admin&path=/payments/reports', $item_names_by_urls );
 	}
 
 	public function test_reports_route_redirects_when_feature_flag_is_enabled_but_account_is_invalid() {
 		add_filter(
-			'pre_option_' . WC_Payments_Features::REPORTS_AREA_FLAG_NAME,
+			'pre_option_' . Features::REPORTS_AREA_FLAG_NAME,
 			function () {
 				return '1';
 			}
@@ -313,7 +327,7 @@ class WC_Payments_Admin_Test extends WCPAY_UnitTestCase {
 			$this->assertTrue( $this->payments_admin->maybe_redirect_from_payments_admin_child_pages() );
 		} finally {
 			$_GET = [];
-			remove_all_filters( 'pre_option_' . WC_Payments_Features::REPORTS_AREA_FLAG_NAME );
+			remove_all_filters( 'pre_option_' . Features::REPORTS_AREA_FLAG_NAME );
 		}
 	}
 
@@ -321,7 +335,7 @@ class WC_Payments_Admin_Test extends WCPAY_UnitTestCase {
 		global $submenu;
 
 		add_filter(
-			'pre_option_' . WC_Payments_Features::REPORTS_AREA_FLAG_NAME,
+			'pre_option_' . Features::REPORTS_AREA_FLAG_NAME,
 			function () {
 				return '1';
 			}
@@ -335,11 +349,11 @@ class WC_Payments_Admin_Test extends WCPAY_UnitTestCase {
 		try {
 			$this->payments_admin->add_payments_menu();
 
-			$item_names_by_urls = wp_list_pluck( $submenu[ WC_Payments_Admin::PAYMENTS_SUBMENU_SLUG ], 0, 2 );
+			$item_names_by_urls = wp_list_pluck( $submenu[ Admin::PAYMENTS_SUBMENU_SLUG ], 0, 2 );
 
 			$this->assertArrayHasKey( 'wc-admin&path=/payments/reports', $item_names_by_urls );
 		} finally {
-			remove_all_filters( 'pre_option_' . WC_Payments_Features::REPORTS_AREA_FLAG_NAME );
+			remove_all_filters( 'pre_option_' . Features::REPORTS_AREA_FLAG_NAME );
 		}
 	}
 
@@ -473,7 +487,7 @@ class WC_Payments_Admin_Test extends WCPAY_UnitTestCase {
 		$this->mock_account->method( 'has_working_jetpack_connection' )->willReturn( true );
 		$this->payments_admin->add_payments_menu();
 
-		$item_names_by_urls = wp_list_pluck( $submenu[ WC_Payments_Admin::PAYMENTS_SUBMENU_SLUG ], 0, 2 );
+		$item_names_by_urls = wp_list_pluck( $submenu[ Admin::PAYMENTS_SUBMENU_SLUG ], 0, 2 );
 		$dispute_query_args = [
 			'page'   => 'wc-admin',
 			'path'   => '%2Fpayments%2Fdisputes',
@@ -486,7 +500,7 @@ class WC_Payments_Admin_Test extends WCPAY_UnitTestCase {
 		$this->assertArrayHasKey( $dispute_url, $item_names_by_urls );
 
 		// The expected badge content should include 4 disputes needing a response.
-		$expected_badge = sprintf( WC_Payments_Admin::UNRESOLVED_NOTIFICATION_BADGE_FORMAT, 4 );
+		$expected_badge = sprintf( Admin::UNRESOLVED_NOTIFICATION_BADGE_FORMAT, 4 );
 
 		$this->assertSame( 'Disputes' . $expected_badge, $item_names_by_urls[ $dispute_url ] );
 	}
@@ -515,7 +529,7 @@ class WC_Payments_Admin_Test extends WCPAY_UnitTestCase {
 		$this->mock_account->method( 'has_working_jetpack_connection' )->willReturn( true );
 		$this->payments_admin->add_payments_menu();
 
-		$item_names_by_urls = wp_list_pluck( $submenu[ WC_Payments_Admin::PAYMENTS_SUBMENU_SLUG ], 0, 2 );
+		$item_names_by_urls = wp_list_pluck( $submenu[ Admin::PAYMENTS_SUBMENU_SLUG ], 0, 2 );
 		$dispute_menu_item  = $item_names_by_urls['wc-admin&path=/payments/disputes'];
 
 		$this->assertEquals( 'Disputes', $dispute_menu_item );
@@ -557,7 +571,7 @@ class WC_Payments_Admin_Test extends WCPAY_UnitTestCase {
 		$this->mock_account->method( 'has_working_jetpack_connection' )->willReturn( true );
 		$this->payments_admin->add_payments_menu();
 
-		$item_names_by_urls = wp_list_pluck( $submenu[ WC_Payments_Admin::PAYMENTS_SUBMENU_SLUG ], 0, 2 );
+		$item_names_by_urls = wp_list_pluck( $submenu[ Admin::PAYMENTS_SUBMENU_SLUG ], 0, 2 );
 
 		$transactions_url = 'wc-admin&path=/payments/transactions';
 
@@ -565,7 +579,7 @@ class WC_Payments_Admin_Test extends WCPAY_UnitTestCase {
 		$this->assertArrayHasKey( $transactions_url, $item_names_by_urls );
 
 		// The expected badge content should include 3 uncaptured transactions.
-		$expected_badge = sprintf( WC_Payments_Admin::UNRESOLVED_NOTIFICATION_BADGE_FORMAT, 3 );
+		$expected_badge = sprintf( Admin::UNRESOLVED_NOTIFICATION_BADGE_FORMAT, 3 );
 
 		$this->assertSame( 'Transactions' . $expected_badge, $item_names_by_urls[ $transactions_url ] );
 	}
@@ -601,7 +615,7 @@ class WC_Payments_Admin_Test extends WCPAY_UnitTestCase {
 		$this->mock_account->method( 'has_working_jetpack_connection' )->willReturn( true );
 		$this->payments_admin->add_payments_menu();
 
-		$item_names_by_urls     = wp_list_pluck( $submenu[ WC_Payments_Admin::PAYMENTS_SUBMENU_SLUG ], 0, 2 );
+		$item_names_by_urls     = wp_list_pluck( $submenu[ Admin::PAYMENTS_SUBMENU_SLUG ], 0, 2 );
 		$transactions_menu_item = $item_names_by_urls['wc-admin&path=/payments/transactions'];
 
 		$this->assertSame( 'Transactions', $transactions_menu_item );

@@ -5,7 +5,7 @@
  * @package WooCommerce\Payments\Tests
  */
 
-namespace WCPay\Tests\PaymentMethods\Configs;
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\PaymentMethods\Configs\Mocks;
 
 /**
  * Invalid mock class that doesn't implement the interface.

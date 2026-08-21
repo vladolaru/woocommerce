@@ -25,11 +25,11 @@ export const filterActions = {
 
 const radioOptions = [
 	{
-		label: __( 'Authorize and hold for review', 'woocommerce-payments' ),
+		label: __( 'Authorize and hold for review', 'woocommerce' ),
 		value: filterActions.REVIEW,
 	},
 	{
-		label: __( 'Block Payment', 'woocommerce-payments' ),
+		label: __( 'Block Payment', 'woocommerce' ),
 		value: filterActions.BLOCK,
 	},
 ];
@@ -99,7 +99,7 @@ const FraudProtectionRuleToggle: React.FC<
 							<strong>
 								{ __(
 									'Filter action',
-									'woocommerce-payments'
+									'woocommerce'
 								) }
 							</strong>
 

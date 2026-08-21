@@ -5,38 +5,44 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\WooPay\WooPay_Session;
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments;
+
+use Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPaySession;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\OrderHelper;
+use WP_REST_Request;
 
 /**
  * WC_Payments unit tests.
  */
-class WC_Payments_Test extends WCPAY_UnitTestCase {
+class WooPaymentsTest extends WooPaymentsUnitTestCase {
 
 	const EXPECTED_WOOPAY_HOOKS = [
-		'wc_ajax_wcpay_init_woopay'        => [ WooPay_Session::class, 'ajax_init_woopay' ],
-		'wc_ajax_wcpay_get_woopay_session' => [ WooPay_Session::class, 'ajax_get_woopay_session' ],
+		'wc_ajax_wcpay_init_woopay'        => [ 'WCPay\\WooPay\\WooPay_Session', 'ajax_init_woopay' ],
+		'wc_ajax_wcpay_get_woopay_session' => [ 'WCPay\\WooPay\\WooPay_Session', 'ajax_get_woopay_session' ],
 	];
 
 	public function set_up() {
 		// Mock the main class's cache service.
-		$this->_cache        = WC_Payments::get_database_cache();
-		$this->_card_gateway = WC_Payments::get_gateway();
-		$this->mock_cache    = $this->createMock( WCPay\Database_Cache::class );
-		WC_Payments::set_database_cache( $this->mock_cache );
+		$this->_cache        = WooPayments::get_database_cache();
+		$this->_card_gateway = WooPayments::get_gateway();
+		$this->mock_cache    = $this->createMock( \Automattic\WooCommerce\Internal\WooPayments\DatabaseCache::class );
+		WooPayments::set_database_cache( $this->mock_cache );
 	}
 
 	public function tear_down() {
 		// Restore the cache service in the main class.
-		WC_Payments::set_database_cache( $this->_cache );
-		WC_Payments::set_gateway( $this->_card_gateway );
-		WC_Payments::mode()->live();
+		WooPayments::set_database_cache( $this->_cache );
+		WooPayments::set_gateway( $this->_card_gateway );
+		WooPayments::mode()->live();
 		parent::tear_down();
 	}
 
 	public function test_it_runs_upgrade_routines_during_init_at_priority_10() {
 		$install_actions_priority = has_action(
 			'init',
-			[ WC_Payments::class, 'install_actions' ]
+			[ 'WC_Payments', 'install_actions' ]
 		);
 
 		$this->assertEquals( 10, $install_actions_priority );
@@ -46,13 +52,13 @@ class WC_Payments_Test extends WCPAY_UnitTestCase {
 		update_option( 'woocommerce_woocommerce_payments_version', '1.0.0' );
 
 		$upgrade_run_count = did_action( 'woocommerce_woocommerce_payments_updated' );
-		WC_Payments::install_actions();
+		WooPayments::install_actions();
 		$this->assertEquals( $upgrade_run_count + 1, did_action( 'woocommerce_woocommerce_payments_updated' ) );
 	}
 
 	public function test_it_registers_woopay_hooks_if_feature_flag_is_enabled() {
 		// Enable dev mode so nonce check is disabled.
-		WC_Payments::mode()->dev();
+		WooPayments::mode()->dev();
 
 		$this->set_woopay_enabled( true );
 
@@ -81,7 +87,7 @@ class WC_Payments_Test extends WCPAY_UnitTestCase {
 		$this->mock_cache->expects( $this->never() )->method( 'get' );
 
 		add_filter( 'wp_doing_cron', '__return_true' );
-		WC_Payments::maybe_display_express_checkout_buttons();
+		WooPayments::maybe_display_express_checkout_buttons();
 		remove_filter( 'wp_doing_cron', '__return_true' );
 	}
 
@@ -91,43 +97,43 @@ class WC_Payments_Test extends WCPAY_UnitTestCase {
 			->with( 'wcpay_account_data', true )
 			->willReturn( null );
 
-		WC_Payments::maybe_display_express_checkout_buttons();
+		WooPayments::maybe_display_express_checkout_buttons();
 	}
 
 	public function test_it_skips_stripe_link_gateway_registration() {
-		$all_gateways_before_registration = count( WC_Payments::get_payment_method_map() );
-		$card_gateway_mock                = $this->createMock( WC_Payment_Gateway_WCPay::class );
+		$all_gateways_before_registration = count( WooPayments::get_payment_method_map() );
+		$card_gateway_mock                = $this->createMock( Gateway::class );
 
 		$card_gateway_mock
 			->expects( $this->once() )
 			->method( 'get_stripe_id' )
 			->willReturn( 'card' );
-		WC_Payments::set_gateway( $card_gateway_mock );
+		WooPayments::set_gateway( $card_gateway_mock );
 
-		$registered_gateways = WC_Payments::register_gateway( [] );
+		$registered_gateways = WooPayments::register_gateway( [] );
 
 		$this->assertCount( $all_gateways_before_registration - 1, $registered_gateways );
-		$this->assertInstanceOf( WC_Payment_Gateway_WCPay::class, $registered_gateways[0] );
+		$this->assertInstanceOf( Gateway::class, $registered_gateways[0] );
 		$this->assertEquals( $registered_gateways[0]->get_stripe_id(), 'card' );
 	}
 
 	public function test_fit_card_brand_icon_for_printable_order_receipt_updates_wcpay_receipt_css() {
-		$order = WC_Helper_Order::create_order();
-		$order->set_payment_method( WC_Payment_Gateway_WCPay::GATEWAY_ID );
+		$order = OrderHelper::create_order();
+		$order->set_payment_method( Gateway::GATEWAY_ID );
 
-		$result = WC_Payments::fit_card_brand_icon_for_printable_order_receipt( '.card-icon { width: 2rem; }', $order );
+		$result = WooPayments::fit_card_brand_icon_for_printable_order_receipt( '.card-icon { width: 2rem; }', $order );
 
 		$this->assertStringContainsString( 'background-position: center', $result );
 		$this->assertStringContainsString( 'background-size: contain', $result );
 	}
 
 	public function test_fit_card_brand_icon_for_printable_order_receipt_leaves_non_wcpay_receipts_unchanged() {
-		$order = WC_Helper_Order::create_order();
+		$order = OrderHelper::create_order();
 		$order->set_payment_method( 'bacs' );
 
 		$css = '.card-icon { width: 2rem; }';
 
-		$this->assertSame( $css, WC_Payments::fit_card_brand_icon_for_printable_order_receipt( $css, $order ) );
+		$this->assertSame( $css, WooPayments::fit_card_brand_icon_for_printable_order_receipt( $css, $order ) );
 	}
 
 	public function test_rest_endpoints_validate_nonce() {
@@ -174,9 +180,9 @@ class WC_Payments_Test extends WCPAY_UnitTestCase {
 
 		$this->mock_cache->method( 'get' )->willReturn( [ 'platform_checkout_eligible' => $is_enabled ] );
 		// Testing feature flag, so woopay setting should always be on.
-		WC_Payments::get_gateway()->update_option( 'platform_checkout', 'yes' );
+		WooPayments::get_gateway()->update_option( 'platform_checkout', 'yes' );
 
-		WC_Payments::maybe_register_woopay_hooks();
+		WooPayments::maybe_register_woopay_hooks();
 
 		// Trigger the addition of the disable nonce filter when appropriate.
 		apply_filters( 'rest_request_before_callbacks', [], [], new WP_REST_Request() ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.HookCommentWrongStyle
@@ -190,24 +196,24 @@ class WC_Payments_Test extends WCPAY_UnitTestCase {
 
 		// Testing woopay, so feature flag should always be on.
 		$this->mock_cache->method( 'get' )->willReturn( [ 'platform_checkout_eligible' => true ] );
-		WC_Payments::get_gateway()->update_option( 'platform_checkout', $is_enabled ? 'yes' : 'no' );
+		WooPayments::get_gateway()->update_option( 'platform_checkout', $is_enabled ? 'yes' : 'no' );
 
-		WC_Payments::maybe_register_woopay_hooks();
+		WooPayments::maybe_register_woopay_hooks();
 
 		// Trigger the addition of the disable nonce filter when appropriate.
 		apply_filters( 'rest_request_before_callbacks', [], [], new WP_REST_Request() ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.HookCommentWrongStyle
 	}
 
 	public function test_set_woopayments_gateways_before_other_gateways_when_not_in_ordering() {
-		$woopayments_gateway_ids = WC_Payments::get_woopayments_gateway_ids();
-		$main_gateway_id         = WC_Payments::get_gateway()->id;
+		$woopayments_gateway_ids = WooPayments::get_woopayments_gateway_ids();
+		$main_gateway_id         = WooPayments::get_gateway()->id;
 
 		$initial_ordering = [
 			'other_gateway_1' => 0,
 			'other_gateway_2' => 1,
 		];
 
-		$result = WC_Payments::order_woopayments_gateways( $initial_ordering );
+		$result = WooPayments::order_woopayments_gateways( $initial_ordering );
 
 		$this->assertContainsAllGateways( $woopayments_gateway_ids, $result );
 		$this->assertSequentialOrdering( $woopayments_gateway_ids, $result );
@@ -215,8 +221,8 @@ class WC_Payments_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_set_woopayments_gateways_after_main_gateway() {
-		$woopayments_gateway_ids = WC_Payments::get_woopayments_gateway_ids();
-		$main_gateway_id         = WC_Payments::get_gateway()->id;
+		$woopayments_gateway_ids = WooPayments::get_woopayments_gateway_ids();
+		$main_gateway_id         = WooPayments::get_gateway()->id;
 
 		$initial_ordering = [
 			'other_gateway_1' => 0,
@@ -224,7 +230,7 @@ class WC_Payments_Test extends WCPAY_UnitTestCase {
 			'other_gateway_2' => 2,
 		];
 
-		$result = WC_Payments::order_woopayments_gateways( $initial_ordering );
+		$result = WooPayments::order_woopayments_gateways( $initial_ordering );
 
 		$this->assertContainsAllGateways( $woopayments_gateway_ids, $result );
 		$this->assertSequentialOrdering( $woopayments_gateway_ids, $result );
@@ -233,10 +239,10 @@ class WC_Payments_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_set_woopayments_gateways_at_beginning_when_ordering_is_empty() {
-		$woopayments_gateway_ids = WC_Payments::get_woopayments_gateway_ids();
+		$woopayments_gateway_ids = WooPayments::get_woopayments_gateway_ids();
 		$initial_ordering        = [];
 
-		$result = WC_Payments::order_woopayments_gateways( $initial_ordering );
+		$result = WooPayments::order_woopayments_gateways( $initial_ordering );
 
 		$this->assertContainsAllGateways( $woopayments_gateway_ids, $result );
 		$this->assertSequentialOrdering( $woopayments_gateway_ids, $result );

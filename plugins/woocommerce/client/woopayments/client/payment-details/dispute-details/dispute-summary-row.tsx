@@ -35,11 +35,11 @@ const DisputeSummaryRow: React.FC< Props > = ( { dispute } ) => {
 
 	const columns = [
 		{
-			title: __( 'Dispute Amount', 'woocommerce-payments' ),
+			title: __( 'Dispute Amount', 'woocommerce' ),
 			content: formatExplicitCurrency( dispute.amount, dispute.currency ),
 		},
 		{
-			title: __( 'Disputed On', 'woocommerce-payments' ),
+			title: __( 'Disputed On', 'woocommerce' ),
 			content: dispute.created
 				? formatDateTimeFromTimestamp( dispute.created, {
 						separator: ', ',
@@ -48,7 +48,7 @@ const DisputeSummaryRow: React.FC< Props > = ( { dispute } ) => {
 				: '–',
 		},
 		{
-			title: __( 'Reason', 'woocommerce-payments' ),
+			title: __( 'Reason', 'woocommerce' ),
 			content: (
 				<>
 					{ disputeReason }
@@ -57,7 +57,7 @@ const DisputeSummaryRow: React.FC< Props > = ( { dispute } ) => {
 							buttonIcon={ <HelpOutlineIcon /> }
 							buttonLabel={ __(
 								'Learn more',
-								'woocommerce-payments'
+								'woocommerce'
 							) }
 							content={
 								<div className="dispute-reason-tooltip">
@@ -66,7 +66,7 @@ const DisputeSummaryRow: React.FC< Props > = ( { dispute } ) => {
 										<ExternalLink href="https://woocommerce.com/document/woopayments/fraud-and-disputes/managing-disputes/">
 											{ __(
 												'Learn more',
-												'woocommerce-payments'
+												'woocommerce'
 											) }
 										</ExternalLink>
 									</p>
@@ -78,7 +78,7 @@ const DisputeSummaryRow: React.FC< Props > = ( { dispute } ) => {
 			),
 		},
 		{
-			title: __( 'Respond By', 'woocommerce-payments' ),
+			title: __( 'Respond By', 'woocommerce' ),
 			content: (
 				<DisputeDueByDate dueBy={ dispute.evidence_details.due_by } />
 			),

@@ -35,7 +35,7 @@ const CurrencyPreview = ( {
 			: converted;
 		const charmed = rounded + parseFloat( charmValue );
 		return isNaN( charmed )
-			? __( 'Please enter a valid number', 'woocommerce-payments' )
+			? __( 'Please enter a valid number', 'woocommerce' )
 			: formatCurrency(
 					isZeroDecimalCurrency( targetCurrency.code )
 						? charmed

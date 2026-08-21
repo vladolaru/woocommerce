@@ -5,16 +5,21 @@
  * @package WooCommerce\Payments\Tests
  */
 
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Subscriptions;
+
+use Automattic\WooCommerce\Internal\WooPayments\Subscriptions\SubscriptionsAdminNotices;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+
 /**
  * Class WC_Payments_Subscriptions_Admin_Notices tests.
  */
-class WC_Payments_Subscriptions_Admin_Notices_Test extends WCPAY_UnitTestCase {
+class SubscriptionsAdminNoticesTest extends WooPaymentsUnitTestCase {
 	/**
 	 * Set up the test.
 	 */
 	public function set_up() {
 		parent::set_up();
-		require_once WCPAY_ABSPATH . 'includes/subscriptions/class-wc-payments-subscriptions-admin-notices.php';
+		require_once WCPAY_ABSPATH . '../src/Internal/WooPayments/Subscriptions/SubscriptionsAdminNotices.php';
 	}
 
 	/**
@@ -70,10 +75,10 @@ class WC_Payments_Subscriptions_Admin_Notices_Test extends WCPAY_UnitTestCase {
 	/**
 	 * Get a mock of the admin notices class.
 	 *
-	 * @return WC_Payments_Subscriptions_Admin_Notices|\PHPUnit\Framework\MockObject\MockObject
+	 * @return SubscriptionsAdminNotices|\PHPUnit\Framework\MockObject\MockObject
 	 */
 	private function get_admin_notices_mock() {
-		return $this->getMockBuilder( WC_Payments_Subscriptions_Admin_Notices::class )
+		return $this->getMockBuilder( SubscriptionsAdminNotices::class )
 			->onlyMethods( [ 'is_bundled_subscriptions_enabled', 'get_screen_id', 'get_wcpay_version' ] )
 			->getMock();
 	}

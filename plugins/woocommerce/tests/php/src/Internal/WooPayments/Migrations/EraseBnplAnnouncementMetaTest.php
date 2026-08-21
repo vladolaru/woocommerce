@@ -5,23 +5,23 @@
  * @package WooCommerce\Payments\Tests
  */
 
-namespace unit\migrations;
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Migrations;
 
-use WCPay\Migrations\Erase_Bnpl_Announcement_Meta;
-use WCPAY_UnitTestCase;
+use Automattic\WooCommerce\Internal\WooPayments\Migrations\EraseBnplAnnouncementMeta;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
 
 /**
  * WCPay\Migrations\Erase_Bnpl_Announcement_Meta unit tests.
  */
-class Erase_Bnpl_Announcement_Meta_Test extends WCPAY_UnitTestCase {
+class EraseBnplAnnouncementMetaTest extends WooPaymentsUnitTestCase {
 
 	/**
-	 * @var Erase_Bnpl_Announcement_Meta
+	 * @var EraseBnplAnnouncementMeta
 	 */
 	private $migration;
 
 	public function set_up() {
-		$this->migration = new Erase_Bnpl_Announcement_Meta();
+		$this->migration = new EraseBnplAnnouncementMeta();
 		set_transient( 'wcpay_bnpl_april15_successful_purchases_count', '5', 10 * DAY_IN_SECONDS );
 		add_user_meta( 1, '__unrelated_meta', 'fake-value', true );
 		// adding the meta for a couple of users, just in case.

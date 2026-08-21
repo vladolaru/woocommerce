@@ -5,13 +5,13 @@
  * @package WCPay\PaymentMethods\Configs\Definitions
  */
 
-namespace WCPay\PaymentMethods\Configs\Definitions;
+namespace Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions;
 
-use WCPay\Constants\Country_Code;
-use WCPay\Constants\Currency_Code;
-use WCPay\PaymentMethods\Configs\Interfaces\PaymentMethodDefinitionInterface;
-use WCPay\PaymentMethods\Configs\Constants\PaymentMethodCapability;
-use WCPay\PaymentMethods\Configs\Utils\PaymentMethodUtils;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CountryCode;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CurrencyCode;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Interfaces\PaymentMethodDefinitionInterface;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Constants\PaymentMethodCapability;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Utils\PaymentMethodUtils;
 
 /**
  * Class implementing the Amazon Pay payment method definition.
@@ -62,7 +62,7 @@ class AmazonPayDefinition implements PaymentMethodDefinitionInterface {
 	 * @return string
 	 */
 	public static function get_title( ?string $_unused_account_country = null ): string {
-		return __( 'Amazon Pay', 'woocommerce-payments' );
+		return __( 'Amazon Pay', 'woocommerce' );
 	}
 
 	/**
@@ -95,7 +95,7 @@ class AmazonPayDefinition implements PaymentMethodDefinitionInterface {
 	 * @return string
 	 */
 	public static function get_description( ?string $_unused_account_country = null ): string {
-		return __( 'Offer customers a fast, secure checkout experience with Amazon Pay.', 'woocommerce-payments' );
+		return __( 'Offer customers a fast, secure checkout experience with Amazon Pay.', 'woocommerce' );
 	}
 
 	/**
@@ -104,26 +104,26 @@ class AmazonPayDefinition implements PaymentMethodDefinitionInterface {
 	 * @return string[] Array of currency codes
 	 */
 	public static function get_supported_currencies(): array {
-		$account         = \WC_Payments::get_account_service()->get_cached_account_data();
+		$account         = \Automattic\WooCommerce\Internal\WooPayments\WooPayments::get_account_service()->get_cached_account_data();
 		$account_country = isset( $account['country'] ) ? strtoupper( $account['country'] ) : '';
 
-		if ( Country_Code::UNITED_STATES === $account_country ) {
-			return [ Currency_Code::UNITED_STATES_DOLLAR ];
+		if ( CountryCode::UNITED_STATES === $account_country ) {
+			return [ CurrencyCode::UNITED_STATES_DOLLAR ];
 		}
 
 		return [
-			Currency_Code::UNITED_STATES_DOLLAR,
-			Currency_Code::AUSTRALIAN_DOLLAR,
-			Currency_Code::POUND_STERLING,
-			Currency_Code::DANISH_KRONE,
-			Currency_Code::EURO,
-			Currency_Code::HONG_KONG_DOLLAR,
-			Currency_Code::JAPANESE_YEN,
-			Currency_Code::NEW_ZEALAND_DOLLAR,
-			Currency_Code::NORWEGIAN_KRONE,
-			Currency_Code::SWEDISH_KRONA,
-			Currency_Code::SWISS_FRANC,
-			Currency_Code::SOUTH_AFRICAN_RAND,
+			CurrencyCode::UNITED_STATES_DOLLAR,
+			CurrencyCode::AUSTRALIAN_DOLLAR,
+			CurrencyCode::POUND_STERLING,
+			CurrencyCode::DANISH_KRONE,
+			CurrencyCode::EURO,
+			CurrencyCode::HONG_KONG_DOLLAR,
+			CurrencyCode::JAPANESE_YEN,
+			CurrencyCode::NEW_ZEALAND_DOLLAR,
+			CurrencyCode::NORWEGIAN_KRONE,
+			CurrencyCode::SWEDISH_KRONA,
+			CurrencyCode::SWISS_FRANC,
+			CurrencyCode::SOUTH_AFRICAN_RAND,
 		];
 	}
 
@@ -240,3 +240,5 @@ class AmazonPayDefinition implements PaymentMethodDefinitionInterface {
 		return null;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\PaymentMethods\\Configs\\Definitions\\AmazonPayDefinition', false ) || \class_alias( AmazonPayDefinition::class, 'WCPay\\PaymentMethods\\Configs\\Definitions\\AmazonPayDefinition', false );

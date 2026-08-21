@@ -13,47 +13,47 @@ import { __ } from '@wordpress/i18n';
  */
 const taxDescriptions: Record< string, string > = {
 	// European Union VAT
-	'AT VAT': __( 'AT VAT', 'woocommerce-payments' ), // Austria
-	'BE VAT': __( 'BE VAT', 'woocommerce-payments' ), // Belgium
-	'BG VAT': __( 'BG VAT', 'woocommerce-payments' ), // Bulgaria
-	'CY VAT': __( 'CY VAT', 'woocommerce-payments' ), // Cyprus
-	'CZ VAT': __( 'CZ VAT', 'woocommerce-payments' ), // Czech Republic
-	'DE VAT': __( 'DE VAT', 'woocommerce-payments' ), // Germany
-	'DK VAT': __( 'DK VAT', 'woocommerce-payments' ), // Denmark
-	'EE VAT': __( 'EE VAT', 'woocommerce-payments' ), // Estonia
-	'ES VAT': __( 'ES VAT', 'woocommerce-payments' ), // Spain
-	'FI VAT': __( 'FI VAT', 'woocommerce-payments' ), // Finland
-	'FR VAT': __( 'FR VAT', 'woocommerce-payments' ), // France
-	'GB VAT': __( 'UK VAT', 'woocommerce-payments' ), // United Kingdom
-	'GR VAT': __( 'GR VAT', 'woocommerce-payments' ), // Greece
-	'HR VAT': __( 'HR VAT', 'woocommerce-payments' ), // Croatia
-	'HU VAT': __( 'HU VAT', 'woocommerce-payments' ), // Hungary
-	'IE VAT': __( 'IE VAT', 'woocommerce-payments' ), // Ireland
-	'IT VAT': __( 'IT VAT', 'woocommerce-payments' ), // Italy
-	'LT VAT': __( 'LT VAT', 'woocommerce-payments' ), // Lithuania
-	'LU VAT': __( 'LU VAT', 'woocommerce-payments' ), // Luxembourg
-	'LV VAT': __( 'LV VAT', 'woocommerce-payments' ), // Latvia
-	'MT VAT': __( 'MT VAT', 'woocommerce-payments' ), // Malta
-	'NO VAT': __( 'NO VAT', 'woocommerce-payments' ), // Norway
-	'NL VAT': __( 'NL VAT', 'woocommerce-payments' ), // Netherlands
-	'PL VAT': __( 'PL VAT', 'woocommerce-payments' ), // Poland
-	'PT VAT': __( 'PT VAT', 'woocommerce-payments' ), // Portugal
-	'RO VAT': __( 'RO VAT', 'woocommerce-payments' ), // Romania
-	'SE VAT': __( 'SE VAT', 'woocommerce-payments' ), // Sweden
-	'SI VAT': __( 'SI VAT', 'woocommerce-payments' ), // Slovenia
-	'SK VAT': __( 'SK VAT', 'woocommerce-payments' ), // Slovakia
+	'AT VAT': __( 'AT VAT', 'woocommerce' ), // Austria
+	'BE VAT': __( 'BE VAT', 'woocommerce' ), // Belgium
+	'BG VAT': __( 'BG VAT', 'woocommerce' ), // Bulgaria
+	'CY VAT': __( 'CY VAT', 'woocommerce' ), // Cyprus
+	'CZ VAT': __( 'CZ VAT', 'woocommerce' ), // Czech Republic
+	'DE VAT': __( 'DE VAT', 'woocommerce' ), // Germany
+	'DK VAT': __( 'DK VAT', 'woocommerce' ), // Denmark
+	'EE VAT': __( 'EE VAT', 'woocommerce' ), // Estonia
+	'ES VAT': __( 'ES VAT', 'woocommerce' ), // Spain
+	'FI VAT': __( 'FI VAT', 'woocommerce' ), // Finland
+	'FR VAT': __( 'FR VAT', 'woocommerce' ), // France
+	'GB VAT': __( 'UK VAT', 'woocommerce' ), // United Kingdom
+	'GR VAT': __( 'GR VAT', 'woocommerce' ), // Greece
+	'HR VAT': __( 'HR VAT', 'woocommerce' ), // Croatia
+	'HU VAT': __( 'HU VAT', 'woocommerce' ), // Hungary
+	'IE VAT': __( 'IE VAT', 'woocommerce' ), // Ireland
+	'IT VAT': __( 'IT VAT', 'woocommerce' ), // Italy
+	'LT VAT': __( 'LT VAT', 'woocommerce' ), // Lithuania
+	'LU VAT': __( 'LU VAT', 'woocommerce' ), // Luxembourg
+	'LV VAT': __( 'LV VAT', 'woocommerce' ), // Latvia
+	'MT VAT': __( 'MT VAT', 'woocommerce' ), // Malta
+	'NO VAT': __( 'NO VAT', 'woocommerce' ), // Norway
+	'NL VAT': __( 'NL VAT', 'woocommerce' ), // Netherlands
+	'PL VAT': __( 'PL VAT', 'woocommerce' ), // Poland
+	'PT VAT': __( 'PT VAT', 'woocommerce' ), // Portugal
+	'RO VAT': __( 'RO VAT', 'woocommerce' ), // Romania
+	'SE VAT': __( 'SE VAT', 'woocommerce' ), // Sweden
+	'SI VAT': __( 'SI VAT', 'woocommerce' ), // Slovenia
+	'SK VAT': __( 'SK VAT', 'woocommerce' ), // Slovakia
 
 	// GST Countries
-	'AU GST': __( 'AU GST', 'woocommerce-payments' ), // Australia
-	'NZ GST': __( 'NZ GST', 'woocommerce-payments' ), // New Zealand
-	'SG GST': __( 'SG GST', 'woocommerce-payments' ), // Singapore
+	'AU GST': __( 'AU GST', 'woocommerce' ), // Australia
+	'NZ GST': __( 'NZ GST', 'woocommerce' ), // New Zealand
+	'SG GST': __( 'SG GST', 'woocommerce' ), // Singapore
 
 	// Other Tax Systems
-	'CH VAT': __( 'CH VAT', 'woocommerce-payments' ), // Switzerland
-	'JP JCT': __( 'JP JCT', 'woocommerce-payments' ), // Japan Consumption Tax
+	'CH VAT': __( 'CH VAT', 'woocommerce' ), // Switzerland
+	'JP JCT': __( 'JP JCT', 'woocommerce' ), // Japan Consumption Tax
 
 	// Fallback for unknown tax descriptions
-	default: __( 'Tax', 'woocommerce-payments' ),
+	default: __( 'Tax', 'woocommerce' ),
 };
 
 /**

@@ -5,25 +5,30 @@
  * @package WooCommerce\Payments\Tests
  */
 
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Core\Server\Request;
+
 use PHPUnit\Framework\MockObject\MockObject;
-use WCPay\Core\Exceptions\Server\Request\Invalid_Request_Parameter_Exception;
-use WCPay\Core\Server\Request\Get_Charge;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Exceptions\Server\Request\InvalidRequestParameterException;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\GetCharge;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\HttpInterface;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
 
 /**
  * WCPay\Core\Server\Request unit tests.
  */
-class Get_Charge_Test extends WCPAY_UnitTestCase {
+class GetChargeTest extends WooPaymentsUnitTestCase {
 
 	/**
 	 * Mock WC_Payments_API_Client.
 	 *
-	 * @var WC_Payments_API_Client|MockObject
+	 * @var ApiClient|MockObject
 	 */
 	private $mock_api_client;
 	/**
 	 * Mock WC_Payments_API_Client.
 	 *
-	 * @var WC_Payments_Http_Interface|MockObject
+	 * @var HttpInterface|MockObject
 	 */
 	private $mock_wc_payments_http_client;
 
@@ -36,28 +41,28 @@ class Get_Charge_Test extends WCPAY_UnitTestCase {
 	public function set_up() {
 		parent::set_up();
 
-		$this->mock_api_client              = $this->createMock( WC_Payments_API_Client::class );
-		$this->mock_wc_payments_http_client = $this->createMock( WC_Payments_Http_Interface::class );
+		$this->mock_api_client              = $this->createMock( ApiClient::class );
+		$this->mock_wc_payments_http_client = $this->createMock( HttpInterface::class );
 	}
 
 	public function test_exception_will_throw_if_charge_id_is_not_set() {
-		$this->expectException( Invalid_Request_Parameter_Exception::class );
+		$this->expectException( InvalidRequestParameterException::class );
 
-		new Get_Charge( $this->mock_api_client, $this->mock_wc_payments_http_client, null );
+		new GetCharge( $this->mock_api_client, $this->mock_wc_payments_http_client, null );
 	}
 
 	public function test_exception_will_throw_if_charge_id_is_invalid() {
-		$this->expectException( Invalid_Request_Parameter_Exception::class );
-		new Get_Charge( $this->mock_api_client, $this->mock_wc_payments_http_client, '1' );
+		$this->expectException( InvalidRequestParameterException::class );
+		new GetCharge( $this->mock_api_client, $this->mock_wc_payments_http_client, '1' );
 	}
 
 	public function test_py_prefix_will_not_throw_exception() {
-		new Get_Charge( $this->mock_api_client, $this->mock_wc_payments_http_client, 'py_xyz' );
+		new GetCharge( $this->mock_api_client, $this->mock_wc_payments_http_client, 'py_xyz' );
 		$this->addToAssertionCount( 1 ); // We're not asserting anything, just not expecting an exception.
 	}
 
 	public function test_charge_request_class_is_created() {
-		$request = new Get_Charge( $this->mock_api_client, $this->mock_wc_payments_http_client, 'ch_mock' );
-		$this->assertSame( WC_Payments_API_Client::CHARGES_API . '/ch_mock', $request->get_api() );
+		$request = new GetCharge( $this->mock_api_client, $this->mock_wc_payments_http_client, 'ch_mock' );
+		$this->assertSame( ApiClient::CHARGES_API . '/ch_mock', $request->get_api() );
 	}
 }

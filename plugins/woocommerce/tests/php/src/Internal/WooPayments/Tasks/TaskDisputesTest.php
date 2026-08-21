@@ -5,14 +5,18 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\Constants\Country_Code;
-use WooCommerce\Payments\Tasks\WC_Payments_Task_Disputes;
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Tasks;
 
-require_once WCPAY_ABSPATH . 'includes/admin/tasks/class-wc-payments-task-disputes.php';
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CountryCode;
+use Automattic\WooCommerce\Internal\WooPayments\Tasks\TaskDisputes;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+
+require_once WCPAY_ABSPATH . '../src/Internal/WooPayments/Tasks/TaskDisputes.php';
 /**
  * WC_Payments_Task_Disputes unit tests.
  */
-class WC_Payments_Task_Disputes_Test extends WCPAY_UnitTestCase {
+class TaskDisputesTest extends WooPaymentsUnitTestCase {
 	/**
 	 * Pre-test setup
 	 */
@@ -20,20 +24,20 @@ class WC_Payments_Task_Disputes_Test extends WCPAY_UnitTestCase {
 		parent::set_up();
 
 		// Mock the main class's cache service.
-		$this->_cache     = WC_Payments::get_database_cache();
-		$this->mock_cache = $this->createMock( WCPay\Database_Cache::class );
-		WC_Payments::set_database_cache( $this->mock_cache );
+		$this->_cache     = WooPayments::get_database_cache();
+		$this->mock_cache = $this->createMock( \Automattic\WooCommerce\Internal\WooPayments\DatabaseCache::class );
+		WooPayments::set_database_cache( $this->mock_cache );
 	}
 
 	public function tear_down() {
 		// Restore the cache service in the main class.
-		WC_Payments::set_database_cache( $this->_cache );
+		WooPayments::set_database_cache( $this->_cache );
 
 		parent::tear_down();
 	}
 
 	public function test_disputes_task_with_single_dispute_outside_7days() {
-		$disputes_task        = new WC_Payments_Task_Disputes();
+		$disputes_task        = new TaskDisputes();
 		$mock_active_disputes = [
 			[
 				'wcpay_disputes_cache_id' => 21,
@@ -47,7 +51,7 @@ class WC_Payments_Task_Disputes_Test extends WCPAY_UnitTestCase {
 				'order_number'            => 14,
 				'customer_name'           => 'customer',
 				'customer_email'          => 'email@email.com',
-				'customer_country'        => Country_Code::UNITED_STATES,
+				'customer_country'        => CountryCode::UNITED_STATES,
 				'status'                  => 'needs_response',
 				'created'                 => gmdate( 'Y-m-d H:i:s', strtotime( '-14 days' ) ),
 				'due_by'                  => gmdate( 'Y-m-d H:i:s', strtotime( '+9 days' ) ),
@@ -74,7 +78,7 @@ class WC_Payments_Task_Disputes_Test extends WCPAY_UnitTestCase {
 				'order_number'            => 14,
 				'customer_name'           => 'customer',
 				'customer_email'          => 'email@email.com',
-				'customer_country'        => Country_Code::UNITED_STATES,
+				'customer_country'        => CountryCode::UNITED_STATES,
 				'status'                  => 'needs_response',
 				'created'                 => gmdate( 'Y-m-d H:i:s', strtotime( '-14 days' ) ),
 				'due_by'                  => gmdate( 'Y-m-d H:i:s', strtotime( '+6 days' ) ),
@@ -83,7 +87,7 @@ class WC_Payments_Task_Disputes_Test extends WCPAY_UnitTestCase {
 		$this->mock_cache->method( 'get_or_add' )->willReturn(
 			$mock_active_disputes
 		);
-		$disputes_task = new WC_Payments_Task_Disputes();
+		$disputes_task = new TaskDisputes();
 
 		$this->assertEquals( 'Respond to a dispute for 20,00 €', $disputes_task->get_title() );
 		// "By <date> – <count> days left to respond"
@@ -105,7 +109,7 @@ class WC_Payments_Task_Disputes_Test extends WCPAY_UnitTestCase {
 				'order_number'            => 14,
 				'customer_name'           => 'customer',
 				'customer_email'          => 'email@email.com',
-				'customer_country'        => Country_Code::UNITED_STATES,
+				'customer_country'        => CountryCode::UNITED_STATES,
 				'status'                  => 'needs_response',
 				'created'                 => gmdate( 'Y-m-d H:i:s', strtotime( '-14 days' ) ),
 				'due_by'                  => gmdate( 'Y-m-d H:i:s', strtotime( '+23 hours' ) ),
@@ -114,7 +118,7 @@ class WC_Payments_Task_Disputes_Test extends WCPAY_UnitTestCase {
 		$this->mock_cache->method( 'get_or_add' )->willReturn(
 			$mock_active_disputes
 		);
-		$disputes_task = new WC_Payments_Task_Disputes();
+		$disputes_task = new TaskDisputes();
 
 		$this->assertEquals( 'Respond to a dispute for 20,00 € – Last day', $disputes_task->get_title() );
 		// "Respond today by <time> <AM|PM>"
@@ -136,7 +140,7 @@ class WC_Payments_Task_Disputes_Test extends WCPAY_UnitTestCase {
 				'order_number'            => 14,
 				'customer_name'           => 'customer',
 				'customer_email'          => 'email@email.com',
-				'customer_country'        => Country_Code::UNITED_STATES,
+				'customer_country'        => CountryCode::UNITED_STATES,
 				'status'                  => 'needs_response',
 				'created'                 => gmdate( 'Y-m-d H:i:s', strtotime( '-14 days' ) ),
 				'due_by'                  => gmdate( 'Y-m-d H:i:s', strtotime( '+6 days' ) ),
@@ -153,7 +157,7 @@ class WC_Payments_Task_Disputes_Test extends WCPAY_UnitTestCase {
 				'order_number'            => 14,
 				'customer_name'           => 'customer',
 				'customer_email'          => 'email@email.com',
-				'customer_country'        => Country_Code::UNITED_STATES,
+				'customer_country'        => CountryCode::UNITED_STATES,
 				'status'                  => 'warning_needs_response',
 				'created'                 => gmdate( 'Y-m-d H:i:s', strtotime( '-14 days' ) ),
 				'due_by'                  => gmdate( 'Y-m-d H:i:s', strtotime( '+3 days' ) ),
@@ -162,7 +166,7 @@ class WC_Payments_Task_Disputes_Test extends WCPAY_UnitTestCase {
 		$this->mock_cache->method( 'get_or_add' )->willReturn(
 			$mock_active_disputes
 		);
-		$disputes_task = new WC_Payments_Task_Disputes();
+		$disputes_task = new TaskDisputes();
 
 		$this->assertEquals( 'Respond to 2 active disputes for a total of 32,34 €', $disputes_task->get_title() );
 		$this->assertEquals( 'Last week to respond to 2 of the disputes', $disputes_task->get_additional_info() );
@@ -183,7 +187,7 @@ class WC_Payments_Task_Disputes_Test extends WCPAY_UnitTestCase {
 				'order_number'            => 14,
 				'customer_name'           => 'customer',
 				'customer_email'          => 'email@email.com',
-				'customer_country'        => Country_Code::UNITED_STATES,
+				'customer_country'        => CountryCode::UNITED_STATES,
 				'status'                  => 'needs_response',
 				'created'                 => gmdate( 'Y-m-d H:i:s', strtotime( '-14 days' ) ),
 				'due_by'                  => gmdate( 'Y-m-d H:i:s', strtotime( '+23 hours' ) ),
@@ -200,7 +204,7 @@ class WC_Payments_Task_Disputes_Test extends WCPAY_UnitTestCase {
 				'order_number'            => 14,
 				'customer_name'           => 'customer',
 				'customer_email'          => 'email@email.com',
-				'customer_country'        => Country_Code::UNITED_STATES,
+				'customer_country'        => CountryCode::UNITED_STATES,
 				'status'                  => 'warning_needs_response',
 				'created'                 => gmdate( 'Y-m-d H:i:s', strtotime( '-14 days' ) ),
 				'due_by'                  => gmdate( 'Y-m-d H:i:s', strtotime( '+23 hours' ) ),
@@ -217,7 +221,7 @@ class WC_Payments_Task_Disputes_Test extends WCPAY_UnitTestCase {
 				'order_number'            => 14,
 				'customer_name'           => 'customer',
 				'customer_email'          => 'email@email.com',
-				'customer_country'        => Country_Code::UNITED_STATES,
+				'customer_country'        => CountryCode::UNITED_STATES,
 				'status'                  => 'warning_needs_response',
 				'created'                 => gmdate( 'Y-m-d H:i:s', strtotime( '-14 days' ) ),
 				'due_by'                  => gmdate( 'Y-m-d H:i:s', strtotime( '+9 days' ) ),
@@ -226,7 +230,7 @@ class WC_Payments_Task_Disputes_Test extends WCPAY_UnitTestCase {
 		$this->mock_cache->method( 'get_or_add' )->willReturn(
 			$mock_active_disputes
 		);
-		$disputes_task = new WC_Payments_Task_Disputes();
+		$disputes_task = new TaskDisputes();
 
 		$this->assertEquals( 'Respond to 3 active disputes', $disputes_task->get_title() );
 		$this->assertEquals( 'Final day to respond to 2 of the disputes', $disputes_task->get_additional_info() );
@@ -235,7 +239,7 @@ class WC_Payments_Task_Disputes_Test extends WCPAY_UnitTestCase {
 
 	public function test_disputes_task_not_visible_when_cache_returns_null() {
 		$this->mock_cache->method( 'get_or_add' )->willReturn( null );
-		$disputes_task = new WC_Payments_Task_Disputes();
+		$disputes_task = new TaskDisputes();
 
 		$this->assertFalse( $disputes_task->can_view() );
 		$this->assertSame( '', $disputes_task->get_title() );
@@ -255,7 +259,7 @@ class WC_Payments_Task_Disputes_Test extends WCPAY_UnitTestCase {
 				'order_number'            => 14,
 				'customer_name'           => 'customer',
 				'customer_email'          => 'email@email.com',
-				'customer_country'        => Country_Code::UNITED_STATES,
+				'customer_country'        => CountryCode::UNITED_STATES,
 				'status'                  => 'needs_response',
 				'created'                 => gmdate( 'Y-m-d H:i:s', strtotime( '-14 days' ) ),
 				'due_by'                  => gmdate( 'Y-m-d H:i:s', strtotime( '+6 days' ) ),
@@ -272,7 +276,7 @@ class WC_Payments_Task_Disputes_Test extends WCPAY_UnitTestCase {
 				'order_number'            => 14,
 				'customer_name'           => 'customer',
 				'customer_email'          => 'email@email.com',
-				'customer_country'        => Country_Code::UNITED_STATES,
+				'customer_country'        => CountryCode::UNITED_STATES,
 				'status'                  => 'warning_needs_response',
 				'created'                 => gmdate( 'Y-m-d H:i:s', strtotime( '-14 days' ) ),
 				'due_by'                  => gmdate( 'Y-m-d H:i:s', strtotime( '+3 days' ) ),
@@ -281,7 +285,7 @@ class WC_Payments_Task_Disputes_Test extends WCPAY_UnitTestCase {
 		$this->mock_cache->method( 'get_or_add' )->willReturn(
 			$mock_active_disputes
 		);
-		$disputes_task = new WC_Payments_Task_Disputes();
+		$disputes_task = new TaskDisputes();
 
 		$this->assertEquals( 'Respond to 2 active disputes', $disputes_task->get_title() );
 		$this->assertEquals( 'Last week to respond to 2 of the disputes', $disputes_task->get_additional_info() );

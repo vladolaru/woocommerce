@@ -5,25 +5,30 @@
  * @package WooCommerce\Payments\Tests
  */
 
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Core\Server\Request;
+
 use PHPUnit\Framework\MockObject\MockObject;
-use WCPay\Core\Exceptions\Server\Request\Invalid_Request_Parameter_Exception;
-use WCPay\Core\Server\Request\Get_Account_Capital_Link;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Exceptions\Server\Request\InvalidRequestParameterException;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\GetAccountCapitalLink;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\HttpInterface;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
 
 /**
  * WCPay\Core\Server\Get_Account_Capital_Link_Test unit tests.
  */
-class Get_Account_Capital_Link_Test extends WCPAY_UnitTestCase {
+class GetAccountCapitalLinkTest extends WooPaymentsUnitTestCase {
 
 	/**
 	 * Mock WC_Payments_API_Client.
 	 *
-	 * @var WC_Payments_API_Client|MockObject
+	 * @var ApiClient|MockObject
 	 */
 	private $mock_api_client;
 	/**
 	 * Mock WC_Payments_API_Client.
 	 *
-	 * @var WC_Payments_Http_Interface|MockObject
+	 * @var HttpInterface|MockObject
 	 */
 	private $mock_wc_payments_http_client;
 
@@ -36,19 +41,19 @@ class Get_Account_Capital_Link_Test extends WCPAY_UnitTestCase {
 	public function set_up() {
 		parent::set_up();
 
-		$this->mock_api_client              = $this->createMock( WC_Payments_API_Client::class );
-		$this->mock_wc_payments_http_client = $this->createMock( WC_Payments_Http_Interface::class );
+		$this->mock_api_client              = $this->createMock( ApiClient::class );
+		$this->mock_wc_payments_http_client = $this->createMock( HttpInterface::class );
 	}
 
 	public function test_get_account_capital_link_will_be_sent() {
-		$request           = new Get_Account_Capital_Link( $this->mock_api_client, $this->mock_wc_payments_http_client );
+		$request           = new GetAccountCapitalLink( $this->mock_api_client, $this->mock_wc_payments_http_client );
 		$valid_return_url  = home_url() . '/return-url';
 		$valid_refresh_url = home_url() . '/refresh-url';
 
 		$request->set_type( 'some_type' );
 		$request->set_return_url( $valid_return_url );
 		$request->set_refresh_url( $valid_refresh_url );
-		$this->assertInstanceOf( Get_Account_Capital_Link::class, $request );
+		$this->assertInstanceOf( GetAccountCapitalLink::class, $request );
 		$params = $request->get_params();
 
 		$this->assertIsArray( $params );
@@ -60,14 +65,14 @@ class Get_Account_Capital_Link_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_get_account_login_data_with_invalid_return_url_param_will_throw_exception() {
-		$request = new Get_Account_Capital_Link( $this->mock_api_client, $this->mock_wc_payments_http_client );
-		$this->expectException( Invalid_Request_Parameter_Exception::class );
+		$request = new GetAccountCapitalLink( $this->mock_api_client, $this->mock_wc_payments_http_client );
+		$this->expectException( InvalidRequestParameterException::class );
 		$request->set_return_url( 'http://invalid-redirect.url' );
 	}
 
 	public function test_get_account_login_data_with_invalid_refresh_url_param_will_throw_exception() {
-		$request = new Get_Account_Capital_Link( $this->mock_api_client, $this->mock_wc_payments_http_client );
-		$this->expectException( Invalid_Request_Parameter_Exception::class );
+		$request = new GetAccountCapitalLink( $this->mock_api_client, $this->mock_wc_payments_http_client );
+		$this->expectException( InvalidRequestParameterException::class );
 		$request->set_refresh_url( 'http://invalid-refresh.url' );
 	}
 }

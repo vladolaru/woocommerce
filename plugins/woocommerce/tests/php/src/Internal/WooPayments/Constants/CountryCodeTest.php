@@ -5,63 +5,66 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\Constants\Country_Code;
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Constants;
+
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CountryCode;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
 
 /**
  * Country_Code_Test unit tests.
  */
-class Country_Code_Test extends WCPAY_UnitTestCase {
+class CountryCodeTest extends WooPaymentsUnitTestCase {
 
 	public function test_stripe_supported_countries() {
-		$this->assertEquals( 'AU', Country_Code::AUSTRALIA );
-		$this->assertEquals( 'AT', Country_Code::AUSTRIA );
-		$this->assertEquals( 'BE', Country_Code::BELGIUM );
-		$this->assertEquals( 'BR', Country_Code::BRAZIL );
-		$this->assertEquals( 'BG', Country_Code::BULGARIA );
-		$this->assertEquals( 'CA', Country_Code::CANADA );
-		$this->assertEquals( 'HR', Country_Code::CROATIA );
-		$this->assertEquals( 'CY', Country_Code::CYPRUS );
-		$this->assertEquals( 'CZ', Country_Code::CZECHIA );
-		$this->assertEquals( 'DK', Country_Code::DENMARK );
-		$this->assertEquals( 'EE', Country_Code::ESTONIA );
-		$this->assertEquals( 'FI', Country_Code::FINLAND );
-		$this->assertEquals( 'FR', Country_Code::FRANCE );
-		$this->assertEquals( 'DE', Country_Code::GERMANY );
-		$this->assertEquals( 'GH', Country_Code::GHANA );
-		$this->assertEquals( 'GI', Country_Code::GIBRALTAR );
-		$this->assertEquals( 'GR', Country_Code::GREECE );
-		$this->assertEquals( 'HK', Country_Code::HONG_KONG );
-		$this->assertEquals( 'HU', Country_Code::HUNGARY );
-		$this->assertEquals( 'IN', Country_Code::INDIA );
-		$this->assertEquals( 'ID', Country_Code::INDONESIA );
-		$this->assertEquals( 'IE', Country_Code::IRELAND );
-		$this->assertEquals( 'IT', Country_Code::ITALY );
-		$this->assertEquals( 'JP', Country_Code::JAPAN );
-		$this->assertEquals( 'KE', Country_Code::KENYA );
-		$this->assertEquals( 'LV', Country_Code::LATVIA );
-		$this->assertEquals( 'LI', Country_Code::LIECHTENSTEIN );
-		$this->assertEquals( 'LT', Country_Code::LITHUANIA );
-		$this->assertEquals( 'LU', Country_Code::LUXEMBOURG );
-		$this->assertEquals( 'MY', Country_Code::MALAYSIA );
-		$this->assertEquals( 'MT', Country_Code::MALTA );
-		$this->assertEquals( 'MX', Country_Code::MEXICO );
-		$this->assertEquals( 'NL', Country_Code::NETHERLANDS );
-		$this->assertEquals( 'NZ', Country_Code::NEW_ZEALAND );
-		$this->assertEquals( 'NG', Country_Code::NIGERIA );
-		$this->assertEquals( 'NO', Country_Code::NORWAY );
-		$this->assertEquals( 'PL', Country_Code::POLAND );
-		$this->assertEquals( 'PT', Country_Code::PORTUGAL );
-		$this->assertEquals( 'RO', Country_Code::ROMANIA );
-		$this->assertEquals( 'SG', Country_Code::SINGAPORE );
-		$this->assertEquals( 'SK', Country_Code::SLOVAKIA );
-		$this->assertEquals( 'SI', Country_Code::SLOVENIA );
-		$this->assertEquals( 'ZA', Country_Code::SOUTH_AFRICA );
-		$this->assertEquals( 'ES', Country_Code::SPAIN );
-		$this->assertEquals( 'SE', Country_Code::SWEDEN );
-		$this->assertEquals( 'CH', Country_Code::SWITZERLAND );
-		$this->assertEquals( 'TH', Country_Code::THAILAND );
-		$this->assertEquals( 'AE', Country_Code::UNITED_ARAB_EMIRATES );
-		$this->assertEquals( 'GB', Country_Code::UNITED_KINGDOM );
-		$this->assertEquals( 'US', Country_Code::UNITED_STATES );
+		$this->assertEquals( 'AU', CountryCode::AUSTRALIA );
+		$this->assertEquals( 'AT', CountryCode::AUSTRIA );
+		$this->assertEquals( 'BE', CountryCode::BELGIUM );
+		$this->assertEquals( 'BR', CountryCode::BRAZIL );
+		$this->assertEquals( 'BG', CountryCode::BULGARIA );
+		$this->assertEquals( 'CA', CountryCode::CANADA );
+		$this->assertEquals( 'HR', CountryCode::CROATIA );
+		$this->assertEquals( 'CY', CountryCode::CYPRUS );
+		$this->assertEquals( 'CZ', CountryCode::CZECHIA );
+		$this->assertEquals( 'DK', CountryCode::DENMARK );
+		$this->assertEquals( 'EE', CountryCode::ESTONIA );
+		$this->assertEquals( 'FI', CountryCode::FINLAND );
+		$this->assertEquals( 'FR', CountryCode::FRANCE );
+		$this->assertEquals( 'DE', CountryCode::GERMANY );
+		$this->assertEquals( 'GH', CountryCode::GHANA );
+		$this->assertEquals( 'GI', CountryCode::GIBRALTAR );
+		$this->assertEquals( 'GR', CountryCode::GREECE );
+		$this->assertEquals( 'HK', CountryCode::HONG_KONG );
+		$this->assertEquals( 'HU', CountryCode::HUNGARY );
+		$this->assertEquals( 'IN', CountryCode::INDIA );
+		$this->assertEquals( 'ID', CountryCode::INDONESIA );
+		$this->assertEquals( 'IE', CountryCode::IRELAND );
+		$this->assertEquals( 'IT', CountryCode::ITALY );
+		$this->assertEquals( 'JP', CountryCode::JAPAN );
+		$this->assertEquals( 'KE', CountryCode::KENYA );
+		$this->assertEquals( 'LV', CountryCode::LATVIA );
+		$this->assertEquals( 'LI', CountryCode::LIECHTENSTEIN );
+		$this->assertEquals( 'LT', CountryCode::LITHUANIA );
+		$this->assertEquals( 'LU', CountryCode::LUXEMBOURG );
+		$this->assertEquals( 'MY', CountryCode::MALAYSIA );
+		$this->assertEquals( 'MT', CountryCode::MALTA );
+		$this->assertEquals( 'MX', CountryCode::MEXICO );
+		$this->assertEquals( 'NL', CountryCode::NETHERLANDS );
+		$this->assertEquals( 'NZ', CountryCode::NEW_ZEALAND );
+		$this->assertEquals( 'NG', CountryCode::NIGERIA );
+		$this->assertEquals( 'NO', CountryCode::NORWAY );
+		$this->assertEquals( 'PL', CountryCode::POLAND );
+		$this->assertEquals( 'PT', CountryCode::PORTUGAL );
+		$this->assertEquals( 'RO', CountryCode::ROMANIA );
+		$this->assertEquals( 'SG', CountryCode::SINGAPORE );
+		$this->assertEquals( 'SK', CountryCode::SLOVAKIA );
+		$this->assertEquals( 'SI', CountryCode::SLOVENIA );
+		$this->assertEquals( 'ZA', CountryCode::SOUTH_AFRICA );
+		$this->assertEquals( 'ES', CountryCode::SPAIN );
+		$this->assertEquals( 'SE', CountryCode::SWEDEN );
+		$this->assertEquals( 'CH', CountryCode::SWITZERLAND );
+		$this->assertEquals( 'TH', CountryCode::THAILAND );
+		$this->assertEquals( 'AE', CountryCode::UNITED_ARAB_EMIRATES );
+		$this->assertEquals( 'GB', CountryCode::UNITED_KINGDOM );
+		$this->assertEquals( 'US', CountryCode::UNITED_STATES );
 	}
 }

@@ -5,12 +5,21 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\Constants\Order_Mode;
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments;
+
+use Automattic\WooCommerce\Internal\WooPayments\Constants\OrderMode;
+use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\Emails\EmailPostKycActivation;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\OrderService;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\PostKycActivationEmailService;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 
 /**
  * WC_Payments_Post_Kyc_Activation_Email_Service unit tests.
  */
-class WC_Payments_Post_Kyc_Activation_Email_Service_Test extends WCPAY_UnitTestCase {
+class PostKycActivationEmailServiceTest extends WooPaymentsUnitTestCase {
 
 	/**
 	 * Order created during a test; cleaned up in tear_down_state().
@@ -33,13 +42,13 @@ class WC_Payments_Post_Kyc_Activation_Email_Service_Test extends WCPAY_UnitTestC
 		bool $is_account_valid = true,
 		bool $is_test_drive = false,
 		bool $payments_enabled = true
-	): WC_Payments_Post_Kyc_Activation_Email_Service {
-		$mock_gateway = $this->getMockBuilder( WC_Payment_Gateway_WCPay::class )
+	): PostKycActivationEmailService {
+		$mock_gateway = $this->getMockBuilder( Gateway::class )
 			->disableOriginalConstructor()
 			->getMock();
 		$mock_gateway->method( 'is_connected' )->willReturn( $is_connected );
 
-		$mock_account = $this->getMockBuilder( WC_Payments_Account::class )
+		$mock_account = $this->getMockBuilder( Account::class )
 			->disableOriginalConstructor()
 			->getMock();
 		$mock_account->method( 'is_stripe_account_valid' )->willReturn( $is_account_valid );
@@ -50,39 +59,39 @@ class WC_Payments_Post_Kyc_Activation_Email_Service_Test extends WCPAY_UnitTestC
 			]
 		);
 
-		$order_service = new WC_Payments_Order_Service( $this->createMock( WC_Payments_API_Client::class ) );
+		$order_service = new OrderService( $this->createMock( ApiClient::class ) );
 
-		return new WC_Payments_Post_Kyc_Activation_Email_Service( $mock_account, $mock_gateway, $order_service );
+		return new PostKycActivationEmailService( $mock_account, $mock_gateway, $order_service );
 	}
 
 	/**
 	 * Sets options needed for an eligible state.
 	 */
 	private function set_up_eligible_state(): void {
-		WC_Payments::mode()->live();
-		update_option( WC_Payments_Account::KYC_COMPLETION_DATE_OPTION, time() - 8 * DAY_IN_SECONDS );
-		delete_option( WC_Payments_Order_Service::HAS_LIVE_SALE_OPTION );
-		delete_option( WC_Payments_Post_Kyc_Activation_Email_Service::EMAIL_SENT_OPTION );
-		delete_option( WC_Payments_Post_Kyc_Activation_Email_Service::SCHEDULED_OPTION );
+		WooPayments::mode()->live();
+		update_option( Account::KYC_COMPLETION_DATE_OPTION, time() - 8 * DAY_IN_SECONDS );
+		delete_option( OrderService::HAS_LIVE_SALE_OPTION );
+		delete_option( PostKycActivationEmailService::EMAIL_SENT_OPTION );
+		delete_option( PostKycActivationEmailService::SCHEDULED_OPTION );
 
 		// Action Scheduler entries persist across tests; clear any leftovers
 		// so this test sees an empty queue regardless of prior test order.
-		foreach ( WC_Payments_Post_Kyc_Activation_Email_Service::STAGE_DAYS as $stage ) {
-			as_unschedule_all_actions( WC_Payments_Post_Kyc_Activation_Email_Service::SEND_HOOK, [ $stage ], 'woocommerce-payments' );
+		foreach ( PostKycActivationEmailService::STAGE_DAYS as $stage ) {
+			as_unschedule_all_actions( PostKycActivationEmailService::SEND_HOOK, [ $stage ], 'woocommerce-payments' );
 		}
 	}
 
 	private function tear_down_state(): void {
-		WC_Payments::mode()->live();
-		delete_option( WC_Payments_Account::KYC_COMPLETION_DATE_OPTION );
-		delete_option( WC_Payments_Order_Service::HAS_LIVE_SALE_OPTION );
-		delete_option( WC_Payments_Post_Kyc_Activation_Email_Service::EMAIL_SENT_OPTION );
-		delete_option( WC_Payments_Post_Kyc_Activation_Email_Service::SCHEDULED_OPTION );
+		WooPayments::mode()->live();
+		delete_option( Account::KYC_COMPLETION_DATE_OPTION );
+		delete_option( OrderService::HAS_LIVE_SALE_OPTION );
+		delete_option( PostKycActivationEmailService::EMAIL_SENT_OPTION );
+		delete_option( PostKycActivationEmailService::SCHEDULED_OPTION );
 
 		// Action Scheduler entries persist across tests; unschedule any leftovers
 		// so subsequent tests start with a clean queue.
-		foreach ( WC_Payments_Post_Kyc_Activation_Email_Service::STAGE_DAYS as $stage ) {
-			as_unschedule_all_actions( WC_Payments_Post_Kyc_Activation_Email_Service::SEND_HOOK, [ $stage ], 'woocommerce-payments' );
+		foreach ( PostKycActivationEmailService::STAGE_DAYS as $stage ) {
+			as_unschedule_all_actions( PostKycActivationEmailService::SEND_HOOK, [ $stage ], 'woocommerce-payments' );
 		}
 
 		if ( null !== $this->test_order_id ) {
@@ -135,7 +144,7 @@ class WC_Payments_Post_Kyc_Activation_Email_Service_Test extends WCPAY_UnitTestC
 
 	public function test_is_eligible_returns_false_in_test_mode(): void {
 		$this->set_up_eligible_state();
-		WC_Payments::mode()->test();
+		WooPayments::mode()->test();
 		$service = $this->make_service();
 
 		$this->assertFalse( $service->is_eligible() );
@@ -143,7 +152,7 @@ class WC_Payments_Post_Kyc_Activation_Email_Service_Test extends WCPAY_UnitTestC
 
 	public function test_is_eligible_returns_false_in_dev_mode(): void {
 		$this->set_up_eligible_state();
-		WC_Payments::mode()->dev();
+		WooPayments::mode()->dev();
 		$service = $this->make_service();
 
 		$this->assertFalse( $service->is_eligible() );
@@ -151,7 +160,7 @@ class WC_Payments_Post_Kyc_Activation_Email_Service_Test extends WCPAY_UnitTestC
 
 	public function test_is_eligible_returns_false_when_no_kyc_date(): void {
 		$this->set_up_eligible_state();
-		delete_option( WC_Payments_Account::KYC_COMPLETION_DATE_OPTION );
+		delete_option( Account::KYC_COMPLETION_DATE_OPTION );
 		$service = $this->make_service();
 
 		$this->assertFalse( $service->is_eligible() );
@@ -159,7 +168,7 @@ class WC_Payments_Post_Kyc_Activation_Email_Service_Test extends WCPAY_UnitTestC
 
 	public function test_is_eligible_returns_false_when_sticky_live_sale_flag_set(): void {
 		$this->set_up_eligible_state();
-		update_option( WC_Payments_Order_Service::HAS_LIVE_SALE_OPTION, '1' );
+		update_option( OrderService::HAS_LIVE_SALE_OPTION, '1' );
 		$service = $this->make_service();
 
 		$this->assertFalse( $service->is_eligible() );
@@ -171,14 +180,14 @@ class WC_Payments_Post_Kyc_Activation_Email_Service_Test extends WCPAY_UnitTestC
 		$order = wc_create_order();
 		$order->set_payment_method( 'woocommerce_payments' );
 		$order->set_status( 'completed' );
-		$order->update_meta_data( WC_Payments_Order_Service::WCPAY_MODE_META_KEY, Order_Mode::PRODUCTION );
+		$order->update_meta_data( OrderService::WCPAY_MODE_META_KEY, OrderMode::PRODUCTION );
 		$order->save();
 		$this->test_order_id = $order->get_id();
 
 		$service = $this->make_service();
 
 		$this->assertFalse( $service->is_eligible() );
-		$this->assertSame( '1', get_option( WC_Payments_Order_Service::HAS_LIVE_SALE_OPTION ) );
+		$this->assertSame( '1', get_option( OrderService::HAS_LIVE_SALE_OPTION ) );
 	}
 
 	public function test_is_eligible_ignores_test_mode_orders(): void {
@@ -187,7 +196,7 @@ class WC_Payments_Post_Kyc_Activation_Email_Service_Test extends WCPAY_UnitTestC
 		$order = wc_create_order();
 		$order->set_payment_method( 'woocommerce_payments' );
 		$order->set_status( 'completed' );
-		$order->update_meta_data( WC_Payments_Order_Service::WCPAY_MODE_META_KEY, Order_Mode::TEST );
+		$order->update_meta_data( OrderService::WCPAY_MODE_META_KEY, OrderMode::TEST );
 		$order->save();
 		$this->test_order_id = $order->get_id();
 
@@ -202,68 +211,68 @@ class WC_Payments_Post_Kyc_Activation_Email_Service_Test extends WCPAY_UnitTestC
 
 	public function test_schedule_stage_emails_schedules_three_actions_for_fresh_kyc(): void {
 		$this->set_up_eligible_state();
-		delete_option( WC_Payments_Post_Kyc_Activation_Email_Service::SCHEDULED_OPTION );
+		delete_option( PostKycActivationEmailService::SCHEDULED_OPTION );
 		$service = $this->make_service();
 
-		$service->schedule_stage_emails( WC_Payments_Account::KYC_COMPLETION_DATE_OPTION, time() );
+		$service->schedule_stage_emails( Account::KYC_COMPLETION_DATE_OPTION, time() );
 
-		foreach ( WC_Payments_Post_Kyc_Activation_Email_Service::STAGE_DAYS as $stage ) {
+		foreach ( PostKycActivationEmailService::STAGE_DAYS as $stage ) {
 			$this->assertNotFalse(
-				as_next_scheduled_action( WC_Payments_Post_Kyc_Activation_Email_Service::SEND_HOOK, [ $stage ], 'woocommerce-payments' ),
+				as_next_scheduled_action( PostKycActivationEmailService::SEND_HOOK, [ $stage ], 'woocommerce-payments' ),
 				"Expected stage $stage to be scheduled."
 			);
 		}
 
-		$this->assertSame( '1', get_option( WC_Payments_Post_Kyc_Activation_Email_Service::SCHEDULED_OPTION ) );
+		$this->assertSame( '1', get_option( PostKycActivationEmailService::SCHEDULED_OPTION ) );
 	}
 
 	public function test_schedule_stage_emails_skips_when_already_scheduled(): void {
 		$this->set_up_eligible_state();
-		update_option( WC_Payments_Post_Kyc_Activation_Email_Service::SCHEDULED_OPTION, '1' );
+		update_option( PostKycActivationEmailService::SCHEDULED_OPTION, '1' );
 		$service = $this->make_service();
 
-		$service->schedule_stage_emails( WC_Payments_Account::KYC_COMPLETION_DATE_OPTION, time() );
+		$service->schedule_stage_emails( Account::KYC_COMPLETION_DATE_OPTION, time() );
 
-		foreach ( WC_Payments_Post_Kyc_Activation_Email_Service::STAGE_DAYS as $stage ) {
+		foreach ( PostKycActivationEmailService::STAGE_DAYS as $stage ) {
 			$this->assertFalse(
-				as_next_scheduled_action( WC_Payments_Post_Kyc_Activation_Email_Service::SEND_HOOK, [ $stage ], 'woocommerce-payments' )
+				as_next_scheduled_action( PostKycActivationEmailService::SEND_HOOK, [ $stage ], 'woocommerce-payments' )
 			);
 		}
 	}
 
 	public function test_schedule_stage_emails_skips_stale_stages(): void {
 		$this->set_up_eligible_state();
-		delete_option( WC_Payments_Post_Kyc_Activation_Email_Service::SCHEDULED_OPTION );
+		delete_option( PostKycActivationEmailService::SCHEDULED_OPTION );
 		$service = $this->make_service();
 
 		// KYC date 60 days ago — all three send_at points are well past STALE_GRACE_SECONDS (7d).
-		$service->schedule_stage_emails( WC_Payments_Account::KYC_COMPLETION_DATE_OPTION, time() - 60 * DAY_IN_SECONDS );
+		$service->schedule_stage_emails( Account::KYC_COMPLETION_DATE_OPTION, time() - 60 * DAY_IN_SECONDS );
 
-		foreach ( WC_Payments_Post_Kyc_Activation_Email_Service::STAGE_DAYS as $stage ) {
+		foreach ( PostKycActivationEmailService::STAGE_DAYS as $stage ) {
 			$this->assertFalse(
-				as_next_scheduled_action( WC_Payments_Post_Kyc_Activation_Email_Service::SEND_HOOK, [ $stage ], 'woocommerce-payments' ),
+				as_next_scheduled_action( PostKycActivationEmailService::SEND_HOOK, [ $stage ], 'woocommerce-payments' ),
 				"Stage $stage should have been skipped as stale."
 			);
 		}
 
 		// Marker is still set so we don't retry forever.
-		$this->assertSame( '1', get_option( WC_Payments_Post_Kyc_Activation_Email_Service::SCHEDULED_OPTION ) );
+		$this->assertSame( '1', get_option( PostKycActivationEmailService::SCHEDULED_OPTION ) );
 	}
 
 	public function test_schedule_stage_emails_skips_when_value_is_zero(): void {
 		$this->set_up_eligible_state();
-		delete_option( WC_Payments_Post_Kyc_Activation_Email_Service::SCHEDULED_OPTION );
+		delete_option( PostKycActivationEmailService::SCHEDULED_OPTION );
 		$service = $this->make_service();
 
-		$service->schedule_stage_emails( WC_Payments_Account::KYC_COMPLETION_DATE_OPTION, 0 );
+		$service->schedule_stage_emails( Account::KYC_COMPLETION_DATE_OPTION, 0 );
 
-		foreach ( WC_Payments_Post_Kyc_Activation_Email_Service::STAGE_DAYS as $stage ) {
+		foreach ( PostKycActivationEmailService::STAGE_DAYS as $stage ) {
 			$this->assertFalse(
-				as_next_scheduled_action( WC_Payments_Post_Kyc_Activation_Email_Service::SEND_HOOK, [ $stage ], 'woocommerce-payments' )
+				as_next_scheduled_action( PostKycActivationEmailService::SEND_HOOK, [ $stage ], 'woocommerce-payments' )
 			);
 		}
 
-		$this->assertFalse( get_option( WC_Payments_Post_Kyc_Activation_Email_Service::SCHEDULED_OPTION ) );
+		$this->assertFalse( get_option( PostKycActivationEmailService::SCHEDULED_OPTION ) );
 	}
 
 	// -------------------------------------------------------------------------
@@ -276,40 +285,40 @@ class WC_Payments_Post_Kyc_Activation_Email_Service_Test extends WCPAY_UnitTestC
 
 		$service->send_email_for_stage( 99 );
 
-		$this->assertFalse( get_option( WC_Payments_Post_Kyc_Activation_Email_Service::EMAIL_SENT_OPTION ) );
+		$this->assertFalse( get_option( PostKycActivationEmailService::EMAIL_SENT_OPTION ) );
 	}
 
 	public function test_send_email_for_stage_bails_on_already_sent_stage(): void {
 		$this->set_up_eligible_state();
-		update_option( WC_Payments_Post_Kyc_Activation_Email_Service::EMAIL_SENT_OPTION, [ 7 ] );
+		update_option( PostKycActivationEmailService::EMAIL_SENT_OPTION, [ 7 ] );
 		$service = $this->make_service();
 
 		$service->send_email_for_stage( 7 );
 
 		// The marker stayed exactly at the pre-set value (no double-append).
-		$this->assertSame( [ 7 ], get_option( WC_Payments_Post_Kyc_Activation_Email_Service::EMAIL_SENT_OPTION ) );
+		$this->assertSame( [ 7 ], get_option( PostKycActivationEmailService::EMAIL_SENT_OPTION ) );
 	}
 
 	public function test_send_email_for_stage_bails_when_ineligible(): void {
 		$this->set_up_eligible_state();
 		// Render ineligible by clearing KYC date.
-		delete_option( WC_Payments_Account::KYC_COMPLETION_DATE_OPTION );
+		delete_option( Account::KYC_COMPLETION_DATE_OPTION );
 		$service = $this->make_service();
 
 		$service->send_email_for_stage( 7 );
 
-		$this->assertFalse( get_option( WC_Payments_Post_Kyc_Activation_Email_Service::EMAIL_SENT_OPTION ) );
+		$this->assertFalse( get_option( PostKycActivationEmailService::EMAIL_SENT_OPTION ) );
 	}
 
 	public function test_send_email_for_stage_bails_when_action_fires_too_late(): void {
 		$this->set_up_eligible_state();
 		// KYC was 15 days ago — stage-7 send time was 8 days ago, past the 7-day stale grace.
-		update_option( WC_Payments_Account::KYC_COMPLETION_DATE_OPTION, time() - 15 * DAY_IN_SECONDS );
+		update_option( Account::KYC_COMPLETION_DATE_OPTION, time() - 15 * DAY_IN_SECONDS );
 		$service = $this->make_service();
 
 		$service->send_email_for_stage( 7 );
 
-		$this->assertFalse( get_option( WC_Payments_Post_Kyc_Activation_Email_Service::EMAIL_SENT_OPTION ) );
+		$this->assertFalse( get_option( PostKycActivationEmailService::EMAIL_SENT_OPTION ) );
 	}
 
 	public function test_send_email_for_stage_triggers_email_and_marks_sent_on_success(): void {
@@ -319,7 +328,7 @@ class WC_Payments_Post_Kyc_Activation_Email_Service_Test extends WCPAY_UnitTestC
 		// filter; this assertion locks in that the registration is in place.
 		$emails = WC()->mailer()->get_emails();
 		$this->assertInstanceOf(
-			WC_Payments_Email_Post_Kyc_Activation::class,
+			EmailPostKycActivation::class,
 			$emails['WC_Payments_Email_Post_Kyc_Activation'] ?? null
 		);
 
@@ -330,7 +339,7 @@ class WC_Payments_Post_Kyc_Activation_Email_Service_Test extends WCPAY_UnitTestC
 
 		remove_filter( 'pre_wp_mail', '__return_true' );
 
-		$this->assertSame( [ 7 ], get_option( WC_Payments_Post_Kyc_Activation_Email_Service::EMAIL_SENT_OPTION ) );
+		$this->assertSame( [ 7 ], get_option( PostKycActivationEmailService::EMAIL_SENT_OPTION ) );
 	}
 
 	public function test_send_email_for_stage_does_not_mark_stage_when_email_is_disabled(): void {
@@ -345,7 +354,7 @@ class WC_Payments_Post_Kyc_Activation_Email_Service_Test extends WCPAY_UnitTestC
 
 		remove_filter( 'woocommerce_email_enabled_wcpay_post_kyc_activation', '__return_false' );
 
-		$this->assertFalse( get_option( WC_Payments_Post_Kyc_Activation_Email_Service::EMAIL_SENT_OPTION ) );
+		$this->assertFalse( get_option( PostKycActivationEmailService::EMAIL_SENT_OPTION ) );
 	}
 
 	public function test_send_email_for_stage_does_not_mark_stage_when_mailer_fails(): void {
@@ -361,7 +370,7 @@ class WC_Payments_Post_Kyc_Activation_Email_Service_Test extends WCPAY_UnitTestC
 
 		remove_filter( 'pre_wp_mail', '__return_false' );
 
-		$this->assertFalse( get_option( WC_Payments_Post_Kyc_Activation_Email_Service::EMAIL_SENT_OPTION ) );
+		$this->assertFalse( get_option( PostKycActivationEmailService::EMAIL_SENT_OPTION ) );
 	}
 
 	// -------------------------------------------------------------------------

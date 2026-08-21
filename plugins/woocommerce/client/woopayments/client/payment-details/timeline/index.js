@@ -36,7 +36,7 @@ const PaymentDetailsTimeline = ( {
 			<CardHeader>
 				<Loadable
 					isLoading={ isLoading }
-					value={ __( 'Timeline', 'woocommerce-payments' ) }
+					value={ __( 'Timeline', 'woocommerce' ) }
 				/>
 			</CardHeader>
 			<CardBody>
@@ -44,7 +44,7 @@ const PaymentDetailsTimeline = ( {
 					{ timelineError instanceof Error ? (
 						__(
 							'Error while loading timeline',
-							'woocommerce-payments'
+							'woocommerce'
 						)
 					) : (
 						// Older WooCommerce versions ignore the timezone prop and keep the previous browser-timezone behavior.

@@ -14,17 +14,17 @@ const stageContent: Record< number, string > = {
 	7: __(
 		// translators: <strong>...</strong> wraps the lead sentence; preserve the tags.
 		'<strong>Your store is open. Now bring in your first customer.</strong> Share your store link with your network, on social, or by email to spread the word.',
-		'woocommerce-payments'
+		'woocommerce'
 	),
 	14: __(
 		// translators: <strong>...</strong> wraps the lead sentence; preserve the tags.
 		"<strong>Two weeks on, still no first sale?</strong> Most first sales come from word of mouth or social shares. If you've already tried those, marketing tools can help reach a wider audience.",
-		'woocommerce-payments'
+		'woocommerce'
 	),
 	30: __(
 		// translators: <strong>...</strong> wraps the lead sentence; preserve the tags.
 		"<strong>A month in. Let's get your first sale.</strong> If organic sharing hasn't worked, marketing tools can help: paid ads, email campaigns, or SEO improvements usually move the needle.",
-		'woocommerce-payments'
+		'woocommerce'
 	),
 };
 
@@ -46,7 +46,7 @@ const PostKycActivationNotice: React.FC = () => {
 			} }
 			actions={ [
 				{
-					label: __( 'Promote my store', 'woocommerce-payments' ),
+					label: __( 'Promote my store', 'woocommerce' ),
 					variant: 'primary',
 					url: ctaUrl ?? '',
 				},

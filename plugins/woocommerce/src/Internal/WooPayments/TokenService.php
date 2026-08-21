@@ -5,23 +5,33 @@
  * @package WooCommerce\Payments
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
 
-use WCPay\Logger;
-use WCPay\Constants\Payment_Method;
+use Automattic\WooCommerce\Internal\WooPayments\Logger;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentMethod;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentTokens\AmazonPayToken;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentTokens\LinkToken;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentTokens\SepaToken;
+use Exception;
+use WC_Payment_Token;
+use WC_Payment_Token_CC;
+use WP_User;
 
 /**
  * Handles and process WC payment tokens API.
  * Seen in checkout page and my account->add payment method page.
  */
-class WC_Payments_Token_Service {
+class TokenService {
 	const REUSABLE_GATEWAYS_BY_PAYMENT_METHOD = [
-		Payment_Method::CARD       => WC_Payment_Gateway_WCPay::GATEWAY_ID,
-		Payment_Method::SEPA       => WC_Payment_Gateway_WCPay::GATEWAY_ID . '_' . Payment_Method::SEPA,
-		Payment_Method::LINK       => WC_Payment_Gateway_WCPay::GATEWAY_ID,
-		Payment_Method::AMAZON_PAY => WC_Payment_Gateway_WCPay::GATEWAY_ID . '_' . Payment_Method::AMAZON_PAY,
+		PaymentMethod::CARD       => Gateway::GATEWAY_ID,
+		PaymentMethod::SEPA       => Gateway::GATEWAY_ID . '_' . PaymentMethod::SEPA,
+		PaymentMethod::LINK       => Gateway::GATEWAY_ID,
+		PaymentMethod::AMAZON_PAY => Gateway::GATEWAY_ID . '_' . PaymentMethod::AMAZON_PAY,
 	];
 
 	const CACHED_PAYMENT_METHODS_META_KEY = '_wcpay_payment_methods';
@@ -29,24 +39,24 @@ class WC_Payments_Token_Service {
 	/**
 	 * Client for making requests to the WooCommerce Payments API
 	 *
-	 * @var WC_Payments_API_Client
+	 * @var ApiClient
 	 */
 	private $payments_api_client;
 
 	/**
 	 * WC_Payments_Customer instance for working with customer information
 	 *
-	 * @var WC_Payments_Customer_Service
+	 * @var CustomerService
 	 */
 	private $customer_service;
 
 	/**
 	 * WC_Payments_Token_Service constructor.
 	 *
-	 * @param WC_Payments_API_Client       $payments_api_client Payments API client.
-	 * @param WC_Payments_Customer_Service $customer_service Customer class instance.
+	 * @param ApiClient       $payments_api_client Payments API client.
+	 * @param CustomerService $customer_service Customer class instance.
 	 */
-	public function __construct( WC_Payments_API_Client $payments_api_client, WC_Payments_Customer_Service $customer_service ) {
+	public function __construct( ApiClient $payments_api_client, CustomerService $customer_service ) {
 		$this->payments_api_client = $payments_api_client;
 		$this->customer_service    = $customer_service;
 	}
@@ -78,44 +88,44 @@ class WC_Payments_Token_Service {
 		$this->clear_cached_payment_methods_for_user( $user->ID );
 
 		switch ( $payment_method['type'] ) {
-			case Payment_Method::SEPA:
-				$token      = new WC_Payment_Token_WCPay_SEPA();
-				$gateway_id = WC_Payment_Gateway_WCPay::GATEWAY_ID . '_' . Payment_Method::SEPA;
+			case PaymentMethod::SEPA:
+				$token      = new SepaToken();
+				$gateway_id = Gateway::GATEWAY_ID . '_' . PaymentMethod::SEPA;
 				$token->set_gateway_id( $gateway_id );
-				$token->set_last4( $payment_method[ Payment_Method::SEPA ]['last4'] );
+				$token->set_last4( $payment_method[ PaymentMethod::SEPA ]['last4'] );
 				break;
-			case Payment_Method::LINK:
-				$token      = new WC_Payment_Token_WCPay_Link();
-				$gateway_id = WC_Payment_Gateway_WCPay::GATEWAY_ID;
+			case PaymentMethod::LINK:
+				$token      = new LinkToken();
+				$gateway_id = Gateway::GATEWAY_ID;
 				$token->set_gateway_id( $gateway_id );
-				$token->set_email( $payment_method[ Payment_Method::LINK ]['email'] );
+				$token->set_email( $payment_method[ PaymentMethod::LINK ]['email'] );
 				break;
-			case Payment_Method::AMAZON_PAY:
-				$token      = new WC_Payment_Token_WCPay_Amazon_Pay();
-				$gateway_id = WC_Payment_Gateway_WCPay::GATEWAY_ID . '_' . Payment_Method::AMAZON_PAY;
+			case PaymentMethod::AMAZON_PAY:
+				$token      = new AmazonPayToken();
+				$gateway_id = Gateway::GATEWAY_ID . '_' . PaymentMethod::AMAZON_PAY;
 				$token->set_gateway_id( $gateway_id );
 				// Amazon Pay stores email in billing_details. The token class handles redaction.
 				if ( ! empty( $payment_method['billing_details']['email'] ) ) {
 					$token->set_email( $payment_method['billing_details']['email'] );
 				}
 				break;
-			case Payment_Method::CARD_PRESENT:
+			case PaymentMethod::CARD_PRESENT:
 				$token = new WC_Payment_Token_CC();
-				$token->set_gateway_id( WC_Payment_Gateway_WCPay::GATEWAY_ID );
-				$token->set_expiry_month( $payment_method[ Payment_Method::CARD_PRESENT ]['exp_month'] );
-				$token->set_expiry_year( $payment_method[ Payment_Method::CARD_PRESENT ]['exp_year'] );
-				$token->set_card_type( strtolower( $payment_method[ Payment_Method::CARD_PRESENT ]['brand'] ) );
-				$token->set_last4( $payment_method[ Payment_Method::CARD_PRESENT ]['last4'] );
+				$token->set_gateway_id( Gateway::GATEWAY_ID );
+				$token->set_expiry_month( $payment_method[ PaymentMethod::CARD_PRESENT ]['exp_month'] );
+				$token->set_expiry_year( $payment_method[ PaymentMethod::CARD_PRESENT ]['exp_year'] );
+				$token->set_card_type( strtolower( $payment_method[ PaymentMethod::CARD_PRESENT ]['brand'] ) );
+				$token->set_last4( $payment_method[ PaymentMethod::CARD_PRESENT ]['last4'] );
 				break;
 			default:
 				$token = new WC_Payment_Token_CC();
-				$token->set_gateway_id( WC_Payment_Gateway_WCPay::GATEWAY_ID );
-				$token->set_expiry_month( $payment_method[ Payment_Method::CARD ]['exp_month'] );
-				$token->set_expiry_year( $payment_method[ Payment_Method::CARD ]['exp_year'] );
-				$token->set_card_type( strtolower( $payment_method[ Payment_Method::CARD ]['display_brand'] ?? $payment_method[ Payment_Method::CARD ]['networks']['preferred'] ?? $payment_method[ Payment_Method::CARD ]['brand'] ) );
-				$token->set_last4( $payment_method[ Payment_Method::CARD ]['last4'] );
-				if ( ! empty( $payment_method[ Payment_Method::CARD ]['wallet']['type'] ) ) {
-					$token->add_meta_data( '_wcpay_wallet_type', $payment_method[ Payment_Method::CARD ]['wallet']['type'], true );
+				$token->set_gateway_id( Gateway::GATEWAY_ID );
+				$token->set_expiry_month( $payment_method[ PaymentMethod::CARD ]['exp_month'] );
+				$token->set_expiry_year( $payment_method[ PaymentMethod::CARD ]['exp_year'] );
+				$token->set_card_type( strtolower( $payment_method[ PaymentMethod::CARD ]['display_brand'] ?? $payment_method[ PaymentMethod::CARD ]['networks']['preferred'] ?? $payment_method[ PaymentMethod::CARD ]['brand'] ) );
+				$token->set_last4( $payment_method[ PaymentMethod::CARD ]['last4'] );
+				if ( ! empty( $payment_method[ PaymentMethod::CARD ]['wallet']['type'] ) ) {
+					$token->add_meta_data( '_wcpay_wallet_type', $payment_method[ PaymentMethod::CARD ]['wallet']['type'], true );
 				}
 		}
 		$token->set_token( $payment_method['id'] );
@@ -154,7 +164,7 @@ class WC_Payments_Token_Service {
 	 * @param int $user_id WC user ID.
 	 */
 	public function clear_cached_payment_methods_for_user( $user_id ) {
-		if ( WC_Payments::is_network_saved_cards_enabled() ) {
+		if ( WooPayments::is_network_saved_cards_enabled() ) {
 			return; // No need to do anything, payment methods will never be cached in this case.
 		}
 
@@ -168,7 +178,7 @@ class WC_Payments_Token_Service {
 	public function clear_all_cached_payment_methods() {
 		global $wpdb;
 
-		if ( WC_Payments::is_network_saved_cards_enabled() ) {
+		if ( WooPayments::is_network_saved_cards_enabled() ) {
 			return; // No need to do anything, payment methods will never be cached in this case.
 		}
 
@@ -334,19 +344,19 @@ class WC_Payments_Token_Service {
 	 * @return array Enabled retrievable payment method types.
 	 */
 	private function get_all_retrievable_payment_types() {
-		$types = [ Payment_Method::CARD ];
+		$types = [ PaymentMethod::CARD ];
 
-		if ( $this->is_payment_method_enabled( Payment_Method::SEPA ) ) {
-			$types[] = Payment_Method::SEPA;
+		if ( $this->is_payment_method_enabled( PaymentMethod::SEPA ) ) {
+			$types[] = PaymentMethod::SEPA;
 		}
 
-		if ( $this->is_payment_method_enabled( Payment_Method::LINK ) ) {
-			$types[] = Payment_Method::LINK;
+		if ( $this->is_payment_method_enabled( PaymentMethod::LINK ) ) {
+			$types[] = PaymentMethod::LINK;
 		}
 
-		$amazon_pay = WC_Payments::get_payment_gateway_by_id( \WCPay\PaymentMethods\Configs\Definitions\AmazonPayDefinition::get_id() );
+		$amazon_pay = WooPayments::get_payment_gateway_by_id( \Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\AmazonPayDefinition::get_id() );
 		if ( $amazon_pay && $amazon_pay->is_enabled() ) {
-			$types[] = Payment_Method::AMAZON_PAY;
+			$types[] = PaymentMethod::AMAZON_PAY;
 		}
 
 		return $types;
@@ -366,7 +376,7 @@ class WC_Payments_Token_Service {
 			}
 
 			// Stripe Link is part of the card gateway, so we need to check separately if Link is enabled.
-			if ( Payment_Method::LINK === $payment_method && ! $this->is_payment_method_enabled( Payment_Method::LINK ) ) {
+			if ( PaymentMethod::LINK === $payment_method && ! $this->is_payment_method_enabled( PaymentMethod::LINK ) ) {
 				continue;
 			}
 
@@ -383,7 +393,7 @@ class WC_Payments_Token_Service {
 	 * @return bool True if the payment method is enabled, false otherwise.
 	 */
 	private function is_payment_method_enabled( $payment_method ) {
-		return in_array( $payment_method, WC_Payments::get_gateway()->get_upe_enabled_payment_method_ids(), true );
+		return in_array( $payment_method, WooPayments::get_gateway()->get_upe_enabled_payment_method_ids(), true );
 	}
 
 	/**
@@ -406,7 +416,7 @@ class WC_Payments_Token_Service {
 		// When all conditions are met, we don't want to delete the payment method from Stripe.
 		// This is to avoid detaching the payment method from the live stripe account on non production environments.
 		if (
-			WC_Payments::mode()->is_live() &&
+			WooPayments::mode()->is_live() &&
 			is_admin() &&
 			'production' !== wp_get_environment_type()
 		) {
@@ -443,13 +453,13 @@ class WC_Payments_Token_Service {
 	 * Controls the output for SEPA on the my account page.
 	 *
 	 * @param  array                                        $item          Individual list item from woocommerce_saved_payment_methods_list.
-	 * @param  WC_Payment_Token|WC_Payment_Token_WCPay_SEPA $payment_token The payment token associated with this method entry.
+	 * @param  WC_Payment_Token|SepaToken $payment_token The payment token associated with this method entry.
 	 * @return array                                        Filtered item
 	 */
 	public function get_account_saved_payment_methods_list_item_sepa( $item, $payment_token ) {
-		if ( WC_Payment_Token_WCPay_SEPA::TYPE === strtolower( $payment_token->get_type() ) ) {
+		if ( SepaToken::TYPE === strtolower( $payment_token->get_type() ) ) {
 			$item['method']['last4'] = $payment_token->get_last4();
-			$item['method']['brand'] = esc_html__( 'SEPA IBAN', 'woocommerce-payments' );
+			$item['method']['brand'] = esc_html__( 'SEPA IBAN', 'woocommerce' );
 		}
 
 		return $item;
@@ -459,13 +469,13 @@ class WC_Payments_Token_Service {
 	 * Controls the output for Stripe Link on the My account page.
 	 *
 	 * @param  array                                        $item          Individual list item from woocommerce_saved_payment_methods_list.
-	 * @param  WC_Payment_Token|WC_Payment_Token_WCPay_Link $payment_token The payment token associated with this method entry.
+	 * @param  WC_Payment_Token|LinkToken $payment_token The payment token associated with this method entry.
 	 * @return array                                        Filtered item
 	 */
 	public function get_account_saved_payment_methods_list_item_link( $item, $payment_token ) {
-		if ( WC_Payment_Token_WCPay_Link::TYPE === strtolower( $payment_token->get_type() ) ) {
+		if ( LinkToken::TYPE === strtolower( $payment_token->get_type() ) ) {
 			$item['method']['last4'] = $payment_token->get_redacted_email();
-			$item['method']['brand'] = esc_html__( 'Stripe Link email', 'woocommerce-payments' );
+			$item['method']['brand'] = esc_html__( 'Stripe Link email', 'woocommerce' );
 		}
 		return $item;
 	}
@@ -474,7 +484,7 @@ class WC_Payments_Token_Service {
 	 * Controls the output for Wallet tokens on the My account page.
 	 *
 	 * @param  array                                        $item          Individual list item from woocommerce_saved_payment_methods_list.
-	 * @param  WC_Payment_Token|WC_Payment_Token_WCPay_Link $payment_token The payment token associated with this method entry.
+	 * @param  WC_Payment_Token|LinkToken $payment_token The payment token associated with this method entry.
 	 * @return array                                        Filtered item
 	 */
 	public function get_account_saved_payment_methods_list_item_wallet( $item, $payment_token ) {
@@ -489,7 +499,7 @@ class WC_Payments_Token_Service {
 		}
 
 		// Google Pay and Apple Pay are separate payment methods, so we can retrieve them from the registered payment methods class.
-		$payment_method = WC_Payments::get_payment_method_by_id( $wallet_type );
+		$payment_method = WooPayments::get_payment_method_by_id( $wallet_type );
 		if ( ! $payment_method || ! method_exists( $payment_method, 'get_title' ) ) {
 			return $item;
 		}
@@ -497,7 +507,7 @@ class WC_Payments_Token_Service {
 		$original_brand          = $item['method']['brand'] ?? '';
 		$item['method']['brand'] = sprintf(
 			/* translators: 1: wallet name, 2: card brand */
-			_x( '%1$s %2$s', 'Payment token with wallet', 'woocommerce-payments' ),
+			_x( '%1$s %2$s', 'Payment token with wallet', 'woocommerce' ),
 			$payment_method->get_title(),
 			$original_brand
 		);
@@ -509,13 +519,13 @@ class WC_Payments_Token_Service {
 	 * Controls the output for Amazon Pay tokens on the My Account page.
 	 *
 	 * @param  array                                              $item          Individual list item from woocommerce_saved_payment_methods_list.
-	 * @param  WC_Payment_Token|WC_Payment_Token_WCPay_Amazon_Pay $payment_token The payment token associated with this method entry.
+	 * @param  WC_Payment_Token|AmazonPayToken $payment_token The payment token associated with this method entry.
 	 * @return array                                            Filtered item.
 	 */
 	public function get_account_saved_payment_methods_list_item_amazon_pay( $item, $payment_token ) {
-		if ( WC_Payment_Token_WCPay_Amazon_Pay::TYPE === strtolower( $payment_token->get_type() ) ) {
+		if ( AmazonPayToken::TYPE === strtolower( $payment_token->get_type() ) ) {
 			$item['method']['last4'] = $payment_token->get_email();
-			$item['method']['brand'] = esc_html__( 'Amazon Pay', 'woocommerce-payments' );
+			$item['method']['brand'] = esc_html__( 'Amazon Pay', 'woocommerce' );
 		}
 		return $item;
 	}
@@ -528,7 +538,7 @@ class WC_Payments_Token_Service {
 	 */
 	public function normalize_sepa_label( $label ) {
 		if ( 'sepa iban' === strtolower( $label ) ) {
-			return __( 'SEPA IBAN', 'woocommerce-payments' );
+			return __( 'SEPA IBAN', 'woocommerce' );
 		}
 
 		return $label;
@@ -548,3 +558,5 @@ class WC_Payments_Token_Service {
 		return $label;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Token_Service', false ) || \class_alias( TokenService::class, 'WC_Payments_Token_Service', false );

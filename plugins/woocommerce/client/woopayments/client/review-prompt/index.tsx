@@ -148,7 +148,7 @@ const ReviewPrompt: React.FC = () => {
 			description={ content.description }
 			primaryButtonLabel={
 				<>
-					{ __( 'Leave review', 'woocommerce-payments' ) }
+					{ __( 'Leave review', 'woocommerce' ) }
 					<span
 						className="components-external-link__icon"
 						children={ '\u2197' }
@@ -156,7 +156,7 @@ const ReviewPrompt: React.FC = () => {
 				</>
 			}
 			onPrimaryClick={ handlePrimaryClick }
-			secondaryButtonLabel={ __( 'Maybe later', 'woocommerce-payments' ) }
+			secondaryButtonLabel={ __( 'Maybe later', 'woocommerce' ) }
 			onSecondaryClick={ handleSecondaryClick }
 			onDismiss={ handleDismiss }
 			onView={ handleView }

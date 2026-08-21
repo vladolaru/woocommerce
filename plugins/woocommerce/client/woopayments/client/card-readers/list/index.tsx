@@ -17,14 +17,14 @@ import { useReaders } from 'wcpay/data/card-readers';
 
 const ReadersListDescription = () => (
 	<>
-		<h2>{ __( 'Connected card readers', 'woocommerce-payments' ) }</h2>
+		<h2>{ __( 'Connected card readers', 'woocommerce' ) }</h2>
 		<p>
 			{ sprintf(
 				/* translators: %s: WooPayments */
 				__(
 					'Card readers are marked as active if they’ve processed one or more transactions during the current billing cycle. ' +
 						'To connect or disconnect card readers, use the %s mobile application.',
-					'woocommerce-payments'
+					'woocommerce'
 				),
 				'WooCommerce'
 			) }
@@ -42,13 +42,13 @@ const ReadersList = (): JSX.Element => {
 					<Card className="card-readers-list__wrapper">
 						<CardBody className="card-readers-list__header">
 							<div className="card-readers-list__header-id">
-								{ __( 'Reader ID', 'woocommerce-payments' ) }
+								{ __( 'Reader ID', 'woocommerce' ) }
 							</div>
 							<div className="card-readers-list__header-model">
-								{ __( 'Model', 'woocommerce-payments' ) }
+								{ __( 'Model', 'woocommerce' ) }
 							</div>
 							<div className="card-readers-list__header-status">
-								{ __( 'Status', 'woocommerce-payments' ) }
+								{ __( 'Status', 'woocommerce' ) }
 							</div>
 						</CardBody>
 						<CardDivider />

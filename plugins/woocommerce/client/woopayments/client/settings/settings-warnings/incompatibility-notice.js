@@ -15,7 +15,7 @@ const IncompatibilityNotice = ( { message, learnMoreLinkHref } ) => (
 		{ interpolateComponents( {
 			mixedString: __(
 				'{{learnMoreLink}}Learn More{{/learnMoreLink}}',
-				'woocommerce-payments'
+				'woocommerce'
 			),
 			components: {
 				learnMoreLink: (
@@ -35,7 +35,7 @@ export const WooPayIncompatibilityNotice = () => (
 	<IncompatibilityNotice
 		message={ __(
 			'One or more of your extensions are incompatible with WooPay.',
-			'woocommerce-payments'
+			'woocommerce'
 		) }
 		learnMoreLinkHref="https://woocommerce.com/document/woopay-merchant-documentation/#compatibility"
 	/>

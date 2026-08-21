@@ -7,25 +7,25 @@
  * @package WCPay\Payment_Methods
  */
 
-namespace WCPay\Payment_Methods;
+namespace Automattic\WooCommerce\Internal\WooPayments\PaymentMethods;
 
-use WC_Payments_Utils;
-use WCPay\PaymentMethods\Configs\Constants\PaymentMethodCapability;
+use Automattic\WooCommerce\Internal\WooPayments\Utils;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Constants\PaymentMethodCapability;
 use WP_User;
-use WC_Payments_Token_Service;
+use Automattic\WooCommerce\Internal\WooPayments\TokenService;
 use WC_Payment_Token_CC;
-use WC_Payment_Token_WCPay_SEPA;
-use WC_Payments_Subscriptions_Utilities;
-use WCPay\PaymentMethods\Configs\Utils\PaymentMethodUtils;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentTokens\SepaToken;
+use Automattic\WooCommerce\Internal\WooPayments\Compatibility\Subscriptions\SubscriptionsUtilities;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Utils\PaymentMethodUtils;
 
 /**
  * Extendable class for payment methods.
  *
  * @template T of \WCPay\PaymentMethods\Configs\Interfaces\PaymentMethodDefinitionInterface
  */
-class UPE_Payment_Method {
+class UpePaymentMethod {
 
-	use WC_Payments_Subscriptions_Utilities;
+	use SubscriptionsUtilities;
 
 	/**
 	 * Payment method definition.
@@ -58,7 +58,7 @@ class UPE_Payment_Method {
 	/**
 	 * Instance of WC Payments Token Service to save payment method
 	 *
-	 * @var WC_Payments_Token_Service
+	 * @var TokenService
 	 */
 	protected $token_service;
 
@@ -117,7 +117,7 @@ class UPE_Payment_Method {
 	/**
 	 * Create instance of payment method
 	 *
-	 * @param WC_Payments_Token_Service $token_service Instance of WC_Payments_Token_Service.
+	 * @param TokenService $token_service Instance of WC_Payments_Token_Service.
 	 * @param class-string<T>|null      $definition    Optional payment method definition class name.
 	 */
 	public function __construct( $token_service, ?string $definition = null ) {
@@ -254,7 +254,7 @@ class UPE_Payment_Method {
 			}
 
 			if ( isset( $this->limits_per_currency[ $currency ], WC()->cart ) && ! empty( $total ) ) {
-				$amount = WC_Payments_Utils::prepare_amount( $total, $currency );
+				$amount = Utils::prepare_amount( $total, $currency );
 
 				if ( $amount > 0 ) {
 					$range = null;
@@ -331,7 +331,7 @@ class UPE_Payment_Method {
 	 * @param WP_User $user User to get payment token from.
 	 * @param string  $payment_method_id Stripe payment method ID string.
 	 *
-	 * @return WC_Payment_Token_CC|WC_Payment_Token_WCPay_SEPA WC object for payment token.
+	 * @return WC_Payment_Token_CC|SepaToken WC object for payment token.
 	 */
 	public function get_payment_token_for_user( $user, $payment_method_id ) {
 		return $this->token_service->add_payment_method_to_user( $payment_method_id, $user );
@@ -384,7 +384,7 @@ class UPE_Payment_Method {
 	 * @return array
 	 */
 	public function get_countries() {
-		$account         = \WC_Payments::get_account_service()->get_cached_account_data();
+		$account         = \Automattic\WooCommerce\Internal\WooPayments\WooPayments::get_account_service()->get_cached_account_data();
 		$account_country = isset( $account['country'] ) ? strtoupper( $account['country'] ) : '';
 
 		// For definition-based payment methods, call get_supported_countries with account_country.
@@ -458,7 +458,7 @@ class UPE_Payment_Method {
 		if ( null !== $this->definition ) {
 			return $this->definition::get_stripe_id();
 		}
-		return \WC_Payments::get_gateway()->get_payment_method_capability_key_map()[ $this->stripe_id ];
+		return \Automattic\WooCommerce\Internal\WooPayments\WooPayments::get_gateway()->get_payment_method_capability_key_map()[ $this->stripe_id ];
 	}
 
 	/**
@@ -503,3 +503,5 @@ class UPE_Payment_Method {
 		return get_woocommerce_currency();
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Payment_Methods\\UPE_Payment_Method', false ) || \class_alias( UpePaymentMethod::class, 'WCPay\\Payment_Methods\\UPE_Payment_Method', false );

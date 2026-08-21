@@ -5,14 +5,18 @@
  * @package WooCommerce\Payments\Admin
  */
 
-use WCPay\Core\Server\Request;
+namespace Automattic\WooCommerce\Internal\WooPayments\RestApi;
+
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use WP_REST_Server;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * REST controller for Capital loans functionality.
  */
-class WC_REST_Payments_Capital_Controller extends WC_Payments_REST_Controller {
+class CapitalRestController extends BaseRestController {
 
 	/**
 	 * Endpoint path.
@@ -48,10 +52,10 @@ class WC_REST_Payments_Capital_Controller extends WC_Payments_REST_Controller {
 	/**
 	 * Retrieve the summary of the active Capital loan.
 	 *
-	 * @see \WCPay\Internal\Abilities\Domain\GetActiveLoanSummary
+	 * @see \Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\GetActiveLoanSummary
 	 */
 	public function get_active_loan_summary() {
-		$request = Request::get( WC_Payments_API_Client::CAPITAL_API . '/active_loan_summary' );
+		$request = Request::get( ApiClient::CAPITAL_API . '/active_loan_summary' );
 		$request->assign_hook( 'wcpay_get_active_loan_summary_request' );
 		return $request->handle_rest_request();
 	}
@@ -60,8 +64,10 @@ class WC_REST_Payments_Capital_Controller extends WC_Payments_REST_Controller {
 	 * Retrieve all the past and present Capital loans.
 	 */
 	public function get_loans() {
-		$request = Request::get( WC_Payments_API_Client::CAPITAL_API . '/loans' );
+		$request = Request::get( ApiClient::CAPITAL_API . '/loans' );
 		$request->assign_hook( 'wcpay_get_loans_request' );
 		return $request->handle_rest_request();
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_REST_Payments_Capital_Controller', false ) || \class_alias( CapitalRestController::class, 'WC_REST_Payments_Capital_Controller', false );

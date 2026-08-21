@@ -5,20 +5,20 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Tests;
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments;
 
-use WCPAY_UnitTestCase;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
 use Automattic\WooCommerce\Proxies\LegacyProxy;
 use Automattic\WooCommerce\Utilities\PluginUtil;
 use stdClass;
-use WCPay\Container;
-use WCPay\Core\Mode;
-use WCPay\Vendor\League\Container\Exception\ContainerException;
-use WCPay\Internal\DependencyManagement\ExtendedContainer;
-use WCPay\Internal\DependencyManagement\DelegateContainer\WooContainer;
-use WCPay\Internal\DependencyManagement\DelegateContainer\LegacyContainer;
-use WCPay\Internal\Service\ExampleService;
-use WCPay\Internal\Service\ExampleServiceWithDependencies;
+use Automattic\WooCommerce\Internal\WooPayments\Container;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Mode;
+use Automattic\WooCommerce\Internal\WooPayments\Vendor\League\Container\Exception\ContainerException;
+use Automattic\WooCommerce\Internal\WooPayments\DependencyManagement\ExtendedContainer;
+use Automattic\WooCommerce\Internal\WooPayments\DependencyManagement\DelegateContainer\WooContainer;
+use Automattic\WooCommerce\Internal\WooPayments\DependencyManagement\DelegateContainer\LegacyContainer;
+use Automattic\WooCommerce\Internal\WooPayments\Service\ExampleService;
+use Automattic\WooCommerce\Internal\WooPayments\Service\ExampleServiceWithDependencies;
 use PHPUnit\Framework\MockObject\MockObject;
 
 /**
@@ -28,7 +28,7 @@ use PHPUnit\Framework\MockObject\MockObject;
  * we want to check the result of the main container, while manipulating
  * the internal instance.
  */
-class ContainerTest extends WCPAY_UnitTestCase {
+class ContainerTest extends WooPaymentsUnitTestCase {
 	/**
 	 * Holds the container, which will be tested.
 	 *
@@ -60,7 +60,7 @@ class ContainerTest extends WCPAY_UnitTestCase {
 	/**
 	 * Sets up the container.
 	 */
-	protected function setUp(): void {
+	public function setUp(): void {
 		parent::setUp();
 
 		// Setup the mock, and make sure the globals are fresh.

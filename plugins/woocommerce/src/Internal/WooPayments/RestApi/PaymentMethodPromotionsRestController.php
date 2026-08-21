@@ -5,12 +5,21 @@
  * @package WooCommerce\Payments\Admin
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments\RestApi;
+
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethodPromotionsService;
+use WP_Error;
+use WP_REST_Request;
+use WP_REST_Response;
+use WP_REST_Server;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
  * REST controller for payment methods (PM) promotions functionality.
  */
-class WC_REST_Payments_PM_Promotions_Controller extends WC_Payments_REST_Controller {
+class PaymentMethodPromotionsRestController extends BaseRestController {
 
 	/**
 	 * Endpoint path.
@@ -22,19 +31,19 @@ class WC_REST_Payments_PM_Promotions_Controller extends WC_Payments_REST_Control
 	/**
 	 * The PM promotions service.
 	 *
-	 * @var WC_Payments_PM_Promotions_Service
+	 * @var PaymentMethodPromotionsService
 	 */
 	private $promotions_service;
 
 	/**
 	 * WC_REST_Payments_PM_Promotions_Controller constructor.
 	 *
-	 * @param WC_Payments_API_Client            $api_client          WooPayments API client.
-	 * @param WC_Payments_PM_Promotions_Service $promotions_service  The PM promotions service.
+	 * @param ApiClient            $api_client          WooPayments API client.
+	 * @param PaymentMethodPromotionsService $promotions_service  The PM promotions service.
 	 */
 	public function __construct(
-		WC_Payments_API_Client $api_client,
-		WC_Payments_PM_Promotions_Service $promotions_service
+		ApiClient $api_client,
+		PaymentMethodPromotionsService $promotions_service
 	) {
 		parent::__construct( $api_client );
 		$this->promotions_service = $promotions_service;
@@ -64,7 +73,7 @@ class WC_REST_Payments_PM_Promotions_Controller extends WC_Payments_REST_Control
 					'id' => [
 						'required'          => true,
 						'type'              => 'string',
-						'description'       => __( 'The promotion unique identifier.', 'woocommerce-payments' ),
+						'description'       => __( 'The promotion unique identifier.', 'woocommerce' ),
 						'sanitize_callback' => 'sanitize_text_field',
 						'validate_callback' => [ $this, 'validate_promotion_id' ],
 					],
@@ -82,7 +91,7 @@ class WC_REST_Payments_PM_Promotions_Controller extends WC_Payments_REST_Control
 					'id' => [
 						'required'          => true,
 						'type'              => 'string',
-						'description'       => __( 'The promotion unique identifier.', 'woocommerce-payments' ),
+						'description'       => __( 'The promotion unique identifier.', 'woocommerce' ),
 						'sanitize_callback' => 'sanitize_text_field',
 						'validate_callback' => [ $this, 'validate_promotion_id' ],
 					],
@@ -145,3 +154,5 @@ class WC_REST_Payments_PM_Promotions_Controller extends WC_Payments_REST_Control
 		return (bool) preg_match( '/^[a-zA-Z0-9_-]+$/', $value );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_REST_Payments_PM_Promotions_Controller', false ) || \class_alias( PaymentMethodPromotionsRestController::class, 'WC_REST_Payments_PM_Promotions_Controller', false );

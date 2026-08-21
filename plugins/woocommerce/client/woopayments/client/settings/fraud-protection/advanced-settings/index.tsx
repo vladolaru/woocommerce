@@ -62,11 +62,11 @@ const observerEventMapping: Record< string, string > = {
 
 const AdvancedFraudSettingsDescription = () => (
 	<>
-		<h2>{ __( 'Filter configuration', 'woocommerce-payments' ) }</h2>
+		<h2>{ __( 'Filter configuration', 'woocommerce' ) }</h2>
 		<p>
 			{ __(
 				'Set up advanced fraud filters. Enable at least one filter to activate advanced protection.',
-				'woocommerce-payments'
+				'woocommerce'
 			) }
 		</p>
 	</>
@@ -97,14 +97,14 @@ const Breadcrumb = (): JSX.Element => {
 					</small>
 					{ __(
 						'Advanced fraud protection',
-						'woocommerce-payments'
+						'woocommerce'
 					) }
 				</h2>
 			) : (
 				<h2 className="fraud-protection-header-breadcrumb-legacy">
 					{ __(
 						'Advanced fraud protection',
-						'woocommerce-payments'
+						'woocommerce'
 					) }
 					<small>
 						<Link
@@ -195,7 +195,7 @@ const FraudProtectionAdvancedSettingsPage: React.FC = () => {
 				dispatch( 'core/notices' ).createErrorNotice(
 					__(
 						'At least one risk filter needs to be enabled for advanced protection.',
-						'woocommerce-payments'
+						'woocommerce'
 					)
 				);
 				return;
@@ -302,7 +302,7 @@ const FraudProtectionAdvancedSettingsPage: React.FC = () => {
 		// Source: https://stackoverflow.com/a/68637899
 		return __(
 			'There are unsaved changes on this page. Are you sure you want to leave and discard the unsaved changes?',
-			'woocommerce-payments'
+			'woocommerce'
 		);
 	} ) as EffectCallback;
 
@@ -341,7 +341,7 @@ const FraudProtectionAdvancedSettingsPage: React.FC = () => {
 										'%s %s',
 										__(
 											'Settings were not saved.',
-											'woocommerce-payments'
+											'woocommerce'
 										),
 										validationError
 									) }
@@ -356,7 +356,7 @@ const FraudProtectionAdvancedSettingsPage: React.FC = () => {
 									{ __(
 										'There was an error retrieving your fraud protection settings.' +
 											' Please refresh the page to try again.',
-										'woocommerce-payments'
+										'woocommerce'
 									) }
 								</InlineNotice>
 							) }
@@ -418,7 +418,7 @@ const FraudProtectionAdvancedSettingsPage: React.FC = () => {
 								>
 									{ __(
 										'Save changes',
-										'woocommerce-payments'
+										'woocommerce'
 									) }
 								</Button>
 							</footer>

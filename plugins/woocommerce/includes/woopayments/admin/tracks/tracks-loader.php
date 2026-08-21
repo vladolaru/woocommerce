@@ -8,6 +8,7 @@
 namespace WCPay;
 
 use WC_Tracks;
+use Automattic\WooCommerce\Internal\WooPayments\Tracker;
 
 defined( 'ABSPATH' ) || exit; // block direct access.
 

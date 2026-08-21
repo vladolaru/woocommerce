@@ -18,7 +18,7 @@ const joinWithOr = ( items: string[] ): string => {
 	if ( items.length === 2 ) {
 		return sprintf(
 			/* translators: %1$s: first item, %2$s: second item in a list of two alternatives */
-			__( '%1$s or %2$s', 'woocommerce-payments' ),
+			__( '%1$s or %2$s', 'woocommerce' ),
 			items[ 0 ],
 			items[ 1 ]
 		);
@@ -26,7 +26,7 @@ const joinWithOr = ( items: string[] ): string => {
 
 	return sprintf(
 		/* translators: %1$s: comma-separated list of items, %2$s: last item in a list of alternatives */
-		__( '%1$s, or %2$s', 'woocommerce-payments' ),
+		__( '%1$s, or %2$s', 'woocommerce' ),
 		items.slice( 0, -1 ).join( ', ' ),
 		items[ items.length - 1 ]
 	);
@@ -41,7 +41,7 @@ export const getMissingCurrenciesTooltipMessage = (
 			/* translators: %1$s: name of payment method, %2$s: name of the required currency */
 			__(
 				'%1$s requires the %2$s currency. Add %2$s to your store to offer this payment method.',
-				'woocommerce-payments'
+				'woocommerce'
 			),
 			paymentMethodLabel,
 			requiredCurrencies[ 0 ]
@@ -52,7 +52,7 @@ export const getMissingCurrenciesTooltipMessage = (
 		/* translators: %1$s: name of payment method, %2$s: list of supported currencies joined by "or" (e.g. "EUR or PLN") */
 		__(
 			'%1$s requires at least one of the following currencies: %2$s. Add at least one of these currencies to your store to offer this payment method.',
-			'woocommerce-payments'
+			'woocommerce'
 		),
 		paymentMethodLabel,
 		joinWithOr( requiredCurrencies )

@@ -38,14 +38,14 @@ const SetupComplete = () => {
 
 	return (
 		<WizardTaskItem
-			title={ __( 'Setup complete', 'woocommerce-payments' ) }
+			title={ __( 'Setup complete', 'woocommerce' ) }
 			index={ 3 }
 		>
 			<CollapsibleBody>
 				<p className="wcpay-wizard-task__description-element is-muted-color">
 					{ __(
 						"You're ready to begin accepting payments using foreign currencies!",
-						'woocommerce-payments'
+						'woocommerce'
 					) }
 				</p>
 				<p className="wcpay-wizard-task__description-element is-muted-color">
@@ -53,7 +53,7 @@ const SetupComplete = () => {
 						__(
 							'Your product prices are automatically converted from your default currency (%s) based on the currency ' +
 								'exchange rate and formatting rules for each currency.',
-							'woocommerce-payments'
+							'woocommerce'
 						),
 						defaultCurrency && defaultCurrency.name
 					) }
@@ -62,7 +62,7 @@ const SetupComplete = () => {
 					{ __(
 						'To enter your own exchange rates or update the formatting rules for each currency, visit the Multi-Currency ' +
 							'settings.',
-						'woocommerce-payments'
+						'woocommerce'
 					) }
 				</p>
 				<br />
@@ -72,7 +72,7 @@ const SetupComplete = () => {
 						variant="primary"
 						__next40pxDefaultSize
 					>
-						{ __( 'Back to home', 'woocommerce-payments' ) }
+						{ __( 'Back to home', 'woocommerce' ) }
 					</Button>
 					<Button
 						href="admin.php?page=wc-settings&tab=wcpay_multi_currency"
@@ -81,7 +81,7 @@ const SetupComplete = () => {
 					>
 						{ __(
 							'View Multi-Currency settings',
-							'woocommerce-payments'
+							'woocommerce'
 						) }
 					</Button>
 				</div>

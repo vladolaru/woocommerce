@@ -5,11 +5,11 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Internal\Service;
+namespace Automattic\WooCommerce\Internal\WooPayments\Service;
 
 use Automattic\WooCommerce\Utilities\PluginUtil;
 use Exception;
-use WCPay\Core\Mode;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Mode;
 
 /**
  * This is a service, which will be used for developing
@@ -79,3 +79,5 @@ class ExampleServiceWithDependencies {
 		}
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Internal\\Service\\ExampleServiceWithDependencies', false ) || \class_alias( ExampleServiceWithDependencies::class, 'WCPay\\Internal\\Service\\ExampleServiceWithDependencies', false );

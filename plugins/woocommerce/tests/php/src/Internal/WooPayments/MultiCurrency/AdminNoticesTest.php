@@ -5,14 +5,18 @@
  * @package WooCommerce\Payments\Tests
  */
 
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\MultiCurrency;
+
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+
 /**
  * WCPay\MultiCurrency\AdminNotices unit tests.
  */
-class WCPay_Multi_Currency_Admin_Notices_Tests extends WCPAY_UnitTestCase {
+class AdminNoticesTest extends WooPaymentsUnitTestCase {
 	/**
 	 * WCPay\MultiCurrency\AdminNotices instance.
 	 *
-	 * @var WCPay\MultiCurrency\AdminNotices
+	 * @var \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\AdminNotices
 	 */
 	private $admin_notices;
 
@@ -22,7 +26,7 @@ class WCPay_Multi_Currency_Admin_Notices_Tests extends WCPAY_UnitTestCase {
 	public function set_up() {
 		parent::set_up();
 
-		$this->admin_notices = new WCPay\MultiCurrency\AdminNotices();
+		$this->admin_notices = new \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\AdminNotices();
 		$this->admin_notices->init_hooks();
 	}
 

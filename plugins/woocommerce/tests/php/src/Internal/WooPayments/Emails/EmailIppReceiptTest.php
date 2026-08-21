@@ -5,14 +5,22 @@
  * @package WooCommerce\Payments\Tests
  */
 
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Emails;
+
+use Automattic\WooCommerce\Internal\WooPayments\Emails\EmailIppReceipt;
+use Automattic\WooCommerce\Internal\WooPayments\OrderService;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\OrderHelper;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+use WC_Order;
+
 /**
  * WC_Payments_Email_IPP_Receipt unit tests.
  */
-class WC_Payments_Email_IPP_Receipt_Test extends WCPAY_UnitTestCase {
+class EmailIppReceiptTest extends WooPaymentsUnitTestCase {
 	/**
 	 * System under test.
 	 *
-	 * @var WC_Payments_Email_IPP_Receipt
+	 * @var EmailIppReceipt
 	 */
 	private $email;
 
@@ -23,11 +31,11 @@ class WC_Payments_Email_IPP_Receipt_Test extends WCPAY_UnitTestCase {
 		parent::set_up();
 
 		// Load the email class - it extends WC_Email which requires WooCommerce to be initialized.
-		if ( ! class_exists( 'WC_Payments_Email_IPP_Receipt' ) ) {
-			require_once WCPAY_ABSPATH . 'includes/emails/class-wc-payments-email-ipp-receipt.php';
+		if ( ! class_exists( 'Automattic\WooCommerce\Internal\WooPayments\Emails\EmailIppReceipt' ) ) {
+			require_once WCPAY_ABSPATH . '../includes/woopayments/emails/class-wc-payments-email-ipp-receipt.php';
 		}
 
-		$this->email = new WC_Payments_Email_IPP_Receipt();
+		$this->email = new EmailIppReceipt();
 		$this->email->init_hooks();
 	}
 
@@ -56,7 +64,7 @@ class WC_Payments_Email_IPP_Receipt_Test extends WCPAY_UnitTestCase {
 	 * Test that get_preview_order sets payment method title when passed a valid order.
 	 */
 	public function test_get_preview_order_sets_payment_method_title_for_valid_order() {
-		$order = WC_Helper_Order::create_order();
+		$order = OrderHelper::create_order();
 
 		$result = $this->email->get_preview_order( $order );
 
@@ -69,8 +77,8 @@ class WC_Payments_Email_IPP_Receipt_Test extends WCPAY_UnitTestCase {
 	 * Test that trigger skips sending when the order has mobile_pos ipp_channel.
 	 */
 	public function test_trigger_skips_sending_for_pos_order() {
-		$order = WC_Helper_Order::create_order();
-		$order->update_meta_data( WC_Payments_Order_Service::IPP_CHANNEL_META_KEY, 'mobile_pos' );
+		$order = OrderHelper::create_order();
+		$order->update_meta_data( OrderService::IPP_CHANNEL_META_KEY, 'mobile_pos' );
 		$order->save();
 
 		$merchant_settings = [
@@ -105,8 +113,8 @@ class WC_Payments_Email_IPP_Receipt_Test extends WCPAY_UnitTestCase {
 	 * Test that trigger does not skip for mobile_store_management ipp_channel.
 	 */
 	public function test_trigger_sends_for_store_management_order() {
-		$order = WC_Helper_Order::create_order();
-		$order->update_meta_data( WC_Payments_Order_Service::IPP_CHANNEL_META_KEY, 'mobile_store_management' );
+		$order = OrderHelper::create_order();
+		$order->update_meta_data( OrderService::IPP_CHANNEL_META_KEY, 'mobile_store_management' );
 		$order->set_billing_email( 'test@example.com' );
 		$order->save();
 
@@ -142,7 +150,7 @@ class WC_Payments_Email_IPP_Receipt_Test extends WCPAY_UnitTestCase {
 	 * Test that trigger sends the email for non-POS card-present orders.
 	 */
 	public function test_trigger_sends_for_non_pos_card_present_order() {
-		$order = WC_Helper_Order::create_order();
+		$order = OrderHelper::create_order();
 		$order->set_billing_email( 'test@example.com' );
 		$order->save();
 

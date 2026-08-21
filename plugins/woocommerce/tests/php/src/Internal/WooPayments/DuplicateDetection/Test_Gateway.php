@@ -5,6 +5,10 @@
  * @package WooCommerce\Payments\Tests
  */
 
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\DuplicateDetection;
+
+use WC_Payment_Gateway;
+
 /**
  * Test gateway class to avoid boilerplate setup code.
  */

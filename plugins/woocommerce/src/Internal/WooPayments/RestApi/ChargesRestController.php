@@ -5,15 +5,23 @@
  * @package WooCommerce\Payments\Admin
  */
 
-use WCPay\Core\Server\Request\Get_Charge;
-use WCPay\Exceptions\API_Exception;
+namespace Automattic\WooCommerce\Internal\WooPayments\RestApi;
+
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\GetCharge;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
+use Automattic\WooCommerce\Internal\WooPayments\Utils;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use WP_Error;
+use WP_REST_Request;
+use WP_REST_Response;
+use WP_REST_Server;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * REST controller for charges.
  */
-class WC_REST_Payments_Charges_Controller extends WC_Payments_REST_Controller {
+class ChargesRestController extends BaseRestController {
 
 	/**
 	 * Endpoint path.
@@ -49,7 +57,7 @@ class WC_REST_Payments_Charges_Controller extends WC_Payments_REST_Controller {
 	/**
 	 * Retrieve charge to respond with via API.
 	 *
-	 * @see \WCPay\Internal\Abilities\Domain\GetCharge
+	 * @see \Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\GetCharge
 	 *
 	 * @param WP_REST_Request $request Full data about the request.
 	 */
@@ -57,9 +65,9 @@ class WC_REST_Payments_Charges_Controller extends WC_Payments_REST_Controller {
 		$charge_id = $request->get_param( 'charge_id' );
 
 		try {
-			$wcpay_request = Get_Charge::create( $charge_id );
+			$wcpay_request = GetCharge::create( $charge_id );
 			$charge        = $wcpay_request->send();
-		} catch ( API_Exception $e ) {
+		} catch ( ApiException $e ) {
 			return rest_ensure_response( new WP_Error( 'wcpay_get_charge', $e->getMessage() ) );
 		}
 
@@ -78,12 +86,12 @@ class WC_REST_Payments_Charges_Controller extends WC_Payments_REST_Controller {
 		$order    = wc_get_order( $order_id );
 
 		if ( false === $order ) {
-			return new WP_Error( 'wcpay_missing_order', __( 'Order not found', 'woocommerce-payments' ), [ 'status' => 404 ] );
+			return new WP_Error( 'wcpay_missing_order', __( 'Order not found', 'woocommerce' ), [ 'status' => 404 ] );
 		}
 
 		$currency        = $order->get_currency();
-		$amount          = WC_Payments_Utils::prepare_amount( $order->get_total(), $currency );
-		$billing_details = WC_Payments::get_order_service()->get_billing_data_from_order( $order ); // TODO: Inject order_service after #7464 is fixed.
+		$amount          = Utils::prepare_amount( $order->get_total(), $currency );
+		$billing_details = WooPayments::get_order_service()->get_billing_data_from_order( $order ); // TODO: Inject order_service after #7464 is fixed.
 		$date_created    = $order->get_date_created();
 		$intent_id       = $order->get_meta( '_intent_id' );
 		$intent_status   = $order->get_meta( '_intent_status' );
@@ -126,3 +134,5 @@ class WC_REST_Payments_Charges_Controller extends WC_Payments_REST_Controller {
 		return rest_ensure_response( $charge );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_REST_Payments_Charges_Controller', false ) || \class_alias( ChargesRestController::class, 'WC_REST_Payments_Charges_Controller', false );

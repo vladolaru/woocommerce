@@ -6,16 +6,16 @@ import Currency from '@woocommerce/currency';
 import { endsWith, find, trimEnd } from 'lodash';
 
 const currencyNames = {
-	aud: __( 'Australian dollar', 'woocommerce-payments' ),
-	cad: __( 'Canadian dollar', 'woocommerce-payments' ),
-	chf: __( 'Swiss franc', 'woocommerce-payments' ),
-	dkk: __( 'Danish krone', 'woocommerce-payments' ),
-	eur: __( 'Euro', 'woocommerce-payments' ),
-	gbp: __( 'Pound sterling', 'woocommerce-payments' ),
-	nok: __( 'Norwegian krone', 'woocommerce-payments' ),
-	nzd: __( 'New Zealand dollar', 'woocommerce-payments' ),
-	sek: __( 'Swedish krona', 'woocommerce-payments' ),
-	usd: __( 'United States (US) dollar', 'woocommerce-payments' ),
+	aud: __( 'Australian dollar', 'woocommerce' ),
+	cad: __( 'Canadian dollar', 'woocommerce' ),
+	chf: __( 'Swiss franc', 'woocommerce' ),
+	dkk: __( 'Danish krone', 'woocommerce' ),
+	eur: __( 'Euro', 'woocommerce' ),
+	gbp: __( 'Pound sterling', 'woocommerce' ),
+	nok: __( 'Norwegian krone', 'woocommerce' ),
+	nzd: __( 'New Zealand dollar', 'woocommerce' ),
+	sek: __( 'Swedish krona', 'woocommerce' ),
+	usd: __( 'United States (US) dollar', 'woocommerce' ),
 };
 
 /**

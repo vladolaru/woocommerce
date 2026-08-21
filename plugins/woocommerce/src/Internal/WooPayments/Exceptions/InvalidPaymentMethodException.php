@@ -5,12 +5,14 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Exceptions;
+namespace Automattic\WooCommerce\Internal\WooPayments\Exceptions;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * Exception for throwing an error when payment method can not be identified or used.
  */
-class Invalid_Payment_Method_Exception extends Base_Exception {
+class InvalidPaymentMethodException extends BaseException {
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Exceptions\\Invalid_Payment_Method_Exception', false ) || \class_alias( InvalidPaymentMethodException::class, 'WCPay\\Exceptions\\Invalid_Payment_Method_Exception', false );

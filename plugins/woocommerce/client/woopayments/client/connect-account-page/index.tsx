@@ -64,13 +64,13 @@ const TestDriveLoader: React.FunctionComponent< {
 			</Loader.Illustration>
 
 			<Loader.Title>
-				{ __( 'Finishing payments setup', 'woocommerce-payments' ) }
+				{ __( 'Finishing payments setup', 'woocommerce' ) }
 			</Loader.Title>
 			<Loader.ProgressBar progress={ progress ?? 0 } />
 			<Loader.Sequence interval={ 0 }>
 				{ __(
 					"In just a few moments, you'll be ready to test payments on your store.",
-					'woocommerce-payments'
+					'woocommerce'
 				) }
 			</Loader.Sequence>
 		</Loader.Layout>
@@ -441,7 +441,7 @@ const ConnectAccountPage: React.FC = () => {
 		setErrorMessage(
 			__(
 				'An error occurred while setting up your sandbox account. Please try again!',
-				'woocommerce-payments'
+				'woocommerce'
 			)
 		);
 	}

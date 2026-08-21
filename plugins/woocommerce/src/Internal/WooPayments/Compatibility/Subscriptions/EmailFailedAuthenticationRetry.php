@@ -9,7 +9,14 @@
  * @package WooCommerce\Payments
  */
 
-use WCPay\Logger;
+namespace Automattic\WooCommerce\Internal\WooPayments\Compatibility\Subscriptions;
+
+use Automattic\WooCommerce\Internal\WooPayments\Logger;
+use WC_Email;
+use WC_Email_Failed_Order;
+use WC_Order;
+use WCS_Retry;
+use WCS_Retry_Manager;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -37,7 +44,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *     @param array $placeholders Array of email preview placeholders.
  *     @return array Modified array of placeholders.
  */
-class WC_Payments_Email_Failed_Authentication_Retry extends WC_Email_Failed_Order {
+class EmailFailedAuthenticationRetry extends WC_Email_Failed_Order {
 
 	/**
 	 * The details of the last retry (if any) recorded for a given order
@@ -51,15 +58,15 @@ class WC_Payments_Email_Failed_Authentication_Retry extends WC_Email_Failed_Orde
 	 */
 	public function __construct() {
 		$this->id          = 'failed_authentication_requested';
-		$this->title       = __( 'Payment authentication requested email', 'woocommerce-payments' );
-		$this->description = __( 'Payment authentication requested emails are sent to chosen recipient(s) when an attempt to automatically process a subscription renewal payment fails because the transaction requires an SCA verification, the customer is requested to authenticate the payment, and a retry rule has been applied to notify the customer again within a certain time period.', 'woocommerce-payments' );
+		$this->title       = __( 'Payment authentication requested email', 'woocommerce' );
+		$this->description = __( 'Payment authentication requested emails are sent to chosen recipient(s) when an attempt to automatically process a subscription renewal payment fails because the transaction requires an SCA verification, the customer is requested to authenticate the payment, and a retry rule has been applied to notify the customer again within a certain time period.', 'woocommerce' );
 
-		$this->heading = __( 'Automatic renewal payment failed due to authentication required', 'woocommerce-payments' );
-		$this->subject = __( '[{site_title}] Automatic payment failed for {order_number}. Customer asked to authenticate payment and will be notified again {retry_time}', 'woocommerce-payments' );
+		$this->heading = __( 'Automatic renewal payment failed due to authentication required', 'woocommerce' );
+		$this->subject = __( '[{site_title}] Automatic payment failed for {order_number}. Customer asked to authenticate payment and will be notified again {retry_time}', 'woocommerce' );
 
 		$this->template_html  = 'failed-renewal-authentication-requested.php';
 		$this->template_plain = 'plain/failed-renewal-authentication-requested.php';
-		$this->template_base  = __DIR__ . '/emails/';
+		$this->template_base  = __DIR__ . '/../../../../../includes/woopayments/compat/subscriptions/emails/';
 
 		$this->recipient = $this->get_option( 'recipient', get_option( 'admin_email' ) );
 
@@ -239,3 +246,5 @@ class WC_Payments_Email_Failed_Authentication_Retry extends WC_Email_Failed_Orde
 		);
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Email_Failed_Authentication_Retry', false ) || \class_alias( EmailFailedAuthenticationRetry::class, 'WC_Payments_Email_Failed_Authentication_Retry', false );

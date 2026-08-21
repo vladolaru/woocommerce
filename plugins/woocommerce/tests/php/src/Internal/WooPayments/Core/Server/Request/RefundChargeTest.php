@@ -5,25 +5,30 @@
  * @package WooCommerce\Payments\Tests
  */
 
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Core\Server\Request;
+
 use PHPUnit\Framework\MockObject\MockObject;
-use WCPay\Core\Exceptions\Server\Request\Invalid_Request_Parameter_Exception;
-use WCPay\Core\Server\Request\Refund_Charge;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Exceptions\Server\Request\InvalidRequestParameterException;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\RefundCharge;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\HttpInterface;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
 
 /**
  * WCPay\Core\Server\Request unit tests.
  */
-class Refund_Charge_Test extends WCPAY_UnitTestCase {
+class RefundChargeTest extends WooPaymentsUnitTestCase {
 
 	/**
 	 * Mock WC_Payments_API_Client.
 	 *
-	 * @var WC_Payments_API_Client|MockObject
+	 * @var ApiClient|MockObject
 	 */
 	private $mock_api_client;
 	/**
 	 * Mock WC_Payments_API_Client.
 	 *
-	 * @var WC_Payments_Http_Interface|MockObject
+	 * @var HttpInterface|MockObject
 	 */
 	private $mock_wc_payments_http_client;
 
@@ -36,31 +41,31 @@ class Refund_Charge_Test extends WCPAY_UnitTestCase {
 	public function set_up() {
 		parent::set_up();
 
-		$this->mock_api_client              = $this->createMock( WC_Payments_API_Client::class );
-		$this->mock_wc_payments_http_client = $this->createMock( WC_Payments_Http_Interface::class );
+		$this->mock_api_client              = $this->createMock( ApiClient::class );
+		$this->mock_wc_payments_http_client = $this->createMock( HttpInterface::class );
 	}
 
 	public function test_exception_will_throw_if_amount_is_invalid() {
-		$request = new Refund_Charge( $this->mock_api_client, $this->mock_wc_payments_http_client );
+		$request = new RefundCharge( $this->mock_api_client, $this->mock_wc_payments_http_client );
 		$request->set_charge( 'ch_xyz' );
-		$this->expectException( Invalid_Request_Parameter_Exception::class );
+		$this->expectException( InvalidRequestParameterException::class );
 		$request->set_amount( 0 );
 	}
 
 	public function test_exception_will_throw_if_charge_id_is_not_set() {
-		$request = new Refund_Charge( $this->mock_api_client, $this->mock_wc_payments_http_client );
-		$this->expectException( Invalid_Request_Parameter_Exception::class );
+		$request = new RefundCharge( $this->mock_api_client, $this->mock_wc_payments_http_client );
+		$this->expectException( InvalidRequestParameterException::class );
 		$request->get_params();
 	}
 
 	public function test_exception_will_throw_if_charge_id_is_invalid() {
-		$this->expectException( Invalid_Request_Parameter_Exception::class );
-		$request = new Refund_Charge( $this->mock_api_client, $this->mock_wc_payments_http_client );
+		$this->expectException( InvalidRequestParameterException::class );
+		$request = new RefundCharge( $this->mock_api_client, $this->mock_wc_payments_http_client );
 		$request->set_charge( '1' );
 	}
 
 	public function test_py_prefix_will_not_throw_exception() {
-		$request = new Refund_Charge( $this->mock_api_client, $this->mock_wc_payments_http_client );
+		$request = new RefundCharge( $this->mock_api_client, $this->mock_wc_payments_http_client );
 		$request->set_charge( 'py_xyz' );
 		$this->addToAssertionCount( 1 ); // We're not asserting anything, just not expecting an exception.
 	}
@@ -68,10 +73,10 @@ class Refund_Charge_Test extends WCPAY_UnitTestCase {
 	public function test_refund_charge_request_class_is_created() {
 		$charge  = 'ch_mock';
 		$amount  = 100;
-		$request = new Refund_Charge( $this->mock_api_client, $this->mock_wc_payments_http_client );
+		$request = new RefundCharge( $this->mock_api_client, $this->mock_wc_payments_http_client );
 		$request->set_charge( $charge );
 		$request->set_amount( $amount );
-		$this->assertSame( WC_Payments_API_Client::REFUNDS_API, $request->get_api() );
+		$this->assertSame( ApiClient::REFUNDS_API, $request->get_api() );
 		$this->assertSame( 'POST', $request->get_method() );
 		$params = $request->get_params();
 		$this->assertSame( $amount, $params['amount'] );
@@ -79,7 +84,7 @@ class Refund_Charge_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_full_reason_preserves_existing_metadata() {
-		$request = new Refund_Charge( $this->mock_api_client, $this->mock_wc_payments_http_client );
+		$request = new RefundCharge( $this->mock_api_client, $this->mock_wc_payments_http_client );
 		$request->set_charge( 'ch_mock' );
 		$request->set_source( 'edit_order' );
 		$request->set_full_reason( 'Customer changed their mind' );
@@ -90,7 +95,7 @@ class Refund_Charge_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_full_reason_with_stripe_enum_sets_both_reason_and_metadata() {
-		$request = new Refund_Charge( $this->mock_api_client, $this->mock_wc_payments_http_client );
+		$request = new RefundCharge( $this->mock_api_client, $this->mock_wc_payments_http_client );
 		$request->set_charge( 'ch_mock' );
 		$request->set_full_reason( 'duplicate' );
 
@@ -100,7 +105,7 @@ class Refund_Charge_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_full_reason_with_free_text_only_sets_metadata() {
-		$request = new Refund_Charge( $this->mock_api_client, $this->mock_wc_payments_http_client );
+		$request = new RefundCharge( $this->mock_api_client, $this->mock_wc_payments_http_client );
 		$request->set_charge( 'ch_mock' );
 		$request->set_full_reason( 'Customer changed their mind' );
 
@@ -110,7 +115,7 @@ class Refund_Charge_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_full_reason_preserves_metadata_at_character_limit() {
-		$request = new Refund_Charge( $this->mock_api_client, $this->mock_wc_payments_http_client );
+		$request = new RefundCharge( $this->mock_api_client, $this->mock_wc_payments_http_client );
 		$request->set_charge( 'ch_mock' );
 		$request->set_full_reason( str_repeat( 'a', 500 ) );
 
@@ -118,7 +123,7 @@ class Refund_Charge_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_full_reason_truncates_metadata_above_character_limit() {
-		$request = new Refund_Charge( $this->mock_api_client, $this->mock_wc_payments_http_client );
+		$request = new RefundCharge( $this->mock_api_client, $this->mock_wc_payments_http_client );
 		$request->set_charge( 'ch_mock' );
 		$request->set_full_reason( str_repeat( 'a', 501 ) );
 
@@ -126,7 +131,7 @@ class Refund_Charge_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_full_reason_truncates_multibyte_metadata_by_character() {
-		$request = new Refund_Charge( $this->mock_api_client, $this->mock_wc_payments_http_client );
+		$request = new RefundCharge( $this->mock_api_client, $this->mock_wc_payments_http_client );
 		$request->set_charge( 'ch_mock' );
 		$request->set_full_reason( str_repeat( 'é', 500 ) . 'x' );
 
@@ -134,7 +139,7 @@ class Refund_Charge_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_full_reason_with_empty_reason_sets_nothing() {
-		$request = new Refund_Charge( $this->mock_api_client, $this->mock_wc_payments_http_client );
+		$request = new RefundCharge( $this->mock_api_client, $this->mock_wc_payments_http_client );
 		$request->set_charge( 'ch_mock' );
 		$request->set_full_reason( null );
 
@@ -144,7 +149,7 @@ class Refund_Charge_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_set_idempotency_key_sets_the_param(): void {
-		$request = new Refund_Charge( $this->mock_api_client, $this->mock_wc_payments_http_client );
+		$request = new RefundCharge( $this->mock_api_client, $this->mock_wc_payments_http_client );
 		$request->set_charge( 'ch_test' );
 		$request->set_idempotency_key( 'ik_test_42' );
 

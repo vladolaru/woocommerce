@@ -5,15 +5,27 @@
  * @package WooPayments
  */
 
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Subscriptions;
+
+use Automattic\WooCommerce\Internal\WooPayments\Subscriptions\SubscriptionsDisabler;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\OrderHelper;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\ProductHelper;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+use WC_Product_Subscription;
+use WC_Product_Variable_Subscription;
+use WC_Subscriptions;
+use WP_Error;
+use WP_Query;
+
 /**
  * WC_Payments_Subscriptions_Disabler unit tests.
  */
-class WC_Payments_Subscriptions_Disabler_Test extends WCPAY_UnitTestCase {
+class SubscriptionsDisablerTest extends WooPaymentsUnitTestCase {
 
 	/**
 	 * Test double that allows intercepting redirects.
 	 *
-	 * @var WC_Payments_Subscriptions_Disabler
+	 * @var SubscriptionsDisabler
 	 */
 	private $disabler;
 
@@ -23,13 +35,13 @@ class WC_Payments_Subscriptions_Disabler_Test extends WCPAY_UnitTestCase {
 	public function set_up() {
 		parent::set_up();
 
-		require_once WCPAY_ABSPATH . 'includes/subscriptions/class-wc-payments-subscriptions-disabler.php';
+		require_once WCPAY_ABSPATH . '../src/Internal/WooPayments/Subscriptions/SubscriptionsDisabler.php';
 
 		if ( ! class_exists( 'WP_Screen' ) ) {
 			require_once ABSPATH . 'wp-admin/includes/class-wp-screen.php';
 		}
 
-		$this->disabler = new class() extends WC_Payments_Subscriptions_Disabler {
+		$this->disabler = new class() extends SubscriptionsDisabler {
 			/**
 			 * Captured redirect destination.
 			 *
@@ -402,7 +414,7 @@ class WC_Payments_Subscriptions_Disabler_Test extends WCPAY_UnitTestCase {
 		require_once ABSPATH . 'wp-admin/includes/template.php';
 
 		// Create a simple product.
-		$product    = WC_Helper_Product::create_simple_product();
+		$product    = ProductHelper::create_simple_product();
 		$product_id = $product->get_id();
 
 		// Simulate accessing the product edit screen via post ID.
@@ -632,7 +644,7 @@ class WC_Payments_Subscriptions_Disabler_Test extends WCPAY_UnitTestCase {
 		WC_Subscriptions::wcs_create_renewal_order(
 			function ( $_unused_subscription ) use ( &$renewal_order_created ) {
 				$renewal_order_created = true;
-				return WC_Helper_Order::create_order();
+				return OrderHelper::create_order();
 			}
 		);
 
@@ -788,7 +800,7 @@ class WC_Payments_Subscriptions_Disabler_Test extends WCPAY_UnitTestCase {
 		);
 
 		// Verify regular products are still purchasable.
-		$regular_product = WC_Helper_Product::create_simple_product();
+		$regular_product = ProductHelper::create_simple_product();
 		$this->assertTrue(
 			$regular_product->is_purchasable(),
 			'Regular products should still be purchasable'
@@ -850,7 +862,7 @@ class WC_Payments_Subscriptions_Disabler_Test extends WCPAY_UnitTestCase {
 		$subscription_product->save();
 
 		// Create regular product.
-		$regular_product = WC_Helper_Product::create_simple_product();
+		$regular_product = ProductHelper::create_simple_product();
 
 		// Simulate product search results containing both products.
 		$search_results = [
@@ -902,7 +914,7 @@ class WC_Payments_Subscriptions_Disabler_Test extends WCPAY_UnitTestCase {
 		$subscription_product->save();
 
 		// Create mock order.
-		$order = WC_Helper_Order::create_order();
+		$order = OrderHelper::create_order();
 
 		// Attempt to validate adding subscription to order.
 		$validation_error = new WP_Error();
@@ -938,10 +950,10 @@ class WC_Payments_Subscriptions_Disabler_Test extends WCPAY_UnitTestCase {
 		$this->disabler->init_hooks();
 
 		// Create regular product.
-		$regular_product = WC_Helper_Product::create_simple_product();
+		$regular_product = ProductHelper::create_simple_product();
 
 		// Create mock order.
-		$order = WC_Helper_Order::create_order();
+		$order = OrderHelper::create_order();
 
 		// Attempt to validate adding regular product to order.
 		$validation_error = new WP_Error();
@@ -1006,7 +1018,7 @@ class WC_Payments_Subscriptions_Disabler_Test extends WCPAY_UnitTestCase {
 		global $wp;
 
 		// Create a regular order.
-		$order = WC_Helper_Order::create_order();
+		$order = OrderHelper::create_order();
 
 		// Simulate the order-pay endpoint with order ID.
 		$wp->query_vars['order-pay'] = $order->get_id();
@@ -1047,7 +1059,7 @@ class WC_Payments_Subscriptions_Disabler_Test extends WCPAY_UnitTestCase {
 		);
 
 		// Create a regular order (could be the parent order or renewal order).
-		$order = WC_Helper_Order::create_order();
+		$order = OrderHelper::create_order();
 
 		// Simulate the order-pay endpoint with change_payment_method parameter.
 		// This is what WC Subscriptions does when redirecting.
@@ -1078,8 +1090,8 @@ class WC_Payments_Subscriptions_Disabler_Test extends WCPAY_UnitTestCase {
 		global $wp;
 
 		// Create two regular orders.
-		$order1 = WC_Helper_Order::create_order();
-		$order2 = WC_Helper_Order::create_order();
+		$order1 = OrderHelper::create_order();
+		$order2 = OrderHelper::create_order();
 
 		// Simulate order-pay with change_payment_method for a regular order.
 		$wp->query_vars['order-pay']   = $order1->get_id();

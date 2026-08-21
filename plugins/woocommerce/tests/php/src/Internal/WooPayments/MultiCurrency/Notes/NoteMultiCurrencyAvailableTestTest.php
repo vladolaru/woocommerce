@@ -5,13 +5,17 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\MultiCurrency\Notes\NoteMultiCurrencyAvailable;
-use WCPay\MultiCurrency\Interfaces\MultiCurrencyAccountInterface;
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\MultiCurrency\Notes;
+
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Notes\NoteMultiCurrencyAvailable;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Interfaces\MultiCurrencyAccountInterface;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+use WC_Data_Store;
 
 /**
  * Class Note_Multi_Currency_Available_Test tests.
  */
-class Note_Multi_Currency_Available_Test extends WCPAY_UnitTestCase {
+class NoteMultiCurrencyAvailableTestTest extends WooPaymentsUnitTestCase {
 	public function test_removes_note_on_extension_deactivation() {
 		if ( version_compare( WC_VERSION, '4.4.0', '>=' ) ) {
 			// Trigger WCPay extension deactivation callback.

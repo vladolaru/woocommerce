@@ -5,23 +5,31 @@
  * @package WooCommerce\Payments\Tests
  */
 
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\RestApi\Reports;
+
 use PHPUnit\Framework\MockObject\MockObject;
-use WCPay\Core\Server\Request\Get_Reporting_Balance_Summary;
-use WCPay\Exceptions\API_Exception;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\GetReportingBalanceSummary;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
+use Automattic\WooCommerce\Internal\WooPayments\Features;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\Http;
+use Automattic\WooCommerce\Internal\WooPayments\RestApi\Reports\ReportsBalanceRestController;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+use WP_REST_Request;
 
 /**
  * WC_REST_Payments_Reports_Balance_Controller unit tests.
  */
-class WC_REST_Payments_Reports_Balance_Controller_Test extends WCPAY_UnitTestCase {
+class ReportsBalanceRestControllerTest extends WooPaymentsUnitTestCase {
 	/**
 	 * Controller under test.
 	 *
-	 * @var WC_REST_Payments_Reports_Balance_Controller
+	 * @var ReportsBalanceRestController
 	 */
 	private $controller;
 
 	/**
-	 * @var WC_Payments_API_Client|MockObject
+	 * @var ApiClient|MockObject
 	 */
 	private $mock_api_client;
 
@@ -38,14 +46,14 @@ class WC_REST_Payments_Reports_Balance_Controller_Test extends WCPAY_UnitTestCas
 		global $wp_rest_server;
 		$wp_rest_server = null;
 
-		require_once WCPAY_ABSPATH . 'tests/unit/fixtures/reports-balance-summary.php';
+		require_once WCPAY_ABSPATH . '../tests/php/src/Internal/WooPayments/fixtures/unit/reports-balance-summary.php';
 
-		$this->mock_api_client = $this->createMock( WC_Payments_API_Client::class );
-		$this->controller      = new WC_REST_Payments_Reports_Balance_Controller( $this->mock_api_client );
+		$this->mock_api_client = $this->createMock( ApiClient::class );
+		$this->controller      = new ReportsBalanceRestController( $this->mock_api_client );
 	}
 
 	public function tear_down() {
-		remove_all_filters( 'pre_option_' . WC_Payments_Features::REPORTS_AREA_FLAG_NAME );
+		remove_all_filters( 'pre_option_' . Features::REPORTS_AREA_FLAG_NAME );
 		if ( null !== $this->create_request_filter ) {
 			remove_filter( 'wcpay_create_request', $this->create_request_filter );
 			$this->create_request_filter = null;
@@ -58,7 +66,7 @@ class WC_REST_Payments_Reports_Balance_Controller_Test extends WCPAY_UnitTestCas
 	}
 
 	public function test_register_routes_adds_balance_route_when_reports_area_enabled() {
-		add_filter( 'pre_option_' . WC_Payments_Features::REPORTS_AREA_FLAG_NAME, [ $this, 'return_enabled_flag' ] );
+		add_filter( 'pre_option_' . Features::REPORTS_AREA_FLAG_NAME, [ $this, 'return_enabled_flag' ] );
 		$this->setExpectedIncorrectUsage( 'register_rest_route' );
 
 		$this->controller->register_routes();
@@ -69,7 +77,7 @@ class WC_REST_Payments_Reports_Balance_Controller_Test extends WCPAY_UnitTestCas
 	}
 
 	public function test_balance_route_advertises_item_schema() {
-		add_filter( 'pre_option_' . WC_Payments_Features::REPORTS_AREA_FLAG_NAME, [ $this, 'return_enabled_flag' ] );
+		add_filter( 'pre_option_' . Features::REPORTS_AREA_FLAG_NAME, [ $this, 'return_enabled_flag' ] );
 		$this->setExpectedIncorrectUsage( 'register_rest_route' );
 		$this->controller->register_routes();
 
@@ -91,7 +99,7 @@ class WC_REST_Payments_Reports_Balance_Controller_Test extends WCPAY_UnitTestCas
 	}
 
 	public function test_register_routes_returns_early_when_reports_area_disabled() {
-		add_filter( 'pre_option_' . WC_Payments_Features::REPORTS_AREA_FLAG_NAME, [ $this, 'return_disabled_flag' ] );
+		add_filter( 'pre_option_' . Features::REPORTS_AREA_FLAG_NAME, [ $this, 'return_disabled_flag' ] );
 
 		$this->controller->register_routes();
 
@@ -128,7 +136,7 @@ class WC_REST_Payments_Reports_Balance_Controller_Test extends WCPAY_UnitTestCas
 	 * @param array $params Request params.
 	 */
 	public function test_balance_route_rejects_invalid_args( array $params ) {
-		add_filter( 'pre_option_' . WC_Payments_Features::REPORTS_AREA_FLAG_NAME, [ $this, 'return_enabled_flag' ] );
+		add_filter( 'pre_option_' . Features::REPORTS_AREA_FLAG_NAME, [ $this, 'return_enabled_flag' ] );
 		$this->setExpectedIncorrectUsage( 'register_rest_route' );
 		$this->controller->register_routes();
 		wp_set_current_user( self::factory()->user->create( [ 'role' => 'administrator' ] ) );
@@ -144,7 +152,7 @@ class WC_REST_Payments_Reports_Balance_Controller_Test extends WCPAY_UnitTestCas
 	}
 
 	public function test_balance_route_returns_descriptive_error_for_invalid_currency() {
-		add_filter( 'pre_option_' . WC_Payments_Features::REPORTS_AREA_FLAG_NAME, [ $this, 'return_enabled_flag' ] );
+		add_filter( 'pre_option_' . Features::REPORTS_AREA_FLAG_NAME, [ $this, 'return_enabled_flag' ] );
 		$this->setExpectedIncorrectUsage( 'register_rest_route' );
 		$this->controller->register_routes();
 		wp_set_current_user( self::factory()->user->create( [ 'role' => 'administrator' ] ) );
@@ -185,7 +193,7 @@ class WC_REST_Payments_Reports_Balance_Controller_Test extends WCPAY_UnitTestCas
 	}
 
 	public function test_balance_route_rejects_unauthenticated_requests() {
-		add_filter( 'pre_option_' . WC_Payments_Features::REPORTS_AREA_FLAG_NAME, [ $this, 'return_enabled_flag' ] );
+		add_filter( 'pre_option_' . Features::REPORTS_AREA_FLAG_NAME, [ $this, 'return_enabled_flag' ] );
 		$this->setExpectedIncorrectUsage( 'register_rest_route' );
 		$this->controller->register_routes();
 		wp_set_current_user( 0 );
@@ -201,7 +209,7 @@ class WC_REST_Payments_Reports_Balance_Controller_Test extends WCPAY_UnitTestCas
 	}
 
 	public function test_balance_route_rejects_unprivileged_users() {
-		add_filter( 'pre_option_' . WC_Payments_Features::REPORTS_AREA_FLAG_NAME, [ $this, 'return_enabled_flag' ] );
+		add_filter( 'pre_option_' . Features::REPORTS_AREA_FLAG_NAME, [ $this, 'return_enabled_flag' ] );
 		$this->setExpectedIncorrectUsage( 'register_rest_route' );
 		$this->controller->register_routes();
 		wp_set_current_user( self::factory()->user->create( [ 'role' => 'subscriber' ] ) );
@@ -218,7 +226,7 @@ class WC_REST_Payments_Reports_Balance_Controller_Test extends WCPAY_UnitTestCas
 
 	public function test_get_balance_summary_uses_typed_request_and_dispatches_verbatim_response() {
 		$fixture = wcpay_test_balance_summary_fixture();
-		add_filter( 'pre_option_' . WC_Payments_Features::REPORTS_AREA_FLAG_NAME, [ $this, 'return_enabled_flag' ] );
+		add_filter( 'pre_option_' . Features::REPORTS_AREA_FLAG_NAME, [ $this, 'return_enabled_flag' ] );
 		$this->setExpectedIncorrectUsage( 'register_rest_route' );
 		$this->controller->register_routes();
 		wp_set_current_user( self::factory()->user->create( [ 'role' => 'administrator' ] ) );
@@ -228,7 +236,7 @@ class WC_REST_Payments_Reports_Balance_Controller_Test extends WCPAY_UnitTestCas
 		$request->set_param( 'date_end', '2024-03-31T23:59:59.999Z' );
 		$request->set_param( 'currency', 'USD' );
 
-		$mock_request = $this->mock_wcpay_request( Get_Reporting_Balance_Summary::class, 1, null, $fixture );
+		$mock_request = $this->mock_wcpay_request( GetReportingBalanceSummary::class, 1, null, $fixture );
 		$mock_request
 			->expects( $this->once() )
 			->method( 'set_date_start' )
@@ -249,7 +257,7 @@ class WC_REST_Payments_Reports_Balance_Controller_Test extends WCPAY_UnitTestCas
 	}
 
 	public function test_get_balance_summary_converts_api_exception_to_wp_error() {
-		add_filter( 'pre_option_' . WC_Payments_Features::REPORTS_AREA_FLAG_NAME, [ $this, 'return_enabled_flag' ] );
+		add_filter( 'pre_option_' . Features::REPORTS_AREA_FLAG_NAME, [ $this, 'return_enabled_flag' ] );
 		$this->setExpectedIncorrectUsage( 'register_rest_route' );
 		$this->controller->register_routes();
 		wp_set_current_user( self::factory()->user->create( [ 'role' => 'administrator' ] ) );
@@ -259,16 +267,16 @@ class WC_REST_Payments_Reports_Balance_Controller_Test extends WCPAY_UnitTestCas
 		$request->set_param( 'date_end', '2024-03-31T23:59:59.999Z' );
 		$request->set_param( 'currency', 'usd' );
 
-		$api_client = $this->createMock( WC_Payments_API_Client::class );
+		$api_client = $this->createMock( ApiClient::class );
 		$api_client
 			->expects( $this->once() )
 			->method( 'send_request' )
-			->willThrowException( new API_Exception( 'Balance unavailable.', 'wcpay_error', 400 ) );
-		$http_client   = $this->createMock( WC_Payments_Http::class );
-		$wcpay_request = new Get_Reporting_Balance_Summary( $api_client, $http_client );
+			->willThrowException( new ApiException( 'Balance unavailable.', 'wcpay_error', 400 ) );
+		$http_client   = $this->createMock( Http::class );
+		$wcpay_request = new GetReportingBalanceSummary( $api_client, $http_client );
 
 		$create_request_filter       = function ( $existing_request, $class_name ) use ( $wcpay_request, &$create_request_filter ) {
-			if ( Get_Reporting_Balance_Summary::class !== $class_name ) {
+			if ( GetReportingBalanceSummary::class !== $class_name ) {
 				return $existing_request;
 			}
 

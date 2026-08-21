@@ -5,7 +5,7 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\MultiCurrency;
+namespace Automattic\WooCommerce\Internal\WooPayments\MultiCurrency;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -51,7 +51,7 @@ class UserSettings {
 	public function add_presentment_currency_switch() {
 		?>
 		<p class="woocommerce-form-row woocommerce-form-row--first form-row form-row-first">
-			<label for="wcpay_selected_currency"><?php esc_html_e( 'Default currency', 'woocommerce-payments' ); ?></label>
+			<label for="wcpay_selected_currency"><?php esc_html_e( 'Default currency', 'woocommerce' ); ?></label>
 			<select
 				name="wcpay_selected_currency"
 				id="wcpay_selected_currency"
@@ -66,7 +66,7 @@ class UserSettings {
 				}
 				?>
 			</select>
-			<span><em><?php esc_html_e( 'Select your preferred currency for shopping and payments.', 'woocommerce-payments' ); ?></em></span>
+			<span><em><?php esc_html_e( 'Select your preferred currency for shopping and payments.', 'woocommerce' ); ?></em></span>
 		</p>
 		<div class="clear"></div>
 		<?php
@@ -84,3 +84,5 @@ class UserSettings {
 		}
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\MultiCurrency\\UserSettings', false ) || \class_alias( UserSettings::class, 'WCPay\\MultiCurrency\\UserSettings', false );

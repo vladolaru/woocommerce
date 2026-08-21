@@ -50,17 +50,17 @@ const formatPaymentMethodDetails = ( charge ) => {
  * Placeholders to display while loading.
  */
 const paymentMethodPlaceholders = {
-	bankCode: __( 'bank code placeholder', 'woocommerce-payments' ),
-	bankName: __( 'bank name placeholder', 'woocommerce-payments' ),
-	bic: __( 'bic placeholder', 'woocommerce-payments' ),
+	bankCode: __( 'bank code placeholder', 'woocommerce' ),
+	bankName: __( 'bank name placeholder', 'woocommerce' ),
+	bic: __( 'bic placeholder', 'woocommerce' ),
 	last4: '0000',
-	verifiedName: __( 'verified name placeholder', 'woocommerce-payments' ),
-	fingerprint: __( 'fingerprint placeholder', 'woocommerce-payments' ),
-	id: __( 'id placeholder', 'woocommerce-payments' ),
-	name: __( 'name placeholder', 'woocommerce-payments' ),
-	email: __( 'email placeholder', 'woocommerce-payments' ),
-	formattedAddress: __( 'address placeholder', 'woocommerce-payments' ),
-	country: __( 'country placeholder', 'woocommerce-payments' ),
+	verifiedName: __( 'verified name placeholder', 'woocommerce' ),
+	fingerprint: __( 'fingerprint placeholder', 'woocommerce' ),
+	id: __( 'id placeholder', 'woocommerce' ),
+	name: __( 'name placeholder', 'woocommerce' ),
+	email: __( 'email placeholder', 'woocommerce' ),
+	formattedAddress: __( 'address placeholder', 'woocommerce' ),
+	country: __( 'country placeholder', 'woocommerce' ),
 };
 
 const SofortDetails = ( { charge = {}, isLoading } ) => {
@@ -89,35 +89,35 @@ const SofortDetails = ( { charge = {}, isLoading } ) => {
 			<div className="payment-method-details__column">
 				<Detail
 					isLoading={ isLoading }
-					label={ __( 'ID', 'woocommerce-payments' ) }
+					label={ __( 'ID', 'woocommerce' ) }
 				>
 					{ id }
 				</Detail>
 
 				<Detail
 					isLoading={ isLoading }
-					label={ __( 'Bank code', 'woocommerce-payments' ) }
+					label={ __( 'Bank code', 'woocommerce' ) }
 				>
 					{ bankCode }
 				</Detail>
 
 				<Detail
 					isLoading={ isLoading }
-					label={ __( 'Bank name', 'woocommerce-payments' ) }
+					label={ __( 'Bank name', 'woocommerce' ) }
 				>
 					{ bankName }
 				</Detail>
 
 				<Detail
 					isLoading={ isLoading }
-					label={ __( 'BIC', 'woocommerce-payments' ) }
+					label={ __( 'BIC', 'woocommerce' ) }
 				>
 					{ bic }
 				</Detail>
 
 				<Detail
 					isLoading={ isLoading }
-					label={ __( 'IBAN', 'woocommerce-payments' ) }
+					label={ __( 'IBAN', 'woocommerce' ) }
 				>
 					&bull;&bull;&bull;&bull;&nbsp;{ last4 }
 				</Detail>
@@ -126,28 +126,28 @@ const SofortDetails = ( { charge = {}, isLoading } ) => {
 			<div className="payment-method-details__column">
 				<Detail
 					isLoading={ isLoading }
-					label={ __( 'Verified name', 'woocommerce-payments' ) }
+					label={ __( 'Verified name', 'woocommerce' ) }
 				>
 					{ verifiedName }
 				</Detail>
 
 				<Detail
 					isLoading={ isLoading }
-					label={ __( 'Owner', 'woocommerce-payments' ) }
+					label={ __( 'Owner', 'woocommerce' ) }
 				>
 					{ name }
 				</Detail>
 
 				<Detail
 					isLoading={ isLoading }
-					label={ __( 'Owner email', 'woocommerce-payments' ) }
+					label={ __( 'Owner email', 'woocommerce' ) }
 				>
 					{ email }
 				</Detail>
 
 				<Detail
 					isLoading={ isLoading }
-					label={ __( 'Address', 'woocommerce-payments' ) }
+					label={ __( 'Address', 'woocommerce' ) }
 				>
 					<span
 						dangerouslySetInnerHTML={ {
@@ -158,7 +158,7 @@ const SofortDetails = ( { charge = {}, isLoading } ) => {
 
 				<Detail
 					isLoading={ isLoading }
-					label={ __( 'Origin', 'woocommerce-payments' ) }
+					label={ __( 'Origin', 'woocommerce' ) }
 				>
 					{ country }
 				</Detail>

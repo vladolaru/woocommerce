@@ -43,7 +43,7 @@ export const disputeUnderReviewStatuses = [
 
 export const filters: [ DisputesFilterType, DisputesFilterType ] = [
 	{
-		label: __( 'Dispute currency', 'woocommerce-payments' ),
+		label: __( 'Dispute currency', 'woocommerce' ),
 		param: 'store_currency_is',
 		staticParams: [
 			'paged',
@@ -61,7 +61,7 @@ export const filters: [ DisputesFilterType, DisputesFilterType ] = [
 		showFilters: () => false,
 		filters: [
 			{
-				label: __( 'All currencies', 'woocommerce-payments' ),
+				label: __( 'All currencies', 'woocommerce' ),
 				value: '---',
 			},
 			// Other values are getting injected later, taking values from store.
@@ -69,7 +69,7 @@ export const filters: [ DisputesFilterType, DisputesFilterType ] = [
 		defaultValue: '---',
 	},
 	{
-		label: __( 'Show', 'woocommerce-payments' ),
+		label: __( 'Show', 'woocommerce' ),
 		param: 'filter',
 		staticParams: [
 			'paged',
@@ -82,15 +82,15 @@ export const filters: [ DisputesFilterType, DisputesFilterType ] = [
 		showFilters: () => true,
 		filters: [
 			{
-				label: __( 'Needs response', 'woocommerce-payments' ),
+				label: __( 'Needs response', 'woocommerce' ),
 				value: 'awaiting_response',
 			},
 			{
-				label: __( 'All disputes', 'woocommerce-payments' ),
+				label: __( 'All disputes', 'woocommerce' ),
 				value: 'all',
 			},
 			{
-				label: __( 'Advanced filters', 'woocommerce-payments' ),
+				label: __( 'Advanced filters', 'woocommerce' ),
 				value: 'advanced',
 			},
 		],
@@ -108,46 +108,46 @@ export const advancedFilters = {
 		wooCommerceVersion < 7.8
 			? __(
 					'Disputes match {{select /}} filters',
-					'woocommerce-payments'
+					'woocommerce'
 			  )
-			: __( 'Disputes match <select /> filters', 'woocommerce-payments' ),
+			: __( 'Disputes match <select /> filters', 'woocommerce' ),
 	filters: {
 		date: {
 			labels: {
-				add: __( 'Disputed on date', 'woocommerce-payments' ),
+				add: __( 'Disputed on date', 'woocommerce' ),
 				remove: __(
 					'Remove dispute date filter',
-					'woocommerce-payments'
+					'woocommerce'
 				),
 				rule: __(
 					'Select a dispute date filter match',
-					'woocommerce-payments'
+					'woocommerce'
 				),
 				/* translators: A sentence describing a Dispute date filter. */
 				title:
 					wooCommerceVersion < 7.8
 						? __(
 								'{{title}}Date{{/title}} {{rule /}} {{filter /}}',
-								'woocommerce-payments'
+								'woocommerce'
 						  )
 						: __(
 								'<title>Date</title> <rule /> <filter />',
-								'woocommerce-payments'
+								'woocommerce'
 						  ),
-				filter: __( 'Select a dispute date', 'woocommerce-payments' ),
+				filter: __( 'Select a dispute date', 'woocommerce' ),
 			},
 			rules: [
 				{
 					value: 'before',
-					label: __( 'Before', 'woocommerce-payments' ),
+					label: __( 'Before', 'woocommerce' ),
 				},
 				{
 					value: 'after',
-					label: __( 'After', 'woocommerce-payments' ),
+					label: __( 'After', 'woocommerce' ),
 				},
 				{
 					value: 'between',
-					label: __( 'Between', 'woocommerce-payments' ),
+					label: __( 'Between', 'woocommerce' ),
 				},
 			],
 			input: {
@@ -156,33 +156,33 @@ export const advancedFilters = {
 		},
 		status: {
 			labels: {
-				add: __( 'Status', 'woocommerce-payments' ),
+				add: __( 'Status', 'woocommerce' ),
 				remove: __(
 					'Remove dispute status filter',
-					'woocommerce-payments'
+					'woocommerce'
 				),
 				rule: __(
 					'Select a dispute status filter match',
-					'woocommerce-payments'
+					'woocommerce'
 				),
 				/* translators: A sentence describing a Dispute status filter. */
 				title:
 					wooCommerceVersion < 7.8
 						? __(
 								'{{title}}Status{{/title}} {{rule /}} {{filter /}}',
-								'woocommerce-payments'
+								'woocommerce'
 						  )
 						: __(
 								'<title>Status</title> <rule /> <filter />',
-								'woocommerce-payments'
+								'woocommerce'
 						  ),
-				filter: __( 'Select a dispute status', 'woocommerce-payments' ),
+				filter: __( 'Select a dispute status', 'woocommerce' ),
 			},
 			rules: [
 				{
 					value: 'is',
 					/* translators: Sentence fragment, logical, "Is" refers to searching for disputes matching a chosen dispute status. */
-					label: _x( 'Is', 'dispute status', 'woocommerce-payments' ),
+					label: _x( 'Is', 'dispute status', 'woocommerce' ),
 				},
 				{
 					value: 'is_not',
@@ -190,7 +190,7 @@ export const advancedFilters = {
 					label: _x(
 						'Is not',
 						'dispute status',
-						'woocommerce-payments'
+						'woocommerce'
 					),
 				},
 			],

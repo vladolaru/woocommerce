@@ -152,14 +152,14 @@ const StripeBillingSection: React.FC = () => {
 
 	return (
 		<StripeBillingMigrationNoticeContext.Provider value={ noticeContext }>
-			<h4>{ __( 'Subscriptions', 'woocommerce-payments' ) }</h4>
+			<h4>{ __( 'Subscriptions', 'woocommerce' ) }</h4>
 			<Notices />
 			<StripeBillingToggle onChange={ stripeBillingSettingToggle } />
 			{ isStripeBillingManualCaptureConflictModalOpen && (
 				<ConfirmationModal
 					title={ __(
 						'Enable Stripe Billing',
-						'woocommerce-payments'
+						'woocommerce'
 					) }
 					actions={
 						<>
@@ -169,7 +169,7 @@ const StripeBillingSection: React.FC = () => {
 								}
 								isPrimary
 							>
-								{ __( 'OK', 'woocommerce-payments' ) }
+								{ __( 'OK', 'woocommerce' ) }
 							</Button>
 						</>
 					}
@@ -181,7 +181,7 @@ const StripeBillingSection: React.FC = () => {
 						{ createInterpolateElement(
 							__(
 								'Stripe Billing is not available with <b>manual capture enabled</b>. To use Stripe Billing, disable manual capture in your settings list.',
-								'woocommerce-payments'
+								'woocommerce'
 							),
 							{
 								b: <strong />,

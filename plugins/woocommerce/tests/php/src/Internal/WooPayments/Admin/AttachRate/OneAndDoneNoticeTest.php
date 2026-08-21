@@ -5,7 +5,15 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\Constants\Order_Mode;
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Admin\AttachRate;
+
+use Automattic\WooCommerce\Internal\WooPayments\Constants\OrderMode;
+use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\Admin\AttachRate\OneAndDoneNotice;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\OrderService;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
 
 /**
  * WC_Payments_One_And_Done_Notice unit tests.
@@ -17,7 +25,7 @@ use WCPay\Constants\Order_Mode;
  *   - eligibility transient: wcpay_one_and_done_eligible
  *   - permanent flag option: wcpay_one_and_done_permanently_ineligible
  */
-class WC_Payments_One_And_Done_Notice_Test extends WCPAY_UnitTestCase {
+class OneAndDoneNoticeTest extends WooPaymentsUnitTestCase {
 
 	/** @var int[] */
 	private $created_order_ids = [];
@@ -27,18 +35,18 @@ class WC_Payments_One_And_Done_Notice_Test extends WCPAY_UnitTestCase {
 
 	public function set_up(): void {
 		parent::set_up();
-		WC_Payments::mode()->live();
+		WooPayments::mode()->live();
 		$this->admin_user_id = self::factory()->user->create( [ 'role' => 'administrator' ] );
 		wp_set_current_user( $this->admin_user_id );
 	}
 
 	public function tear_down(): void {
-		WC_Payments::mode()->live();
+		WooPayments::mode()->live();
 		delete_user_meta( get_current_user_id(), 'wcpay_one_and_done_notice_dismissed_at' );
 		delete_user_meta( get_current_user_id(), 'wcpay_one_and_done_notice_snoozed_at' );
 		delete_user_meta( get_current_user_id(), 'wcpay_one_and_done_notice_shown' );
 		delete_transient( 'wcpay_one_and_done_eligible' );
-		delete_option( WC_Payments_One_And_Done_Notice::OPTION_PERMANENTLY_INELIGIBLE );
+		delete_option( OneAndDoneNotice::OPTION_PERMANENTLY_INELIGIBLE );
 
 		foreach ( $this->created_order_ids as $order_id ) {
 			$order = wc_get_order( $order_id );
@@ -105,7 +113,7 @@ class WC_Payments_One_And_Done_Notice_Test extends WCPAY_UnitTestCase {
 
 	public function test_should_show_returns_false_in_test_mode(): void {
 		$this->create_wcpay_live_orders( 1, 8 );
-		WC_Payments::mode()->test();
+		WooPayments::mode()->test();
 		$notice = $this->make_notice();
 
 		$this->assertFalse( $notice->should_show() );
@@ -113,7 +121,7 @@ class WC_Payments_One_And_Done_Notice_Test extends WCPAY_UnitTestCase {
 
 	public function test_should_show_returns_false_in_dev_mode(): void {
 		$this->create_wcpay_live_orders( 1, 8 );
-		WC_Payments::mode()->dev();
+		WooPayments::mode()->dev();
 		$notice = $this->make_notice();
 
 		$this->assertFalse( $notice->should_show() );
@@ -132,7 +140,7 @@ class WC_Payments_One_And_Done_Notice_Test extends WCPAY_UnitTestCase {
 		$this->assertFalse( $notice->should_show() );
 		$this->assertSame(
 			'1',
-			get_option( WC_Payments_One_And_Done_Notice::OPTION_PERMANENTLY_INELIGIBLE ),
+			get_option( OneAndDoneNotice::OPTION_PERMANENTLY_INELIGIBLE ),
 			'≥2 live WCPay orders is irreversible — flag must be set.'
 		);
 	}
@@ -145,7 +153,7 @@ class WC_Payments_One_And_Done_Notice_Test extends WCPAY_UnitTestCase {
 		$this->assertFalse( $notice->should_show() );
 		$this->assertSame(
 			'1',
-			get_option( WC_Payments_One_And_Done_Notice::OPTION_PERMANENTLY_INELIGIBLE ),
+			get_option( OneAndDoneNotice::OPTION_PERMANENTLY_INELIGIBLE ),
 			'Non-WCPay order present — also irreversible, flag must be set.'
 		);
 	}
@@ -166,7 +174,7 @@ class WC_Payments_One_And_Done_Notice_Test extends WCPAY_UnitTestCase {
 
 	public function test_should_show_ignores_test_mode_orders(): void {
 		$this->create_wcpay_live_orders( 1, 8 );
-		$this->create_wcpay_order( Order_Mode::TEST );
+		$this->create_wcpay_order( OrderMode::TEST );
 		$notice = $this->make_notice();
 
 		$this->assertTrue( $notice->should_show() );
@@ -177,13 +185,13 @@ class WC_Payments_One_And_Done_Notice_Test extends WCPAY_UnitTestCase {
 		// New query filters server-side on _wcpay_mode = PRODUCTION.
 		$this->create_wcpay_live_orders( 1, 8 );
 		for ( $i = 0; $i < 25; $i++ ) {
-			$this->create_wcpay_order( Order_Mode::TEST );
+			$this->create_wcpay_order( OrderMode::TEST );
 		}
 		$notice = $this->make_notice();
 
 		$this->assertTrue( $notice->should_show() );
 		$this->assertFalse(
-			(bool) get_option( WC_Payments_One_And_Done_Notice::OPTION_PERMANENTLY_INELIGIBLE ),
+			(bool) get_option( OneAndDoneNotice::OPTION_PERMANENTLY_INELIGIBLE ),
 			'Test-mode orders alone must not set the permanent ineligibility flag.'
 		);
 	}
@@ -218,7 +226,7 @@ class WC_Payments_One_And_Done_Notice_Test extends WCPAY_UnitTestCase {
 
 	public function test_permanent_ineligible_flag_short_circuits_eligibility(): void {
 		$this->create_wcpay_live_orders( 1, 8 );
-		update_option( WC_Payments_One_And_Done_Notice::OPTION_PERMANENTLY_INELIGIBLE, '1' );
+		update_option( OneAndDoneNotice::OPTION_PERMANENTLY_INELIGIBLE, '1' );
 		$notice = $this->make_notice();
 
 		$this->assertFalse( $notice->should_show() );
@@ -226,12 +234,12 @@ class WC_Payments_One_And_Done_Notice_Test extends WCPAY_UnitTestCase {
 
 	public function test_permanent_flag_not_set_for_reversible_disqualifiers(): void {
 		$this->create_wcpay_live_orders( 1, 8 );
-		WC_Payments::mode()->dev();
+		WooPayments::mode()->dev();
 		$notice = $this->make_notice();
 
 		$this->assertFalse( $notice->should_show() );
 		$this->assertFalse(
-			(bool) get_option( WC_Payments_One_And_Done_Notice::OPTION_PERMANENTLY_INELIGIBLE ),
+			(bool) get_option( OneAndDoneNotice::OPTION_PERMANENTLY_INELIGIBLE ),
 			'Dev mode is reversible — permanent flag must not be set.'
 		);
 	}
@@ -242,7 +250,7 @@ class WC_Payments_One_And_Done_Notice_Test extends WCPAY_UnitTestCase {
 
 		$this->assertFalse( $notice->should_show() );
 		$this->assertFalse(
-			(bool) get_option( WC_Payments_One_And_Done_Notice::OPTION_PERMANENTLY_INELIGIBLE ),
+			(bool) get_option( OneAndDoneNotice::OPTION_PERMANENTLY_INELIGIBLE ),
 			'Order age <threshold is reversible — permanent flag must not be set.'
 		);
 	}
@@ -283,7 +291,7 @@ class WC_Payments_One_And_Done_Notice_Test extends WCPAY_UnitTestCase {
 	public function test_should_show_memoizes_expensive_check(): void {
 		$this->create_wcpay_live_orders( 1, 8 );
 
-		$mock_account = $this->getMockBuilder( WC_Payments_Account::class )
+		$mock_account = $this->getMockBuilder( Account::class )
 			->disableOriginalConstructor()
 			->getMock();
 		$mock_account->expects( $this->once() )
@@ -297,12 +305,12 @@ class WC_Payments_One_And_Done_Notice_Test extends WCPAY_UnitTestCase {
 		$mock_account->method( 'is_stripe_account_valid' )->willReturn( true );
 		$mock_account->method( 'get_is_live' )->willReturn( true );
 
-		$mock_gateway = $this->getMockBuilder( WC_Payment_Gateway_WCPay::class )
+		$mock_gateway = $this->getMockBuilder( Gateway::class )
 			->disableOriginalConstructor()
 			->getMock();
 		$mock_gateway->method( 'is_connected' )->willReturn( true );
 
-		$notice = new WC_Payments_One_And_Done_Notice( $mock_gateway, $mock_account );
+		$notice = new OneAndDoneNotice( $mock_gateway, $mock_account );
 
 		$notice->should_show();
 		$notice->should_show();
@@ -384,7 +392,7 @@ class WC_Payments_One_And_Done_Notice_Test extends WCPAY_UnitTestCase {
 
 	public function test_invalidate_cache_drops_transient_for_live_wcpay_order(): void {
 		set_transient( 'wcpay_one_and_done_eligible', '1', HOUR_IN_SECONDS );
-		$order_id = $this->create_wcpay_order( Order_Mode::PRODUCTION );
+		$order_id = $this->create_wcpay_order( OrderMode::PRODUCTION );
 
 		$this->make_notice()->invalidate_cache_on_order( $order_id );
 
@@ -393,7 +401,7 @@ class WC_Payments_One_And_Done_Notice_Test extends WCPAY_UnitTestCase {
 
 	public function test_invalidate_cache_ignores_test_mode_wcpay_orders(): void {
 		set_transient( 'wcpay_one_and_done_eligible', '1', HOUR_IN_SECONDS );
-		$order_id = $this->create_wcpay_order( Order_Mode::TEST );
+		$order_id = $this->create_wcpay_order( OrderMode::TEST );
 
 		$this->make_notice()->invalidate_cache_on_order( $order_id );
 
@@ -475,7 +483,7 @@ class WC_Payments_One_And_Done_Notice_Test extends WCPAY_UnitTestCase {
 	 * @param bool $is_test_drive    Whether the account is a test-drive account.
 	 * @param bool $payments_enabled Whether payments are enabled on the account.
 	 * @param bool $is_live          Whether the account is live.
-	 * @return WC_Payments_One_And_Done_Notice
+	 * @return OneAndDoneNotice
 	 */
 	private function make_notice(
 		bool $is_connected = true,
@@ -483,13 +491,13 @@ class WC_Payments_One_And_Done_Notice_Test extends WCPAY_UnitTestCase {
 		bool $is_test_drive = false,
 		bool $payments_enabled = true,
 		bool $is_live = true
-	): WC_Payments_One_And_Done_Notice {
-		$mock_gateway = $this->getMockBuilder( WC_Payment_Gateway_WCPay::class )
+	): OneAndDoneNotice {
+		$mock_gateway = $this->getMockBuilder( Gateway::class )
 			->disableOriginalConstructor()
 			->getMock();
 		$mock_gateway->method( 'is_connected' )->willReturn( $is_connected );
 
-		$mock_account = $this->getMockBuilder( WC_Payments_Account::class )
+		$mock_account = $this->getMockBuilder( Account::class )
 			->disableOriginalConstructor()
 			->getMock();
 		$mock_account->method( 'is_stripe_account_valid' )->willReturn( $is_account_valid );
@@ -501,7 +509,7 @@ class WC_Payments_One_And_Done_Notice_Test extends WCPAY_UnitTestCase {
 		);
 		$mock_account->method( 'get_is_live' )->willReturn( $is_live );
 
-		return new WC_Payments_One_And_Done_Notice( $mock_gateway, $mock_account );
+		return new OneAndDoneNotice( $mock_gateway, $mock_account );
 	}
 
 	/**
@@ -517,7 +525,7 @@ class WC_Payments_One_And_Done_Notice_Test extends WCPAY_UnitTestCase {
 			$order = wc_create_order();
 			$order->set_payment_method( 'woocommerce_payments' );
 			$order->set_status( 'completed' );
-			$order->update_meta_data( WC_Payments_Order_Service::WCPAY_MODE_META_KEY, Order_Mode::PRODUCTION );
+			$order->update_meta_data( OrderService::WCPAY_MODE_META_KEY, OrderMode::PRODUCTION );
 			// Stagger ages so the first (oldest) order is exactly $first_order_age_days old.
 			$order->set_date_created( time() - ( $first_order_age_days - $i ) * DAY_IN_SECONDS );
 			$order->save();
@@ -535,7 +543,7 @@ class WC_Payments_One_And_Done_Notice_Test extends WCPAY_UnitTestCase {
 		$order = wc_create_order();
 		$order->set_payment_method( 'woocommerce_payments' );
 		$order->set_status( 'completed' );
-		$order->update_meta_data( WC_Payments_Order_Service::WCPAY_MODE_META_KEY, $mode );
+		$order->update_meta_data( OrderService::WCPAY_MODE_META_KEY, $mode );
 		$order->save();
 		$this->created_order_ids[] = $order->get_id();
 		return $order->get_id();

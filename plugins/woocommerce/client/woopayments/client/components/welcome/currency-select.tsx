@@ -86,7 +86,7 @@ export const CurrencySelect: React.FC< {
 
 	return (
 		<InlineLabelSelect
-			label={ __( 'Currency', 'woocommerce-payments' ) }
+			label={ __( 'Currency', 'woocommerce' ) }
 			value={ currencyOptions.find(
 				( option ) => option.key === selectedCurrency
 			) }

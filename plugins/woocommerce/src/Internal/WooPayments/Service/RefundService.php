@@ -7,9 +7,9 @@
 
 declare( strict_types=1 );
 
-namespace WCPay\Internal\Service;
+namespace Automattic\WooCommerce\Internal\WooPayments\Service;
 
-use WCPay\Core\Server\Request\Refund_Charge;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\RefundCharge;
 
 /**
  * Charge-bound refund service shared by the refund ability (and available to
@@ -22,7 +22,7 @@ class RefundService {
 	/**
 	 * Refund a charge by its Stripe charge/payout ID.
 	 *
-	 * @see \WCPay\Internal\Abilities\Domain\RefundCharge
+	 * @see \Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\RefundCharge
 	 *
 	 * @param string      $charge_id       Stripe charge (`ch_…`/`py_…`) ID.
 	 * @param int|null    $amount          Amount in minor units; null for a full refund.
@@ -32,7 +32,7 @@ class RefundService {
 	 */
 	public function refund_charge( string $charge_id, ?int $amount = null, ?string $reason = null, ?string $idempotency_key = null ) {
 		try {
-			$request = Refund_Charge::create();
+			$request = RefundCharge::create();
 			$request->set_charge( $charge_id );
 			if ( null !== $amount ) {
 				$request->set_amount( $amount );
@@ -55,3 +55,5 @@ class RefundService {
 		}
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Internal\\Service\\RefundService', false ) || \class_alias( RefundService::class, 'WCPay\\Internal\\Service\\RefundService', false );

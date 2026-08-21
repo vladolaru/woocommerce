@@ -69,7 +69,7 @@ const TaskList = ( { overviewTasksVisibility, tasks } ) => {
 		createNotice( 'success', noticeMessage, {
 			actions: [
 				{
-					label: __( 'Undo', 'woocommerce-payments' ),
+					label: __( 'Undo', 'woocommerce' ),
 					onClick: () =>
 						undoDismissTask( key, dismissedTasks, optionName ),
 				},
@@ -88,7 +88,7 @@ const TaskList = ( { overviewTasksVisibility, tasks } ) => {
 						dismissedTasks: dismissedTodoTasks,
 						noticeMessage: __(
 							'Task dismissed',
-							'woocommerce-payments'
+							'woocommerce'
 						),
 						optionName: 'woocommerce_dismissed_todo_tasks',
 				  }
@@ -97,7 +97,7 @@ const TaskList = ( { overviewTasksVisibility, tasks } ) => {
 						dismissedTasks: deletedTodoTasks,
 						noticeMessage: __(
 							'Task deleted',
-							'woocommerce-payments'
+							'woocommerce'
 						),
 						optionName: 'woocommerce_deleted_todo_tasks',
 				  };
@@ -138,11 +138,11 @@ const TaskList = ( { overviewTasksVisibility, tasks } ) => {
 
 			createNotice(
 				'success',
-				__( 'Task postponed until tomorrow', 'woocommerce-payments' ),
+				__( 'Task postponed until tomorrow', 'woocommerce' ),
 				{
 					actions: [
 						{
-							label: __( 'Undo', 'woocommerce-payments' ),
+							label: __( 'Undo', 'woocommerce' ),
 							onClick: () => undoRemindTaskLater( key ),
 						},
 					],
@@ -169,8 +169,8 @@ const TaskList = ( { overviewTasksVisibility, tasks } ) => {
 			className={ 'wcpay-task-list' }
 			collapsed={ false }
 			show={ 5 }
-			collapseLabel={ __( 'Hide tasks', 'woocommerce-payments' ) }
-			expandLabel={ __( 'Show tasks', 'woocommerce-payments' ) }
+			collapseLabel={ __( 'Hide tasks', 'woocommerce' ) }
+			expandLabel={ __( 'Show tasks', 'woocommerce' ) }
 		>
 			{ visibleTasks.map( ( task ) => (
 				<TaskItem

@@ -5,10 +5,10 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Internal\Abilities\Domain;
+namespace Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain;
 
 use Automattic\WooCommerce\Abilities\AbilityDefinition;
-use WCPay\Internal\Abilities\AbilitiesRegistrar;
+use Automattic\WooCommerce\Internal\WooPayments\Abilities\AbilitiesRegistrar;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -18,7 +18,7 @@ defined( 'ABSPATH' ) || exit;
  * Filters-only read that returns aggregate counts of disputes by status.
  * Answers "how many disputes are pending response right now?".
  *
- * @see \WC_REST_Payments_Disputes_Controller::get_disputes_summary()
+ * @see \Automattic\WooCommerce\Internal\WooPayments\RestApi\DisputesRestController::get_disputes_summary()
  */
 class GetDisputesSummary implements AbilityDefinition {
 
@@ -38,8 +38,8 @@ class GetDisputesSummary implements AbilityDefinition {
 	 */
 	public static function get_registration_args(): array {
 		return [
-			'label'               => __( 'Get disputes summary', 'woocommerce-payments' ),
-			'description'         => __( 'Return aggregate counts of disputes by status. Answers \'how many disputes are pending response right now?\'.', 'woocommerce-payments' ),
+			'label'               => __( 'Get disputes summary', 'woocommerce' ),
+			'description'         => __( 'Return aggregate counts of disputes by status. Answers \'how many disputes are pending response right now?\'.', 'woocommerce' ),
 			'category'            => AbilitiesRegistrar::CATEGORY_SLUG,
 			'input_schema'        => [
 				'type'                 => 'object',
@@ -84,7 +84,7 @@ class GetDisputesSummary implements AbilityDefinition {
 	/**
 	 * Execute the get-disputes-summary ability.
 	 *
-	 * @see \WC_REST_Payments_Disputes_Controller::get_disputes_summary()
+	 * @see \Automattic\WooCommerce\Internal\WooPayments\RestApi\DisputesRestController::get_disputes_summary()
 	 *
 	 * @param array<string, mixed> $input Filter parameters. See
 	 *                                    `get_registration_args()` for shape.
@@ -94,3 +94,5 @@ class GetDisputesSummary implements AbilityDefinition {
 		return AbilitiesRegistrar::delegate_to_rest_controller( 'GET', '/wc/v3/payments/disputes/summary', is_array( $input ) ? $input : [] );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Internal\\Abilities\\Domain\\GetDisputesSummary', false ) || \class_alias( GetDisputesSummary::class, 'WCPay\\Internal\\Abilities\\Domain\\GetDisputesSummary', false );

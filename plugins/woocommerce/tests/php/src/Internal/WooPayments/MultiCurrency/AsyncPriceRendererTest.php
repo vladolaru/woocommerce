@@ -5,18 +5,21 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\MultiCurrency\AsyncPriceRenderer;
-use WCPay\MultiCurrency\MultiCurrency;
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\MultiCurrency;
+
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\AsyncPriceRenderer;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
 
 /**
  * AsyncPriceRenderer unit tests.
  */
-class WCPay_Multi_Currency_Async_Price_Renderer_Tests extends WCPAY_UnitTestCase {
+class AsyncPriceRendererTest extends WooPaymentsUnitTestCase {
 
 	/**
 	 * Mock MultiCurrency.
 	 *
-	 * @var MultiCurrency|PHPUnit\Framework\MockObject\MockObject
+	 * @var MultiCurrency|\PHPUnit\Framework\MockObject\MockObject
 	 */
 	private $mock_multi_currency;
 

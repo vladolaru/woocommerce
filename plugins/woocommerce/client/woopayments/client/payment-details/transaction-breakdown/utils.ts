@@ -18,15 +18,15 @@ export const formatFeeType = (
 	}
 ): string => {
 	const feeTypes: Record< string, string | Record< string, string > > = {
-		total: __( 'Total', 'woocommerce-payments' ),
-		base: __( 'Base fee', 'woocommerce-payments' ),
-		tax: __( 'Tax on fee', 'woocommerce-payments' ),
+		total: __( 'Total', 'woocommerce' ),
+		base: __( 'Base fee', 'woocommerce' ),
+		tax: __( 'Tax on fee', 'woocommerce' ),
 		additional: {
 			international: __(
 				'International payment fee',
-				'woocommerce-payments'
+				'woocommerce'
 			),
-			fx: __( 'Currency conversion fee', 'woocommerce-payments' ),
+			fx: __( 'Currency conversion fee', 'woocommerce' ),
 		},
 	};
 
@@ -48,12 +48,12 @@ export const formatFeeType = (
 		const additionalFees = feeTypes.additional as Record< string, string >;
 		return (
 			( additionalFees[ additionalType ] ||
-				__( 'Fee', 'woocommerce-payments' ) ) + suffix
+				__( 'Fee', 'woocommerce' ) ) + suffix
 		);
 	}
 
 	const baseType = feeTypes[ type ];
 	return typeof baseType === 'string'
 		? baseType + suffix
-		: __( 'Fee', 'woocommerce-payments' ) + suffix;
+		: __( 'Fee', 'woocommerce' ) + suffix;
 };

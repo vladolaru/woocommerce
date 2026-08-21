@@ -5,29 +5,45 @@
  * @package WooCommerce\Payments
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments\PaymentApi;
+
 defined( 'ABSPATH' ) || exit;
 
-use WCPay\Constants\Intent_Status;
-use WCPay\Exceptions\API_Exception;
-use WCPay\Exceptions\API_Merchant_Exception;
-use WCPay\Exceptions\Amount_Too_Small_Exception;
-use WCPay\Exceptions\Amount_Too_Large_Exception;
-use WCPay\Exceptions\Blocked_By_Fraud_Rules_Exception;
-use WCPay\Exceptions\Connection_Exception;
-use WCPay\Fraud_Prevention\Fraud_Prevention_Service;
-use WCPay\Fraud_Prevention\Buyer_Fingerprinting_Service;
-use WCPay\Logger;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\IntentStatus;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiMerchantException;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\AmountTooSmallException;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\AmountTooLargeException;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\BlockedByFraudRulesException;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ConnectionException;
+use Automattic\WooCommerce\Internal\WooPayments\FraudPrevention\FraudPreventionService;
+use Automattic\WooCommerce\Internal\WooPayments\FraudPrevention\BuyerFingerprintingService;
+use Automattic\WooCommerce\Internal\WooPayments\Logger;
 use Automattic\WooCommerce\Admin\API\Reports\Customers\DataStore;
-use WCPay\Constants\Currency_Code;
-use WCPay\Core\Server\Request;
-use WCPay\Core\Server\Request\List_Fraud_Outcome_Transactions;
-use WCPay\Exceptions\Cannot_Combine_Currencies_Exception;
-use WCPay\MultiCurrency\Interfaces\MultiCurrencyApiClientInterface;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CurrencyCode;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\ListFraudOutcomeTransactions;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\CannotCombineCurrenciesException;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Interfaces\MultiCurrencyApiClientInterface;
+use Automattic\WooCommerce\Internal\WooPayments\Db;
+use Automattic\WooCommerce\Internal\WooPayments\Features;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\Models\ApiCharge;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\Models\ApiPaymentIntention;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\Models\ApiSetupIntention;
+use Automattic\WooCommerce\Internal\WooPayments\Utils;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use DateTime;
+use Exception;
+use stdClass;
+use WC_Order;
+use WC_Order_Item_Product;
+use WP_Error;
+use WP_REST_Request;
 
 /**
  * Communicates with WooCommerce Payments API.
  */
-class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
+class ApiClient implements MultiCurrencyApiClientInterface {
 
 	const ENDPOINT_BASE          = 'https://public-api.wordpress.com/wpcom/v2';
 	const ENDPOINT_SITE_FRAGMENT = 'sites/%s';
@@ -172,14 +188,14 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	/**
 	 * An HTTP client implementation used to send HTTP requests.
 	 *
-	 * @var WC_Payments_Http
+	 * @var Http
 	 */
 	private $http_client;
 
 	/**
 	 * DB access wrapper.
 	 *
-	 * @var WC_Payments_DB
+	 * @var Db
 	 */
 	private $wcpay_db;
 
@@ -187,8 +203,8 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 * WC_Payments_API_Client constructor.
 	 *
 	 * @param string           $user_agent  - User agent string to report in requests.
-	 * @param WC_Payments_Http $http_client - Used to send HTTP requests.
-	 * @param WC_Payments_DB   $wcpay_db    - DB access wrapper.
+	 * @param Http $http_client - Used to send HTTP requests.
+	 * @param Db   $wcpay_db    - DB access wrapper.
 	 */
 	public function __construct( $user_agent, $http_client, $wcpay_db ) {
 		$this->user_agent  = $user_agent;
@@ -229,7 +245,7 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 *
 	 * @param string $redirect - URL to redirect to after the connection process is over.
 	 *
-	 * @throws API_Exception - Exception thrown on failure.
+	 * @throws ApiException - Exception thrown on failure.
 	 */
 	public function start_server_connection( $redirect ) {
 		$this->http_client->start_connection( $redirect );
@@ -240,13 +256,13 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 *
 	 * @param string $intent_id intent id.
 	 *
-	 * @return WC_Payments_API_Payment_Intention intention object.
-	 * @throws API_Exception - Exception thrown in case route validation fails.
+	 * @return ApiPaymentIntention intention object.
+	 * @throws ApiException - Exception thrown in case route validation fails.
 	 */
 	public function get_intent( $intent_id ) {
 		if ( ! preg_match( '/^\w+$/', $intent_id ) ) {
-			throw new API_Exception(
-				__( 'Route param validation failed.', 'woocommerce-payments' ),
+			throw new ApiException(
+				__( 'Route param validation failed.', 'woocommerce' ),
 				'wcpay_route_validation_failure',
 				400
 			);
@@ -263,7 +279,7 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 * @param array $filters The filters to be used in the query.
 	 *
 	 * @return array
-	 * @throws API_Exception - Exception thrown on request failure.
+	 * @throws ApiException - Exception thrown on request failure.
 	 */
 	public function get_deposits_summary( array $filters = [] ) {
 		return $this->request( $filters, self::DEPOSITS_API . '/summary', self::GET );
@@ -275,7 +291,7 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 * @param string $type Type of deposit. Only "instant" is supported for now.
 	 * @param string $currency The deposit currency.
 	 * @return array The new deposit object.
-	 * @throws API_Exception - Exception thrown on request failure.
+	 * @throws ApiException - Exception thrown on request failure.
 	 */
 	public function manual_deposit( $type, $currency ) {
 		return $this->request(
@@ -295,12 +311,12 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 * @param string $deposit_id The deposit to filter on.
 	 *
 	 * @return array     The transactions summary.
-	 * @throws API_Exception Exception thrown on request failure.
+	 * @throws ApiException Exception thrown on request failure.
 	 */
 	public function get_transactions_summary( $filters = [], $deposit_id = null ) {
 		// Map Order # terms to the actual charge id to be used in the server.
 		if ( ! empty( $filters['search'] ) ) {
-			$filters['search'] = WC_Payments_Utils::map_search_orders_to_charge_ids( $filters['search'] );
+			$filters['search'] = Utils::map_search_orders_to_charge_ids( $filters['search'] );
 		}
 
 		$query = array_merge(
@@ -316,7 +332,7 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	/**
 	 * Retrieves transaction list for a given fraud outcome status.
 	 *
-	 * @param List_Fraud_Outcome_Transactions $request Fraud outcome transactions request.
+	 * @param ListFraudOutcomeTransactions $request Fraud outcome transactions request.
 	 *
 	 * @return array
 	 */
@@ -339,7 +355,7 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	/**
 	 * Retrieves transactions summary for a given fraud outcome status.
 	 *
-	 * @param List_Fraud_Outcome_Transactions $request Fraud outcome transactions request.
+	 * @param ListFraudOutcomeTransactions $request Fraud outcome transactions request.
 	 *
 	 * @return array
 	 */
@@ -366,7 +382,7 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	/**
 	 * Fetch transactions search options for provided query.
 	 *
-	 * @param List_Fraud_Outcome_Transactions $request Fraud outcome transactions request.
+	 * @param ListFraudOutcomeTransactions $request Fraud outcome transactions request.
 	 *
 	 * @return array|WP_Error Search results.
 	 */
@@ -398,9 +414,9 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 
 		if ( $order ) {
 			if ( function_exists( 'wcs_is_subscription' ) && wcs_is_subscription( $order ) ) {
-				$prefix = __( 'Subscription #', 'woocommerce-payments' );
+				$prefix = __( 'Subscription #', 'woocommerce' );
 			} else {
-				$prefix = __( 'Order #', 'woocommerce-payments' );
+				$prefix = __( 'Order #', 'woocommerce' );
 			}
 
 			array_unshift(
@@ -418,7 +434,7 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	/**
 	 * Retrieves transactions summary for a given fraud outcome status.
 	 *
-	 * @param List_Fraud_Outcome_Transactions $request Fraud outcome transactions request.
+	 * @param ListFraudOutcomeTransactions $request Fraud outcome transactions request.
 	 *
 	 * @return array
 	 */
@@ -442,12 +458,12 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 *
 	 * @return array Export summary
 	 *
-	 * @throws API_Exception - Exception thrown on request failure.
+	 * @throws ApiException - Exception thrown on request failure.
 	 */
 	public function get_transactions_export( $filters = [], $user_email = '', $deposit_id = null, $locale = null ) {
 		// Map Order # terms to the actual charge id to be used in the server.
 		if ( ! empty( $filters['search'] ) ) {
-			$filters['search'] = WC_Payments_Utils::map_search_orders_to_charge_ids( $filters['search'] );
+			$filters['search'] = Utils::map_search_orders_to_charge_ids( $filters['search'] );
 		}
 		if ( ! empty( $user_email ) ) {
 			$filters['user_email'] = $user_email;
@@ -468,7 +484,7 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 * @param string $export_id The export ID.
 	 *
 	 * @return array The export URL response.
-	 * @throws API_Exception - Exception thrown on request failure.
+	 * @throws ApiException - Exception thrown on request failure.
 	 */
 	public function get_transactions_export_url( string $export_id ): array {
 		return $this->request( [], self::TRANSACTIONS_API . "/download/{$export_id}", self::GET );
@@ -480,7 +496,7 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 * @param string $export_id The export ID.
 	 *
 	 * @return array The export URL response.
-	 * @throws API_Exception - Exception thrown on request failure.
+	 * @throws ApiException - Exception thrown on request failure.
 	 */
 	public function get_disputes_export_url( string $export_id ): array {
 		return $this->request( [], self::DISPUTES_API . "/download/{$export_id}", self::GET );
@@ -492,7 +508,7 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 * @param string $export_id The export ID.
 	 *
 	 * @return array The export URL response.
-	 * @throws API_Exception - Exception thrown on request failure.
+	 * @throws ApiException - Exception thrown on request failure.
 	 */
 	public function get_payouts_export_url( string $export_id ): array {
 		return $this->request( [], self::DEPOSITS_API . "/download/{$export_id}", self::GET );
@@ -505,7 +521,7 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 * @param string $locale       Optional. The locale to instruct the platform to use for i18n.
 	 *
 	 * @return array The recommended payment methods data.
-	 * @throws API_Exception Exception thrown on request failure.
+	 * @throws ApiException Exception thrown on request failure.
 	 */
 	public function get_recommended_payment_methods( string $country_code, string $locale = '' ): array {
 		// We can't use the request method here because this route doesn't require a connected store
@@ -546,10 +562,10 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 			Logger::error( 'HTTP_REQUEST_ERROR ' . var_export( $response, true ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_var_export
 			$message = sprintf(
 			// translators: %1: original error message.
-				__( 'Http request failed. Reason: %1$s', 'woocommerce-payments' ),
+				__( 'Http request failed. Reason: %1$s', 'woocommerce' ),
 				$response->get_error_message()
 			);
-			throw new API_Exception( $message, 'wcpay_http_request_failed', 500 );
+			throw new ApiException( $message, 'wcpay_http_request_failed', 500 );
 		}
 
 		$results = [];
@@ -569,12 +585,12 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 *
 	 * @param string $transaction_id id of requested transaction.
 	 * @return array transaction object.
-	 * @throws API_Exception - Exception thrown in case route validation fails.
+	 * @throws ApiException - Exception thrown in case route validation fails.
 	 */
 	public function get_transaction( $transaction_id ) {
 		if ( ! preg_match( '/^\w+$/', $transaction_id ) ) {
-			throw new API_Exception(
-				__( 'Route param validation failed.', 'woocommerce-payments' ),
+			throw new ApiException(
+				__( 'Route param validation failed.', 'woocommerce' ),
 				'wcpay_route_validation_failure',
 				400
 			);
@@ -610,9 +626,9 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 
 		if ( $order ) {
 			if ( function_exists( 'wcs_is_subscription' ) && wcs_is_subscription( $order ) ) {
-				$prefix = __( 'Subscription #', 'woocommerce-payments' );
+				$prefix = __( 'Subscription #', 'woocommerce' );
 			} else {
-				$prefix = __( 'Order #', 'woocommerce-payments' );
+				$prefix = __( 'Order #', 'woocommerce' );
 			}
 			array_unshift( $results, [ 'label' => $prefix . $search_term ] );
 		}
@@ -626,7 +642,7 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 * @param array $filters The filters to be used in the query.
 	 *
 	 * @return array
-	 * @throws API_Exception - Exception thrown on request failure.
+	 * @throws ApiException - Exception thrown on request failure.
 	 */
 	public function get_disputes_summary( array $filters = [] ): array {
 		return $this->request( [ $filters ], self::DISPUTES_API . '/summary', self::GET );
@@ -637,7 +653,7 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 *
 	 * @param array $filters Query to be used to get disputes.
 	 * @return array Disputes.
-	 * @throws API_Exception - Exception thrown on request failure.
+	 * @throws ApiException - Exception thrown on request failure.
 	 */
 	public function get_disputes( array $filters = [] ) {
 		return $this->request( $filters, self::DISPUTES_API, self::GET );
@@ -648,12 +664,12 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 *
 	 * @param string $dispute_id id of requested dispute.
 	 * @return array dispute object.
-	 * @throws API_Exception - Exception thrown in case route validation fails.
+	 * @throws ApiException - Exception thrown in case route validation fails.
 	 */
 	public function get_dispute( $dispute_id ) {
 		if ( ! preg_match( '/^\w+$/', $dispute_id ) ) {
-			throw new API_Exception(
-				__( 'Route param validation failed.', 'woocommerce-payments' ),
+			throw new ApiException(
+				__( 'Route param validation failed.', 'woocommerce' ),
 				'wcpay_route_validation_failure',
 				400
 			);
@@ -684,12 +700,12 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 * @param array  $metadata   metadata associated with this dispute.
 	 *
 	 * @return array dispute object.
-	 * @throws API_Exception - Exception thrown in case route validation fails.
+	 * @throws ApiException - Exception thrown in case route validation fails.
 	 */
 	public function update_dispute( $dispute_id, $evidence, $submit, $metadata ) {
 		if ( ! preg_match( '/^\w+$/', $dispute_id ) ) {
-			throw new API_Exception(
-				__( 'Route param validation failed.', 'woocommerce-payments' ),
+			throw new ApiException(
+				__( 'Route param validation failed.', 'woocommerce' ),
 				'wcpay_route_validation_failure',
 				400
 			);
@@ -721,7 +737,7 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 
 		$dispute = $this->request( $request, self::DISPUTES_API . '/' . $dispute_id, self::POST );
 		// Invalidate the dispute caches.
-		\WC_Payments::get_database_cache()->delete_dispute_caches();
+		\Automattic\WooCommerce\Internal\WooPayments\WooPayments::get_database_cache()->delete_dispute_caches();
 
 		if ( is_wp_error( $dispute ) ) {
 			return $dispute;
@@ -743,12 +759,12 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 * @param string $dispute_id id of dispute to close.
 	 * @return array dispute object.
 	 *
-	 * @throws API_Exception - Exception thrown in case route validation fails.
+	 * @throws ApiException - Exception thrown in case route validation fails.
 	 */
 	public function close_dispute( $dispute_id ) {
 		if ( ! preg_match( '/^\w+$/', $dispute_id ) ) {
-			throw new API_Exception(
-				__( 'Route param validation failed.', 'woocommerce-payments' ),
+			throw new ApiException(
+				__( 'Route param validation failed.', 'woocommerce' ),
 				'wcpay_route_validation_failure',
 				400
 			);
@@ -756,7 +772,7 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 
 		$dispute = $this->request( [], self::DISPUTES_API . '/' . $dispute_id . '/close', self::POST );
 		// Invalidate the dispute caches.
-		\WC_Payments::get_database_cache()->delete_dispute_caches();
+		\Automattic\WooCommerce\Internal\WooPayments\WooPayments::get_database_cache()->delete_dispute_caches();
 
 		if ( is_wp_error( $dispute ) ) {
 			return $dispute;
@@ -781,7 +797,7 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 *
 	 * @return array Export summary
 	 *
-	 * @throws API_Exception - Exception thrown on request failure.
+	 * @throws ApiException - Exception thrown on request failure.
 	 */
 	public function get_disputes_export( $filters = [], $user_email = '', $locale = null ) {
 		if ( ! empty( $user_email ) ) {
@@ -800,12 +816,12 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 * @param string $dispute_id The ID of the dispute.
 	 *
 	 * @return array Dispute summary data.
-	 * @throws API_Exception - Exception thrown in case route validation fails.
+	 * @throws ApiException - Exception thrown in case route validation fails.
 	 */
 	public function get_dispute_summary( $dispute_id ): array {
 		if ( ! preg_match( '/^\w+$/', $dispute_id ) ) {
-			throw new API_Exception(
-				__( 'Route param validation failed.', 'woocommerce-payments' ),
+			throw new ApiException(
+				__( 'Route param validation failed.', 'woocommerce' ),
 				'wcpay_route_validation_failure',
 				400
 			);
@@ -823,7 +839,7 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 *
 	 * @return array Export summary
 	 *
-	 * @throws API_Exception - Exception thrown on request failure.
+	 * @throws ApiException - Exception thrown on request failure.
 	 */
 	public function get_deposits_export( $filters = [], $user_email = '', $locale = null ) {
 		if ( ! empty( $user_email ) ) {
@@ -842,7 +858,7 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 * @param WP_REST_Request $request request object received.
 	 *
 	 * @return array file object.
-	 * @throws API_Exception - If request throws.
+	 * @throws ApiException - If request throws.
 	 */
 	public function upload_file( $request ) {
 		$file_params = $request->get_file_params();
@@ -852,8 +868,8 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 
 		if ( $file_error ) {
 			// TODO - Add better error message by specifiying which limit is reached (host or Stripe).
-			throw new API_Exception(
-				__( 'Max file size exceeded.', 'woocommerce-payments' ),
+			throw new ApiException(
+				__( 'Max file size exceeded.', 'woocommerce' ),
 				'wcpay_evidence_file_max_size',
 				400
 			);
@@ -890,7 +906,7 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 *
 	 * @return array File object returned by the Files API.
 	 *
-	 * @throws API_Exception When the upload request fails.
+	 * @throws ApiException When the upload request fails.
 	 */
 	public function upload_evidence_file_contents( string $file_content_base64, string $file_name, string $file_type, string $purpose, bool $as_account = false ) {
 		$body = [
@@ -903,8 +919,8 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 
 		try {
 			return $this->request( $body, self::FILES_API, self::POST );
-		} catch ( API_Exception $e ) {
-			throw new API_Exception(
+		} catch ( ApiException $e ) {
+			throw new ApiException(
 				$e->getMessage(),
 				'wcpay_evidence_file_upload_error',
 				$e->get_http_code()
@@ -919,20 +935,20 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 * @param bool   $as_account - add the current account to header request.
 	 *
 	 * @return array
-	 * @throws API_Exception
+	 * @throws ApiException
 	 */
 	public function get_file_contents( string $file_id, bool $as_account = true ): array {
 		try {
 			if ( ! preg_match( '/^\w+$/', $file_id ) ) {
-				throw new API_Exception(
-					__( 'Route param validation failed.', 'woocommerce-payments' ),
+				throw new ApiException(
+					__( 'Route param validation failed.', 'woocommerce' ),
 					'wcpay_route_validation_failure',
 					400
 				);
 			}
 
 			return $this->request( [ 'as_account' => $as_account ], self::FILES_API . '/' . $file_id . '/contents', self::GET );
-		} catch ( API_Exception $e ) {
+		} catch ( ApiException $e ) {
 			Logger::error( 'Error retrieving file contents for ' . $file_id . '. ' . $e->getMessage() );
 			return [];
 		}
@@ -945,12 +961,12 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 * @param bool   $as_account - add the current account to header request.
 	 *
 	 * @return array
-	 * @throws API_Exception
+	 * @throws ApiException
 	 */
 	public function get_file( string $file_id, bool $as_account = true ): array {
 		if ( ! preg_match( '/^\w+$/', $file_id ) ) {
-			throw new API_Exception(
-				__( 'Route param validation failed.', 'woocommerce-payments' ),
+			throw new ApiException(
+				__( 'Route param validation failed.', 'woocommerce' ),
 				'wcpay_route_validation_failure',
 				400
 			);
@@ -964,7 +980,7 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 * @param WP_REST_Request $_unused_request request object received.
 	 *
 	 * @return array
-	 * @throws API_Exception - If request throws.
+	 * @throws ApiException - If request throws.
 	 */
 	public function create_token( $_unused_request ) {
 		return $this->request( [], self::CONN_TOKENS_API, self::POST );
@@ -978,12 +994,12 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 * @return array
 	 *
 	 * @throws Exception - Exception thrown on request failure.
-	 * @throws API_Exception - Exception thrown in case route validation fails.
+	 * @throws ApiException - Exception thrown in case route validation fails.
 	 */
 	public function get_timeline( $id ) {
 		if ( ! preg_match( '/^\w+$/', $id ) ) {
-			throw new API_Exception(
-				__( 'Route param validation failed.', 'woocommerce-payments' ),
+			throw new ApiException(
+				__( 'Route param validation failed.', 'woocommerce' ),
 				'wcpay_route_validation_failure',
 				400
 			);
@@ -1046,12 +1062,12 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 *
 	 * @return array
 	 *
-	 * @throws API_Exception - Error contacting the API.
+	 * @throws ApiException - Error contacting the API.
 	 */
 	public function get_currency_rates( string $currency_from, $currencies_to = null ): array {
 		if ( empty( $currency_from ) ) {
-			throw new API_Exception(
-				__( 'Currency From parameter is required', 'woocommerce-payments' ),
+			throw new ApiException(
+				__( 'Currency From parameter is required', 'woocommerce' ),
 				'wcpay_mandatory_currency_from_missing',
 				400
 			);
@@ -1079,12 +1095,12 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 *
 	 * @return array An array describing woopay eligibility.
 	 *
-	 * @throws API_Exception - Error contacting the API.
+	 * @throws ApiException - Error contacting the API.
 	 */
 	public function get_woopay_eligibility() {
 		return $this->request(
 			[
-				'test_mode' => WC_Payments::mode()->is_test_mode_onboarding(), // only send a test mode request if in test mode onboarding.
+				'test_mode' => WooPayments::mode()->is_test_mode_onboarding(), // only send a test mode request if in test mode onboarding.
 			],
 			self::WOOPAY_ACCOUNTS_API,
 			self::GET
@@ -1098,12 +1114,12 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 *
 	 * @return array An array describing request result.
 	 *
-	 * @throws API_Exception - Error contacting the API.
+	 * @throws ApiException - Error contacting the API.
 	 */
 	public function update_woopay( $data ) {
 		return $this->request(
 			array_merge(
-				[ 'test_mode' => WC_Payments::mode()->is_test_mode_onboarding() ],
+				[ 'test_mode' => WooPayments::mode()->is_test_mode_onboarding() ],
 				$data
 			),
 			self::WOOPAY_ACCOUNTS_API,
@@ -1145,7 +1161,7 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 * @param ?string $referral_code              Referral code to be used for onboarding.
 	 *
 	 * @return array An array containing the url and state fields.
-	 * @throws API_Exception Exception thrown on request failure.
+	 * @throws ApiException Exception thrown on request failure.
 	 */
 	public function get_onboarding_data(
 		bool $live_account,
@@ -1194,7 +1210,7 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 *
 	 * @return array
 	 *
-	 * @throws API_Exception
+	 * @throws ApiException
 	 */
 	public function initialize_onboarding_embedded_kyc(
 		bool $live_account,
@@ -1227,13 +1243,13 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 		$session = $this->request( $request_args, self::ONBOARDING_API . '/embedded', self::POST, true, true );
 
 		if ( ! is_array( $session ) ) {
-			WC_Payments_Utils::log_to_wc( sprintf( 'Failed to initialize embedded KYC: Invalid API response type %s.', gettype( $session ) ) );
+			Utils::log_to_wc( sprintf( 'Failed to initialize embedded KYC: Invalid API response type %s.', gettype( $session ) ) );
 			return [];
 		}
 
 		// Log a warning if the session is missing critical fields that indicate a server-side issue.
 		if ( empty( $session['publishable_key'] ) || empty( $session['client_secret'] ) ) {
-			WC_Payments_Utils::log_to_wc(
+			Utils::log_to_wc(
 				sprintf(
 					'Embedded KYC session missing required fields: publishable_key=%s, client_secret=%s.',
 					empty( $session['publishable_key'] ) ? 'missing' : 'set',
@@ -1251,7 +1267,7 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 *
 	 * @return array
 	 *
-	 * @throws API_Exception
+	 * @throws ApiException
 	 */
 	public function create_embedded_account_session(): array {
 		$session = $this->request( [], self::ACCOUNTS_API . '/embedded/session', self::POST, true, true );
@@ -1271,7 +1287,7 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 * @param array  $actioned_notes The actioned notes on the account related to this onboarding.
 	 * @return array
 	 *
-	 * @throws API_Exception
+	 * @throws ApiException
 	 */
 	public function finalize_onboarding_embedded_kyc( string $locale, string $source, array $actioned_notes ): array {
 		$request_args = [
@@ -1290,13 +1306,13 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 *
 	 * @return array An array containing the fields data.
 	 *
-	 * @throws API_Exception Exception thrown on request failure.
+	 * @throws ApiException Exception thrown on request failure.
 	 */
 	public function get_onboarding_fields_data( string $locale = '' ): array {
 		$fields_data = $this->request(
 			[
 				'locale'    => $locale,
-				'test_mode' => WC_Payments::mode()->is_test(),
+				'test_mode' => WooPayments::mode()->is_test(),
 			],
 			self::ONBOARDING_API . '/fields_data',
 			self::GET,
@@ -1305,8 +1321,8 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 		);
 
 		if ( ! is_array( $fields_data ) ) {
-			throw new API_Exception(
-				__( 'Onboarding field data could not be retrieved', 'woocommerce-payments' ),
+			throw new ApiException(
+				__( 'Onboarding field data could not be retrieved', 'woocommerce' ),
 				'wcpay_onboarding_fields_data_error',
 				400
 			);
@@ -1320,7 +1336,7 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 *
 	 * @return array An array containing the business types.
 	 *
-	 * @throws API_Exception Exception thrown on request failure.
+	 * @throws ApiException Exception thrown on request failure.
 	 */
 	public function get_onboarding_business_types(): array {
 		$business_types = $this->request(
@@ -1345,12 +1361,12 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 *
 	 * @return array The link object with an url field.
 	 *
-	 * @throws API_Exception When something goes wrong with the request, when type is not defined or valid, or the link is not valid.
+	 * @throws ApiException When something goes wrong with the request, when type is not defined or valid, or the link is not valid.
 	 */
 	public function get_link( array $args ) {
 		if ( ! isset( $args['type'] ) && ! in_array( $args['type'], [ 'login_link', 'complete_kyc_link' ], true ) ) {
-			throw new API_Exception(
-				__( 'Link type is required', 'woocommerce-payments' ),
+			throw new ApiException(
+				__( 'Link type is required', 'woocommerce' ),
 				'wcpay_unknown_link_type',
 				400
 			);
@@ -1371,7 +1387,7 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 *
 	 * @return string The created customer's ID
 	 *
-	 * @throws API_Exception Error creating customer.
+	 * @throws ApiException Error creating customer.
 	 */
 	public function create_customer( array $customer_data ): string {
 		$customer_array = $this->request(
@@ -1389,20 +1405,20 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 * @param string $customer_id   ID of customer to update.
 	 * @param array  $customer_data Data to be updated.
 	 *
-	 * @throws API_Exception Error updating customer.
+	 * @throws ApiException Error updating customer.
 	 */
 	public function update_customer( $customer_id, $customer_data = [] ) {
 		if ( null === $customer_id || '' === trim( $customer_id ) ) {
-			throw new API_Exception(
-				__( 'Customer ID is required', 'woocommerce-payments' ),
+			throw new ApiException(
+				__( 'Customer ID is required', 'woocommerce' ),
 				'wcpay_mandatory_customer_id_missing',
 				400
 			);
 		}
 
 		if ( ! preg_match( '/^\w+$/', $customer_id ) ) {
-			throw new API_Exception(
-				__( 'Route param validation failed.', 'woocommerce-payments' ),
+			throw new ApiException(
+				__( 'Route param validation failed.', 'woocommerce' ),
 				'wcpay_route_validation_failure',
 				400
 			);
@@ -1422,7 +1438,7 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 *
 	 * @return array The product.
 	 *
-	 * @throws API_Exception If fetching the product fails.
+	 * @throws ApiException If fetching the product fails.
 	 */
 	public function get_product_by_id( string $product_id ): array {
 		return $this->request(
@@ -1439,7 +1455,7 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 *
 	 * @return array The created product's product and price IDs.
 	 *
-	 * @throws API_Exception Error creating the product.
+	 * @throws ApiException Error creating the product.
 	 */
 	public function create_product( array $product_data ): array {
 		return $this->request(
@@ -1457,20 +1473,20 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 *
 	 * @return array The updated product's product and/or price IDs.
 	 *
-	 * @throws API_Exception Error updating product.
+	 * @throws ApiException Error updating product.
 	 */
 	public function update_product( string $product_id, array $product_data = [] ): array {
 		if ( null === $product_id || '' === trim( $product_id ) ) {
-			throw new API_Exception(
-				__( 'Product ID is required', 'woocommerce-payments' ),
+			throw new ApiException(
+				__( 'Product ID is required', 'woocommerce' ),
 				'wcpay_mandatory_product_id_missing',
 				400
 			);
 		}
 
 		if ( ! preg_match( '/^\w+$/', $product_id ) ) {
-			throw new API_Exception(
-				__( 'Route param validation failed.', 'woocommerce-payments' ),
+			throw new ApiException(
+				__( 'Route param validation failed.', 'woocommerce' ),
 				'wcpay_route_validation_failure',
 				400
 			);
@@ -1489,20 +1505,20 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 * @param string $price_id    ID of price to update.
 	 * @param array  $price_data  Data to be updated.
 	 *
-	 * @throws API_Exception Error updating price.
+	 * @throws ApiException Error updating price.
 	 */
 	public function update_price( string $price_id, array $price_data = [] ) {
 		if ( null === $price_id || '' === trim( $price_id ) ) {
-			throw new API_Exception(
-				__( 'Price ID is required', 'woocommerce-payments' ),
+			throw new ApiException(
+				__( 'Price ID is required', 'woocommerce' ),
 				'wcpay_mandatory_price_id_missing',
 				400
 			);
 		}
 
 		if ( ! preg_match( '/^\w+$/', $price_id ) ) {
-			throw new API_Exception(
-				__( 'Route param validation failed.', 'woocommerce-payments' ),
+			throw new ApiException(
+				__( 'Route param validation failed.', 'woocommerce' ),
 				'wcpay_route_validation_failure',
 				400
 			);
@@ -1522,12 +1538,12 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 *
 	 * @return array The invoice.
 	 *
-	 * @throws API_Exception If fetching the invoice fails.
+	 * @throws ApiException If fetching the invoice fails.
 	 */
 	public function get_invoice( string $invoice_id ) {
 		if ( ! preg_match( '/^\w+$/', $invoice_id ) ) {
-			throw new API_Exception(
-				__( 'Route param validation failed.', 'woocommerce-payments' ),
+			throw new ApiException(
+				__( 'Route param validation failed.', 'woocommerce' ),
 				'wcpay_route_validation_failure',
 				400
 			);
@@ -1549,12 +1565,12 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 * @param array  $data       Parameters to send to the invoice /pay endpoint. Optional. Default is an empty array.
 	 * @return array
 	 *
-	 * @throws API_Exception Error charging the invoice.
+	 * @throws ApiException Error charging the invoice.
 	 */
 	public function charge_invoice( string $invoice_id, array $data = [] ) {
 		if ( ! preg_match( '/^\w+$/', $invoice_id ) ) {
-			throw new API_Exception(
-				__( 'Route param validation failed.', 'woocommerce-payments' ),
+			throw new ApiException(
+				__( 'Route param validation failed.', 'woocommerce' ),
 				'wcpay_route_validation_failure',
 				400
 			);
@@ -1574,12 +1590,12 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 * @param array  $data       Parameters to send to the invoice endpoint. Optional. Default is an empty array.
 	 * @return array
 	 *
-	 * @throws API_Exception Error updating the invoice.
+	 * @throws ApiException Error updating the invoice.
 	 */
 	public function update_invoice( string $invoice_id, array $data = [] ) {
 		if ( ! preg_match( '/^\w+$/', $invoice_id ) ) {
-			throw new API_Exception(
-				__( 'Route param validation failed.', 'woocommerce-payments' ),
+			throw new ApiException(
+				__( 'Route param validation failed.', 'woocommerce' ),
 				'wcpay_route_validation_failure',
 				400
 			);
@@ -1599,12 +1615,12 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 * @param array  $data arameters to send to the transaction endpoint. Optional. Default is an empty array.
 	 *
 	 * @return array
-	 * @throws API_Exception
+	 * @throws ApiException
 	 */
 	public function update_charge( string $charge_id, array $data = [] ) {
 		if ( ! preg_match( '/^\w+$/', $charge_id ) ) {
-			throw new API_Exception(
-				__( 'Route param validation failed.', 'woocommerce-payments' ),
+			throw new ApiException(
+				__( 'Route param validation failed.', 'woocommerce' ),
 				'wcpay_route_validation_failure',
 				400
 			);
@@ -1623,12 +1639,12 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 * @param string $charge_id Charge id.
 	 *
 	 * @return array
-	 * @throws API_Exception
+	 * @throws ApiException
 	 */
 	public function get_charge( string $charge_id ) {
 		if ( ! preg_match( '/^\w+$/', $charge_id ) ) {
-			throw new API_Exception(
-				__( 'Route param validation failed.', 'woocommerce-payments' ),
+			throw new ApiException(
+				__( 'Route param validation failed.', 'woocommerce' ),
 				'wcpay_route_validation_failure',
 				400
 			);
@@ -1648,12 +1664,12 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 * @param array  $data Data to be updated.
 	 *
 	 * @return array
-	 * @throws API_Exception
+	 * @throws ApiException
 	 */
 	public function update_transaction( string $transaction_id, array $data = [] ) {
 		if ( ! preg_match( '/^\w+$/', $transaction_id ) ) {
-			throw new API_Exception(
-				__( 'Route param validation failed.', 'woocommerce-payments' ),
+			throw new ApiException(
+				__( 'Route param validation failed.', 'woocommerce' ),
 				'wcpay_route_validation_failure',
 				400
 			);
@@ -1673,12 +1689,12 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 *
 	 * @return array The WCPay subscription.
 	 *
-	 * @throws API_Exception If fetching the subscription fails.
+	 * @throws ApiException If fetching the subscription fails.
 	 */
 	public function get_subscription( string $wcpay_subscription_id ) {
 		if ( ! preg_match( '/^\w+$/', $wcpay_subscription_id ) ) {
-			throw new API_Exception(
-				__( 'Route param validation failed.', 'woocommerce-payments' ),
+			throw new ApiException(
+				__( 'Route param validation failed.', 'woocommerce' ),
 				'wcpay_route_validation_failure',
 				400
 			);
@@ -1698,7 +1714,7 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 *
 	 * @return array New WCPay subscription.
 	 *
-	 * @throws API_Exception If creating the subscription fails.
+	 * @throws ApiException If creating the subscription fails.
 	 */
 	public function create_subscription( array $data = [] ) {
 		return $this->request(
@@ -1716,12 +1732,12 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 *
 	 * @return array Updated WCPay subscription response from server.
 	 *
-	 * @throws API_Exception If updating the WCPay subscription fails.
+	 * @throws ApiException If updating the WCPay subscription fails.
 	 */
 	public function update_subscription( $wcpay_subscription_id, $data ) {
 		if ( ! preg_match( '/^\w+$/', $wcpay_subscription_id ) ) {
-			throw new API_Exception(
-				__( 'Route param validation failed.', 'woocommerce-payments' ),
+			throw new ApiException(
+				__( 'Route param validation failed.', 'woocommerce' ),
 				'wcpay_route_validation_failure',
 				400
 			);
@@ -1741,12 +1757,12 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 *
 	 * @return array Canceled subscription.
 	 *
-	 * @throws API_Exception If canceling the subscription fails.
+	 * @throws ApiException If canceling the subscription fails.
 	 */
 	public function cancel_subscription( string $wcpay_subscription_id ) {
 		if ( ! preg_match( '/^\w+$/', $wcpay_subscription_id ) ) {
-			throw new API_Exception(
-				__( 'Route param validation failed.', 'woocommerce-payments' ),
+			throw new ApiException(
+				__( 'Route param validation failed.', 'woocommerce' ),
 				'wcpay_route_validation_failure',
 				400
 			);
@@ -1767,12 +1783,12 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 *
 	 * @return array Updated WCPay subscription item response from server.
 	 *
-	 * @throws API_Exception If updating the WCPay subscription item fails.
+	 * @throws ApiException If updating the WCPay subscription item fails.
 	 */
 	public function update_subscription_item( $wcpay_subscription_item_id, $data ) {
 		if ( ! preg_match( '/^\w+$/', $wcpay_subscription_item_id ) ) {
-			throw new API_Exception(
-				__( 'Route param validation failed.', 'woocommerce-payments' ),
+			throw new ApiException(
+				__( 'Route param validation failed.', 'woocommerce' ),
 				'wcpay_route_validation_failure',
 				400
 			);
@@ -1792,12 +1808,12 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 *
 	 * @return array Payment method details.
 	 *
-	 * @throws API_Exception If payment method does not exist.
+	 * @throws ApiException If payment method does not exist.
 	 */
 	public function get_payment_method( $payment_method_id ) {
 		if ( ! preg_match( '/^\w+$/', $payment_method_id ) ) {
-			throw new API_Exception(
-				__( 'Route param validation failed.', 'woocommerce-payments' ),
+			throw new ApiException(
+				__( 'Route param validation failed.', 'woocommerce' ),
 				'wcpay_route_validation_failure',
 				400
 			);
@@ -1818,12 +1834,12 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 *
 	 * @return array Payment method details.
 	 *
-	 * @throws API_Exception If payment method update fails.
+	 * @throws ApiException If payment method update fails.
 	 */
 	public function update_payment_method( $payment_method_id, $payment_method_data = [] ) {
 		if ( ! preg_match( '/^\w+$/', $payment_method_id ) ) {
-			throw new API_Exception(
-				__( 'Route param validation failed.', 'woocommerce-payments' ),
+			throw new ApiException(
+				__( 'Route param validation failed.', 'woocommerce' ),
 				'wcpay_route_validation_failure',
 				400
 			);
@@ -1845,12 +1861,12 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 *
 	 * @return array Payment methods response.
 	 *
-	 * @throws API_Exception If an error occurs.
+	 * @throws ApiException If an error occurs.
 	 */
 	public function get_payment_methods( $customer_id, $type, $limit = 100 ) {
 		if ( ! preg_match( '/^\w+$/', $customer_id ) ) {
-			throw new API_Exception(
-				__( 'Route param validation failed.', 'woocommerce-payments' ),
+			throw new ApiException(
+				__( 'Route param validation failed.', 'woocommerce' ),
 				'wcpay_route_validation_failure',
 				400
 			);
@@ -1874,12 +1890,12 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 *
 	 * @return array Payment method details.
 	 *
-	 * @throws API_Exception If detachment fails.
+	 * @throws ApiException If detachment fails.
 	 */
 	public function detach_payment_method( $payment_method_id ) {
 		if ( ! preg_match( '/^\w+$/', $payment_method_id ) ) {
-			throw new API_Exception(
-				__( 'Route param validation failed.', 'woocommerce-payments' ),
+			throw new ApiException(
+				__( 'Route param validation failed.', 'woocommerce' ),
 				'wcpay_route_validation_failure',
 				400
 			);
@@ -1900,7 +1916,7 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 *
 	 * @return array An array, containing a `success` flag.
 	 *
-	 * @throws API_Exception If an error occurs.
+	 * @throws ApiException If an error occurs.
 	 */
 	public function track_order( $order_data, $update = false ) {
 		return $this->request(
@@ -1921,7 +1937,7 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 *
 	 * @return array An array, containing a `success` flag.
 	 *
-	 * @throws API_Exception If an error occurs.
+	 * @throws ApiException If an error occurs.
 	 */
 	public function link_session_to_customer( $session_id, $customer_id ) {
 		return $this->request(
@@ -1945,7 +1961,7 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 * (apple_pay, google_pay, link, paypal) in the array have a 'status'
 	 * property with the possible values 'active' and 'inactive'.
 	 *
-	 * @throws API_Exception If an error occurs.
+	 * @throws ApiException If an error occurs.
 	 */
 	public function register_domain( $domain_name ) {
 		return $this->request(
@@ -1973,7 +1989,7 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 * @return array Stripe terminal reader object.
 	 * @see https://stripe.com/docs/api/terminal/readers/object
 	 *
-	 * @throws API_Exception If an error occurs.
+	 * @throws ApiException If an error occurs.
 	 */
 	public function register_terminal_reader( string $location, string $registration_code, ?string $label = null, ?array $metadata = null ) {
 		$request = [
@@ -2010,12 +2026,12 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 * @return array A Stripe terminal location object.
 	 * @see https://stripe.com/docs/api/terminal/locations/object
 	 *
-	 * @throws API_Exception If an error occurs.
+	 * @throws ApiException If an error occurs.
 	 */
 	public function create_terminal_location( $display_name, $address, $metadata = [] ) {
 		if ( ! isset( $address['country'], $address['line1'] ) ) {
-			throw new API_Exception(
-				__( 'Address country and line 1 are required.', 'woocommerce-payments' ),
+			throw new ApiException(
+				__( 'Address country and line 1 are required.', 'woocommerce' ),
 				'wcpay_invalid_terminal_location_request',
 				400
 			);
@@ -2053,12 +2069,12 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 * @return array A Stripe terminal location object.
 	 * @see https://stripe.com/docs/api/terminal/locations/object
 	 *
-	 * @throws API_Exception If an error occurs.
+	 * @throws ApiException If an error occurs.
 	 */
 	public function update_terminal_location( $location_id, $display_name, $address ) {
 		if ( ! preg_match( '/^\w+$/', $location_id ) ) {
-			throw new API_Exception(
-				__( 'Route param validation failed.', 'woocommerce-payments' ),
+			throw new ApiException(
+				__( 'Route param validation failed.', 'woocommerce' ),
 				'wcpay_route_validation_failure',
 				400
 			);
@@ -2085,12 +2101,12 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 * @return array Stripe's terminal deletion response.
 	 * @see https://stripe.com/docs/api/terminal/locations/delete
 	 *
-	 * @throws API_Exception If the location id is invalid or downstream call fails.
+	 * @throws ApiException If the location id is invalid or downstream call fails.
 	 */
 	public function delete_terminal_location( $location_id ) {
 		if ( ! preg_match( '/^\w+$/', $location_id ) ) {
-			throw new API_Exception(
-				__( 'Route param validation failed.', 'woocommerce-payments' ),
+			throw new ApiException(
+				__( 'Route param validation failed.', 'woocommerce' ),
 				'wcpay_route_validation_failure',
 				400
 			);
@@ -2104,7 +2120,7 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 *
 	 * @return array List of failed webhook events.
 	 *
-	 * @throws API_Exception If an error occurs.
+	 * @throws ApiException If an error occurs.
 	 */
 	public function get_failed_webhook_events() {
 		return $this->request( [], self::WEBHOOK_FETCH_API, self::POST );
@@ -2116,7 +2132,7 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 * @param array $filters The filters to be used in the query.
 	 *
 	 * @return array
-	 * @throws API_Exception - Exception thrown on request failure.
+	 * @throws ApiException - Exception thrown on request failure.
 	 */
 	public function get_documents_summary( array $filters = [] ) {
 		return $this->request( $filters, self::DOCUMENTS_API . '/summary', self::GET );
@@ -2129,12 +2145,12 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 *
 	 * @return array HTTP response on success.
 	 *
-	 * @throws API_Exception - If not connected or request failed.
+	 * @throws ApiException - If not connected or request failed.
 	 */
 	public function get_document( $document_id ) {
 		if ( ! preg_match( '/^[\w-]+$/', $document_id ) ) {
-			throw new API_Exception(
-				__( 'Route param validation failed.', 'woocommerce-payments' ),
+			throw new ApiException(
+				__( 'Route param validation failed.', 'woocommerce' ),
 				'wcpay_route_validation_failure',
 				400
 			);
@@ -2152,7 +2168,7 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 *
 	 * @return array HTTP response on success.
 	 *
-	 * @throws API_Exception - If not connected or request failed.
+	 * @throws ApiException - If not connected or request failed.
 	 */
 	public function save_vat_details( $vat_number, $name, $address ) {
 		$response = $this->request(
@@ -2165,7 +2181,7 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 			self::POST
 		);
 
-		WC_Payments::get_account_service()->refresh_account_data();
+		WooPayments::get_account_service()->refresh_account_data();
 
 		return $response;
 	}
@@ -2177,7 +2193,7 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 *
 	 * @return  array                  HTTP resposne on success.
 	 *
-	 * @throws API_Exception - If not connected or request failed.
+	 * @throws ApiException - If not connected or request failed.
 	 */
 	public function save_fraud_ruleset( $ruleset_config ) {
 		$response = $this->request(
@@ -2196,7 +2212,7 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 *
 	 * @return  array          HTTP resposne on success.
 	 *
-	 * @throws API_Exception - If not connected or request failed.
+	 * @throws ApiException - If not connected or request failed.
 	 */
 	public function get_latest_fraud_ruleset() {
 		$response = $this->request(
@@ -2213,14 +2229,14 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 *
 	 * @param string $id Payment intent id.
 	 *
-	 * @throws API_Exception - If not connected or request failed.
+	 * @throws ApiException - If not connected or request failed.
 	 *
 	 * @return array The response object.
 	 */
 	public function get_latest_fraud_outcome( $id ) {
 		if ( ! preg_match( '/^\w+$/', $id ) ) {
-			throw new API_Exception(
-				__( 'Route param validation failed.', 'woocommerce-payments' ),
+			throw new ApiException(
+				__( 'Route param validation failed.', 'woocommerce' ),
 				'wcpay_route_validation_failure',
 				400
 			);
@@ -2246,7 +2262,7 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 *
 	 * @return array HTTP response on success.
 	 *
-	 * @throws API_Exception - If not connected or request failed.
+	 * @throws ApiException - If not connected or request failed.
 	 */
 	public function update_compatibility_data( $compatibility_data ) {
 		$response = $this->request(
@@ -2265,7 +2281,7 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 *
 	 * @return  array  Tracking info.
 	 *
-	 * @throws API_Exception - If not connected or request failed.
+	 * @throws ApiException - If not connected or request failed.
 	 */
 	public function get_tracking_info() {
 		return $this->request(
@@ -2280,7 +2296,7 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 *
 	 * @return array The address autocomplete token.
 	 *
-	 * @throws API_Exception - If not connected or request failed.
+	 * @throws ApiException - If not connected or request failed.
 	 */
 	public function get_address_autocomplete_token() {
 		return $this->request(
@@ -2386,8 +2402,8 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 *
 	 * @param array $intention_array - The intention array to de-serialize.
 	 *
-	 * @return WC_Payments_API_Payment_Intention
-	 * @throws API_Exception - Unable to deserialize intention array.
+	 * @return ApiPaymentIntention
+	 * @throws ApiException - Unable to deserialize intention array.
 	 */
 	public function deserialize_payment_intention_object_from_array( array $intention_array ) {
 		// TODO: Throw an exception if the response array doesn't contain mandatory properties.
@@ -2405,14 +2421,14 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 		$last_payment_error     = $intention_array['last_payment_error'] ?? [];
 		$customer               = $intention_array['customer'] ?? $charge_array['customer'] ?? null;
 		$payment_method         = $intention_array['payment_method'] ?? $intention_array['source'] ?? null;
-		$processing             = $intention_array[ Intent_Status::PROCESSING ] ?? [];
+		$processing             = $intention_array[ IntentStatus::PROCESSING ] ?? [];
 		$payment_method_types   = $intention_array['payment_method_types'] ?? [];
 		$payment_method_options = $intention_array['payment_method_options'] ?? [];
 
 		$charge = ! empty( $charge_array ) ? self::deserialize_charge_object_from_array( $charge_array ) : null;
 		$order  = $this->get_order_info_from_intention_object( $intention_array['id'], $intention_array['metadata']['order_key'] ?? null );
 
-		$intent = new WC_Payments_API_Payment_Intention(
+		$intent = new ApiPaymentIntention(
 			$intention_array['id'],
 			$intention_array['amount'],
 			$intention_array['currency'],
@@ -2439,10 +2455,10 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 *
 	 * @param array $intention_array - The intention array to de-serialize.
 	 *
-	 * @return WC_Payments_API_Setup_Intention
-	 * @throws API_Exception - Unable to deserialize intention array.
+	 * @return ApiSetupIntention
+	 * @throws ApiException - Unable to deserialize intention array.
 	 */
-	public function deserialize_setup_intention_object_from_array( array $intention_array ): WC_Payments_API_Setup_Intention {
+	public function deserialize_setup_intention_object_from_array( array $intention_array ): ApiSetupIntention {
 		$created = new DateTime();
 		$created->setTimestamp( $intention_array['created'] );
 
@@ -2461,7 +2477,7 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 
 		$order = $this->get_order_info_from_intention_object( $intention_array['id'] );
 
-		$intent = new WC_Payments_API_Setup_Intention(
+		$intent = new ApiSetupIntention(
 			$intention_array['id'],
 			$customer,
 			$payment_method,
@@ -2502,12 +2518,12 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 *
 	 * @return int The minimum amount that can be processed in cents (with no decimals).
 	 *
-	 * @throws API_Exception If an error occurs.
+	 * @throws ApiException If an error occurs.
 	 */
 	public function get_currency_minimum_recurring_amount( $currency ) {
 		if ( ! preg_match( '/^\w+$/', $currency ) ) {
-			throw new API_Exception(
-				__( 'Route param validation failed.', 'woocommerce-payments' ),
+			throw new ApiException(
+				__( 'Route param validation failed.', 'woocommerce' ),
 				'wcpay_route_validation_failure',
 				400
 			);
@@ -2525,7 +2541,7 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 * Return summary for authorizations.
 	 *
 	 * @return array     The authorizations summary.
-	 * @throws API_Exception Exception thrown on request failure.
+	 * @throws ApiException Exception thrown on request failure.
 	 */
 	public function get_authorizations_summary() {
 		return $this->request( [], self::AUTHORIZATIONS_API . '/summary', self::GET );
@@ -2536,12 +2552,12 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 *
 	 * @param string $payment_intent_id id of requested transaction.
 	 * @return array authorization object.
-	 * @throws API_Exception - Exception thrown in case route validation fails.
+	 * @throws ApiException - Exception thrown in case route validation fails.
 	 */
 	public function get_authorization( string $payment_intent_id ) {
 		if ( ! preg_match( '/^\w+$/', $payment_intent_id ) ) {
-			throw new API_Exception(
-				__( 'Route param validation failed.', 'woocommerce-payments' ),
+			throw new ApiException(
+				__( 'Route param validation failed.', 'woocommerce' ),
 				'wcpay_route_validation_failure',
 				400
 			);
@@ -2554,7 +2570,7 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 * Gets the WooPay compatibility list.
 	 *
 	 * @return array of incompatible extensions, adapted extensions and available countries.
-	 * @throws API_Exception When request fails.
+	 * @throws ApiException When request fails.
 	 */
 	public function get_woopay_compatibility() {
 		return $this->request(
@@ -2571,7 +2587,7 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 * @param bool $test_mode Whether we are in test mode or not.
 	 *
 	 * @return array
-	 * @throws API_Exception
+	 * @throws ApiException
 	 */
 	public function delete_account( bool $test_mode = false ) {
 		return $this->request(
@@ -2593,13 +2609,13 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 * @param array $store_setup The store setup data.
 	 *
 	 * @return array Response from the API.
-	 * @throws API_Exception
+	 * @throws ApiException
 	 */
 	public function send_store_setup( array $store_setup ): array {
 		return $this->request(
 			[
 				'snapshot'  => $store_setup,
-				'test_mode' => \WC_Payments::mode()->is_test_mode_onboarding(),
+				'test_mode' => \Automattic\WooCommerce\Internal\WooPayments\WooPayments::mode()->is_test_mode_onboarding(),
 			],
 			self::STORE_SETUP_API,
 			self::POST,
@@ -2628,14 +2644,14 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 * @param bool   $blocking         - If true, the request will be blocking. Defaults to true.
 	 *
 	 * @return array
-	 * @throws API_Exception - If the account ID hasn't been set.
+	 * @throws ApiException - If the account ID hasn't been set.
 	 */
 	protected function request( $params, $api, $method, $is_site_specific = true, $use_user_token = false, bool $raw_response = false, bool $use_v2_api = false, bool $blocking = true ) {
 		// Apply the default params that can be overridden by the calling method.
 		$params = wp_parse_args(
 			$params,
 			[
-				'test_mode' => WC_Payments::mode()->is_test(),
+				'test_mode' => WooPayments::mode()->is_test(),
 			]
 		);
 
@@ -2680,7 +2696,7 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 		$headers['User-Agent']   = $this->user_agent;
 		$body                    = null;
 
-		$redacted_params = WC_Payments_Utils::redact_array( $params, self::API_KEYS_TO_REDACT );
+		$redacted_params = Utils::redact_array( $params, self::API_KEYS_TO_REDACT );
 		$redacted_url    = $url;
 
 		if ( in_array( $method, [ self::GET, self::DELETE ], true ) ) {
@@ -2690,8 +2706,8 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 			$headers['Idempotency-Key'] = '' !== $caller_idempotency_key ? $caller_idempotency_key : $this->uuid();
 			$body                       = wp_json_encode( $params );
 			if ( ! $body ) {
-				throw new API_Exception(
-					__( 'Unable to encode body for request to WooCommerce Payments API.', 'woocommerce-payments' ),
+				throw new ApiException(
+					__( 'Unable to encode body for request to WooCommerce Payments API.', 'woocommerce' ),
 					'wcpay_client_unable_to_encode_json',
 					0
 				);
@@ -2753,7 +2769,7 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 				$response_code = wp_remote_retrieve_response_code( $response );
 
 				$this->check_response_for_errors( $response );
-			} catch ( Connection_Exception $e ) {
+			} catch ( ConnectionException $e ) {
 				$last_exception = $e;
 			}
 
@@ -2779,7 +2795,7 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 		Logger::info(
 			sprintf( 'API RESPONSE (%s): %s %s', $log_request_id, $method, $redacted_url ),
 			[
-				'body' => WC_Payments_Utils::redact_array( $response_body, self::API_KEYS_TO_REDACT ),
+				'body' => Utils::redact_array( $response_body, self::API_KEYS_TO_REDACT ),
 			]
 		);
 
@@ -2814,7 +2830,7 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 *
 	 * @return void
 	 *
-	 * @throws API_Exception If there's something wrong with the response.
+	 * @throws ApiException If there's something wrong with the response.
 	 */
 	protected function check_response_for_errors( $response ) {
 		$response_code = wp_remote_retrieve_response_code( $response );
@@ -2825,9 +2841,9 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 		$response_body_json = wp_remote_retrieve_body( $response );
 		$response_body      = json_decode( $response_body_json, true );
 		if ( null === $response_body && $this->is_json_response( $response ) ) {
-			$message = __( 'Unable to decode response from WooCommerce Payments API', 'woocommerce-payments' );
+			$message = __( 'Unable to decode response from WooCommerce Payments API', 'woocommerce' );
 			Logger::error( $message );
-			throw new API_Exception(
+			throw new ApiException(
 				$message,
 				'wcpay_unparseable_or_null_body',
 				$response_code
@@ -2843,7 +2859,7 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 			$error_param       = null;
 			$payment_intent_id = null;
 			if ( isset( $response_body['code'] ) && 'amount_too_small' === $response_body['code'] ) {
-				throw new Amount_Too_Small_Exception(
+				throw new AmountTooSmallException(
 					$response_body['message'],
 					$response_body['data']['minimum_amount'],
 					$response_body['data']['currency'],
@@ -2856,10 +2872,10 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 
 				// We redact the API error message to prevent prompting the merchant to contact Stripe support
 				// when attempting to manually capture an amount greater than what's authorized. Contacting support is unnecessary in this scenario.
-				if ( 'amount_too_large' === $response_body_error_code && Intent_Status::REQUIRES_CAPTURE === $payment_intent_status ) {
-					throw new Amount_Too_Large_Exception(
+				if ( 'amount_too_large' === $response_body_error_code && IntentStatus::REQUIRES_CAPTURE === $payment_intent_status ) {
+					throw new AmountTooLargeException(
 						// translators: This is an error API response.
-						__( 'Error: The payment could not be captured because the requested capture amount is greater than the amount you can capture for this charge.', 'woocommerce-payments' ),
+						__( 'Error: The payment could not be captured because the requested capture amount is greater than the amount you can capture for this charge.', 'woocommerce' ),
 						$response_code
 					);
 				}
@@ -2884,8 +2900,8 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 					$currency = strtoupper( substr( $currency, 0, 3 ) );
 
 					// Only throw the error if we can find a valid currency.
-					if ( false !== Currency_Code::search( $currency ) ) {
-						throw new Cannot_Combine_Currencies_Exception(
+					if ( false !== CurrencyCode::search( $currency ) ) {
+						throw new CannotCombineCurrenciesException(
 							$message,
 							$currency,
 							$response_code
@@ -2900,12 +2916,12 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 				$error_param = $response_body['data']['param'] ?? null;
 			} else {
 				$error_code    = 'wcpay_client_error_code_missing';
-				$error_message = __( 'Server error. Please try again.', 'woocommerce-payments' );
+				$error_message = __( 'Server error. Please try again.', 'woocommerce' );
 			}
 
 			$message = sprintf(
 				// translators: This is an error API response.
-				_x( 'Error: %1$s', 'API error message to throw as Exception', 'woocommerce-payments' ),
+				_x( 'Error: %1$s', 'API error message to throw as Exception', 'woocommerce' ),
 				$error_message
 			);
 
@@ -2914,7 +2930,7 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 			if ( 'card_declined' === $error_code && isset( $response_body['error']['payment_intent']['charges']['data'][0]['outcome']['seller_message'] ) ) {
 				$merchant_message = $response_body['error']['payment_intent']['charges']['data'][0]['outcome']['seller_message'];
 
-				throw new API_Merchant_Exception( $message, $error_code, $response_code, $merchant_message, $error_type, $decline_code, 0, null, $payment_intent_id );
+				throw new ApiMerchantException( $message, $error_code, $response_code, $merchant_message, $error_type, $decline_code, 0, null, $payment_intent_id );
 			}
 
 			if ( 'wcpay_blocked_by_fraud_rule' === $error_code ) {
@@ -2922,10 +2938,10 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 				// which rules blocked the payment without a follow-up API request.
 				$ruleset_results = $response_body['data']['ruleset_results'] ?? null;
 
-				throw new Blocked_By_Fraud_Rules_Exception( $message, is_array( $ruleset_results ) ? $ruleset_results : [], $response_code );
+				throw new BlockedByFraudRulesException( $message, is_array( $ruleset_results ) ? $ruleset_results : [], $response_code );
 			}
 
-			throw new API_Exception( $message, $error_code, $response_code, $error_type, $decline_code, 0, null, $error_param, $payment_intent_id );
+			throw new ApiException( $message, $error_code, $response_code, $error_type, $decline_code, 0, null, $error_param, $payment_intent_id );
 		}
 	}
 
@@ -2951,7 +2967,7 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 		// Might be flagged by Stripe Radar or WCPay card testing prevention services.
 		$is_fraudulent = 'fraudulent' === $error_code || 'wcpay_card_testing_prevention' === $error_code;
 		if ( $is_fraudulent && WC()->session ) {
-			$fraud_prevention_service = Fraud_Prevention_Service::get_instance();
+			$fraud_prevention_service = FraudPreventionService::get_instance();
 			if ( $fraud_prevention_service->is_enabled() ) {
 				$fraud_prevention_service->regenerate_token();
 				// Here we tried triggering checkout refresh, but it clashes with AJAX handling.
@@ -3040,8 +3056,8 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 *
 	 * @param array $charge_array - The charge array to de-serialize.
 	 *
-	 * @return WC_Payments_API_Charge
-	 * @throws API_Exception - Unable to deserialize charge array.
+	 * @return ApiCharge
+	 * @throws ApiException - Unable to deserialize charge array.
 	 */
 	private function deserialize_charge_object_from_array( array $charge_array ) {
 		// TODO: Throw an exception if the response array doesn't contain mandatory properties.
@@ -3050,7 +3066,7 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 
 		$charge_array = $this->add_additional_info_to_charge( $charge_array );
 
-		$charge = new WC_Payments_API_Charge(
+		$charge = new ApiCharge(
 			$charge_array['id'],
 			$charge_array['amount'],
 			$created,
@@ -3125,10 +3141,10 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 	 *
 	 * @return array List of fingerprinting metadata.
 	 *
-	 * @throws API_Exception If an error occurs.
+	 * @throws ApiException If an error occurs.
 	 */
 	private function get_fingerprint_metadata( $fingerprint = '' ): array {
-		$customer_fingerprint_metadata                                    = Buyer_Fingerprinting_Service::get_instance()->get_hashed_data_for_customer( $fingerprint );
+		$customer_fingerprint_metadata                                    = BuyerFingerprintingService::get_instance()->get_hashed_data_for_customer( $fingerprint );
 		$customer_fingerprint_metadata['fraud_prevention_data_available'] = true;
 
 		return $customer_fingerprint_metadata;
@@ -3186,7 +3202,7 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 
 		// At this point, we know there's exactly one product.
 		// Check for specific product types (gated by feature flag).
-		if ( WC_Payments_Features::is_dispute_additional_evidence_types_enabled() && 'booking' === $product_type ) {
+		if ( Features::is_dispute_additional_evidence_types_enabled() && 'booking' === $product_type ) {
 			return 'booking_reservation';
 		}
 
@@ -3199,3 +3215,5 @@ class WC_Payments_API_Client implements MultiCurrencyApiClientInterface {
 		return 'physical_product';
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_API_Client', false ) || \class_alias( ApiClient::class, 'WC_Payments_API_Client', false );

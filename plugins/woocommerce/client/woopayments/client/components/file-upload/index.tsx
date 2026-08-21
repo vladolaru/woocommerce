@@ -106,7 +106,7 @@ export const FileUploadControl = ( {
 							) => handleButtonClick( event, openFileDialog ) }
 						>
 							{ uploadButtonLabel ||
-								__( 'Upload file', 'woocommerce-payments' ) }
+								__( 'Upload file', 'woocommerce' ) }
 						</Button>
 					) }
 				/>
@@ -125,7 +125,7 @@ export const FileUploadControl = ( {
 						className="delete-uploaded-file-button"
 						aria-label={ __(
 							'Remove file',
-							'woocommerce-payments'
+							'woocommerce'
 						) }
 						icon={ <TrashIcon size={ 18 } /> }
 						onClick={ () => onFileRemove( fieldKey ) }

@@ -25,7 +25,7 @@ function getReportsPageConfig( {
 		container,
 		path: reportsPath,
 		wpOpenMenu: menuID,
-		breadcrumbs: [ rootLink, __( 'Reports', 'woocommerce-payments' ) ],
+		breadcrumbs: [ rootLink, __( 'Reports', 'woocommerce' ) ],
 		navArgs: {
 			id: reportsNavId,
 		},

@@ -5,7 +5,7 @@
  * @package WooCommerce\Payments\StorefrontIntegration
  */
 
-namespace WCPay\MultiCurrency;
+namespace Automattic\WooCommerce\Internal\WooPayments\MultiCurrency;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -137,3 +137,5 @@ class StorefrontIntegration {
 		}
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\MultiCurrency\\StorefrontIntegration', false ) || \class_alias( StorefrontIntegration::class, 'WCPay\\MultiCurrency\\StorefrontIntegration', false );

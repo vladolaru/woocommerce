@@ -5,22 +5,22 @@
  * @package WooCommerce Payments
  */
 
-namespace WCPay\Core\Server\Request;
+namespace Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
 
 use Exception;
-use WC_Payments_API_Client;
-use WC_Payments_DB;
-use WCPay\Core\Exceptions\Server\Request\Invalid_Request_Parameter_Exception;
-use WCPay\Core\Server\Response;
-use WCPay\Logger;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\Db;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Exceptions\Server\Request\InvalidRequestParameterException;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Response;
+use Automattic\WooCommerce\Internal\WooPayments\Logger;
 use WP_REST_Request;
 
 /**
  * Request class for listing disputes.
  */
-class List_Disputes extends Paginated {
+class ListDisputes extends Paginated {
 
-	use Order_Info;
+	use OrderInfo;
 
 	/**
 	 * Specifies the WordPress hook name that will be triggered upon calling the send() method.
@@ -35,7 +35,7 @@ class List_Disputes extends Paginated {
 	 * @return string
 	 */
 	public function get_api(): string {
-		return WC_Payments_API_Client::DISPUTES_API;
+		return ApiClient::DISPUTES_API;
 	}
 
 	/**
@@ -91,7 +91,7 @@ class List_Disputes extends Paginated {
 	 * @param string $created_after Created after.
 	 *
 	 * @return void
-	 * @throws \WCPay\Core\Exceptions\Server\Request\Invalid_Request_Parameter_Exception
+	 * @throws \Automattic\WooCommerce\Internal\WooPayments\Core\Exceptions\Server\Request\InvalidRequestParameterException
 	 */
 	public function set_created_after( string $created_after ) {
 		$this->validate_date( $created_after );
@@ -104,7 +104,7 @@ class List_Disputes extends Paginated {
 	 * @param string $created_before Created before.
 	 *
 	 * @return void
-	 * @throws \WCPay\Core\Exceptions\Server\Request\Invalid_Request_Parameter_Exception
+	 * @throws \Automattic\WooCommerce\Internal\WooPayments\Core\Exceptions\Server\Request\InvalidRequestParameterException
 	 */
 	public function set_created_before( string $created_before ) {
 		$this->validate_date( $created_before );
@@ -129,12 +129,12 @@ class List_Disputes extends Paginated {
 	 *
 	 * @param string|string[] $search Search term or terms.
 	 * @return void
-	 * @throws Invalid_Request_Parameter_Exception Whenever the parameter is not a string or array.
+	 * @throws InvalidRequestParameterException Whenever the parameter is not a string or array.
 	 */
 	public function set_search( $search ) {
 		if ( ! is_string( $search ) && ! is_array( $search ) ) {
-			throw new Invalid_Request_Parameter_Exception(
-				esc_html__( 'The search parameter must be a string, or an array of strings.', 'woocommerce-payments' ),
+			throw new InvalidRequestParameterException(
+				esc_html__( 'The search parameter must be a string, or an array of strings.', 'woocommerce' ),
 				'wcpay_core_invalid_request_parameter_invalid_search'
 			);
 		}
@@ -174,7 +174,7 @@ class List_Disputes extends Paginated {
 	public function format_response( $response ) {
 		// Add WooCommerce order information to each dispute.
 		if ( isset( $response['data'] ) ) {
-			$wcpay_db = new WC_Payments_DB();
+			$wcpay_db = new Db();
 			foreach ( $response['data'] as &$dispute ) {
 				try {
 					// Wrap with try/catch to avoid failing whole request because of a single dispute.
@@ -193,3 +193,5 @@ class List_Disputes extends Paginated {
 		return new Response( $response );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Core\\Server\\Request\\List_Disputes', false ) || \class_alias( ListDisputes::class, 'WCPay\\Core\\Server\\Request\\List_Disputes', false );

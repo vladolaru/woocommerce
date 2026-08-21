@@ -5,11 +5,11 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Tests;
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\DependencyManagement;
 
 use stdClass;
-use WCPAY_UnitTestCase;
-use WCPay\Internal\DependencyManagement\ExtendedContainer;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+use Automattic\WooCommerce\Internal\WooPayments\DependencyManagement\ExtendedContainer;
 
 /**
  * Internal extended container tests.
@@ -17,7 +17,7 @@ use WCPay\Internal\DependencyManagement\ExtendedContainer;
  * The tests here make sure to cover all methods, which are
  * not used in order unit tests already.
  */
-class ExtendedContainerTest extends WCPAY_UnitTestCase {
+class ExtendedContainerTest extends WooPaymentsUnitTestCase {
 	/**
 	 * Holds the extended container, which will be tested.
 	 *
@@ -28,7 +28,7 @@ class ExtendedContainerTest extends WCPAY_UnitTestCase {
 	/**
 	 * Sets up the container.
 	 */
-	protected function setUp(): void {
+	public function setUp(): void {
 		parent::setUp();
 
 		$this->sut = new ExtendedContainer();

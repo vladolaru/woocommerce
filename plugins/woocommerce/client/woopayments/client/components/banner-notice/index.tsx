@@ -182,7 +182,7 @@ const BannerNotice: React.FC< React.PropsWithChildren< Props > > = ( {
 					icon={ CloseIcon }
 					label={ __(
 						'Dismiss this notice',
-						'woocommerce-payments'
+						'woocommerce'
 					) }
 					onClick={ handleRemove }
 					showTooltip={ false }

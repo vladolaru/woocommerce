@@ -5,27 +5,34 @@
  * @package WooCommerce\Payments\Tests
  */
 
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\RestApi;
+
 use PHPUnit\Framework\MockObject\MockObject;
-use WC_REST_Payments_Terminal_Locations_Controller as Controller;
-use WCPay\Core\Server\Request\Get_Request;
-use WCPay\Exceptions\API_Exception;
+use Automattic\WooCommerce\Internal\WooPayments\RestApi\TerminalLocationsRestController as Controller;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\GetRequest;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\RestApi\TerminalLocationsRestController;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+use WP_REST_Request;
+use WP_REST_Response;
 
 /**
  * WC_REST_Payments_Tos_Controller unit tests.
  */
-class WC_REST_Payments_Terminal_Locations_Controller_Test extends WCPAY_UnitTestCase {
+class TerminalLocationsRestControllerTest extends WooPaymentsUnitTestCase {
 
 	/**
 	 * The system under test.
 	 *
-	 * @var WC_REST_Payments_Terminal_Locations_Controller
+	 * @var TerminalLocationsRestController
 	 */
 	private $controller;
 
 	/**
 	 * An API client mock.
 	 *
-	 * @var WC_Payments_API_Client|MockObject
+	 * @var ApiClient|MockObject
 	 */
 	private $mock_api_client;
 
@@ -44,11 +51,11 @@ class WC_REST_Payments_Terminal_Locations_Controller_Test extends WCPAY_UnitTest
 		update_option( 'woocommerce_store_address', '60 29th Street Suite 343' );
 		update_option( 'woocommerce_store_postcode', '94110' );
 
-		$this->mock_api_client = $this->getMockBuilder( WC_Payments_API_Client::class )
+		$this->mock_api_client = $this->getMockBuilder( ApiClient::class )
 			->disableOriginalConstructor()
 			->getMock();
 
-		$this->controller = new WC_REST_Payments_Terminal_Locations_Controller( $this->mock_api_client );
+		$this->controller = new TerminalLocationsRestController( $this->mock_api_client );
 		$this->location   = [
 			'id'           => 'tml_XXXXXX',
 			'livemode'     => true,
@@ -79,7 +86,7 @@ class WC_REST_Payments_Terminal_Locations_Controller_Test extends WCPAY_UnitTest
 		delete_option( 'woocommerce_store_address' );
 		delete_option( 'woocommerce_store_postcode' );
 
-		$this->mock_wcpay_request( Get_Request::class, 0 );
+		$this->mock_wcpay_request( GetRequest::class, 0 );
 		$this->mock_api_client
 			->expects( $this->never() )
 			->method( 'create_terminal_location' );
@@ -102,7 +109,7 @@ class WC_REST_Payments_Terminal_Locations_Controller_Test extends WCPAY_UnitTest
 		// Remove the country setting so array_filter() strips the key.
 		update_option( 'woocommerce_default_country', '' );
 
-		$this->mock_wcpay_request( Get_Request::class, 0 );
+		$this->mock_wcpay_request( GetRequest::class, 0 );
 		$this->mock_api_client
 			->expects( $this->never() )
 			->method( 'create_terminal_location' );
@@ -123,11 +130,11 @@ class WC_REST_Payments_Terminal_Locations_Controller_Test extends WCPAY_UnitTest
 		// Set the store location settings for running the test case as intended.
 		update_option( 'woocommerce_default_country', 'US:InvalidState' );
 
-		$request = $this->mock_wcpay_request( Get_Request::class );
+		$request = $this->mock_wcpay_request( GetRequest::class );
 
 		$request->expects( $this->once() )
 			->method( 'set_api' )
-			->with( WC_Payments_API_Client::TERMINAL_LOCATIONS_API );
+			->with( ApiClient::TERMINAL_LOCATIONS_API );
 		$request->expects( $this->once() )
 			->method( 'format_response' )
 			->willReturn( [] );
@@ -137,7 +144,7 @@ class WC_REST_Payments_Terminal_Locations_Controller_Test extends WCPAY_UnitTest
 			->method( 'create_terminal_location' )
 			->will(
 				$this->throwException(
-					new API_Exception(
+					new ApiException(
 						'Invalid US state or province',
 						'invalid_request_error',
 						400
@@ -160,11 +167,11 @@ class WC_REST_Payments_Terminal_Locations_Controller_Test extends WCPAY_UnitTest
 	public function test_creates_location_from_scratch() {
 		// First call is to populate empty cache, force fetching the location individually and repopulate cache.
 
-		$request = $this->mock_wcpay_request( Get_Request::class );
+		$request = $this->mock_wcpay_request( GetRequest::class );
 
 		$request->expects( $this->once() )
 			->method( 'set_api' )
-			->with( WC_Payments_API_Client::TERMINAL_LOCATIONS_API );
+			->with( ApiClient::TERMINAL_LOCATIONS_API );
 		$request->expects( $this->once() )
 			->method( 'format_response' )
 			->willReturnOnConsecutiveCalls( [] );
@@ -180,11 +187,11 @@ class WC_REST_Payments_Terminal_Locations_Controller_Test extends WCPAY_UnitTest
 			'GET',
 			'/wc/v3/payments/terminal/locations'
 		);
-		$wcpay_request = $this->mock_wcpay_request( Get_Request::class );
+		$wcpay_request = $this->mock_wcpay_request( GetRequest::class );
 
 		$wcpay_request->expects( $this->once() )
 			->method( 'set_api' )
-			->with( WC_Payments_API_Client::TERMINAL_LOCATIONS_API );
+			->with( ApiClient::TERMINAL_LOCATIONS_API );
 		$wcpay_request->expects( $this->once() )
 			->method( 'format_response' )
 			->willReturnOnConsecutiveCalls( [ $this->location ] );
@@ -201,11 +208,11 @@ class WC_REST_Payments_Terminal_Locations_Controller_Test extends WCPAY_UnitTest
 		set_transient( Controller::STORE_LOCATIONS_TRANSIENT_KEY, [ $mismatched_location ] );
 
 		// Ensures the transient will be re-populated on mismatch.
-		$request = $this->mock_wcpay_request( Get_Request::class );
+		$request = $this->mock_wcpay_request( GetRequest::class );
 
 		$request->expects( $this->once() )
 			->method( 'set_api' )
-			->with( WC_Payments_API_Client::TERMINAL_LOCATIONS_API );
+			->with( ApiClient::TERMINAL_LOCATIONS_API );
 		$request->expects( $this->once() )
 			->method( 'format_response' )
 			->willReturn( [ $mismatched_location, $this->location ] );
@@ -229,11 +236,11 @@ class WC_REST_Payments_Terminal_Locations_Controller_Test extends WCPAY_UnitTest
 
 	public function test_uses_existing_location_without_cache() {
 		delete_transient( Controller::STORE_LOCATIONS_TRANSIENT_KEY );
-		$request = $this->mock_wcpay_request( Get_Request::class );
+		$request = $this->mock_wcpay_request( GetRequest::class );
 
 		$request->expects( $this->once() )
 			->method( 'set_api' )
-			->with( WC_Payments_API_Client::TERMINAL_LOCATIONS_API );
+			->with( ApiClient::TERMINAL_LOCATIONS_API );
 		$request->expects( $this->once() )
 			->method( 'format_response' )
 			->willReturn( [ $this->location ] );
@@ -257,7 +264,7 @@ class WC_REST_Payments_Terminal_Locations_Controller_Test extends WCPAY_UnitTest
 	public function test_uses_existing_location_with_cache() {
 		set_transient( Controller::STORE_LOCATIONS_TRANSIENT_KEY, [ $this->location ] );
 
-		$this->mock_wcpay_request( Get_Request::class, 0 );
+		$this->mock_wcpay_request( GetRequest::class, 0 );
 
 		$this->mock_api_client
 			->expects( $this->never() )
@@ -278,11 +285,11 @@ class WC_REST_Payments_Terminal_Locations_Controller_Test extends WCPAY_UnitTest
 		set_transient( Controller::STORE_LOCATIONS_TRANSIENT_KEY, [] );
 
 		// Repopulate cache after deletion.
-		$request = $this->mock_wcpay_request( Get_Request::class );
+		$request = $this->mock_wcpay_request( GetRequest::class );
 
 		$request->expects( $this->once() )
 			->method( 'set_api' )
-			->with( WC_Payments_API_Client::TERMINAL_LOCATIONS_API );
+			->with( ApiClient::TERMINAL_LOCATIONS_API );
 		$request->expects( $this->once() )
 			->method( 'format_response' )
 			->willReturn( [ $this->location ] );
@@ -313,11 +320,11 @@ class WC_REST_Payments_Terminal_Locations_Controller_Test extends WCPAY_UnitTest
 		set_transient( Controller::STORE_LOCATIONS_TRANSIENT_KEY, [] );
 
 		// Repopulate cache after update.
-		$request = $this->mock_wcpay_request( Get_Request::class );
+		$request = $this->mock_wcpay_request( GetRequest::class );
 
 		$request->expects( $this->once() )
 			->method( 'set_api' )
-			->with( WC_Payments_API_Client::TERMINAL_LOCATIONS_API );
+			->with( ApiClient::TERMINAL_LOCATIONS_API );
 		$request->expects( $this->once() )
 			->method( 'format_response' )
 			->willReturn( [ $this->location ] );
@@ -345,11 +352,11 @@ class WC_REST_Payments_Terminal_Locations_Controller_Test extends WCPAY_UnitTest
 
 		// First call is to populate empty cache, force fetching the location individually and repopulate cache.
 
-		$request = $this->mock_wcpay_request( Get_Request::class );
+		$request = $this->mock_wcpay_request( GetRequest::class );
 
 		$request->expects( $this->once() )
 			->method( 'set_api' )
-			->with( WC_Payments_API_Client::TERMINAL_LOCATIONS_API );
+			->with( ApiClient::TERMINAL_LOCATIONS_API );
 		$request->expects( $this->once() )
 			->method( 'format_response' )
 			->willReturn( [] );
@@ -359,19 +366,19 @@ class WC_REST_Payments_Terminal_Locations_Controller_Test extends WCPAY_UnitTest
 			'GET',
 			'/wc/v3/payments/terminal/locations'
 		);
-		$get_location_request = $this->mock_wcpay_request( Get_Request::class, 1, $this->location['id'] );
+		$get_location_request = $this->mock_wcpay_request( GetRequest::class, 1, $this->location['id'] );
 
 		$get_location_request->expects( $this->once() )
 			->method( 'set_api' )
-			->with( WC_Payments_API_Client::TERMINAL_LOCATIONS_API );
+			->with( ApiClient::TERMINAL_LOCATIONS_API );
 		$get_location_request->expects( $this->once() )
 			->method( 'format_response' )
 			->willReturn( $this->location );
-		$get_locations_request = $this->mock_wcpay_request( Get_Request::class );
+		$get_locations_request = $this->mock_wcpay_request( GetRequest::class );
 
 		$get_locations_request->expects( $this->once() )
 			->method( 'set_api' )
-			->with( WC_Payments_API_Client::TERMINAL_LOCATIONS_API );
+			->with( ApiClient::TERMINAL_LOCATIONS_API );
 		$get_locations_request->expects( $this->once() )
 			->method( 'format_response' )
 			->willReturn( [ $this->location ] );
@@ -386,7 +393,7 @@ class WC_REST_Payments_Terminal_Locations_Controller_Test extends WCPAY_UnitTest
 	public function test_retreive_uses_cache_for_existing_location() {
 		set_transient( Controller::STORE_LOCATIONS_TRANSIENT_KEY, [ $this->location ] );
 
-		$this->mock_wcpay_request( Get_Request::class, 0, $this->location['id'] );
+		$this->mock_wcpay_request( GetRequest::class, 0, $this->location['id'] );
 
 		// Setup the request.
 		$request = new WP_REST_Request(
@@ -404,11 +411,11 @@ class WC_REST_Payments_Terminal_Locations_Controller_Test extends WCPAY_UnitTest
 		set_transient( Controller::STORE_LOCATIONS_TRANSIENT_KEY, [] );
 
 		// Ensures the transient will be re-populated upon creation.
-		$request = $this->mock_wcpay_request( Get_Request::class );
+		$request = $this->mock_wcpay_request( GetRequest::class );
 
 		$request->expects( $this->once() )
 			->method( 'set_api' )
-			->with( WC_Payments_API_Client::TERMINAL_LOCATIONS_API );
+			->with( ApiClient::TERMINAL_LOCATIONS_API );
 		$request->expects( $this->once() )
 			->method( 'format_response' )
 			->willReturn( [ $this->location ] );
@@ -436,7 +443,7 @@ class WC_REST_Payments_Terminal_Locations_Controller_Test extends WCPAY_UnitTest
 	public function test_fetching_all_uses_cache_for_existing_locations() {
 		set_transient( Controller::STORE_LOCATIONS_TRANSIENT_KEY, [ $this->location ] );
 
-		$this->mock_wcpay_request( Get_Request::class, 0 );
+		$this->mock_wcpay_request( GetRequest::class, 0 );
 
 		// Setup the request.
 		$request = new WP_REST_Request(
@@ -458,11 +465,11 @@ class WC_REST_Payments_Terminal_Locations_Controller_Test extends WCPAY_UnitTest
 		update_option( 'woocommerce_store_address', 'Calle Normandie' );
 		update_option( 'woocommerce_store_postcode', '00907' );
 
-		$request = $this->mock_wcpay_request( Get_Request::class );
+		$request = $this->mock_wcpay_request( GetRequest::class );
 
 		$request->expects( $this->once() )
 			->method( 'set_api' )
-			->with( WC_Payments_API_Client::TERMINAL_LOCATIONS_API );
+			->with( ApiClient::TERMINAL_LOCATIONS_API );
 		$request->expects( $this->once() )
 			->method( 'format_response' )
 			->willReturn( [] );
@@ -491,10 +498,10 @@ class WC_REST_Payments_Terminal_Locations_Controller_Test extends WCPAY_UnitTest
 		$request->set_header( 'Content-Type', 'application/json' );
 
 		// Mock the second request that fetches all locations.
-		$get_locations_request = $this->mock_wcpay_request( Get_Request::class );
+		$get_locations_request = $this->mock_wcpay_request( GetRequest::class );
 		$get_locations_request->expects( $this->once() )
 			->method( 'set_api' )
-			->with( WC_Payments_API_Client::TERMINAL_LOCATIONS_API );
+			->with( ApiClient::TERMINAL_LOCATIONS_API );
 		$get_locations_request->expects( $this->once() )
 			->method( 'format_response' )
 			->willReturn( [ $this->location ] );

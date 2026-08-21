@@ -48,8 +48,8 @@ const getColumns = ( sortByDate?: boolean ): DepositsTableHeader[] => [
 	},
 	{
 		key: 'date',
-		label: __( 'Date', 'woocommerce-payments' ),
-		screenReaderLabel: __( 'Date', 'woocommerce-payments' ),
+		label: __( 'Date', 'woocommerce' ),
+		screenReaderLabel: __( 'Date', 'woocommerce' ),
 		required: true,
 		isLeftAligned: true,
 		defaultOrder: 'desc',
@@ -59,37 +59,37 @@ const getColumns = ( sortByDate?: boolean ): DepositsTableHeader[] => [
 	},
 	{
 		key: 'type',
-		label: __( 'Type', 'woocommerce-payments' ),
-		screenReaderLabel: __( 'Type', 'woocommerce-payments' ),
+		label: __( 'Type', 'woocommerce' ),
+		screenReaderLabel: __( 'Type', 'woocommerce' ),
 		required: true,
 		isLeftAligned: true,
 	},
 	{
 		key: 'amount',
-		label: __( 'Amount', 'woocommerce-payments' ),
-		screenReaderLabel: __( 'Amount', 'woocommerce-payments' ),
+		label: __( 'Amount', 'woocommerce' ),
+		screenReaderLabel: __( 'Amount', 'woocommerce' ),
 		isNumeric: true,
 		required: true,
 		isSortable: true,
 	},
 	{
 		key: 'status',
-		label: __( 'Status', 'woocommerce-payments' ),
-		screenReaderLabel: __( 'Status', 'woocommerce-payments' ),
+		label: __( 'Status', 'woocommerce' ),
+		screenReaderLabel: __( 'Status', 'woocommerce' ),
 		required: true,
 		isLeftAligned: true,
 	},
 	// TODO { key: 'transactions', label: __( 'Transactions', 'woocommerce-payments' ), isNumeric: true },
 	{
 		key: 'bankAccount',
-		label: __( 'Bank account', 'woocommerce-payments' ),
-		screenReaderLabel: __( 'Bank account', 'woocommerce-payments' ),
+		label: __( 'Bank account', 'woocommerce' ),
+		screenReaderLabel: __( 'Bank account', 'woocommerce' ),
 		isLeftAligned: true,
 	},
 	{
 		key: 'bankReferenceId',
-		label: __( 'Bank reference ID', 'woocommerce-payments' ),
-		screenReaderLabel: __( 'Bank reference ID', 'woocommerce-payments' ),
+		label: __( 'Bank reference ID', 'woocommerce' ),
+		screenReaderLabel: __( 'Bank reference ID', 'woocommerce' ),
 	},
 ];
 
@@ -186,7 +186,7 @@ export const DepositsList = (): JSX.Element => {
 					'payout',
 					'payouts',
 					depositsSummary.count,
-					'woocommerce-payments'
+					'woocommerce'
 				),
 				value: `${ applyThousandSeparator(
 					depositsSummary.count as number
@@ -196,7 +196,7 @@ export const DepositsList = (): JSX.Element => {
 
 		if ( isSingleCurrency || isCurrencyFiltered ) {
 			summary.push( {
-				label: __( 'total', 'woocommerce-payments' ),
+				label: __( 'total', 'woocommerce' ),
 				value: `${ formatExplicitCurrency(
 					depositsSummary.total,
 					depositsSummary.currency
@@ -256,7 +256,7 @@ export const DepositsList = (): JSX.Element => {
 		const confirmMessage = sprintf(
 			__(
 				"You are about to export %d deposits. If you'd like to reduce the size of your export, you can use one or more filters. Would you like to continue?",
-				'woocommerce-payments'
+				'woocommerce'
 			),
 			totalRows
 		);
@@ -277,7 +277,7 @@ export const DepositsList = (): JSX.Element => {
 				sprintf(
 					__(
 						'We’re processing your export. 🎉 The file will download automatically and be emailed to %s.',
-						'woocommerce-payments'
+						'woocommerce'
 					),
 					userEmail
 				)
@@ -290,7 +290,7 @@ export const DepositsList = (): JSX.Element => {
 			<DepositsFilters storeCurrencies={ storeCurrencies } />
 			<TableCard
 				className="wcpay-deposits-list woocommerce-report-table"
-				title={ __( 'Payout history', 'woocommerce-payments' ) }
+				title={ __( 'Payout history', 'woocommerce' ) }
 				isLoading={ isLoading }
 				rowsPerPage={ parseInt( getQuery().per_page ?? '' ) || 25 }
 				totalRows={ totalRows }

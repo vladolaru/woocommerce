@@ -5,19 +5,39 @@
  * @package WooCommerce\Payments
  */
 
-use WCPay\Constants\Order_Mode;
-use WCPay\Exceptions\API_Exception;
-use WCPay\Exceptions\Amount_Too_Small_Exception;
-use WCPay\Exceptions\Cannot_Combine_Currencies_Exception;
-use WCPay\Exceptions\Subscription_Mode_Mismatch_Exception;
-use WCPay\Logger;
+namespace Automattic\WooCommerce\Internal\WooPayments\Subscriptions;
+
+use Automattic\WooCommerce\Internal\WooPayments\Constants\OrderMode;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\AmountTooSmallException;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\CannotCombineCurrenciesException;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\SubscriptionModeMismatchException;
+use Automattic\WooCommerce\Internal\WooPayments\Logger;
+use Automattic\WooCommerce\Internal\WooPayments\Compatibility\Subscriptions\SubscriptionsUtilities;
+use Automattic\WooCommerce\Internal\WooPayments\CustomerService;
+use Automattic\WooCommerce\Internal\WooPayments\Features;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\OrderService;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\Utils;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use Exception;
+use WC_Coupon;
+use WC_Order;
+use WC_Order_Item;
+use WC_Order_Item_Tax;
+use WC_Payment_Token;
+use WC_Subscription;
+use WC_Subscriptions_Change_Payment_Gateway;
+use WC_Subscriptions_Product;
+use WC_Subscriptions_Synchroniser;
 
 /**
  * Subscriptions logic for WCPay Subscriptions
  */
-class WC_Payments_Subscription_Service {
+class SubscriptionService {
 
-	use WC_Payments_Subscriptions_Utilities;
+	use SubscriptionsUtilities;
 
 	/**
 	 * WCPay subscriptions endpoint on server.
@@ -50,28 +70,28 @@ class WC_Payments_Subscription_Service {
 	/**
 	 * WC Payments API Client
 	 *
-	 * @var WC_Payments_API_Client
+	 * @var ApiClient
 	 */
 	private $payments_api_client;
 
 	/**
 	 * Customer Service
 	 *
-	 * @var WC_Payments_Customer_Service
+	 * @var CustomerService
 	 */
 	private $customer_service;
 
 	/**
 	 * Product Service
 	 *
-	 * @var WC_Payments_Product_Service
+	 * @var ProductService
 	 */
 	private $product_service;
 
 	/**
 	 * Invoice Service
 	 *
-	 * @var WC_Payments_Invoice_Service
+	 * @var InvoiceService
 	 */
 	private $invoice_service;
 
@@ -112,16 +132,16 @@ class WC_Payments_Subscription_Service {
 	 *
 	 * Attaches callbacks for managing WC Subscriptions.
 	 *
-	 * @param WC_Payments_API_Client       $api_client       WC payments API Client.
-	 * @param WC_Payments_Customer_Service $customer_service WC payments customer service.
-	 * @param WC_Payments_Product_Service  $product_service  WC payments Products service.
-	 * @param WC_Payments_Invoice_Service  $invoice_service  WC payments Invoice service.
+	 * @param ApiClient       $api_client       WC payments API Client.
+	 * @param CustomerService $customer_service WC payments customer service.
+	 * @param ProductService  $product_service  WC payments Products service.
+	 * @param InvoiceService  $invoice_service  WC payments Invoice service.
 	 */
 	public function __construct(
-		WC_Payments_API_Client $api_client,
-		WC_Payments_Customer_Service $customer_service,
-		WC_Payments_Product_Service $product_service,
-		WC_Payments_Invoice_Service $invoice_service
+		ApiClient $api_client,
+		CustomerService $customer_service,
+		ProductService $product_service,
+		InvoiceService $invoice_service
 	) {
 
 		$this->payments_api_client = $api_client;
@@ -141,11 +161,11 @@ class WC_Payments_Subscription_Service {
 		 * Subscriptions which renew on the staging site will lead to pausing the shared subscription record at Stripe
 		 * and that will result in inexplicable paused subscriptions and missed renewal payments for the live site.
 		 */
-		if ( WC_Payments_Subscriptions::is_duplicate_site() ) {
+		if ( Subscriptions::is_duplicate_site() ) {
 			return;
 		}
 
-		if ( WC_Payments_Features::should_use_stripe_billing() ) {
+		if ( Features::should_use_stripe_billing() ) {
 			add_action( 'woocommerce_checkout_subscription_created', [ $this, 'create_subscription' ] );
 			add_action( 'woocommerce_renewal_order_payment_complete', [ $this, 'create_subscription_for_manual_renewal' ] );
 			add_action( 'woocommerce_subscription_payment_method_updated', [ $this, 'maybe_create_subscription_from_update_payment_method' ], 10, 2 );
@@ -168,7 +188,7 @@ class WC_Payments_Subscription_Service {
 			add_action( 'woocommerce_payments_changed_subscription_payment_method', [ $this, 'maybe_attempt_payment_for_subscription' ], 10, 2 );
 			add_action( 'woocommerce_admin_order_data_after_billing_address', [ $this, 'show_wcpay_subscription_id' ] );
 
-			add_action( 'woocommerce_subscription_payment_method_updated_from_' . WC_Payment_Gateway_WCPay::GATEWAY_ID, [ $this, 'maybe_cancel_subscription' ], 10, 2 );
+			add_action( 'woocommerce_subscription_payment_method_updated_from_' . Gateway::GATEWAY_ID, [ $this, 'maybe_cancel_subscription' ], 10, 2 );
 
 			add_action( 'wcs_renewal_order_items', [ $this, 'check_wcpay_mode_for_subscription' ], 10, 3 );
 		}
@@ -290,7 +310,7 @@ class WC_Payments_Subscription_Service {
 	 * @return bool
 	 */
 	public static function is_wcpay_subscription( WC_Subscription $subscription ): bool {
-		return ! WC_Payments_Subscriptions::is_duplicate_site() && WC_Payment_Gateway_WCPay::GATEWAY_ID === $subscription->get_payment_method() && (bool) self::get_wcpay_subscription_id( $subscription );
+		return ! Subscriptions::is_duplicate_site() && Gateway::GATEWAY_ID === $subscription->get_payment_method() && (bool) self::get_wcpay_subscription_id( $subscription );
 	}
 
 	/**
@@ -343,7 +363,7 @@ class WC_Payments_Subscription_Service {
 		];
 
 		// Convert the amount to cents if it's not in a zero based currency.
-		if ( ! WC_Payments_Utils::is_zero_decimal_currency( strtolower( $currency ) ) ) {
+		if ( ! Utils::is_zero_decimal_currency( strtolower( $currency ) ) ) {
 			$data['unit_amount_decimal'] *= 100;
 		}
 
@@ -375,11 +395,11 @@ class WC_Payments_Subscription_Service {
 
 			if ( $discount ) {
 				$data[] = [
-					'amount_off' => WC_Payments_Utils::prepare_amount( $discount, $subscription->get_currency() ),
+					'amount_off' => Utils::prepare_amount( $discount, $subscription->get_currency() ),
 					'currency'   => $subscription->get_currency(),
 					'duration'   => $duration,
 					// Translators: %s Coupon code.
-					'name'       => sprintf( __( 'Coupon - %s', 'woocommerce-payments' ), $code ),
+					'name'       => sprintf( __( 'Coupon - %s', 'woocommerce' ), $code ),
 				];
 			}
 		}
@@ -403,7 +423,7 @@ class WC_Payments_Subscription_Service {
 
 		try {
 			return $this->payments_api_client->get_subscription( $wcpay_subscription_id );
-		} catch ( API_Exception $e ) {
+		} catch ( ApiException $e ) {
 			return false;
 		}
 	}
@@ -425,11 +445,11 @@ class WC_Payments_Subscription_Service {
 		 * - A different payment gateway was used to purchase the subscription (e.g. PayPal).
 		 * - The subscription is free (i.e. $0) and payment details were not captured during checkout.
 		 */
-		if ( WC_Payment_Gateway_WCPay::GATEWAY_ID !== $subscription->get_payment_method() ) {
+		if ( Gateway::GATEWAY_ID !== $subscription->get_payment_method() ) {
 			return;
 		}
 
-		$checkout_error_message = __( 'There was a problem creating your subscription. Please try again or contact us for assistance.', 'woocommerce-payments' );
+		$checkout_error_message = __( 'There was a problem creating your subscription. Please try again or contact us for assistance.', 'woocommerce' );
 		$wcpay_customer_id      = $this->customer_service->get_customer_id_for_order( $subscription );
 
 		if ( ! $wcpay_customer_id ) {
@@ -458,21 +478,21 @@ class WC_Payments_Subscription_Service {
 		} catch ( \Exception $e ) {
 			Logger::log( sprintf( 'There was a problem creating the WooPayments subscription. %s', $e->getMessage() ) );
 
-			if ( $e instanceof Amount_Too_Small_Exception ) {
+			if ( $e instanceof AmountTooSmallException ) {
 				throw new Exception(
 					sprintf(
 						// Translators: The %1 placeholder is a currency formatted price string ($0.50). The %2 and %3 placeholders are opening and closing strong HTML tags.
-						__( 'There was a problem creating your subscription. %1$s doesn\'t meet the %2$sminimum recurring amount%3$s this payment method can process.', 'woocommerce-payments' ),
+						__( 'There was a problem creating your subscription. %1$s doesn\'t meet the %2$sminimum recurring amount%3$s this payment method can process.', 'woocommerce' ),
 						wc_price( $subscription->get_total() ),
 						'<strong>',
 						'</strong>'
 					)
 				);
-			} elseif ( $e instanceof Cannot_Combine_Currencies_Exception ) {
+			} elseif ( $e instanceof CannotCombineCurrenciesException ) {
 				throw new Exception(
 					sprintf(
 						// Translators: %1$s and %2$s are both currency codes, e.g. `USD` or `EUR`.
-						__( 'The subscription couldn\'t be created because it uses a different currency (%1$s) from your existing subscriptions (%2$s). Please ensure all subscriptions use the same currency.', 'woocommerce-payments' ),
+						__( 'The subscription couldn\'t be created because it uses a different currency (%1$s) from your existing subscriptions (%2$s). Please ensure all subscriptions use the same currency.', 'woocommerce' ),
 						$subscription->get_currency(),
 						$e->get_currency()
 					)
@@ -494,7 +514,7 @@ class WC_Payments_Subscription_Service {
 	 */
 	public function maybe_create_subscription_from_update_payment_method( WC_Subscription $subscription, string $new_payment_method ) {
 		// Not changing the subscription payment method to WooPayments, bail.
-		if ( WC_Payment_Gateway_WCPay::GATEWAY_ID !== $new_payment_method ) {
+		if ( Gateway::GATEWAY_ID !== $new_payment_method ) {
 			return;
 		}
 
@@ -524,7 +544,7 @@ class WC_Payments_Subscription_Service {
 
 		try {
 			$this->payments_api_client->cancel_subscription( $wcpay_subscription_id );
-		} catch ( API_Exception $e ) {
+		} catch ( ApiException $e ) {
 			Logger::log( sprintf( 'There was a problem canceling the subscription on WooPayments server: %s.', $e->getMessage() ) );
 		}
 	}
@@ -547,7 +567,7 @@ class WC_Payments_Subscription_Service {
 		$this->suspend_subscription( $subscription );
 
 		// Add an order note as a visible record of suspend.
-		$subscription->add_order_note( __( 'Suspended WooPayments Subscription because subscription status changed to on-hold.', 'woocommerce-payments' ) );
+		$subscription->add_order_note( __( 'Suspended WooPayments Subscription because subscription status changed to on-hold.', 'woocommerce' ) );
 
 		// Log that the subscription was suspended.
 		// Include a brief stack trace to help determine where status change originated.
@@ -639,7 +659,7 @@ class WC_Payments_Subscription_Service {
 			if ( $wcpay_subscription_id && $wcpay_payment_method_id ) {
 				try {
 					$this->update_subscription( $subscription, [ 'default_payment_method' => $wcpay_payment_method_id ] );
-				} catch ( API_Exception $e ) {
+				} catch ( ApiException $e ) {
 					Logger::error( sprintf( 'There was a problem updating the WooPayments subscription\'s default payment method on server: %s.', $e->getMessage() ) );
 					return;
 				}
@@ -661,7 +681,7 @@ class WC_Payments_Subscription_Service {
 			return;
 		}
 
-		$wcpay_invoice_id = WC_Payments_Invoice_Service::get_pending_invoice_id( $subscription );
+		$wcpay_invoice_id = InvoiceService::get_pending_invoice_id( $subscription );
 
 		if ( ! $wcpay_invoice_id || ! self::is_wcpay_subscription( $subscription ) ) {
 			return;
@@ -674,7 +694,7 @@ class WC_Payments_Subscription_Service {
 			// Remove the pending invoice ID now that we know it has been paid.
 			$this->invoice_service->mark_pending_invoice_paid_for_subscription( $subscription );
 
-			$order_id = WC_Payments_Invoice_Service::get_order_id_by_invoice_id( $wcpay_invoice_id );
+			$order_id = InvoiceService::get_order_id_by_invoice_id( $wcpay_invoice_id );
 			$order    = $order_id ? wc_get_order( $order_id ) : false;
 
 			if ( $order && $order->needs_payment() ) {
@@ -688,7 +708,7 @@ class WC_Payments_Subscription_Service {
 
 				// Reinstate the "is request to change payment method" flag.
 				WC_Subscriptions_Change_Payment_Gateway::$is_request_to_change_payment = $is_change_payment_request;
-				wc_add_notice( __( "We've successfully collected payment for your subscription using your new payment method.", 'woocommerce-payments' ) );
+				wc_add_notice( __( "We've successfully collected payment for your subscription using your new payment method.", 'woocommerce' ) );
 			}
 		}
 	}
@@ -762,7 +782,7 @@ class WC_Payments_Subscription_Service {
 
 		echo '<p><strong>' . sprintf(
 			/* translators: %s: WooPayments */
-			esc_html__( '%s Subscription ID', 'woocommerce-payments' ),
+			esc_html__( '%s Subscription ID', 'woocommerce' ),
 			'WooPayments'
 		) . ':</strong> ' . esc_html( $wcpay_subscription_id ) . '</p>';
 	}
@@ -785,7 +805,7 @@ class WC_Payments_Subscription_Service {
 		$next_payment_time_difference = absint( $wcpay_subscription['current_period_end'] - $subscription->get_time( 'next_payment' ) );
 
 		if ( $next_payment_time_difference > 0 && $next_payment_time_difference >= 12 * HOUR_IN_SECONDS ) {
-			$subscription->add_order_note( __( 'The subscription\'s next payment date has been updated to match WooPayments server.', 'woocommerce-payments' ) );
+			$subscription->add_order_note( __( 'The subscription\'s next payment date has been updated to match WooPayments server.', 'woocommerce' ) );
 		}
 
 		// Remove the 'subscription_date_changes' exception.
@@ -915,7 +935,7 @@ class WC_Payments_Subscription_Service {
 	public function maybe_cancel_subscription( $subscription, $new_payment_method ) {
 		$wcpay_subscription_id = self::get_wcpay_subscription_id( $subscription );
 
-		if ( (bool) $wcpay_subscription_id && WC_Payment_Gateway_WCPay::GATEWAY_ID !== $new_payment_method ) {
+		if ( (bool) $wcpay_subscription_id && Gateway::GATEWAY_ID !== $new_payment_method ) {
 			$this->cancel_subscription( $subscription );
 
 			// Delete the WCPay Subscription meta but keep a record of it.
@@ -935,20 +955,20 @@ class WC_Payments_Subscription_Service {
 	 * @param array           $items        The items to be added to the renewal order.
 	 * @param WC_Order        $order        Renewal order.
 	 * @param WC_Subscription $subscription The original subscription.
-	 * @throws Subscription_Mode_Mismatch_Exception
+	 * @throws SubscriptionModeMismatchException
 	 * @return array
 	 */
 	public function check_wcpay_mode_for_subscription( array $items, WC_Order $order, WC_Subscription $subscription ): array {
 		$parent_order = $subscription->get_parent();
 		if ( false !== $parent_order ) {
-			$subscription_mode = $parent_order->get_meta( WC_Payments_Order_Service::WCPAY_MODE_META_KEY );
-			$current_mode      = WC_Payments::mode()->is_test() ? Order_Mode::TEST : Order_Mode::PRODUCTION;
+			$subscription_mode = $parent_order->get_meta( OrderService::WCPAY_MODE_META_KEY );
+			$current_mode      = WooPayments::mode()->is_test() ? OrderMode::TEST : OrderMode::PRODUCTION;
 
 			if ( is_string( $subscription_mode ) && '' !== $subscription_mode && $subscription_mode !== $current_mode ) {
-				if ( Order_Mode::TEST === $subscription_mode ) {
-					throw new Subscription_Mode_Mismatch_Exception( __( 'Subscription was made when WooPayments was in the test mode and cannot be renewed in the live mode.', 'woocommerce-payments' ) );
+				if ( OrderMode::TEST === $subscription_mode ) {
+					throw new SubscriptionModeMismatchException( __( 'Subscription was made when WooPayments was in the test mode and cannot be renewed in the live mode.', 'woocommerce' ) );
 				} else {
-					throw new Subscription_Mode_Mismatch_Exception( __( 'Subscription was made when WooPayments was in the live mode and cannot be renewed in the test mode.', 'woocommerce-payments' ) );
+					throw new SubscriptionModeMismatchException( __( 'Subscription was made when WooPayments was in the live mode and cannot be renewed in the test mode.', 'woocommerce' ) );
 				}
 			}
 		}
@@ -1013,7 +1033,7 @@ class WC_Payments_Subscription_Service {
 
 		try {
 			$response = $this->payments_api_client->update_subscription( $wcpay_subscription_id, $data );
-		} catch ( API_Exception $e ) {
+		} catch ( ApiException $e ) {
 			Logger::log( sprintf( 'There was a problem updating the WooPayments subscription on server: %s', $e->getMessage() ) );
 		}
 
@@ -1067,7 +1087,7 @@ class WC_Payments_Subscription_Service {
 				Logger::log(
 					sprintf(
 						// Translators: %s Stripe subscription item ID.
-						__( 'Unable to set subscription item ID meta for WooPayments subscription item %s.', 'woocommerce-payments' ),
+						__( 'Unable to set subscription item ID meta for WooPayments subscription item %s.', 'woocommerce' ),
 						$wcpay_subscription_item_id
 					)
 				);
@@ -1078,7 +1098,7 @@ class WC_Payments_Subscription_Service {
 	/**
 	 * Temporarily allows a subscription to bypass a payment gateway feature support flag.
 	 *
-	 * Use @see WC_Payments_Subscription_Service::clear_feature_support_exception() to clear it.
+	 * Use @see SubscriptionService::clear_feature_support_exception() to clear it.
 	 *
 	 * @param WC_Subscription $subscription The subscription to set the exception for.
 	 * @param string          $feature      The feature to allow.
@@ -1090,7 +1110,7 @@ class WC_Payments_Subscription_Service {
 	/**
 	 * Clears a gateway support flag exception.
 	 *
-	 * Use @see WC_Payments_Subscription_Service::set_feature_support_exception() to set one.
+	 * Use @see SubscriptionService::set_feature_support_exception() to set one.
 	 *
 	 * @param WC_Subscription $subscription The subscription to remove the exception for.
 	 * @param string          $feature      The feature.
@@ -1205,3 +1225,5 @@ class WC_Payments_Subscription_Service {
 		return ( is_countable( $active_wcpay_subscriptions ) ? count( $active_wcpay_subscriptions ) : 0 ) > 0;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Subscription_Service', false ) || \class_alias( SubscriptionService::class, 'WC_Payments_Subscription_Service', false );

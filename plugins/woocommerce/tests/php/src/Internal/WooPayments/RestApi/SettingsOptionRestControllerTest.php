@@ -5,15 +5,23 @@
  * @package WooCommerce\Payments\Tests
  */
 
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\RestApi;
+
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\RestApi\SettingsOptionRestController;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+use WP_Error;
+use WP_REST_Request;
+
 /**
  * WC_REST_Payments_Settings_Option_Controller unit tests.
  */
-class WC_REST_Payments_Settings_Option_Controller_Test extends WCPAY_UnitTestCase {
+class SettingsOptionRestControllerTest extends WooPaymentsUnitTestCase {
 
 	/**
 	 * Controller under test.
 	 *
-	 * @var WC_REST_Payments_Settings_Option_Controller
+	 * @var SettingsOptionRestController
 	 */
 	private $controller;
 
@@ -26,7 +34,7 @@ class WC_REST_Payments_Settings_Option_Controller_Test extends WCPAY_UnitTestCas
 		// Set the user so that we can pass the authentication.
 		wp_set_current_user( 1 );
 
-		$this->controller = new WC_REST_Payments_Settings_Option_Controller( $this->createMock( WC_Payments_API_Client::class ) );
+		$this->controller = new SettingsOptionRestController( $this->createMock( ApiClient::class ) );
 	}
 
 	public function test_update_option_success() {

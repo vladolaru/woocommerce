@@ -5,10 +5,15 @@
  * @package WooCommerce\Tests
  */
 
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers;
+
+use WC_Data_Store_WP;
+use WC_Object_Data_Store_Interface;
+
 /**
  * Data store class used as a helper within a mock WC_Data class
  */
-class WC_Mock_WC_Data_Store extends WC_Data_Store_WP implements WC_Object_Data_Store_Interface {
+class MockWcDataStore extends WC_Data_Store_WP implements WC_Object_Data_Store_Interface {
 
 	/**
 	 * Meta type

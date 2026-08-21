@@ -70,7 +70,7 @@ const wooPayExpressCheckoutPaymentMethod = () => ( {
 	title: 'WooPayments - WooPay',
 	description: __(
 		'A one-click, high-converting, secure checkout built for Woo — themed to your brand.',
-		'woocommerce-payments'
+		'woocommerce'
 	),
 	gatewayId: 'woocommerce_payments',
 	content: <WooPayExpressCheckoutButtonContainer />,

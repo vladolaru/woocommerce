@@ -119,7 +119,7 @@ global.wcpaySettings = {
 
 setLocaleData(
 	{ '': { domain: 'woocommerce-payments', lang: 'en_US' } },
-	'woocommerce-payments'
+	'woocommerce'
 );
 
 global.jQuery = jest.fn();

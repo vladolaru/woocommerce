@@ -5,24 +5,41 @@
  * @package WooCommerce\Payments\Admin
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments\Admin;
+
 use Automattic\Jetpack\Identity_Crisis as Jetpack_Identity_Crisis;
 use Automattic\Jetpack\Constants;
 use Automattic\WooCommerce\Admin\Features\Features;
-use WCPay\Constants\Intent_Status;
-use WCPay\Core\Server\Request;
-use WCPay\Database_Cache;
-use WCPay\Inline_Script_Payloads\Woo_Payments_Payment_Method_Definitions;
-use WCPay\Inline_Script_Payloads\Woo_Payments_Payment_Methods_Config;
-use WCPay\Internal\Experiment\ReviewPromptExperiment;
-use WCPay\Logger;
-use WCPay\WooPay\WooPay_Utilities;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\IntentStatus;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
+use Automattic\WooCommerce\Internal\WooPayments\DatabaseCache;
+use Automattic\WooCommerce\Internal\WooPayments\InlineScriptPayloads\WooPaymentsPaymentMethodDefinitions;
+use Automattic\WooCommerce\Internal\WooPayments\InlineScriptPayloads\WooPaymentsPaymentMethodsConfig;
+use Automattic\WooCommerce\Internal\WooPayments\Experiment\ReviewPromptExperiment;
+use Automattic\WooCommerce\Internal\WooPayments\Logger;
+use Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPayUtilities;
+use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\ExplicitPriceFormatter;
+use Automattic\WooCommerce\Internal\WooPayments\ExpressCheckout\ExpressCheckoutButtonHandler;
+use Automattic\WooCommerce\Internal\WooPayments\FraudService;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\IncentivesService;
+use Automattic\WooCommerce\Internal\WooPayments\OnboardingService;
+use Automattic\WooCommerce\Internal\WooPayments\OrderService;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethodPromotionsService;
+use Automattic\WooCommerce\Internal\WooPayments\StylesCache;
+use Automattic\WooCommerce\Internal\WooPayments\Utils;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use Exception;
+use WC_Subscriptions;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * WC_Payments_Admin Class.
  */
-class WC_Payments_Admin {
+class Admin {
 
 	/**
 	 * Badge with number "1" displayed next to a menu item when there is something important to communicate on a page.
@@ -49,56 +66,56 @@ class WC_Payments_Admin {
 	/**
 	 * Client for making requests to the WooCommerce Payments API.
 	 *
-	 * @var WC_Payments_API_Client
+	 * @var ApiClient
 	 */
 	protected $payments_api_client;
 
 	/**
 	 * WCPay Gateway instance to get information regarding WooCommerce Payments setup.
 	 *
-	 * @var WC_Payment_Gateway_WCPay
+	 * @var Gateway
 	 */
 	private $wcpay_gateway;
 
 	/**
 	 * WC_Payments_Account instance to get information about the account
 	 *
-	 * @var WC_Payments_Account
+	 * @var Account
 	 */
 	private $account;
 
 	/**
 	 * WC_Payments_Onboarding_Service instance to get information for onboarding.
 	 *
-	 * @var WC_Payments_Onboarding_Service
+	 * @var OnboardingService
 	 */
 	private $onboarding_service;
 
 	/**
 	 * Instance of Order Service for accessing order data.
 	 *
-	 * @var WC_Payments_Order_Service
+	 * @var OrderService
 	 */
 	private $order_service;
 
 	/**
 	 * WC_Payments_Incentives_Service instance to get information for incentives.
 	 *
-	 * @var WC_Payments_Incentives_Service
+	 * @var IncentivesService
 	 */
 	private $incentives_service;
 
 	/**
 	 * WC_Payments_PM_Promotions_Service instance to get information for payment method promotions.
 	 *
-	 * @var WC_Payments_PM_Promotions_Service
+	 * @var PaymentMethodPromotionsService
 	 */
 	private $pm_promotions_service;
 
 	/**
 	 * WC_Payments_Fraud_Service instance to get information about fraud services.
 	 *
-	 * @var WC_Payments_Fraud_Service
+	 * @var FraudService
 	 */
 	private $fraud_service;
 
@@ -112,7 +129,7 @@ class WC_Payments_Admin {
 	/**
 	 * Database_Cache instance.
 	 *
-	 * @var Database_Cache
+	 * @var DatabaseCache
 	 */
 	private $database_cache;
 
@@ -130,26 +147,26 @@ class WC_Payments_Admin {
 	/**
 	 * Hook in admin menu items.
 	 *
-	 * @param WC_Payments_API_Client            $payments_api_client   WooCommerce Payments API client.
-	 * @param WC_Payment_Gateway_WCPay          $gateway               WCPay Gateway instance to get information regarding WooCommerce Payments setup.
-	 * @param WC_Payments_Account               $account               Account instance.
-	 * @param WC_Payments_Onboarding_Service    $onboarding_service    Onboarding service instance.
-	 * @param WC_Payments_Order_Service         $order_service         Order service instance.
-	 * @param WC_Payments_Incentives_Service    $incentives_service    Incentives service instance.
-	 * @param WC_Payments_PM_Promotions_Service $pm_promotions_service PM Promotions service instance.
-	 * @param WC_Payments_Fraud_Service         $fraud_service         Fraud service instance.
-	 * @param Database_Cache                    $database_cache        Database Cache instance.
+	 * @param ApiClient            $payments_api_client   WooCommerce Payments API client.
+	 * @param Gateway          $gateway               WCPay Gateway instance to get information regarding WooCommerce Payments setup.
+	 * @param Account               $account               Account instance.
+	 * @param OnboardingService    $onboarding_service    Onboarding service instance.
+	 * @param OrderService         $order_service         Order service instance.
+	 * @param IncentivesService    $incentives_service    Incentives service instance.
+	 * @param PaymentMethodPromotionsService $pm_promotions_service PM Promotions service instance.
+	 * @param FraudService         $fraud_service         Fraud service instance.
+	 * @param DatabaseCache                    $database_cache        Database Cache instance.
 	 */
 	public function __construct(
-		WC_Payments_API_Client $payments_api_client,
-		WC_Payment_Gateway_WCPay $gateway,
-		WC_Payments_Account $account,
-		WC_Payments_Onboarding_Service $onboarding_service,
-		WC_Payments_Order_Service $order_service,
-		WC_Payments_Incentives_Service $incentives_service,
-		WC_Payments_PM_Promotions_Service $pm_promotions_service,
-		WC_Payments_Fraud_Service $fraud_service,
-		Database_Cache $database_cache
+		ApiClient $payments_api_client,
+		Gateway $gateway,
+		Account $account,
+		OnboardingService $onboarding_service,
+		OrderService $order_service,
+		IncentivesService $incentives_service,
+		PaymentMethodPromotionsService $pm_promotions_service,
+		FraudService $fraud_service,
+		DatabaseCache $database_cache
 	) {
 		$this->payments_api_client   = $payments_api_client;
 		$this->wcpay_gateway         = $gateway;
@@ -256,13 +273,13 @@ class WC_Payments_Admin {
 			<div id="wcpay-unsupported-currency-notice" class="notice notice-warning">
 				<p>
 					<b>
-						<?php esc_html_e( 'Unsupported currency:', 'woocommerce-payments' ); ?>
+						<?php esc_html_e( 'Unsupported currency:', 'woocommerce' ); ?>
 						<?php esc_html( ' ' . get_woocommerce_currency() ); ?>
 					</b>
 					<?php
 						printf(
 							/* translators: %s: WooPayments*/
-							esc_html__( 'The selected currency is not available for the country set in your %s account.', 'woocommerce-payments' ),
+							esc_html__( 'The selected currency is not available for the country set in your %s account.', 'woocommerce' ),
 							'WooPayments'
 						);
 					?>
@@ -296,14 +313,14 @@ class WC_Payments_Admin {
 			<div id="wcpay-unsupported-currency-notice" class="notice notice-error">
 				<p>
 					<b>
-						<?php esc_html_e( 'Unsupported currency:', 'woocommerce-payments' ); ?>
+						<?php esc_html_e( 'Unsupported currency:', 'woocommerce' ); ?>
 						<?php esc_html( ' ' . get_woocommerce_currency() ); ?>
 					</b>
 					<?php
 						echo wp_kses_post(
 							sprintf(
 								/* Translators: %1$s: Opening anchor tag. %2$s: Closing anchor tag.*/
-								__( 'Icelandic Króna does not accept decimals. Please update your currency number of decimals to 0 or select a different currency. %1$sVisit settings%2$s', 'woocommerce-payments' ),
+								__( 'Icelandic Króna does not accept decimals. Please update your currency number of decimals to 0 or select a different currency. %1$sVisit settings%2$s', 'woocommerce' ),
 								'<a href="' . $url . '">',
 								'</a>'
 							)
@@ -327,7 +344,7 @@ class WC_Payments_Admin {
 		$this->admin_child_pages = [
 			'wc-payments-overview'     => [
 				'id'       => 'wc-payments-overview',
-				'title'    => __( 'Overview', 'woocommerce-payments' ),
+				'title'    => __( 'Overview', 'woocommerce' ),
 				'parent'   => 'wc-payments',
 				'path'     => '/payments/overview',
 				'nav_args' => [
@@ -337,7 +354,7 @@ class WC_Payments_Admin {
 			],
 			'wc-payments-deposits'     => [
 				'id'       => 'wc-payments-deposits',
-				'title'    => __( 'Payouts', 'woocommerce-payments' ),
+				'title'    => __( 'Payouts', 'woocommerce' ),
 				'parent'   => 'wc-payments',
 				'path'     => '/payments/payouts',
 				'nav_args' => [
@@ -347,7 +364,7 @@ class WC_Payments_Admin {
 			],
 			'wc-payments-transactions' => [
 				'id'       => 'wc-payments-transactions',
-				'title'    => __( 'Transactions', 'woocommerce-payments' ),
+				'title'    => __( 'Transactions', 'woocommerce' ),
 				'parent'   => 'wc-payments',
 				'path'     => '/payments/transactions',
 				'nav_args' => [
@@ -357,7 +374,7 @@ class WC_Payments_Admin {
 			],
 			'wc-payments-disputes'     => [
 				'id'       => 'wc-payments-disputes',
-				'title'    => __( 'Disputes', 'woocommerce-payments' ),
+				'title'    => __( 'Disputes', 'woocommerce' ),
 				'parent'   => 'wc-payments',
 				'path'     => '/payments/disputes',
 				'nav_args' => [
@@ -367,10 +384,10 @@ class WC_Payments_Admin {
 			],
 		];
 
-		if ( WC_Payments_Features::is_reports_area_enabled() ) {
+		if ( \Automattic\WooCommerce\Internal\WooPayments\Features::is_reports_area_enabled() ) {
 			$this->admin_child_pages['wc-payments-reports'] = [
 				'id'       => 'wc-payments-reports',
-				'title'    => __( 'Reports', 'woocommerce-payments' ),
+				'title'    => __( 'Reports', 'woocommerce' ),
 				'parent'   => 'wc-payments',
 				'path'     => '/payments/reports',
 				'nav_args' => [
@@ -397,7 +414,7 @@ class WC_Payments_Admin {
 		wc_admin_register_page(
 			[
 				'id'         => 'wc-payments',
-				'title'      => __( 'Payments', 'woocommerce-payments' ),
+				'title'      => __( 'Payments', 'woocommerce' ),
 				'capability' => 'manage_woocommerce',
 				'path'       => $top_level_link,
 				'position'   => '55.7', // After WooCommerce & Product menu items.
@@ -423,7 +440,7 @@ class WC_Payments_Admin {
 			wc_admin_register_page(
 				[
 					'id'     => 'wc-payments-transaction-details',
-					'title'  => __( 'Payment details', 'woocommerce-payments' ),
+					'title'  => __( 'Payment details', 'woocommerce' ),
 					'parent' => 'wc-payments-transactions',
 					'path'   => '/payments/transactions/details',
 				]
@@ -431,7 +448,7 @@ class WC_Payments_Admin {
 			wc_admin_register_page(
 				[
 					'id'     => 'wc-payments-disputes-details-legacy-redirect',
-					'title'  => __( 'Dispute details', 'woocommerce-payments' ),
+					'title'  => __( 'Dispute details', 'woocommerce' ),
 					'parent' => 'wc-payments-disputes',
 					'path'   => '/payments/disputes/details',
 				]
@@ -439,7 +456,7 @@ class WC_Payments_Admin {
 			wc_admin_register_page(
 				[
 					'id'     => 'wc-payments-disputes-challenge',
-					'title'  => __( 'Challenge dispute', 'woocommerce-payments' ),
+					'title'  => __( 'Challenge dispute', 'woocommerce' ),
 					'parent' => 'wc-payments-disputes-details-legacy-redirect',
 					'path'   => '/payments/disputes/challenge',
 				]
@@ -451,7 +468,7 @@ class WC_Payments_Admin {
 			wc_admin_register_page(
 				[
 					'id'         => 'wc-payments-onboarding',
-					'title'      => __( 'Onboarding', 'woocommerce-payments' ),
+					'title'      => __( 'Onboarding', 'woocommerce' ),
 					'parent'     => 'wc-payments',
 					'path'       => '/payments/onboarding',
 					'capability' => 'manage_woocommerce',
@@ -468,7 +485,7 @@ class WC_Payments_Admin {
 			wc_admin_register_page(
 				[
 					'id'         => 'wc-payments-onboarding-kyc',
-					'title'      => __( 'Continue onboarding', 'woocommerce-payments' ),
+					'title'      => __( 'Continue onboarding', 'woocommerce' ),
 					'parent'     => 'wc-payments',
 					'path'       => '/payments/onboarding/kyc',
 					'capability' => 'manage_woocommerce',
@@ -485,7 +502,7 @@ class WC_Payments_Admin {
 			if ( $this->account->is_card_present_eligible() && $this->account->has_card_readers_available() ) {
 				$this->admin_child_pages['wc-payments-card-readers'] = [
 					'id'       => 'wc-payments-card-readers',
-					'title'    => __( 'Card Readers', 'woocommerce-payments' ),
+					'title'    => __( 'Card Readers', 'woocommerce' ),
 					'parent'   => 'wc-payments',
 					'path'     => '/payments/card-readers',
 					'nav_args' => [
@@ -498,7 +515,7 @@ class WC_Payments_Admin {
 			if ( $this->account->get_capital()['has_previous_loans'] ) {
 				$this->admin_child_pages['wc-payments-capital'] = [
 					'id'       => 'wc-payments-capital',
-					'title'    => __( 'Capital Loans', 'woocommerce-payments' ),
+					'title'    => __( 'Capital Loans', 'woocommerce' ),
 					'parent'   => 'wc-payments',
 					'path'     => '/payments/loans',
 					'nav_args' => [
@@ -508,10 +525,10 @@ class WC_Payments_Admin {
 				];
 			}
 
-			if ( WC_Payments_Features::is_documents_section_enabled() ) {
+			if ( \Automattic\WooCommerce\Internal\WooPayments\Features::is_documents_section_enabled() ) {
 				$this->admin_child_pages['wc-payments-documents'] = [
 					'id'       => 'wc-payments-documents',
-					'title'    => __( 'Documents', 'woocommerce-payments' ),
+					'title'    => __( 'Documents', 'woocommerce' ),
 					'parent'   => 'wc-payments',
 					'path'     => '/payments/documents',
 					'nav_args' => [
@@ -544,7 +561,7 @@ class WC_Payments_Admin {
 					'title'     => 'WooPayments',
 					'nav_args'  => [
 						'parent' => 'wc-payments',
-						'title'  => __( 'Settings', 'woocommerce-payments' ),
+						'title'  => __( 'Settings', 'woocommerce' ),
 						'url'    => 'wc-settings&tab=checkout&section=woocommerce_payments',
 						'order'  => 99,
 					],
@@ -556,7 +573,7 @@ class WC_Payments_Admin {
 			$submenu[ $last_submenu_key ][] = [ // PHPCS:Ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 				$this->get_settings_menu_item_name(),
 				'manage_woocommerce',
-				WC_Payments_Admin_Settings::get_settings_url(),
+				AdminSettings::get_settings_url(),
 			];
 
 			// Temporary fix to settings menu disappearance is to register the page after settings menu has been manually added.
@@ -564,7 +581,7 @@ class WC_Payments_Admin {
 			wc_admin_register_page(
 				[
 					'id'     => 'wc-payments-deposit-details',
-					'title'  => __( 'Payout details', 'woocommerce-payments' ),
+					'title'  => __( 'Payout details', 'woocommerce' ),
 					'parent' => 'wc-payments-transactions', // Not (top level) deposits, as workaround for showing up as submenu page.
 					'path'   => '/payments/payouts/details',
 				]
@@ -572,7 +589,7 @@ class WC_Payments_Admin {
 			wc_admin_register_page(
 				[
 					'id'     => 'wc-payments-transaction-details',
-					'title'  => __( 'Payment details', 'woocommerce-payments' ),
+					'title'  => __( 'Payment details', 'woocommerce' ),
 					'parent' => 'wc-payments-transactions',
 					'path'   => '/payments/transactions/details',
 				]
@@ -581,7 +598,7 @@ class WC_Payments_Admin {
 			wc_admin_register_page(
 				[
 					'id'     => 'wc-payments-disputes-details-legacy-redirect',
-					'title'  => __( 'Dispute details', 'woocommerce-payments' ),
+					'title'  => __( 'Dispute details', 'woocommerce' ),
 					'parent' => 'wc-payments-disputes',
 					'path'   => '/payments/disputes/details',
 				]
@@ -590,7 +607,7 @@ class WC_Payments_Admin {
 			wc_admin_register_page(
 				[
 					'id'     => 'wc-payments-disputes-challenge',
-					'title'  => __( 'Challenge dispute', 'woocommerce-payments' ),
+					'title'  => __( 'Challenge dispute', 'woocommerce' ),
 					'parent' => 'wc-payments-disputes-details',
 					'path'   => '/payments/disputes/challenge',
 				]
@@ -599,7 +616,7 @@ class WC_Payments_Admin {
 				[
 					'id'     => 'wc-payments-additional-payment-methods',
 					'parent' => 'woocommerce-settings-payments',
-					'title'  => __( 'Add new payment methods', 'woocommerce-payments' ),
+					'title'  => __( 'Add new payment methods', 'woocommerce' ),
 					'path'   => '/payments/additional-payment-methods',
 				]
 			);
@@ -607,17 +624,17 @@ class WC_Payments_Admin {
 				[
 					'id'     => 'wc-payments-multi-currency-setup',
 					'parent' => 'woocommerce-settings-payments',
-					'title'  => __( 'Set up multiple currencies', 'woocommerce-payments' ),
+					'title'  => __( 'Set up multiple currencies', 'woocommerce' ),
 					'path'   => '/payments/multi-currency-setup',
 				]
 			);
 		}
 
-		WC_Payments_Utils::enqueue_style(
+		Utils::enqueue_style(
 			'wcpay-admin-css',
 			plugins_url( 'assets/css/admin.css', WCPAY_PLUGIN_FILE ),
 			[],
-			WC_Payments::get_file_version( 'assets/css/admin.css' ),
+			WooPayments::get_file_version( 'assets/css/admin.css' ),
 			'all'
 		);
 
@@ -636,54 +653,54 @@ class WC_Payments_Admin {
 			return;
 		}
 
-		WC_Payments::register_script_with_dependencies( 'WCPAY_DASH_APP', 'dist/index', [ 'wp-api-request' ] );
+		WooPayments::register_script_with_dependencies( 'WCPAY_DASH_APP', 'dist/index', [ 'wp-api-request' ] );
 		wp_add_inline_script(
 			'WCPAY_DASH_APP',
-			new Woo_Payments_Payment_Method_Definitions(),
+			new WooPaymentsPaymentMethodDefinitions(),
 			'before'
 		);
 
 		wp_add_inline_script(
 			'WCPAY_DASH_APP',
-			new Woo_Payments_Payment_Methods_Config(),
+			new WooPaymentsPaymentMethodsConfig(),
 			'before'
 		);
 
-		wp_set_script_translations( 'WCPAY_DASH_APP', 'woocommerce-payments' );
+		wp_set_script_translations( 'WCPAY_DASH_APP', 'woocommerce' );
 
-		WC_Payments_Utils::register_style(
+		Utils::register_style(
 			'WCPAY_DASH_APP',
 			plugins_url( 'dist/index.css', WCPAY_PLUGIN_FILE ),
 			[ 'wc-components' ],
-			WC_Payments::get_file_version( 'dist/index.css' ),
+			WooPayments::get_file_version( 'dist/index.css' ),
 			'all'
 		);
 
-		WC_Payments::register_script_with_dependencies( 'WCPAY_TOS', 'dist/tos', [ 'wp-components' ] );
-		wp_set_script_translations( 'WCPAY_TOS', 'woocommerce-payments' );
+		WooPayments::register_script_with_dependencies( 'WCPAY_TOS', 'dist/tos', [ 'wp-components' ] );
+		wp_set_script_translations( 'WCPAY_TOS', 'woocommerce' );
 
-		WC_Payments_Utils::register_style(
+		Utils::register_style(
 			'WCPAY_TOS',
 			plugins_url( 'dist/tos.css', WCPAY_PLUGIN_FILE ),
 			[],
-			WC_Payments::get_file_version( 'dist/tos.css' ),
+			WooPayments::get_file_version( 'dist/tos.css' ),
 			'all'
 		);
 
-		WC_Payments::register_script_with_dependencies( 'WCPAY_ADMIN_ORDER_ACTIONS', 'dist/order', [ 'jquery-tiptip', 'wp-components' ] );
+		WooPayments::register_script_with_dependencies( 'WCPAY_ADMIN_ORDER_ACTIONS', 'dist/order', [ 'jquery-tiptip', 'wp-components' ] );
 
-		WC_Payments_Utils::register_style(
+		Utils::register_style(
 			'WCPAY_ADMIN_ORDER_ACTIONS',
 			plugins_url( 'dist/order.css', WCPAY_PLUGIN_FILE ),
 			[],
-			WC_Payments::get_file_version( 'dist/order.css' ),
+			WooPayments::get_file_version( 'dist/order.css' ),
 			'all'
 		);
 
-		WC_Payments::register_script_with_dependencies( 'WCPAY_ADMIN_SETTINGS', 'dist/settings' );
+		WooPayments::register_script_with_dependencies( 'WCPAY_ADMIN_SETTINGS', 'dist/settings' );
 		wp_add_inline_script(
 			'WCPAY_ADMIN_SETTINGS',
-			new Woo_Payments_Payment_Method_Definitions(),
+			new WooPaymentsPaymentMethodDefinitions(),
 			'before'
 		);
 
@@ -692,53 +709,53 @@ class WC_Payments_Admin {
 			'wcpayExpressCheckoutParams',
 			[
 				'stripe' => [
-					'publishableKey' => $this->account->get_publishable_key( WC_Payments::mode()->is_test() ),
+					'publishableKey' => $this->account->get_publishable_key( WooPayments::mode()->is_test() ),
 					'accountId'      => $this->account->get_stripe_account_id(),
-					'locale'         => WC_Payments_Utils::convert_to_stripe_locale( get_locale() ),
+					'locale'         => Utils::convert_to_stripe_locale( get_locale() ),
 				],
 			]
 		);
 
-		wp_set_script_translations( 'WCPAY_ADMIN_SETTINGS', 'woocommerce-payments' );
+		wp_set_script_translations( 'WCPAY_ADMIN_SETTINGS', 'woocommerce' );
 
-		WC_Payments_Utils::register_style(
+		Utils::register_style(
 			'WCPAY_ADMIN_SETTINGS',
 			plugins_url( 'dist/settings.css', WCPAY_PLUGIN_FILE ),
 			[ 'wc-components' ],
-			WC_Payments::get_file_version( 'dist/settings.css' ),
+			WooPayments::get_file_version( 'dist/settings.css' ),
 			'all'
 		);
 
-		WC_Payments::register_script_with_dependencies( 'WCPAY_PLUGINS_PAGE', 'dist/plugins-page', [ 'wp-api-request', 'wp-components' ] );
-		wp_set_script_translations( 'WCPAY_PLUGINS_PAGE', 'woocommerce-payments' );
+		WooPayments::register_script_with_dependencies( 'WCPAY_PLUGINS_PAGE', 'dist/plugins-page', [ 'wp-api-request', 'wp-components' ] );
+		wp_set_script_translations( 'WCPAY_PLUGINS_PAGE', 'woocommerce' );
 
-		WC_Payments_Utils::register_style(
+		Utils::register_style(
 			'WCPAY_PLUGINS_PAGE',
 			plugins_url( 'dist/plugins-page.css', WCPAY_PLUGIN_FILE ),
 			[ 'wp-components', 'wc-components' ],
-			WC_Payments::get_file_version( 'dist/plugins-page.css' ),
+			WooPayments::get_file_version( 'dist/plugins-page.css' ),
 			'all'
 		);
 
-		WC_Payments::register_script_with_dependencies( 'WCPAY_WC_PAYMENTS_SETTINGS_SPOTLIGHT', 'dist/wc-payments-settings-spotlight' );
-		wp_set_script_translations( 'WCPAY_WC_PAYMENTS_SETTINGS_SPOTLIGHT', 'woocommerce-payments' );
+		WooPayments::register_script_with_dependencies( 'WCPAY_WC_PAYMENTS_SETTINGS_SPOTLIGHT', 'dist/wc-payments-settings-spotlight' );
+		wp_set_script_translations( 'WCPAY_WC_PAYMENTS_SETTINGS_SPOTLIGHT', 'woocommerce' );
 
-		WC_Payments_Utils::register_style(
+		Utils::register_style(
 			'WCPAY_WC_PAYMENTS_SETTINGS_SPOTLIGHT',
 			plugins_url( 'dist/wc-payments-settings-spotlight.css', WCPAY_PLUGIN_FILE ),
 			[],
-			WC_Payments::get_file_version( 'dist/wc-payments-settings-spotlight.css' ),
+			WooPayments::get_file_version( 'dist/wc-payments-settings-spotlight.css' ),
 			'all'
 		);
 
-		WC_Payments::register_script_with_dependencies( 'WCPAY_REVIEW_PROMPT', 'dist/wc-payments-review-prompt' );
-		wp_set_script_translations( 'WCPAY_REVIEW_PROMPT', 'woocommerce-payments' );
+		WooPayments::register_script_with_dependencies( 'WCPAY_REVIEW_PROMPT', 'dist/wc-payments-review-prompt' );
+		wp_set_script_translations( 'WCPAY_REVIEW_PROMPT', 'woocommerce' );
 
-		WC_Payments_Utils::register_style(
+		Utils::register_style(
 			'WCPAY_REVIEW_PROMPT',
 			plugins_url( 'dist/wc-payments-review-prompt.css', WCPAY_PLUGIN_FILE ),
 			[],
-			WC_Payments::get_file_version( 'dist/wc-payments-review-prompt.css' ),
+			WooPayments::get_file_version( 'dist/wc-payments-review-prompt.css' ),
 			'all'
 		);
 	}
@@ -751,7 +768,7 @@ class WC_Payments_Admin {
 
 		// Enqueue the admin settings assets on any WCPay settings page.
 		// We also need to enqueue and localize on the multi-currency tab.
-		if ( WC_Payments_Utils::is_payments_settings_page() || 'wcpay_multi_currency' === $current_tab ) {
+		if ( Utils::is_payments_settings_page() || 'wcpay_multi_currency' === $current_tab ) {
 			// Localize before actually enqueuing to avoid unnecessary settings generation.
 			// Most importantly, the destructive error transient handling.
 			wp_localize_script(
@@ -766,7 +783,7 @@ class WC_Payments_Admin {
 		}
 
 		// Enqueue the onboarding scripts if the user is on the onboarding page.
-		if ( WC_Payments_Utils::is_onboarding_page() ) {
+		if ( Utils::is_onboarding_page() ) {
 			wp_localize_script(
 				'WCPAY_ONBOARDING_SETTINGS',
 				'wcpayOnboardingSettings',
@@ -798,7 +815,7 @@ class WC_Payments_Admin {
 		$tos_agreement_required = (
 			$this->is_tos_agreement_required() &&
 			(
-				WC_Payments_Utils::is_payments_settings_page() ||
+				Utils::is_payments_settings_page() ||
 
 				// Or a WC Admin page?
 				// Note: Merchants can navigate from analytics to payments w/o reload,
@@ -815,7 +832,7 @@ class WC_Payments_Admin {
 				'WCPAY_TOS',
 				'wcpay_tos_settings',
 				[
-					'settingsUrl'          => WC_Payments_Admin_Settings::get_settings_url(),
+					'settingsUrl'          => AdminSettings::get_settings_url(),
 					'tosAgreementRequired' => $tos_agreement_required,
 					'tosAgreementDeclined' => $tos_agreement_declined,
 					'trackStripeConnected' => $track_stripe_connected,
@@ -847,22 +864,22 @@ class WC_Payments_Admin {
 		if ( in_array( $screen->id, [ 'shop_order', 'woocommerce_page_wc-orders' ], true ) ) {
 			$order = wc_get_order();
 
-			if ( $order && strpos( $order->get_payment_method(), WC_Payment_Gateway_WCPay::GATEWAY_ID ) !== false ) {
+			if ( $order && strpos( $order->get_payment_method(), Gateway::GATEWAY_ID ) !== false ) {
 				$refund_amount = $order->get_remaining_refund_amount();
 
 				// Check if the order's test mode meta matches the site's current test mode state.
 				// E.g. order and site are both in test mode, or both in live mode.
-				$order_mode = $order->get_meta( WC_Payments_Order_Service::WCPAY_MODE_META_KEY );
+				$order_mode = $order->get_meta( OrderService::WCPAY_MODE_META_KEY );
 				if ( '' === $order_mode ) {
 					// If the order doesn't have a mode set, assume it was created before the order mode meta was added (< 6.9 PR#7651) and return null.
 					$order_test_mode_match = null;
 				} else {
 					$order_test_mode_match = (
-						\WCPay\Constants\Order_Mode::PRODUCTION === $order_mode &&
-						WC_Payments::mode()->is_live()
+						\Automattic\WooCommerce\Internal\WooPayments\Constants\OrderMode::PRODUCTION === $order_mode &&
+						WooPayments::mode()->is_live()
 					) || (
-						\WCPay\Constants\Order_Mode::TEST === $order_mode &&
-						WC_Payments::mode()->is_test()
+						\Automattic\WooCommerce\Internal\WooPayments\Constants\OrderMode::TEST === $order_mode &&
+						WooPayments::mode()->is_test()
 					);
 				}
 
@@ -871,14 +888,14 @@ class WC_Payments_Admin {
 					'wcpay_order_config',
 					[
 						'disableManualRefunds'  => ! $this->wcpay_gateway->has_refund_failed( $order ),
-						'manualRefundsTip'      => __( 'Refunding manually requires reimbursing your customer offline via cash, check, etc. The refund amounts entered here will only be used to balance your analytics.', 'woocommerce-payments' ),
+						'manualRefundsTip'      => __( 'Refunding manually requires reimbursing your customer offline via cash, check, etc. The refund amounts entered here will only be used to balance your analytics.', 'woocommerce' ),
 						'refundAmount'          => $refund_amount,
 						'formattedRefundAmount' => wp_strip_all_tags( wc_price( $refund_amount, [ 'currency' => $order->get_currency() ] ) ),
 						'refundedAmount'        => $order->get_total_refunded(),
 						'canRefund'             => $this->wcpay_gateway->can_refund_order( $order ),
 						'chargeId'              => $this->order_service->get_charge_id_for_order( $order ),
 						'hasOpenAuthorization'  => $this->order_service->has_open_authorization( $order ),
-						'testMode'              => \WCPay\Constants\Order_Mode::TEST === $order->get_meta( WC_Payments_Order_Service::WCPAY_MODE_META_KEY ),
+						'testMode'              => \Automattic\WooCommerce\Internal\WooPayments\Constants\OrderMode::TEST === $order->get_meta( OrderService::WCPAY_MODE_META_KEY ),
 						'orderTestModeMatch'    => $order_test_mode_match,
 					]
 				);
@@ -889,7 +906,7 @@ class WC_Payments_Admin {
 				);
 
 				wp_enqueue_script( 'WCPAY_ADMIN_ORDER_ACTIONS' );
-				WC_Payments_Utils::enqueue_style( 'WCPAY_ADMIN_ORDER_ACTIONS' );
+				Utils::enqueue_style( 'WCPAY_ADMIN_ORDER_ACTIONS' );
 			}
 		}
 	}
@@ -905,7 +922,7 @@ class WC_Payments_Admin {
 			'plugins-page/plugins-page-wrapper.php',
 			[],
 			'',
-			WCPAY_ABSPATH . 'templates/'
+			WCPAY_ABSPATH . '../templates/'
 		);
 	}
 
@@ -924,8 +941,8 @@ class WC_Payments_Admin {
 			return $this->wcpay_js_settings;
 		}
 
-		$error_message = get_transient( WC_Payments_Account::ERROR_MESSAGE_TRANSIENT );
-		delete_transient( WC_Payments_Account::ERROR_MESSAGE_TRANSIENT );
+		$error_message = get_transient( Account::ERROR_MESSAGE_TRANSIENT );
+		delete_transient( Account::ERROR_MESSAGE_TRANSIENT );
 
 		/**
 		 * This is a workaround to pass the current user's email address to WCPay's settings until we do not need to rely
@@ -969,26 +986,26 @@ class WC_Payments_Admin {
 
 		$test_mode = false;
 		try {
-			$test_mode = WC_Payments::mode()->is_test();
+			$test_mode = WooPayments::mode()->is_test();
 		} catch ( Exception $e ) {
 			Logger::log( sprintf( 'WooPayments JS settings: Could not determine if the gateway should process payments in test mode! Message: %s', $e->getMessage() ), 'warning' );
 		}
 
 		$test_mode_onboarding = false;
 		try {
-			$test_mode_onboarding = WC_Payments::mode()->is_test_mode_onboarding();
+			$test_mode_onboarding = WooPayments::mode()->is_test_mode_onboarding();
 		} catch ( Exception $e ) {
 			Logger::log( sprintf( 'WooPayments JS settings: Could not determine if we should onboard accounts in test mode! Message: %s', $e->getMessage() ), 'warning' );
 		}
 
 		$dev_mode = false;
 		try {
-			$dev_mode = WC_Payments::mode()->is_dev();
+			$dev_mode = WooPayments::mode()->is_dev();
 		} catch ( Exception $e ) {
 			Logger::log( sprintf( 'WooPayments JS settings: Could not determine if the gateway should be in dev mode! Message: %s', $e->getMessage() ), 'warning' );
 		}
 
-		$connect_url       = WC_Payments_Account::get_connect_url();
+		$connect_url       = Account::get_connect_url();
 		$connect_incentive = $this->incentives_service->get_connect_incentive();
 		// If we have an incentive ID, attach it to the connect URL.
 		if ( ! empty( $connect_incentive['id'] ) ) {
@@ -1002,10 +1019,10 @@ class WC_Payments_Admin {
 		$this->wcpay_js_settings = [
 			'version'                            => WCPAY_VERSION_NUMBER,
 			'connectUrl'                         => $connect_url,
-			'overviewUrl'                        => WC_Payments_Account::get_overview_page_url(),
+			'overviewUrl'                        => Account::get_overview_page_url(),
 			'connect'                            => [
 				'country'            => WC()->countries->get_base_country(),
-				'availableCountries' => WC_Payments_Utils::supported_countries(),
+				'availableCountries' => Utils::supported_countries(),
 				'availableStates'    => WC()->countries->get_states(),
 			],
 			'connectIncentive'                   => $connect_incentive,
@@ -1013,14 +1030,14 @@ class WC_Payments_Admin {
 			'testModeOnboarding'                 => $test_mode_onboarding,
 			'testMode'                           => $test_mode,
 			// Set this flag for use in the front-end to alter messages and notices if on-boarding has been disabled.
-			'onBoardingDisabled'                 => WC_Payments_Account::is_on_boarding_disabled(),
+			'onBoardingDisabled'                 => Account::is_on_boarding_disabled(),
 			'onboardingFieldsData'               => $account_is_valid ? null : $this->onboarding_service->get_fields_data( get_user_locale() ),
 			'onboardingEmbeddedKycInProgress'    => $this->onboarding_service->is_embedded_kyc_in_progress(),
 			'errorMessage'                       => $error_message,
 			'featureFlags'                       => $this->get_frontend_feature_flags(),
 			'isSubscriptionsActive'              => class_exists( 'WC_Subscriptions' ) && version_compare( WC_Subscriptions::$version, '2.2.0', '>=' ),
 			// Used in the settings page by the AccountFees component.
-			'zeroDecimalCurrencies'              => WC_Payments_Utils::zero_decimal_currencies(),
+			'zeroDecimalCurrencies'              => Utils::zero_decimal_currencies(),
 			'fraudServices'                      => $this->fraud_service->get_fraud_services_config(),
 			'isJetpackConnected'                 => $this->account->has_working_jetpack_connection(),
 			'isJetpackIdcActive'                 => Jetpack_Identity_Crisis::has_identity_crisis(),
@@ -1032,12 +1049,12 @@ class WC_Payments_Admin {
 			'accountEmail'                       => $this->account->get_account_email(),
 			'accountDetails'                     => $this->account->get_account_details(),
 			'showUpdateDetailsTask'              => $this->get_should_show_update_business_details_task( $account_status_data ),
-			'wpcomReconnectUrl'                  => $this->payments_api_client->is_server_connected() && ! $this->payments_api_client->has_server_connection_owner() ? WC_Payments_Account::get_wpcom_reconnect_url() : null,
+			'wpcomReconnectUrl'                  => $this->payments_api_client->is_server_connected() && ! $this->payments_api_client->has_server_connection_owner() ? Account::get_wpcom_reconnect_url() : null,
 			'multiCurrencySetup'                 => [
 				'isSetupCompleted' => filter_var( get_option( 'wcpay_multi_currency_setup_completed' ), FILTER_VALIDATE_BOOLEAN ) ? 'yes' : 'no',
 			],
-			'isMultiCurrencyEnabled'             => WC_Payments_Features::is_customer_multi_currency_enabled(),
-			'shouldUseExplicitPrice'             => WC_Payments_Explicit_Price_Formatter::should_output_explicit_price(),
+			'isMultiCurrencyEnabled'             => \Automattic\WooCommerce\Internal\WooPayments\Features::is_customer_multi_currency_enabled(),
+			'shouldUseExplicitPrice'             => ExplicitPriceFormatter::should_output_explicit_price(),
 			'overviewTasksVisibility'            => [
 				'dismissedTodoTasks'     => get_option( 'woocommerce_dismissed_todo_tasks', [] ),
 				'deletedTodoTasks'       => get_option( 'woocommerce_deleted_todo_tasks', [] ),
@@ -1048,27 +1065,27 @@ class WC_Payments_Admin {
 			'restUrl'                            => get_rest_url( null, '' ), // rest url to concatenate when merchant use Plain permalinks.
 			'siteLogoUrl'                        => $site_logo_url,
 			'fraudProtection'                    => [
-				'isWelcomeTourDismissed' => WC_Payments_Features::is_fraud_protection_welcome_tour_dismissed(),
+				'isWelcomeTourDismissed' => \Automattic\WooCommerce\Internal\WooPayments\Features::is_fraud_protection_welcome_tour_dismissed(),
 			],
 			'accountDefaultCurrency'             => $this->account->get_account_default_currency(),
 			'storeCurrency'                      => get_option( 'woocommerce_currency' ),
-			'isWooPayStoreCountryAvailable'      => WooPay_Utilities::is_store_country_available(),
+			'isWooPayStoreCountryAvailable'      => WooPayUtilities::is_store_country_available(),
 			'woopayLastDisableDate'              => $this->wcpay_gateway->get_option( 'platform_checkout_last_disable_date' ),
-			'isStripeBillingEnabled'             => WC_Payments_Features::is_stripe_billing_enabled(),
-			'isStripeBillingEligible'            => WC_Payments_Features::is_stripe_billing_eligible(),
+			'isStripeBillingEnabled'             => \Automattic\WooCommerce\Internal\WooPayments\Features::is_stripe_billing_enabled(),
+			'isStripeBillingEligible'            => \Automattic\WooCommerce\Internal\WooPayments\Features::is_stripe_billing_eligible(),
 			'storeName'                          => get_bloginfo( 'name' ),
-			'isNextDepositNoticeDismissed'       => WC_Payments_Features::is_next_deposit_notice_dismissed(),
+			'isNextDepositNoticeDismissed'       => \Automattic\WooCommerce\Internal\WooPayments\Features::is_next_deposit_notice_dismissed(),
 			'isInstantDepositNoticeDismissed'    => get_option( 'wcpay_instant_deposit_notice_dismissed', false ),
 			'instantDepositsPreviouslyEligible'  => get_option( 'wcpay_instant_deposits_previously_eligible', false ),
 			'dismissedDuplicateNotices'          => get_option( 'wcpay_duplicate_payment_method_notices_dismissed', [] ),
-			'isConnectionSuccessModalDismissed'  => get_option( WC_Payments_Onboarding_Service::ONBOARDING_CONNECTION_SUCCESS_MODAL_OPTION, false ),
+			'isConnectionSuccessModalDismissed'  => get_option( OnboardingService::ONBOARDING_CONNECTION_SUCCESS_MODAL_OPTION, false ),
 			'isOverviewSurveySubmitted'          => get_option( 'wcpay_survey_payment_overview_submitted', false ),
 			'trackingInfo'                       => $this->account->get_tracking_info(),
 			'lifetimeTPV'                        => $this->account->get_lifetime_total_payment_volume(),
-			'defaultExpressCheckoutBorderRadius' => WC_Payments_Express_Checkout_Button_Handler::DEFAULT_BORDER_RADIUS_IN_PX,
-			'isWooPayGlobalThemeSupportEligible' => WC_Payments_Features::is_woopay_global_theme_support_eligible(),
-			'woopayAppearance'                   => WC_Payments_Styles_Cache::get_woopay_appearance(),
-			'woopayFontRules'                    => WC_Payments_Styles_Cache::get_woopay_font_rules(),
+			'defaultExpressCheckoutBorderRadius' => ExpressCheckoutButtonHandler::DEFAULT_BORDER_RADIUS_IN_PX,
+			'isWooPayGlobalThemeSupportEligible' => \Automattic\WooCommerce\Internal\WooPayments\Features::is_woopay_global_theme_support_eligible(),
+			'woopayAppearance'                   => StylesCache::get_woopay_appearance(),
+			'woopayFontRules'                    => StylesCache::get_woopay_font_rules(),
 			'dateFormat'                         => wc_date_format(),
 			'timeFormat'                         => get_option( 'time_format' ),
 			'formattedStoreAddress'              => WC()->countries->get_formatted_address(
@@ -1121,7 +1138,7 @@ class WC_Payments_Admin {
 				'paymentTimeline' => self::version_compare( WC_ADMIN_VERSION_NUMBER, '1.4.0', '>=' ),
 				'customSearch'    => self::version_compare( WC_ADMIN_VERSION_NUMBER, '1.3.0', '>=' ),
 			],
-			WC_Payments_Features::to_array()
+			\Automattic\WooCommerce\Internal\WooPayments\Features::to_array()
 		);
 	}
 
@@ -1252,8 +1269,8 @@ class WC_Payments_Admin {
 	 *
 	 * IMPORTANT: The logic should be kept in sync with the one in maybe_redirect_from_connect_page to avoid loops.
 	 *
-	 * @see WC_Payments_Account::maybe_redirect_from_overview_page() for overview page handling.
-	 * @see WC_Payments_Account::maybe_handle_onboarding() for connect links handling.
+	 * @see Account::maybe_redirect_from_overview_page() for overview page handling.
+	 * @see Account::maybe_handle_onboarding() for connect links handling.
 	 *
 	 * @return bool True if a redirection happened, false otherwise.
 	 */
@@ -1286,7 +1303,7 @@ class WC_Payments_Admin {
 			$this->account->redirect_to_onboarding_welcome_page(
 				sprintf(
 				/* translators: 1: WooPayments. */
-					__( 'Please <b>complete your %1$s setup</b> to continue using it.', 'woocommerce-payments' ),
+					__( 'Please <b>complete your %1$s setup</b> to continue using it.', 'woocommerce' ),
 					'WooPayments'
 				)
 			);
@@ -1308,11 +1325,11 @@ class WC_Payments_Admin {
 		}
 		?>
 		<div class="wc-payment-gateway-method-name-woopay-wrapper">
-			<?php echo esc_html_e( 'Paid with', 'woocommerce-payments' ) . ' '; ?>
+			<?php echo esc_html_e( 'Paid with', 'woocommerce' ) . ' '; ?>
 			<img alt="WooPay" src="<?php echo esc_url_raw( plugins_url( 'assets/images/payment-methods/woo-short.svg', WCPAY_PLUGIN_FILE ) ); ?>">
 			<?php
 			if ( $order->get_meta( 'last4' ) ) {
-				echo esc_html_e( 'Card ending in', 'woocommerce-payments' ) . ' ';
+				echo esc_html_e( 'Card ending in', 'woocommerce' ) . ' ';
 				echo esc_html( $order->get_meta( 'last4' ) );
 			}
 			?>
@@ -1328,7 +1345,7 @@ class WC_Payments_Admin {
 	 */
 	public function display_wcpay_transaction_fee( $order_id ) {
 		$order = wc_get_order( $order_id );
-		if ( ! $order || Intent_Status::REQUIRES_CAPTURE === $order->get_meta( WC_Payments_Order_Service::INTENTION_STATUS_META_KEY ) ) {
+		if ( ! $order || IntentStatus::REQUIRES_CAPTURE === $order->get_meta( OrderService::INTENTION_STATUS_META_KEY ) ) {
 			return;
 		}
 
@@ -1346,12 +1363,12 @@ class WC_Payments_Admin {
 					echo wc_help_tip(
 						sprintf(
 							/* translators: %s: WooPayments */
-							__( 'This represents the fee %s collects for the transaction.', 'woocommerce-payments' ),
+							__( 'This represents the fee %s collects for the transaction.', 'woocommerce' ),
 							'WooPayments'
 						)
 					);
 				?>
-				<?php esc_html_e( 'Transaction Fee:', 'woocommerce-payments' ); ?>
+				<?php esc_html_e( 'Transaction Fee:', 'woocommerce' ); ?>
 			</td>
 			<td width="1%"></td>
 			<td class="total">
@@ -1441,11 +1458,11 @@ class WC_Payments_Admin {
 	 * @return int The number of disputes which need a response.
 	 */
 	private function get_disputes_awaiting_response_count() {
-		$test_mode = WC_Payments::mode()->is_test();
-		$cache_key = $test_mode ? Database_Cache::DISPUTE_STATUS_COUNTS_KEY_TEST_MODE : Database_Cache::DISPUTE_STATUS_COUNTS_KEY;
+		$test_mode = WooPayments::mode()->is_test();
+		$cache_key = $test_mode ? DatabaseCache::DISPUTE_STATUS_COUNTS_KEY_TEST_MODE : DatabaseCache::DISPUTE_STATUS_COUNTS_KEY;
 
 		$send_callback = function () {
-			$request = Request::get( WC_Payments_API_Client::DISPUTES_API . '/status_counts' );
+			$request = Request::get( ApiClient::DISPUTES_API . '/status_counts' );
 			$request->assign_hook( 'wcpay_get_dispute_status_counts' );
 			return $request->send();
 		};
@@ -1471,11 +1488,11 @@ class WC_Payments_Admin {
 	 * @return int The number of uncaptured transactions.
 	 */
 	private function get_uncaptured_transactions_count() {
-		$test_mode = WC_Payments::mode()->is_test();
-		$cache_key = $test_mode ? DATABASE_CACHE::AUTHORIZATION_SUMMARY_KEY_TEST_MODE : DATABASE_CACHE::AUTHORIZATION_SUMMARY_KEY;
+		$test_mode = WooPayments::mode()->is_test();
+		$cache_key = $test_mode ? DatabaseCache::AUTHORIZATION_SUMMARY_KEY_TEST_MODE : DatabaseCache::AUTHORIZATION_SUMMARY_KEY;
 
 		$send_callback         = function () {
-			$request = Request::get( WC_Payments_API_Client::AUTHORIZATIONS_API . '/summary' );
+			$request = Request::get( ApiClient::AUTHORIZATIONS_API . '/summary' );
 			$request->assign_hook( 'wc_pay_get_authorizations_summary' );
 			return $request->send();
 		};
@@ -1650,3 +1667,5 @@ class WC_Payments_Admin {
 		echo '<div id="wcpay-review-prompt"></div>';
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Admin', false ) || \class_alias( Admin::class, 'WC_Payments_Admin', false );

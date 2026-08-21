@@ -61,7 +61,7 @@ const getStatusChangeTimelineItem = ( event, status ) => {
 				// translators: %s new status, for example Authorized, Refunded, etc
 				__(
 					'Payment status changed to <strong>%s</strong>.',
-					'woocommerce-payments'
+					'woocommerce'
 				),
 				status
 			),
@@ -96,12 +96,12 @@ const getDepositTimelineItem = (
 				? // translators: %1$s - formatted amount, %2$s - payout arrival date, <a> - link to the payout
 				  __(
 						'%1$s was added to your <a>%2$s payout</a>.',
-						'woocommerce-payments'
+						'woocommerce'
 				  )
 				: // translators: %1$s - formatted amount, %2$s - payout arrival date, <a> - link to the payout
 				  __(
 						'%1$s was deducted from your <a>%2$s payout</a>.',
-						'woocommerce-payments'
+						'woocommerce'
 				  ),
 			formattedAmount,
 			formatDateTimeFromTimestamp( event.deposit.arrival_date )
@@ -122,12 +122,12 @@ const getDepositTimelineItem = (
 				? // translators: %s - formatted amount
 				  __(
 						'%s will be added to a future payout.',
-						'woocommerce-payments'
+						'woocommerce'
 				  )
 				: // translators: %s - formatted amount
 				  __(
 						'%s will be deducted from a future payout.',
-						'woocommerce-payments'
+						'woocommerce'
 				  ),
 			formattedAmount
 		);
@@ -157,7 +157,7 @@ const getFinancingPaydownTimelineItem = ( event, formattedAmount, body ) => {
 			// translators: %1$s - formatted amount, %2$s - payout arrival date, <a> - link to the payout
 			__(
 				'%1$s was subtracted from your <a>%2$s payout</a>.',
-				'woocommerce-payments'
+				'woocommerce'
 			),
 			formattedAmount,
 			formatDateTimeFromTimestamp( event.deposit.arrival_date )
@@ -177,7 +177,7 @@ const getFinancingPaydownTimelineItem = ( event, formattedAmount, body ) => {
 		headline = sprintf(
 			__(
 				'%s will be subtracted from a future payout.',
-				'woocommerce-payments'
+				'woocommerce'
 			),
 			formattedAmount
 		);
@@ -317,7 +317,7 @@ const formatNetString = ( event ) => {
 export const composeNetString = ( event ) => {
 	return sprintf(
 		/* translators: %s is a monetary amount */
-		__( 'Net payout: %s', 'woocommerce-payments' ),
+		__( 'Net payout: %s', 'woocommerce' ),
 		formatNetString( event )
 	);
 };
@@ -344,7 +344,7 @@ export const composeTaxString = ( event ) => {
 
 	return sprintf(
 		/* translators: 1: tax description 2: tax percentage 3: tax amount */
-		__( 'Tax%1$s%2$s: %3$s', 'woocommerce-payments' ),
+		__( 'Tax%1$s%2$s: %3$s', 'woocommerce' ),
 		taxDescription,
 		taxPercentage,
 		formattedTaxAmount
@@ -355,7 +355,7 @@ export const composeFeeString = ( event ) => {
 	if ( ! event.fee_rates ) {
 		return sprintf(
 			/* translators: %s is a monetary amount */
-			__( 'Fee: %s', 'woocommerce-payments' ),
+			__( 'Fee: %s', 'woocommerce' ),
 			formatCurrency( event.fee, event.currency )
 		);
 	}
@@ -368,8 +368,8 @@ export const composeFeeString = ( event ) => {
 	} = event.fee_rates;
 
 	const baseFeeLabel = isBaseFeeOnly( event )
-		? __( 'Base fee', 'woocommerce-payments' )
-		: __( 'Fee', 'woocommerce-payments' );
+		? __( 'Base fee', 'woocommerce' )
+		: __( 'Fee', 'woocommerce' );
 
 	// Get the appropriate fee amounts and currencies
 	let feeAmount, feeCurrency, baseFee, baseFeeCurrency;
@@ -461,11 +461,11 @@ export const composeFXString = ( event ) => {
 // Human-readable labels for Stripe's fixed refund reason enum. Free-text
 // merchant reasons fall through and are shown as entered.
 const refundReasonLabels = {
-	duplicate: __( 'Duplicate', 'woocommerce-payments' ),
-	fraudulent: __( 'Fraudulent', 'woocommerce-payments' ),
+	duplicate: __( 'Duplicate', 'woocommerce' ),
+	fraudulent: __( 'Fraudulent', 'woocommerce' ),
 	requested_by_customer: __(
 		'Requested by customer',
-		'woocommerce-payments'
+		'woocommerce'
 	),
 };
 
@@ -476,7 +476,7 @@ const getRefundReason = ( event ) => {
 	const reason = refundReasonLabels[ event.reason ] ?? event.reason;
 	return sprintf(
 		/* translators: %s is the reason the refund was issued */
-		__( 'Reason: %s', 'woocommerce-payments' ),
+		__( 'Reason: %s', 'woocommerce' ),
 		reason
 	);
 };
@@ -488,7 +488,7 @@ const getRefundTrackingDetails = ( event ) => {
 				/* translators: %s is a trcking reference number */
 				__(
 					'Acquirer Reference Number (ARN) %s',
-					'woocommerce-payments'
+					'woocommerce'
 				),
 				event.acquirer_reference_number
 		  )
@@ -501,17 +501,17 @@ const getRefundFailureReason = ( event ) => {
 		case 'expired_or_canceled_card':
 			return __(
 				'the card being expired or canceled.',
-				'woocommerce-payments'
+				'woocommerce'
 			);
 		case 'lost_or_stolen_card':
 			return __(
 				'the card being lost or stolen.',
-				'woocommerce-payments'
+				'woocommerce'
 			);
 		case 'unknown':
 			return __(
 				'the card being lost or stolen.',
-				'woocommerce-payments'
+				'woocommerce'
 			);
 	}
 };
@@ -543,16 +543,16 @@ export const feeBreakdown = ( event ) => {
 		base: ( () => {
 			if ( isCapped ) {
 				/* translators: %2$s is the capped fee */
-				return __( 'Base fee: capped at %2$s', 'woocommerce-payments' );
+				return __( 'Base fee: capped at %2$s', 'woocommerce' );
 			}
 
 			if ( fixedRate !== 0 ) {
 				/* translators: %1$s% is the fee percentage and %2$s is the fixed rate */
-				return __( 'Base fee: %1$s%% + %2$s', 'woocommerce-payments' );
+				return __( 'Base fee: %1$s%% + %2$s', 'woocommerce' );
 			}
 
 			/* translators: %1$s% is the fee percentage */
-			return __( 'Base fee: %1$s%%', 'woocommerce-payments' );
+			return __( 'Base fee: %1$s%%', 'woocommerce' );
 		} )(),
 
 		'additional-international':
@@ -560,50 +560,50 @@ export const feeBreakdown = ( event ) => {
 				? __(
 						/* translators: %1$s% is the fee percentage and %2$s is the fixed rate */
 						'International card fee: %1$s%% + %2$s',
-						'woocommerce-payments'
+						'woocommerce'
 				  )
 				: __(
 						/* translators: %1$s% is the fee percentage */
 						'International card fee: %1$s%%',
-						'woocommerce-payments'
+						'woocommerce'
 				  ),
 		'additional-fx':
 			fixedRate !== 0
 				? __(
 						/* translators: %1$s% is the fee percentage and %2$s is the fixed rate */
 						'Currency conversion fee: %1$s%% + %2$s',
-						'woocommerce-payments'
+						'woocommerce'
 				  )
 				: __(
 						/* translators: %1$s% is the fee percentage */
 						'Currency conversion fee: %1$s%%',
-						'woocommerce-payments'
+						'woocommerce'
 				  ),
 		'additional-wcpay-subscription':
 			fixedRate !== 0
 				? __(
 						/* translators: %1$s% is the fee amount and %2$s is the fixed rate */
 						'Subscription transaction fee: %1$s%% + %2$s',
-						'woocommerce-payments'
+						'woocommerce'
 				  )
 				: __(
 						/* translators: %1$s% is the fee amount */
 						'Subscription transaction fee: %1$s%%',
-						'woocommerce-payments'
+						'woocommerce'
 				  ),
 		'additional-device':
 			fixedRate !== 0
 				? __(
 						/* translators: %1$s% is the fee amount and %2$s is the fixed rate */
 						'Tap to pay transaction fee: %1$s%% + %2$s',
-						'woocommerce-payments'
+						'woocommerce'
 				  )
 				: __(
 						/* translators: %1$s% is the fee amount */
 						'Tap to pay transaction fee: %1$s%%',
-						'woocommerce-payments'
+						'woocommerce'
 				  ),
-		discount: __( 'Discount', 'woocommerce-payments' ),
+		discount: __( 'Discount', 'woocommerce' ),
 	} );
 
 	const storeCurrency = event.transaction_details?.store_currency;
@@ -647,12 +647,12 @@ export const feeBreakdown = ( event ) => {
 				variable:
 					sprintf(
 						/* translators: %s is a percentage number */
-						__( 'Variable fee: %s', 'woocommerce-payments' ),
+						__( 'Variable fee: %s', 'woocommerce' ),
 						percentageRateFormatted
 					) + '%',
 				fixed: sprintf(
 					/* translators: %s is a monetary amount */
-					__( 'Fixed fee: %s', 'woocommerce-payments' ),
+					__( 'Fixed fee: %s', 'woocommerce' ),
 					fixedRateFormatted
 				),
 			};
@@ -699,9 +699,9 @@ const getManualFraudOutcomeTimelineItem = ( event, status ) => {
 
 	const headline = isBlock
 		? // translators: %s: the username that approved the payment, <a> - link to the user
-		  __( 'Payment was blocked by <a>%s</a>', 'woocommerce-payments' )
+		  __( 'Payment was blocked by <a>%s</a>', 'woocommerce' )
 		: // translators: %s: the username that approved the payment, <a> - link to the user
-		  __( 'Payment was approved by <a>%s</a>', 'woocommerce-payments' );
+		  __( 'Payment was approved by <a>%s</a>', 'woocommerce' );
 
 	const icon = isBlock ? (
 		<CrossIcon className="is-error" />
@@ -749,11 +749,11 @@ const getAutomaticFraudOutcomeTimelineItem = ( event, status ) => {
 	const headline = isBlock
 		? __(
 				'Payment was screened by your fraud filters and blocked.',
-				'woocommerce-payments'
+				'woocommerce'
 		  )
 		: __(
 				'Payment was screened by your fraud filters and placed in review.',
-				'woocommerce-payments'
+				'woocommerce'
 		  );
 
 	const icon = isBlock ? (
@@ -800,7 +800,7 @@ const mapEventToTimelineItems = (
 	const disputeNumberLabel = disputeNumber
 		? sprintf(
 				/* translators: %1$d is the dispute's position, %2$d is the total number of disputes on the charge */
-				__( 'Dispute %1$d of %2$d', 'woocommerce-payments' ),
+				__( 'Dispute %1$d of %2$d', 'woocommerce' ),
 				disputeNumber,
 				disputeOrder.total
 		  )
@@ -833,14 +833,14 @@ const mapEventToTimelineItems = (
 			return [
 				getStatusChangeTimelineItem(
 					event,
-					__( 'Started', 'woocommerce-payments' )
+					__( 'Started', 'woocommerce' )
 				),
 			];
 		case 'authorized':
 			return [
 				getStatusChangeTimelineItem(
 					event,
-					__( 'Authorized', 'woocommerce-payments' )
+					__( 'Authorized', 'woocommerce' )
 				),
 				getMainTimelineItem(
 					event,
@@ -848,7 +848,7 @@ const mapEventToTimelineItems = (
 						/* translators: %s is a monetary amount */
 						__(
 							'A payment of %s was successfully authorized.',
-							'woocommerce-payments'
+							'woocommerce'
 						),
 						event.amount,
 						true
@@ -860,7 +860,7 @@ const mapEventToTimelineItems = (
 			return [
 				getStatusChangeTimelineItem(
 					event,
-					__( 'Authorization voided', 'woocommerce-payments' )
+					__( 'Authorization voided', 'woocommerce' )
 				),
 				getMainTimelineItem(
 					event,
@@ -868,7 +868,7 @@ const mapEventToTimelineItems = (
 						__(
 							/* translators: %s is a monetary amount */
 							'Authorization for %s was voided.',
-							'woocommerce-payments'
+							'woocommerce'
 						),
 						event.amount,
 						true
@@ -880,7 +880,7 @@ const mapEventToTimelineItems = (
 			return [
 				getStatusChangeTimelineItem(
 					event,
-					__( 'Authorization expired', 'woocommerce-payments' )
+					__( 'Authorization expired', 'woocommerce' )
 				),
 				getMainTimelineItem(
 					event,
@@ -888,7 +888,7 @@ const mapEventToTimelineItems = (
 						__(
 							/* translators: %s is a monetary amount */
 							'Authorization for %s expired.',
-							'woocommerce-payments'
+							'woocommerce'
 						),
 						event.amount,
 						true
@@ -916,7 +916,7 @@ const mapEventToTimelineItems = (
 			return [
 				getStatusChangeTimelineItem(
 					event,
-					__( 'Paid', 'woocommerce-payments' )
+					__( 'Paid', 'woocommerce' )
 				),
 				getDepositTimelineItem( event, formattedNet, true ),
 				getMainTimelineItem(
@@ -925,7 +925,7 @@ const mapEventToTimelineItems = (
 						/* translators: %s is a monetary amount */
 						__(
 							'A payment of %s was successfully charged.',
-							'woocommerce-payments'
+							'woocommerce'
 						),
 						event.amount_captured,
 						true
@@ -950,8 +950,8 @@ const mapEventToTimelineItems = (
 				getStatusChangeTimelineItem(
 					event,
 					type === 'full_refund'
-						? __( 'Refunded', 'woocommerce-payments' )
-						: __( 'Partial refund', 'woocommerce-payments' )
+						? __( 'Refunded', 'woocommerce' )
+						: __( 'Partial refund', 'woocommerce' )
 				),
 				getDepositTimelineItem( event, depositAmount, false ),
 				getMainTimelineItem(
@@ -960,7 +960,7 @@ const mapEventToTimelineItems = (
 						__(
 							/* translators: %s is a monetary amount */
 							'A payment of %s was successfully refunded.',
-							'woocommerce-payments'
+							'woocommerce'
 						),
 						formattedAmount
 					),
@@ -984,7 +984,7 @@ const mapEventToTimelineItems = (
 						__(
 							/* translators: %s is a monetary amount */
 							'%s refund was attempted but failed due to %s',
-							'woocommerce-payments'
+							'woocommerce'
 						),
 						formattedRefundFailureAmount,
 						getRefundFailureReason( event )
@@ -1001,7 +1001,7 @@ const mapEventToTimelineItems = (
 			return [
 				getStatusChangeTimelineItem(
 					event,
-					__( 'Failed', 'woocommerce-payments' )
+					__( 'Failed', 'woocommerce' )
 				),
 				getMainTimelineItem(
 					event,
@@ -1009,7 +1009,7 @@ const mapEventToTimelineItems = (
 						/* translators: %1$s is the payment amount, %2$s is the failure reason message */
 						__(
 							'A payment of %1$s failed: %2$s.',
-							'woocommerce-payments'
+							'woocommerce'
 						),
 						formatExplicitCurrency( event.amount, event.currency ),
 						paymentFailureMessage
@@ -1020,12 +1020,12 @@ const mapEventToTimelineItems = (
 		case 'dispute_needs_response':
 			let reasonHeadline = __(
 				'Payment disputed',
-				'woocommerce-payments'
+				'woocommerce'
 			);
 			if ( disputeReasons[ event.reason ] ) {
 				reasonHeadline = sprintf(
 					/* translators: %s is a monetary amount */
-					__( 'Payment disputed as %s.', 'woocommerce-payments' ),
+					__( 'Payment disputed as %s.', 'woocommerce' ),
 					disputeReasons[ event.reason ].display
 				);
 			}
@@ -1037,13 +1037,13 @@ const mapEventToTimelineItems = (
 					icon: <InfoOutlineIcon />,
 					headline: __(
 						'No funds have been withdrawn yet.',
-						'woocommerce-payments'
+						'woocommerce'
 					),
 					body: [
 						__(
 							// eslint-disable-next-line max-len
 							"The cardholder's bank is requesting more information to decide whether to return these funds to the cardholder.",
-							'woocommerce-payments'
+							'woocommerce'
 						),
 					],
 				};
@@ -1074,13 +1074,13 @@ const mapEventToTimelineItems = (
 					[
 						sprintf(
 							/* translators: %s is a monetary amount */
-							__( 'Disputed amount: %s', 'woocommerce-payments' ),
+							__( 'Disputed amount: %s', 'woocommerce' ),
 							disputedAmount
 						),
 						composeFXString( event ),
 						sprintf(
 							/* translators: %s is a monetary amount */
-							__( 'Fee: %s', 'woocommerce-payments' ),
+							__( 'Fee: %s', 'woocommerce' ),
 							formatCurrency( event.fee, event.currency )
 						),
 					]
@@ -1091,7 +1091,7 @@ const mapEventToTimelineItems = (
 				withDisputeQualifier(
 					getStatusChangeTimelineItem(
 						event,
-						__( 'Disputed: Needs response', 'woocommerce-payments' )
+						__( 'Disputed: Needs response', 'woocommerce' )
 					)
 				),
 				depositTimelineItem,
@@ -1108,7 +1108,7 @@ const mapEventToTimelineItems = (
 				withDisputeQualifier(
 					getStatusChangeTimelineItem(
 						event,
-						__( 'Disputed: In review', 'woocommerce-payments' )
+						__( 'Disputed: In review', 'woocommerce' )
 					)
 				),
 				withDisputeQualifier(
@@ -1116,7 +1116,7 @@ const mapEventToTimelineItems = (
 						event,
 						__(
 							'Challenge evidence submitted.',
-							'woocommerce-payments'
+							'woocommerce'
 						),
 						<CheckmarkIcon className="is-success" />
 					)
@@ -1138,18 +1138,18 @@ const mapEventToTimelineItems = (
 				withDisputeQualifier(
 					getStatusChangeTimelineItem(
 						event,
-						__( 'Disputed: Won', 'woocommerce-payments' )
+						__( 'Disputed: Won', 'woocommerce' )
 					)
 				),
 				getDepositTimelineItem( event, formattedExplicitTotal, true, [
 					sprintf(
 						/* translators: %s is a monetary amount */
-						__( 'Dispute reversal: %s', 'woocommerce-payments' ),
+						__( 'Dispute reversal: %s', 'woocommerce' ),
 						formatCurrency( event.amount, event.currency )
 					),
 					sprintf(
 						/* translators: %s is a monetary amount */
-						__( 'Fee refund: %s', 'woocommerce-payments' ),
+						__( 'Fee refund: %s', 'woocommerce' ),
 						formatCurrency( Math.abs( event.fee ), event.currency )
 					),
 				] ),
@@ -1158,7 +1158,7 @@ const mapEventToTimelineItems = (
 						event,
 						__(
 							'Dispute won! The bank ruled in your favor.',
-							'woocommerce-payments'
+							'woocommerce'
 						),
 						<NoticeOutlineIcon className="is-success" />
 					)
@@ -1184,7 +1184,7 @@ const mapEventToTimelineItems = (
 						// translators: %s - formatted network cost amount with currency code
 						__(
 							'%s in your account currency',
-							'woocommerce-payments'
+							'woocommerce'
 						),
 						formattedNetworkCost
 				  )
@@ -1195,11 +1195,11 @@ const mapEventToTimelineItems = (
 							event?.reason === 'noncompliant'
 								? __(
 										'Network costs associated with resolving Visa compliance disputes.',
-										'woocommerce-payments'
+										'woocommerce'
 								  )
 								: __(
 										'Network cost for the dispute.',
-										'woocommerce-payments'
+										'woocommerce'
 								  ),
 					  ] )
 					: null;
@@ -1209,7 +1209,7 @@ const mapEventToTimelineItems = (
 				headlineText = __(
 					// eslint-disable-next-line max-len
 					"<strong>Dispute lost.</strong> Visa reviewed the evidence and decided in the customer's favor.",
-					'woocommerce-payments'
+					'woocommerce'
 				);
 			} else {
 				headlineText = bankName
@@ -1217,14 +1217,14 @@ const mapEventToTimelineItems = (
 							__(
 								// eslint-disable-next-line max-len
 								"<strong>Dispute lost.</strong> Your customer's bank, <strong>%s</strong>, reviewed the evidence and decided in the customer's favor.",
-								'woocommerce-payments'
+								'woocommerce'
 							),
 							bankName
 					  )
 					: __(
 							// eslint-disable-next-line max-len
 							"<strong>Dispute lost.</strong> Your customer's bank reviewed the evidence and decided in the customer's favor.",
-							'woocommerce-payments'
+							'woocommerce'
 					  );
 			}
 
@@ -1233,7 +1233,7 @@ const mapEventToTimelineItems = (
 				withDisputeQualifier(
 					getStatusChangeTimelineItem(
 						event,
-						__( 'Disputed: Lost', 'woocommerce-payments' )
+						__( 'Disputed: Lost', 'woocommerce' )
 					)
 				),
 				withDisputeQualifier(
@@ -1254,7 +1254,7 @@ const mapEventToTimelineItems = (
 						event,
 						__(
 							'Dispute inquiry closed. The bank chose not to pursue this dispute.',
-							'woocommerce-payments'
+							'woocommerce'
 						),
 						<NoticeOutlineIcon className="is-success" />
 					)
@@ -1267,7 +1267,7 @@ const mapEventToTimelineItems = (
 						event,
 						__(
 							'The disputed charge has been refunded.',
-							'woocommerce-payments'
+							'woocommerce'
 						),
 						<NoticeOutlineIcon className="is-success" />
 					)
@@ -1283,7 +1283,7 @@ const mapEventToTimelineItems = (
 							sprintf(
 								__(
 									'Loan repayment: <a>Loan %s</a>',
-									'woocommerce-payments'
+									'woocommerce'
 								),
 								event.loan_id
 							),
@@ -1310,7 +1310,7 @@ const mapEventToTimelineItems = (
 			const reportedReason = fraudTypeLabel
 				? sprintf(
 						/* translators: %s is the card network's reported fraud reason, e.g. "Made with stolen card" */
-						__( 'Reported reason: %s', 'woocommerce-payments' ),
+						__( 'Reported reason: %s', 'woocommerce' ),
 						fraudTypeLabel
 				  )
 				: null;
@@ -1321,20 +1321,20 @@ const mapEventToTimelineItems = (
 						event,
 						__(
 							'Early fraud warning resolved',
-							'woocommerce-payments'
+							'woocommerce'
 						)
 					),
 					getMainTimelineItem(
 						event,
 						__(
 							'This early fraud warning is no longer actionable.',
-							'woocommerce-payments'
+							'woocommerce'
 						),
 						<NoticeOutlineIcon />,
 						[
 							__(
 								'The payment was refunded or disputed, so no further action is needed to avoid a dispute.',
-								'woocommerce-payments'
+								'woocommerce'
 							),
 							reportedReason,
 						].filter( Boolean )
@@ -1350,7 +1350,7 @@ const mapEventToTimelineItems = (
 				? createInterpolateElement(
 						__(
 							'Refunding this payment now can prevent a dispute. <link>Refund this payment</link>',
-							'woocommerce-payments'
+							'woocommerce'
 						),
 						{
 							link: (
@@ -1360,25 +1360,25 @@ const mapEventToTimelineItems = (
 				  )
 				: __(
 						'Refunding this payment now can prevent a dispute.',
-						'woocommerce-payments'
+						'woocommerce'
 				  );
 
 			return [
 				getStatusChangeTimelineItem(
 					event,
-					__( 'Early fraud warning', 'woocommerce-payments' )
+					__( 'Early fraud warning', 'woocommerce' )
 				),
 				getMainTimelineItem(
 					event,
 					__(
 						'Payment received an early fraud warning',
-						'woocommerce-payments'
+						'woocommerce'
 					),
 					<NoticeOutlineIcon className="is-warning" />,
 					[
 						__(
 							'The card issuer flagged this payment as likely fraudulent.',
-							'woocommerce-payments'
+							'woocommerce'
 						),
 						reportedReason,
 						refundCta,

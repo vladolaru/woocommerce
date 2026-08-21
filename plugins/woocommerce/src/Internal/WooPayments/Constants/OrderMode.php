@@ -5,7 +5,7 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Constants;
+namespace Automattic\WooCommerce\Internal\WooPayments\Constants;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -16,7 +16,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @phpstan-immutable
  */
-class Order_Mode extends Base_Constant {
+class OrderMode extends BaseConstant {
 	const TEST       = 'test';
 	const PRODUCTION = 'prod';
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Constants\\Order_Mode', false ) || \class_alias( OrderMode::class, 'WCPay\\Constants\\Order_Mode', false );

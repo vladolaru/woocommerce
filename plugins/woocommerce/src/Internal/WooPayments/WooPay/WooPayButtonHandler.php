@@ -8,58 +8,71 @@
  * @package WooCommerce\Payments
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments\WooPay;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
 // TODO: Not sure which of these are needed yet.
-use WCPay\Exceptions\Invalid_Price_Exception;
-use WCPay\Logger;
-use WCPay\Payment_Information;
-use WCPay\WooPay\WooPay_Session;
-use WCPay\WooPay\WooPay_Utilities;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\InvalidPriceException;
+use Automattic\WooCommerce\Internal\WooPayments\Logger;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentInformation;
+use Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPaySession;
+use Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPayUtilities;
+use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\ExpressCheckout\ExpressCheckoutButtonHelper;
+use Automattic\WooCommerce\Internal\WooPayments\Features;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\StylesCache;
+use Automattic\WooCommerce\Internal\WooPayments\Utils;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use WC_Pre_Orders_Cart;
+use WC_Pre_Orders_Product;
+use WC_Product;
+use WC_Subscriptions_Cart;
 
 /**
  * WC_Payments_WooPay_Button_Handler class.
  */
-class WC_Payments_WooPay_Button_Handler {
+class WooPayButtonHandler {
 	/**
 	 * WC_Payments_Account instance to get information about the account
 	 *
-	 * @var WC_Payments_Account
+	 * @var Account
 	 */
 	private $account;
 
 	/**
 	 * WC_Payment_Gateway_WCPay instance.
 	 *
-	 * @var WC_Payment_Gateway_WCPay
+	 * @var Gateway
 	 */
 	private $gateway;
 
 	/**
 	 * WooPay_Utilities instance.
 	 *
-	 * @var WooPay_Utilities
+	 * @var WooPayUtilities
 	 */
 	private $woopay_utilities;
 
 	/**
 	 * Express Checkout Helper instance.
 	 *
-	 * @var WC_Payments_Express_Checkout_Button_Helper
+	 * @var ExpressCheckoutButtonHelper
 	 */
 	private $express_checkout_helper;
 
 	/**
 	 * Initialize class actions.
 	 *
-	 * @param WC_Payments_Account                        $account Account information.
-	 * @param WC_Payment_Gateway_WCPay                   $gateway WCPay gateway.
-	 * @param WooPay_Utilities                           $woopay_utilities WCPay gateway.
-	 * @param WC_Payments_Express_Checkout_Button_Helper $express_checkout_helper Express checkout helper.
+	 * @param Account                        $account Account information.
+	 * @param Gateway                   $gateway WCPay gateway.
+	 * @param WooPayUtilities                           $woopay_utilities WCPay gateway.
+	 * @param ExpressCheckoutButtonHelper $express_checkout_helper Express checkout helper.
 	 */
-	public function __construct( WC_Payments_Account $account, WC_Payment_Gateway_WCPay $gateway, WooPay_Utilities $woopay_utilities, WC_Payments_Express_Checkout_Button_Helper $express_checkout_helper ) {
+	public function __construct( Account $account, Gateway $gateway, WooPayUtilities $woopay_utilities, ExpressCheckoutButtonHelper $express_checkout_helper ) {
 		$this->account                 = $account;
 		$this->gateway                 = $gateway;
 		$this->woopay_utilities        = $woopay_utilities;
@@ -113,9 +126,9 @@ class WC_Payments_WooPay_Button_Handler {
 		}
 
 		// Checks if WooPay is enabled.
-		$this->is_woopay_eligible               = WC_Payments_Features::is_woopay_eligible(); // Feature flag.
+		$this->is_woopay_eligible               = Features::is_woopay_eligible(); // Feature flag.
 		$this->is_woopay_enabled                = 'yes' === $this->gateway->get_option( 'platform_checkout', 'no' );
-		$this->is_woopay_express_button_enabled = WC_Payments_Features::is_woopay_express_checkout_enabled();
+		$this->is_woopay_express_button_enabled = Features::is_woopay_express_checkout_enabled();
 
 		if ( ! $this->is_woopay_enabled() ) {
 			return;
@@ -148,13 +161,13 @@ class WC_Payments_WooPay_Button_Handler {
 		$config['woopayButtonNonce']        = wp_create_nonce( 'woopay_button_nonce' );
 		$config['addToCartNonce']           = wp_create_nonce( 'wcpay-add-to-cart' );
 		$config['shouldShowWooPayButton']   = $this->should_show_woopay_button();
-		$config['woopaySessionEmail']       = WooPay_Session::get_user_email( $user );
+		$config['woopaySessionEmail']       = WooPaySession::get_user_email( $user );
 		$config['woopayIsCountryAvailable'] = $this->woopay_utilities->is_country_available( $this->gateway );
 		$config['woopayAppearance']         = $this->gateway->is_woopay_global_theme_support_enabled()
-			? WC_Payments_Styles_Cache::get_woopay_appearance()
+			? StylesCache::get_woopay_appearance()
 			: null;
 		$config['woopayFontRules']          = $this->gateway->is_woopay_global_theme_support_enabled()
-			? WC_Payments_Styles_Cache::get_woopay_font_rules()
+			? StylesCache::get_woopay_font_rules()
 			: [];
 
 		return $config;
@@ -169,9 +182,9 @@ class WC_Payments_WooPay_Button_Handler {
 			return;
 		}
 
-		WC_Payments::register_script_with_dependencies( 'WCPAY_WOOPAY_EXPRESS_BUTTON', 'dist/woopay-express-button' );
+		WooPayments::register_script_with_dependencies( 'WCPAY_WOOPAY_EXPRESS_BUTTON', 'dist/woopay-express-button' );
 
-		$wcpay_config = rawurlencode( wp_json_encode( WC_Payments::get_wc_payments_checkout()->get_payment_fields_js_config() ) );
+		$wcpay_config = rawurlencode( wp_json_encode( WooPayments::get_wc_payments_checkout()->get_payment_fields_js_config() ) );
 
 		wp_add_inline_script(
 			'WCPAY_WOOPAY_EXPRESS_BUTTON',
@@ -181,11 +194,11 @@ class WC_Payments_WooPay_Button_Handler {
 			'before'
 		);
 
-		wp_set_script_translations( 'WCPAY_WOOPAY_EXPRESS_BUTTON', 'woocommerce-payments' );
+		wp_set_script_translations( 'WCPAY_WOOPAY_EXPRESS_BUTTON', 'woocommerce' );
 
 		wp_enqueue_script( 'WCPAY_WOOPAY_EXPRESS_BUTTON' );
 
-		WC_Payments_Utils::enqueue_style(
+		Utils::enqueue_style(
 			'WCPAY_WOOPAY',
 			plugins_url( 'dist/woopay.css', WCPAY_PLUGIN_FILE ),
 			[],
@@ -202,7 +215,7 @@ class WC_Payments_WooPay_Button_Handler {
 
 		if ( ! $is_nonce_valid ) {
 			wp_send_json_error(
-				__( 'You aren’t authorized to do that.', 'woocommerce-payments' ),
+				__( 'You aren’t authorized to do that.', 'woocommerce' ),
 				403
 			);
 		}
@@ -349,7 +362,7 @@ class WC_Payments_WooPay_Button_Handler {
 		<div id="wcpay-woopay-button" data-product_page=<?php echo esc_attr( $this->express_checkout_helper->is_product() ); ?>>
 			<div
 				class="woopay-express-button is-placeholder"
-				aria-label="<?php esc_attr_e( 'WooPay', 'woocommerce-payments' ); ?>"
+				aria-label="<?php esc_attr_e( 'WooPay', 'woocommerce' ); ?>"
 				data-type="<?php echo esc_attr( $settings['type'] ); ?>"
 				data-theme="<?php echo esc_attr( $settings['theme'] ); ?>"
 				data-size="<?php echo esc_attr( $settings['size'] ); ?>"
@@ -436,3 +449,5 @@ class WC_Payments_WooPay_Button_Handler {
 		return apply_filters( 'wcpay_platform_checkout_button_are_cart_items_supported', $is_supported );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_WooPay_Button_Handler', false ) || \class_alias( WooPayButtonHandler::class, 'WC_Payments_WooPay_Button_Handler', false );

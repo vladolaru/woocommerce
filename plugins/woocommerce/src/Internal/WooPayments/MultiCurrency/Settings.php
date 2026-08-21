@@ -5,7 +5,7 @@
  * @package WooCommerce\Admin
  */
 
-namespace WCPay\MultiCurrency;
+namespace Automattic\WooCommerce\Internal\WooPayments\MultiCurrency;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -43,7 +43,7 @@ class Settings extends \WC_Settings_Page {
 	public function __construct( MultiCurrency $multi_currency ) {
 		$this->multi_currency = $multi_currency;
 		$this->id             = $this->multi_currency->id;
-		$this->label          = _x( 'Multi-currency', 'Settings tab label', 'woocommerce-payments' );
+		$this->label          = _x( 'Multi-currency', 'Settings tab label', 'woocommerce' );
 
 		parent::__construct();
 	}
@@ -93,3 +93,5 @@ class Settings extends \WC_Settings_Page {
 		}
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\MultiCurrency\\Settings', false ) || \class_alias( Settings::class, 'WCPay\\MultiCurrency\\Settings', false );

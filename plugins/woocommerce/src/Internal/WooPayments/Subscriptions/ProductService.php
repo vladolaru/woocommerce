@@ -5,17 +5,28 @@
  * @package WooCommerce\Payments
  */
 
-use WCPay\Exceptions\API_Exception;
-use WCPay\Logger;
+namespace Automattic\WooCommerce\Internal\WooPayments\Subscriptions;
+
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
+use Automattic\WooCommerce\Internal\WooPayments\Logger;
+use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\Compatibility\Subscriptions\SubscriptionsUtilities;
+use Automattic\WooCommerce\Internal\WooPayments\Features;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use Exception;
+use WC_Product;
+use WC_Product_Variable;
+use WC_Subscriptions_Product;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * Class handling any subscription product functionality
  */
-class WC_Payments_Product_Service {
+class ProductService {
 
-	use WC_Payments_Subscriptions_Utilities;
+	use SubscriptionsUtilities;
 
 	/**
 	 * The product meta key used to store the product data we last sent to WC Pay as a hash. Used to compare current WC product data with WC Pay data.
@@ -62,14 +73,14 @@ class WC_Payments_Product_Service {
 	/**
 	 * Client for making requests to the WooCommerce Payments API
 	 *
-	 * @var WC_Payments_API_Client
+	 * @var ApiClient
 	 */
 	private $payments_api_client;
 
 	/**
 	 * Account service.
 	 *
-	 * @var WC_Payments_Account
+	 * @var Account
 	 */
 	private $account;
 
@@ -90,10 +101,10 @@ class WC_Payments_Product_Service {
 	/**
 	 * Constructor.
 	 *
-	 * @param WC_Payments_API_Client $payments_api_client Payments API client.
-	 * @param WC_Payments_Account    $account Account service.
+	 * @param ApiClient $payments_api_client Payments API client.
+	 * @param Account    $account Account service.
 	 */
-	public function __construct( WC_Payments_API_Client $payments_api_client, WC_Payments_Account $account ) {
+	public function __construct( ApiClient $payments_api_client, Account $account ) {
 		$this->payments_api_client = $payments_api_client;
 		$this->account             = $account;
 	}
@@ -109,12 +120,12 @@ class WC_Payments_Product_Service {
 		 * deleting a subscription product on a staging site would delete the product record at Stripe and that product
 		 * would be in use for the live site.
 		 */
-		if ( WC_Payments_Subscriptions::is_duplicate_site() ) {
+		if ( Subscriptions::is_duplicate_site() ) {
 			return;
 		}
 
 		// Only create, update and restore/unarchive WCPay Subscription products when Stripe Billing is active.
-		if ( WC_Payments_Features::should_use_stripe_billing() ) {
+		if ( Features::should_use_stripe_billing() ) {
 			add_action( 'shutdown', [ $this, 'create_or_update_products' ] );
 			add_action( 'untrashed_post', [ $this, 'maybe_unarchive_product' ] );
 			add_action( 'wp_trash_post', [ $this, 'maybe_archive_product' ] );
@@ -147,7 +158,7 @@ class WC_Payments_Product_Service {
 	public function get_or_create_wcpay_product_id( WC_Product $product, $test_mode = null ): string {
 		// If the subscription product doesn't have a WC Pay product ID, create one.
 		if ( ! $this->has_wcpay_product_id( $product, $test_mode ) ) {
-			$is_current_environment = null === $test_mode || WC_Payments::mode()->is_test() === $test_mode;
+			$is_current_environment = null === $test_mode || WooPayments::mode()->is_test() === $test_mode;
 
 			// Only create a new wcpay product if we're trying to fetch a wcpay product ID in the current environment.
 			if ( $is_current_environment ) {
@@ -164,7 +175,7 @@ class WC_Payments_Product_Service {
 	 * @param string $type The item type.
 	 *
 	 * @return string The WCPay product ID.
-	 * @throws API_Exception
+	 * @throws ApiException
 	 */
 	public function get_wcpay_product_id_for_item( string $type ): string {
 		$sanitized_type   = self::sanitize_option_key( $type );
@@ -407,7 +418,7 @@ class WC_Payments_Product_Service {
 	 * @param string $type The item type to create a product for.
 	 *
 	 * @return string The created WCPay product ID.
-	 * @throws API_Exception
+	 * @throws ApiException
 	 */
 	private function create_product_for_item_type( string $type ): string {
 		$wcpay_product     = $this->payments_api_client->create_product(
@@ -433,7 +444,7 @@ class WC_Payments_Product_Service {
 		}
 
 		$wcpay_product_ids = $this->get_all_wcpay_product_ids( $product );
-		$test_mode         = WC_Payments::mode()->is_test();
+		$test_mode         = WooPayments::mode()->is_test();
 
 		// If the current environment doesn't have a product ID, make sure we create one.
 		if ( ! isset( $wcpay_product_ids[ $test_mode ? 'test' : 'live' ] ) ) {
@@ -535,7 +546,7 @@ class WC_Payments_Product_Service {
 						'test_mode' => 'live' !== $environment,
 					]
 				);
-			} catch ( API_Exception $e ) {
+			} catch ( ApiException $e ) {
 				Logger::log( 'There was a problem archiving the ' . $environment . ' product in WC Pay: ' . $e->getMessage() );
 			}
 		}
@@ -562,7 +573,7 @@ class WC_Payments_Product_Service {
 						'test_mode' => 'live' !== $environment,
 					]
 				);
-			} catch ( API_Exception $e ) {
+			} catch ( ApiException $e ) {
 				Logger::log( 'There was a problem unarchiving the ' . $environment . 'product in WC Pay: ' . $e->getMessage() );
 			}
 		}
@@ -620,7 +631,7 @@ class WC_Payments_Product_Service {
 			$_REQUEST['_subscription_period_interval'] = (string) $new_interval;
 
 			/* translators: %1$s Opening strong tag, %2$s Closing strong tag, %3$s The subscription renewal interval (every x time) */
-			wcs_add_admin_notice( sprintf( __( '%1$sThere was an issue saving your product!%2$s A subscription product\'s billing period cannot be longer than one year. We have updated this product to renew every %3$s.', 'woocommerce-payments' ), '<strong>', '</strong>', wcs_get_subscription_period_strings( $new_interval, $period ) ), 'error' );
+			wcs_add_admin_notice( sprintf( __( '%1$sThere was an issue saving your product!%2$s A subscription product\'s billing period cannot be longer than one year. We have updated this product to renew every %3$s.', 'woocommerce' ), '<strong>', '</strong>', wcs_get_subscription_period_strings( $new_interval, $period ) ), 'error' );
 		}
 	}
 
@@ -665,7 +676,7 @@ class WC_Payments_Product_Service {
 				$admin_notice_sent = true;
 
 				/* translators: %1$s Opening strong tag, %2$s Closing strong tag */
-				wcs_add_admin_notice( sprintf( __( '%1$sThere was an issue saving your variations!%2$s A subscription product\'s billing period cannot be longer than one year. We have updated one or more of this product\'s variations to renew every %3$s.', 'woocommerce-payments' ), '<strong>', '</strong>', wcs_get_subscription_period_strings( $new_interval, $period ) ), 'error' );
+				wcs_add_admin_notice( sprintf( __( '%1$sThere was an issue saving your variations!%2$s A subscription product\'s billing period cannot be longer than one year. We have updated one or more of this product\'s variations to renew every %3$s.', 'woocommerce' ), '<strong>', '</strong>', wcs_get_subscription_period_strings( $new_interval, $period ) ), 'error' );
 			}
 		}
 	}
@@ -777,7 +788,7 @@ class WC_Payments_Product_Service {
 	 * @return string The WCPay product ID meta key/option name.
 	 */
 	public static function get_wcpay_product_id_option( ?string $type = null, ?bool $test_mode = null ): string {
-		$test_mode = null === $test_mode ? WC_Payments::mode()->is_test() : $test_mode;
+		$test_mode = null === $test_mode ? WooPayments::mode()->is_test() : $test_mode;
 		$key       = $test_mode ? self::TEST_PRODUCT_ID_KEY : self::LIVE_PRODUCT_ID_KEY;
 		return $type ? $key . '_' . $type : $key;
 	}
@@ -791,7 +802,7 @@ class WC_Payments_Product_Service {
 	 * @return string The WCPay product ID meta key/option name.
 	 */
 	public static function get_wcpay_product_id_linked_to_key( ?string $type = null, ?bool $test_mode = null ): string {
-		$test_mode = null === $test_mode ? WC_Payments::mode()->is_test() : $test_mode;
+		$test_mode = null === $test_mode ? WooPayments::mode()->is_test() : $test_mode;
 		$key       = $test_mode ? self::TEST_PRODUCT_ID_KEY : self::LIVE_PRODUCT_ID_KEY;
 		return ( $type ? $key . '_' . $type : $key ) . '_linked_to';
 	}
@@ -807,7 +818,7 @@ class WC_Payments_Product_Service {
 	public static function get_wcpay_product_id_meta_key( $test_mode = null ): string {
 		// This functions looks the same as the one above.
 		// It's here to avoid potential issue when we change the above function.
-		$test_mode = null === $test_mode ? WC_Payments::mode()->is_test() : $test_mode;
+		$test_mode = null === $test_mode ? WooPayments::mode()->is_test() : $test_mode;
 		return $test_mode ? self::TEST_PRODUCT_ID_KEY : self::LIVE_PRODUCT_ID_KEY;
 	}
 
@@ -819,7 +830,7 @@ class WC_Payments_Product_Service {
 	 * @return string The price hash option name.
 	 */
 	public static function get_wcpay_price_id_option( $test_mode = null ): string {
-		$test_mode = null === $test_mode ? WC_Payments::mode()->is_test() : $test_mode;
+		$test_mode = null === $test_mode ? WooPayments::mode()->is_test() : $test_mode;
 		return $test_mode ? self::TEST_PRICE_ID_KEY : self::LIVE_PRICE_ID_KEY;
 	}
 
@@ -884,7 +895,7 @@ class WC_Payments_Product_Service {
 			if ( $product->meta_exists( $price_id_meta_key ) ) {
 				try {
 					$this->archive_price( $product->get_meta( $price_id_meta_key, true ), $test_mode );
-				} catch ( API_Exception $e ) {
+				} catch ( ApiException $e ) {
 					Logger::log( 'There was a problem archiving the ' . $environment . 'product price ID in WC Pay: ' . $e->getMessage() );
 				}
 
@@ -966,7 +977,7 @@ class WC_Payments_Product_Service {
 
 		// If the subscription product doesn't have a WC Pay price ID, create one now.
 		if ( empty( $price_id ) && WC_Subscriptions_Product::is_subscription( $product ) ) {
-			$is_current_environment = null === $test_mode || WC_Payments::mode()->is_test() === $test_mode;
+			$is_current_environment = null === $test_mode || WooPayments::mode()->is_test() === $test_mode;
 
 			// Only create WCPay Price object if we're trying to getch a wcpay price ID in the current environment.
 			if ( $is_current_environment ) {
@@ -978,3 +989,5 @@ class WC_Payments_Product_Service {
 		return $price_id;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Product_Service', false ) || \class_alias( ProductService::class, 'WC_Payments_Product_Service', false );

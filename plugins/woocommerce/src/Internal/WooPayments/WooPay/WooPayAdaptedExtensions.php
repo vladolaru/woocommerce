@@ -5,7 +5,7 @@
  * @package WCPay\WooPay
  */
 
-namespace WCPay\WooPay;
+namespace Automattic\WooCommerce\Internal\WooPayments\WooPay;
 
 use Automattic\WooCommerce\Blocks\Integrations\IntegrationRegistry;
 use Automattic\WooCommerce\Blocks\Integrations\IntegrationInterface;
@@ -13,7 +13,7 @@ use Automattic\WooCommerce\Blocks\Integrations\IntegrationInterface;
 /**
  * WooPay
  */
-class WooPay_Adapted_Extensions extends IntegrationRegistry {
+class WooPayAdaptedExtensions extends IntegrationRegistry {
 	const POINTS_AND_REWARDS_PLUGIN = 'woocommerce-points-and-rewards';
 	const POINTS_AND_REWARDS_API    = 'points-and-rewards';
 	const GIFT_CARDS_API            = 'woocommerce-gift-cards';
@@ -34,7 +34,7 @@ class WooPay_Adapted_Extensions extends IntegrationRegistry {
 	 * @return array The extensions script data.
 	 */
 	public function get_adapted_extensions_data( $email ) {
-		$enabled_adapted_extensions = get_option( WooPay_Scheduler::ENABLED_ADAPTED_EXTENSIONS_OPTION_NAME, [] );
+		$enabled_adapted_extensions = get_option( WooPayScheduler::ENABLED_ADAPTED_EXTENSIONS_OPTION_NAME, [] );
 
 		if ( ( is_countable( $enabled_adapted_extensions ) ? count( $enabled_adapted_extensions ) : 0 ) === 0 ) {
 			return [];
@@ -265,3 +265,5 @@ class WooPay_Adapted_Extensions extends IntegrationRegistry {
 		return null;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\WooPay\\WooPay_Adapted_Extensions', false ) || \class_alias( WooPayAdaptedExtensions::class, 'WCPay\\WooPay\\WooPay_Adapted_Extensions', false );

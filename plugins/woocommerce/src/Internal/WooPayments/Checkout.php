@@ -5,81 +5,81 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay;
+namespace Automattic\WooCommerce\Internal\WooPayments;
 
 use Exception;
 use Jetpack_Options;
 use WC_AJAX;
 use WC_Checkout;
-use WC_Payments;
-use WC_Payments_Account;
-use WC_Payments_Customer_Service;
-use WC_Payments_Fraud_Service;
-use WC_Payments_Styles_Cache;
-use WC_Payments_Utils;
-use WC_Payments_Features;
-use WCPay\Constants\Payment_Method;
-use WCPay\Fraud_Prevention\Fraud_Prevention_Service;
-use WC_Payment_Gateway_WCPay;
-use WCPay\WooPay\WooPay_Utilities;
-use WCPay\Payment_Methods\UPE_Payment_Method;
-use WCPay\WooPay\WooPay_Session;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\CustomerService;
+use Automattic\WooCommerce\Internal\WooPayments\FraudService;
+use Automattic\WooCommerce\Internal\WooPayments\StylesCache;
+use Automattic\WooCommerce\Internal\WooPayments\Utils;
+use Automattic\WooCommerce\Internal\WooPayments\Features;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentMethod;
+use Automattic\WooCommerce\Internal\WooPayments\FraudPrevention\FraudPreventionService;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPayUtilities;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\UpePaymentMethod;
+use Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPaySession;
 
 /**
  * WC_Payments_Checkout
  */
-class WC_Payments_Checkout {
+class Checkout {
 
 	/**
 	 * WC Payments Gateway.
 	 *
-	 * @var WC_Payment_Gateway_WCPay
+	 * @var Gateway
 	 */
 	protected $gateway;
 
 	/**
 	 * WooPay Utilities.
 	 *
-	 * @var WooPay_Utilities
+	 * @var WooPayUtilities
 	 */
 	protected $woopay_util;
 
 	/**
 	 * WC Payments Account.
 	 *
-	 * @var WC_Payments_Account
+	 * @var Account
 	 */
 	protected $account;
 
 	/**
 	 * WC Payments Customer Service
 	 *
-	 * @var WC_Payments_Customer_Service
+	 * @var CustomerService
 	 */
 	protected $customer_service;
 
 	/**
 	 * WC_Payments_Fraud_Service instance to get information about fraud services.
 	 *
-	 * @var WC_Payments_Fraud_Service
+	 * @var FraudService
 	 */
 	protected $fraud_service;
 
 	/**
 	 * Construct.
 	 *
-	 * @param WC_Payment_Gateway_WCPay     $gateway          WC Payment Gateway.
-	 * @param WooPay_Utilities             $woopay_util      WooPay Utilities.
-	 * @param WC_Payments_Account          $account          WC Payments Account.
-	 * @param WC_Payments_Customer_Service $customer_service WC Payments Customer Service.
-	 * @param WC_Payments_Fraud_Service    $fraud_service    Fraud service instance.
+	 * @param Gateway     $gateway          WC Payment Gateway.
+	 * @param WooPayUtilities             $woopay_util      WooPay Utilities.
+	 * @param Account          $account          WC Payments Account.
+	 * @param CustomerService $customer_service WC Payments Customer Service.
+	 * @param FraudService    $fraud_service    Fraud service instance.
 	 */
 	public function __construct(
-		WC_Payment_Gateway_WCPay $gateway,
-		WooPay_Utilities $woopay_util,
-		WC_Payments_Account $account,
-		WC_Payments_Customer_Service $customer_service,
-		WC_Payments_Fraud_Service $fraud_service
+		Gateway $gateway,
+		WooPayUtilities $woopay_util,
+		Account $account,
+		CustomerService $customer_service,
+		FraudService $fraud_service
 	) {
 		$this->gateway          = $gateway;
 		$this->woopay_util      = $woopay_util;
@@ -131,9 +131,9 @@ class WC_Payments_Checkout {
 			$script_dependencies[] = 'woocommerce-tokenization-form';
 		}
 
-		Fraud_Prevention_Service::maybe_append_fraud_prevention_token();
+		FraudPreventionService::maybe_append_fraud_prevention_token();
 
-		WC_Payments::register_script_with_dependencies( 'wcpay-upe-checkout', 'dist/checkout', $script_dependencies );
+		WooPayments::register_script_with_dependencies( 'wcpay-upe-checkout', 'dist/checkout', $script_dependencies );
 	}
 
 	/**
@@ -178,31 +178,31 @@ class WC_Payments_Checkout {
 		WC_Checkout::instance();
 
 		// The registered card gateway is more reliable than $this->gateway, but if it isn't available for any reason, fall back to the gateway provided to this checkout class.
-		$gateway = WC_Payments::get_gateway() ?? $this->gateway;
+		$gateway = WooPayments::get_gateway() ?? $this->gateway;
 
 		$js_config = [
-			'publishableKey'                    => $this->account->get_publishable_key( WC_Payments::mode()->is_test() ),
-			'testMode'                          => WC_Payments::mode()->is_test(),
+			'publishableKey'                    => $this->account->get_publishable_key( WooPayments::mode()->is_test() ),
+			'testMode'                          => WooPayments::mode()->is_test(),
 			'accountId'                         => $this->account->get_stripe_account_id(),
 			'ajaxUrl'                           => admin_url( 'admin-ajax.php' ),
 			'wcAjaxUrl'                         => WC_AJAX::get_endpoint( '%%endpoint%%' ),
 			'createSetupIntentNonce'            => wp_create_nonce( 'wcpay_create_setup_intent_nonce' ),
 			'initWooPayNonce'                   => wp_create_nonce( 'wcpay_init_woopay_nonce' ),
-			'genericErrorMessage'               => __( 'There was a problem processing the payment. Please check your email inbox and refresh the page to try again.', 'woocommerce-payments' ),
+			'genericErrorMessage'               => __( 'There was a problem processing the payment. Please check your email inbox and refresh the page to try again.', 'woocommerce' ),
 			'fraudServices'                     => $this->fraud_service->get_fraud_services_config(),
 			'features'                          => $this->gateway->supports,
-			'forceNetworkSavedCards'            => WC_Payments::is_network_saved_cards_enabled() || $gateway->should_use_stripe_platform_on_checkout_page(),
-			'locale'                            => WC_Payments_Utils::convert_to_stripe_locale( get_locale() ),
+			'forceNetworkSavedCards'            => WooPayments::is_network_saved_cards_enabled() || $gateway->should_use_stripe_platform_on_checkout_page(),
+			'locale'                            => Utils::convert_to_stripe_locale( get_locale() ),
 			'isPreview'                         => is_preview(),
 			'isSavedCardsEnabled'               => $this->gateway->is_saved_cards_enabled(),
 			'isWooPayEnabled'                   => $this->woopay_util->should_enable_woopay( $this->gateway ) && $this->woopay_util->should_enable_woopay_on_guest_checkout(),
 			'isWoopayExpressCheckoutEnabled'    => $this->woopay_util->is_woopay_express_checkout_enabled(),
 			'isWoopayFirstPartyAuthEnabled'     => $this->woopay_util->is_woopay_first_party_auth_enabled(),
 			'isWooPayEmailInputEnabled'         => $this->woopay_util->is_woopay_email_input_enabled(),
-			'isWooPayDirectCheckoutEnabled'     => WC_Payments_Features::is_woopay_direct_checkout_enabled(),
+			'isWooPayDirectCheckoutEnabled'     => Features::is_woopay_direct_checkout_enabled(),
 			'isWooPayGlobalThemeSupportEnabled' => $this->gateway->is_woopay_global_theme_support_enabled(),
 			'isShortcodeCheckout'               => is_checkout() && ! has_block( 'woocommerce/checkout' ),
-			'woopayHost'                        => WooPay_Utilities::get_woopay_url(),
+			'woopayHost'                        => WooPayUtilities::get_woopay_url(),
 			'platformTrackerNonce'              => wp_create_nonce( 'platform_tracks_nonce' ),
 			/**
 			 * Filters the account ID used for payment intent confirmation.
@@ -217,7 +217,7 @@ class WC_Payments_Checkout {
 			'woopaySessionNonce'                => wp_create_nonce( 'woopay_session_nonce' ),
 			'woopayMerchantId'                  => Jetpack_Options::get_option( 'id' ),
 			'icon'                              => $this->gateway->get_icon_url(),
-			'woopayMinimumSessionData'          => WooPay_Session::get_woopay_minimum_session_data(),
+			'woopayMinimumSessionData'          => WooPaySession::get_woopay_minimum_session_data(),
 		];
 
 		// Provide the admin nonce when previewing in the Customizer so the
@@ -228,15 +228,15 @@ class WC_Payments_Checkout {
 
 		$payment_fields = $js_config;
 
-		$payment_fields['gatewayId']                = WC_Payment_Gateway_WCPay::GATEWAY_ID;
+		$payment_fields['gatewayId']                = Gateway::GATEWAY_ID;
 		$payment_fields['isCheckout']               = is_checkout();
 		$payment_fields['paymentMethodsConfig']     = $this->get_enabled_payment_method_config();
-		$payment_fields['testMode']                 = WC_Payments::mode()->is_test();
+		$payment_fields['testMode']                 = WooPayments::mode()->is_test();
 		$payment_fields['cartContainsSubscription'] = $this->gateway->is_subscription_item_in_cart();
 		$payment_fields['currency']                 = get_woocommerce_currency();
-		$payment_fields['stylesCacheVersion']       = WC_Payments_Styles_Cache::get_styles_cache_version();
+		$payment_fields['stylesCacheVersion']       = StylesCache::get_styles_cache_version();
 		$cart_total                                 = ( WC()->cart ? WC()->cart->get_total( '' ) : 0 );
-		$payment_fields['cartTotal']                = WC_Payments_Utils::prepare_amount( $cart_total, get_woocommerce_currency() );
+		$payment_fields['cartTotal']                = Utils::prepare_amount( $cart_total, get_woocommerce_currency() );
 
 		$enabled_billing_fields = [];
 		foreach ( WC()->checkout()->get_checkout_fields( 'billing' ) as $billing_field => $billing_field_options ) {
@@ -262,7 +262,7 @@ class WC_Payments_Checkout {
 				$payment_fields['orderId']    = $order_id;
 				$order_currency               = $order->get_currency();
 				$payment_fields['currency']   = $order_currency;
-				$payment_fields['cartTotal']  = WC_Payments_Utils::prepare_amount( $order->get_total(), $order_currency );
+				$payment_fields['cartTotal']  = Utils::prepare_amount( $order->get_total(), $order_currency );
 			}
 		}
 
@@ -271,7 +271,7 @@ class WC_Payments_Checkout {
 
 		// Whether express checkout methods (Apple Pay, Google Pay, Amazon Pay) should be displayed
 		// in the payment methods list instead of as separate express buttons.
-		$payment_fields['isExpressCheckoutInPaymentMethodsEnabled'] = \WC_Payments::get_gateway()->is_express_checkout_in_payment_methods_enabled();
+		$payment_fields['isExpressCheckoutInPaymentMethodsEnabled'] = \Automattic\WooCommerce\Internal\WooPayments\WooPayments::get_gateway()->is_express_checkout_in_payment_methods_enabled();
 
 		/**
 		 * Allows filtering of the JS config for the payment fields.
@@ -297,7 +297,7 @@ class WC_Payments_Checkout {
 		// they're normally registered separately via registerExpressPaymentMethod() in JS.
 		// Use the card gateway (main gateway) for this check, because $this->gateway
 		// can be mutated by set_gateway() during shortcode checkout rendering.
-		$card_gateway                           = \WC_Payments::get_gateway();
+		$card_gateway                           = \Automattic\WooCommerce\Internal\WooPayments\WooPayments::get_gateway();
 		$is_express_checkout_in_payment_methods = $card_gateway->is_express_checkout_in_payment_methods_enabled();
 
 		if ( $is_express_checkout_in_payment_methods ) {
@@ -308,8 +308,8 @@ class WC_Payments_Checkout {
 			}
 
 			// Add Amazon Pay if the feature flag is enabled and the gateway is enabled.
-			if ( WC_Payments_Features::is_amazon_pay_enabled() ) {
-				$amazon_pay_gateway = \WC_Payments::get_payment_gateway_by_id( 'amazon_pay' );
+			if ( Features::is_amazon_pay_enabled() ) {
+				$amazon_pay_gateway = \Automattic\WooCommerce\Internal\WooPayments\WooPayments::get_payment_gateway_by_id( 'amazon_pay' );
 				if ( $amazon_pay_gateway && $amazon_pay_gateway->is_enabled() ) {
 					$enabled_payment_methods[] = 'amazon_pay';
 				}
@@ -318,8 +318,8 @@ class WC_Payments_Checkout {
 
 		foreach ( $enabled_payment_methods as $payment_method_id ) {
 			// Link by Stripe should be validated with available fees.
-			if ( Payment_Method::LINK === $payment_method_id ) {
-				if ( ! in_array( Payment_Method::LINK, array_keys( $this->account->get_fees() ), true ) ) {
+			if ( PaymentMethod::LINK === $payment_method_id ) {
+				if ( ! in_array( PaymentMethod::LINK, array_keys( $this->account->get_fees() ), true ) ) {
 					continue;
 				}
 			}
@@ -449,11 +449,11 @@ class WC_Payments_Checkout {
 					);
 				}
 
-				WC_Payments_Utils::enqueue_style(
+				Utils::enqueue_style(
 					'wcpay-upe-checkout',
 					plugins_url( 'dist/checkout.css', WCPAY_PLUGIN_FILE ),
 					[],
-					WC_Payments::get_file_version( 'dist/checkout.css' ),
+					WooPayments::get_file_version( 'dist/checkout.css' ),
 					'all'
 				);
 			}
@@ -471,18 +471,18 @@ class WC_Payments_Checkout {
 					<?php
 			endif;
 
-				if ( WC_Payments::mode()->is_test() && false !== $this->gateway->get_payment_method()->get_testing_instructions( $this->account->get_account_country() ) ) :
+				if ( WooPayments::mode()->is_test() && false !== $this->gateway->get_payment_method()->get_testing_instructions( $this->account->get_account_country() ) ) :
 					?>
 				<p class="testmode-info">
 					<?php
 						// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-							echo WC_Payments_Utils::esc_interpolated_html(
+							echo Utils::esc_interpolated_html(
 							/* translators: link to Stripe testing page */
 								$this->gateway->get_payment_method()->get_testing_instructions( $this->account->get_account_country() ),
 								[
 									'a'      => '<a href="https://woocommerce.com/document/woopayments/testing-and-troubleshooting/testing/#test-cards" target="_blank">',
 									'strong' => '<strong>',
-									'number' => '<button type="button" class="js-woopayments-copy-test-number" aria-label="' . esc_attr( __( 'Click to copy the test number to clipboard', 'woocommerce-payments' ) ) . '" title="' . esc_attr( __( 'Copy to clipboard', 'woocommerce-payments' ) ) . '"><i></i><span>',
+									'number' => '<button type="button" class="js-woopayments-copy-test-number" aria-label="' . esc_attr( __( 'Click to copy the test number to clipboard', 'woocommerce' ) ) . '" title="' . esc_attr( __( 'Copy to clipboard', 'woocommerce' ) ) . '"><i></i><span>',
 								]
 							);
 					?>
@@ -536,7 +536,7 @@ class WC_Payments_Checkout {
 			?>
 			<div>
 				<?php
-				echo esc_html__( 'An error was encountered when preparing the payment form. Please try again later.', 'woocommerce-payments' );
+				echo esc_html__( 'An error was encountered when preparing the payment form. Please try again later.', 'woocommerce' );
 				?>
 			</div>
 			<?php
@@ -585,17 +585,17 @@ class WC_Payments_Checkout {
 			return [];
 		}
 		$config['gatewayId']           = $gateway_for_payment_method->id;
-		$config['testingInstructions'] = WC_Payments_Utils::esc_interpolated_html(
+		$config['testingInstructions'] = Utils::esc_interpolated_html(
 			/* translators: link to Stripe testing page */
 			$payment_method->get_testing_instructions( $account_country ),
 			[
 				'a'      => '<a href="https://woocommerce.com/document/woopayments/testing-and-troubleshooting/testing/#test-cards" target="_blank">',
 				'strong' => '<strong>',
-				'number' => '<button type="button" class="js-woopayments-copy-test-number" aria-label="' . esc_attr( __( 'Click to copy the test number to clipboard', 'woocommerce-payments' ) ) . '" title="' . esc_attr( __( 'Copy to clipboard', 'woocommerce-payments' ) ) . '"><i></i><span>',
+				'number' => '<button type="button" class="js-woopayments-copy-test-number" aria-label="' . esc_attr( __( 'Click to copy the test number to clipboard', 'woocommerce' ) ) . '" title="' . esc_attr( __( 'Copy to clipboard', 'woocommerce' ) ) . '"><i></i><span>',
 			]
 		);
 
-		$should_enable_network_saved_cards = Payment_Method::CARD === $payment_method_id && WC_Payments::is_network_saved_cards_enabled();
+		$should_enable_network_saved_cards = PaymentMethod::CARD === $payment_method_id && WooPayments::is_network_saved_cards_enabled();
 		$config['forceNetworkSavedCards']  = $should_enable_network_saved_cards || $gateway_for_payment_method->should_use_stripe_platform_on_checkout_page();
 
 		return $config;
@@ -604,11 +604,11 @@ class WC_Payments_Checkout {
 	/**
 	 * Checks if the save option for a payment method should be displayed or not.
 	 *
-	 * @param UPE_Payment_Method $payment_method UPE Payment Method instance.
+	 * @param UpePaymentMethod $payment_method UPE Payment Method instance.
 	 * @return bool - True if the payment method is reusable and the saved cards feature is enabled for the gateway and there is no subscription item in the cart, false otherwise.
 	 */
 	private function should_upe_payment_method_show_save_option( $payment_method ) {
-		if ( $payment_method->get_id() === Payment_Method::CARD && is_user_logged_in() && WC_Payments_Features::is_woopay_enabled() ) {
+		if ( $payment_method->get_id() === PaymentMethod::CARD && is_user_logged_in() && Features::is_woopay_enabled() ) {
 			return false;
 		}
 
@@ -623,10 +623,12 @@ class WC_Payments_Checkout {
 	 * Load the checkout scripts.
 	 */
 	private function load_checkout_scripts() {
-		WC_Payments::get_gateway()->tokenization_script();
+		WooPayments::get_gateway()->tokenization_script();
 		$script_handle = 'wcpay-upe-checkout';
 		$js_object     = 'wcpay_upe_config';
-		wp_localize_script( $script_handle, $js_object, WC_Payments::get_wc_payments_checkout()->get_payment_fields_js_config() );
+		wp_localize_script( $script_handle, $js_object, WooPayments::get_wc_payments_checkout()->get_payment_fields_js_config() );
 		wp_enqueue_script( $script_handle );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\WC_Payments_Checkout', false ) || \class_alias( Checkout::class, 'WCPay\\WC_Payments_Checkout', false );

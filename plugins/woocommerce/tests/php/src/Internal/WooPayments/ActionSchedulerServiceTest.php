@@ -5,39 +5,48 @@
  * @package WooCommerce\Payments\Tests
  */
 
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments;
+
 use PHPUnit\Framework\MockObject\MockObject;
-use WCPay\Compatibility_Service;
-use WCPay\Exceptions\API_Exception;
+use Automattic\WooCommerce\Internal\WooPayments\CompatibilityService;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
+use Automattic\WooCommerce\Internal\WooPayments\ActionSchedulerService;
+use Automattic\WooCommerce\Internal\WooPayments\OrderService;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\OrderHelper;
+use PHPUnit_Framework_MockObject_MockObject;
+use WP_Hook;
 
 /**
  * WC_Payments_Action_Scheduler_Service unit tests.
  */
-class WC_Payments_Action_Scheduler_Service_Test extends WCPAY_UnitTestCase {
+class ActionSchedulerServiceTest extends WooPaymentsUnitTestCase {
 	/**
 	 * System under test.
 	 *
-	 * @var WC_Payments_Action_Scheduler_Service
+	 * @var ActionSchedulerService
 	 */
 	private $action_scheduler_service;
 
 	/**
 	 * Mock WC_Payments_API_Client.
 	 *
-	 * @var WC_Payments_API_Client|MockObject
+	 * @var ApiClient|MockObject
 	 */
 	private $mock_api_client;
 
 	/**
 	 * Mock WC_Payments_Order_Service.
 	 *
-	 * @var WC_Payments_Order_Service|PHPUnit_Framework_MockObject_MockObject
+	 * @var OrderService|PHPUnit_Framework_MockObject_MockObject
 	 */
 	private $mock_order_service;
 
 	/**
 	 * Mock Compatibility_Service.
 	 *
-	 * @var Compatibility_Service|MockObject
+	 * @var CompatibilityService|MockObject
 	 */
 	private $mock_compatibility_service;
 
@@ -47,24 +56,24 @@ class WC_Payments_Action_Scheduler_Service_Test extends WCPAY_UnitTestCase {
 	public function set_up() {
 		parent::set_up();
 
-		$this->mock_api_client            = $this->createMock( WC_Payments_API_Client::class );
-		$this->mock_order_service         = $this->createMock( WC_Payments_Order_Service::class );
-		$this->mock_compatibility_service = $this->createMock( Compatibility_Service::class );
+		$this->mock_api_client            = $this->createMock( ApiClient::class );
+		$this->mock_order_service         = $this->createMock( OrderService::class );
+		$this->mock_compatibility_service = $this->createMock( CompatibilityService::class );
 
-		$this->action_scheduler_service = new WC_Payments_Action_Scheduler_Service( $this->mock_api_client, $this->mock_order_service, $this->mock_compatibility_service );
+		$this->action_scheduler_service = new ActionSchedulerService( $this->mock_api_client, $this->mock_order_service, $this->mock_compatibility_service );
 	}
 
 	public function test_update_compatibility_data_hook_registered() {
 		$this->action_scheduler_service->init_hooks();
 
-		$this->assertEquals( 10, has_action( Compatibility_Service::UPDATE_COMPATIBILITY_DATA, [ $this->mock_compatibility_service, 'update_compatibility_data_hook' ] ) );
+		$this->assertEquals( 10, has_action( CompatibilityService::UPDATE_COMPATIBILITY_DATA, [ $this->mock_compatibility_service, 'update_compatibility_data_hook' ] ) );
 	}
 
 	public function test_track_new_order_action() {
-		$order = WC_Helper_Order::create_order();
+		$order = OrderHelper::create_order();
 		$order->add_meta_data( '_payment_method_id', 'pm_131535132531', true );
 		$order->add_meta_data( '_stripe_customer_id', 'cu_123', true );
-		$order->add_meta_data( '_wcpay_mode', WC_Payments::mode()->is_test() ? 'test' : 'prod', true );
+		$order->add_meta_data( '_wcpay_mode', WooPayments::mode()->is_test() ? 'test' : 'prod', true );
 		$order->save_meta_data();
 
 		$this->mock_order_service
@@ -83,7 +92,7 @@ class WC_Payments_Action_Scheduler_Service_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_track_new_order_action_with_no_payment_method() {
-		$order = WC_Helper_Order::create_order();
+		$order = OrderHelper::create_order();
 		$order->delete_meta_data( '_payment_method_id' );
 		$order->save_meta_data();
 		$this->mock_order_service
@@ -98,16 +107,16 @@ class WC_Payments_Action_Scheduler_Service_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_track_new_order_action_with_invalid_input() {
-		$order = WC_Helper_Order::create_order();
+		$order = OrderHelper::create_order();
 
 		$this->assertFalse( $this->action_scheduler_service->track_new_order_action( $order->get_data() ) );
 	}
 
 	public function test_track_update_order_action() {
-		$order = WC_Helper_Order::create_order();
+		$order = OrderHelper::create_order();
 		$order->add_meta_data( '_payment_method_id', 'pm_131535132531', true );
 		$order->add_meta_data( '_stripe_customer_id', 'cu_123', true );
-		$order->add_meta_data( '_wcpay_mode', WC_Payments::mode()->is_test() ? 'test' : 'prod', true );
+		$order->add_meta_data( '_wcpay_mode', WooPayments::mode()->is_test() ? 'test' : 'prod', true );
 		$order->save_meta_data();
 
 		$this->mock_order_service
@@ -126,7 +135,7 @@ class WC_Payments_Action_Scheduler_Service_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_track_update_order_action_will_not_track_order_if_env_is_changed() {
-		$order = WC_Helper_Order::create_order();
+		$order = OrderHelper::create_order();
 		$order->add_meta_data( '_payment_method_id', 'pm_13153513253', true );
 		$order->add_meta_data( '_stripe_customer_id', 'cu_123', true );
 		$order->add_meta_data( '_wcpay_mode', 'foo', true ); // Random value so we are sure that env will be changed.
@@ -139,7 +148,7 @@ class WC_Payments_Action_Scheduler_Service_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_track_update_order_action_with_no_payment_method() {
-		$order = WC_Helper_Order::create_order();
+		$order = OrderHelper::create_order();
 		$order->delete_meta_data( '_payment_method_id' );
 		$order->save_meta_data();
 
@@ -151,7 +160,7 @@ class WC_Payments_Action_Scheduler_Service_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_track_update_order_action_with_invalid_input() {
-		$order = WC_Helper_Order::create_order();
+		$order = OrderHelper::create_order();
 
 		$this->assertFalse( $this->action_scheduler_service->track_update_order_action( $order->get_data() ) );
 	}
@@ -161,7 +170,7 @@ class WC_Payments_Action_Scheduler_Service_Test extends WCPAY_UnitTestCase {
 
 		$hook  = 'wcpay_test_dedupe_' . uniqid();
 		$args  = [ 42 ];
-		$group = WC_Payments_Action_Scheduler_Service::GROUP_ID;
+		$group = ActionSchedulerService::GROUP_ID;
 
 		$this->with_uninitialized_action_scheduler(
 			function () use ( $hook, $args, $group ) {
@@ -183,7 +192,7 @@ class WC_Payments_Action_Scheduler_Service_Test extends WCPAY_UnitTestCase {
 
 		$hook      = 'wcpay_test_latest_ts_' . uniqid();
 		$args      = [ 7 ];
-		$group     = WC_Payments_Action_Scheduler_Service::GROUP_ID;
+		$group     = ActionSchedulerService::GROUP_ID;
 		$latest_ts = time() + HOUR_IN_SECONDS;
 
 		try {
@@ -233,7 +242,7 @@ class WC_Payments_Action_Scheduler_Service_Test extends WCPAY_UnitTestCase {
 
 		$hook  = 'wcpay_test_direct_' . uniqid();
 		$args  = [];
-		$group = WC_Payments_Action_Scheduler_Service::GROUP_ID;
+		$group = ActionSchedulerService::GROUP_ID;
 		$ts    = time() + HOUR_IN_SECONDS;
 
 		global $wp_actions, $wp_filter;
@@ -292,7 +301,7 @@ class WC_Payments_Action_Scheduler_Service_Test extends WCPAY_UnitTestCase {
 			[
 				'_payment_method_id'  => $order->get_meta( '_payment_method_id' ),
 				'_stripe_customer_id' => $order->get_meta( '_stripe_customer_id' ),
-				'_wcpay_mode'         => WC_Payments::mode()->is_test() ? 'test' : 'prod',
+				'_wcpay_mode'         => WooPayments::mode()->is_test() ? 'test' : 'prod',
 			]
 		);
 	}

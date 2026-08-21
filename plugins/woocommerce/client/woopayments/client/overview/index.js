@@ -54,7 +54,7 @@ const OverviewPageError = () => {
 			{ wcpaySettings.errorMessage ||
 				__(
 					'There was a problem redirecting you to the account dashboard. Please try again.',
-					'woocommerce-payments'
+					'woocommerce'
 				) }
 		</BannerNotice>
 	);
@@ -167,7 +167,7 @@ const OverviewPage = () => {
 		dispatch( 'core/notices' ).createSuccessNotice(
 			__(
 				'Success! You can start using WooPayments in test mode.',
-				'woocommerce-payments'
+				'woocommerce'
 			)
 		);
 
@@ -198,12 +198,12 @@ const OverviewPage = () => {
 				dispatch( 'core/notices' ).createSuccessNotice(
 					__(
 						'Updates take a moment to appear. Please refresh the page in a minute.',
-						'woocommerce-payments'
+						'woocommerce'
 					),
 					{
 						actions: [
 							{
-								label: __( 'Refresh', 'woocommerce-payments' ),
+								label: __( 'Refresh', 'woocommerce' ),
 								url: getAdminUrl( {
 									page: 'wc-admin',
 									path: '/payments/overview',
@@ -242,7 +242,7 @@ const OverviewPage = () => {
 				<Notice status="error" isDismissible={ false }>
 					{ __(
 						'There was a problem redirecting you to the loan offer. Please check that it is not expired and try again.',
-						'woocommerce-payments'
+						'woocommerce'
 					) }
 				</Notice>
 			) }
@@ -250,7 +250,7 @@ const OverviewPage = () => {
 				<Notice status="error" isDismissible={ false }>
 					{ __(
 						'There was a problem redirecting you to the requested link. Please check that it is valid and try again.',
-						'woocommerce-payments'
+						'woocommerce'
 					) }
 				</Notice>
 			) }
@@ -258,7 +258,7 @@ const OverviewPage = () => {
 				<Notice status="error" isDismissible={ false }>
 					{ __(
 						'There was a problem resetting your account. Please wait a few seconds and try again.',
-						'woocommerce-payments'
+						'woocommerce'
 					) }
 				</Notice>
 			) }
@@ -287,7 +287,7 @@ const OverviewPage = () => {
 								__(
 									// eslint-disable-next-line max-len
 									'Some account related notifications require HTTPS and cannot be displayed. View them on our financial partner’s website. {{seeDetailsLink}}See details{{/seeDetailsLink}}',
-									'woocommerce-payments'
+									'woocommerce'
 								)
 							),
 							components: {

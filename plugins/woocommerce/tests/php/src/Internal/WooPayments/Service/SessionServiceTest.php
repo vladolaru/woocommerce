@@ -5,18 +5,18 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Tests\Internal\Service;
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Service;
 
 use PHPUnit\Framework\MockObject\MockObject;
 use WC_Session;
-use WCPay\Internal\Proxy\LegacyProxy;
-use WCPay\Internal\Service\SessionService;
-use WCPAY_UnitTestCase;
+use Automattic\WooCommerce\Internal\WooPayments\Proxy\LegacyProxy;
+use Automattic\WooCommerce\Internal\WooPayments\Service\SessionService;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
 
 /**
  * Order service unit tests.
  */
-class SessionServiceTest extends WCPAY_UnitTestCase {
+class SessionServiceTest extends WooPaymentsUnitTestCase {
 	/**
 	 * Service under test.
 	 *
@@ -32,7 +32,7 @@ class SessionServiceTest extends WCPAY_UnitTestCase {
 	/**
 	 * Set up the test.
 	 */
-	protected function setUp(): void {
+	public function setUp(): void {
 		parent::setUp();
 
 		$this->mock_legacy_proxy = $this->createMock( LegacyProxy::class );
@@ -109,7 +109,7 @@ class SessionServiceTest extends WCPAY_UnitTestCase {
 			->with( 'WC' )
 			->willReturn( (object) [ 'session' => $mock_wc_session ] );
 
-		$result = \PHPUnit_Utils::call_method( $this->sut, 'get_wc_session', [] );
+		$result = \Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\PhpunitUtils::call_method( $this->sut, 'get_wc_session', [] );
 		$this->assertSame( $mock_wc_session, $result );
 	}
 
@@ -130,7 +130,7 @@ class SessionServiceTest extends WCPAY_UnitTestCase {
 			->with( 'WC' )
 			->willReturn( (object) [ 'session' => $mock_wc_session ] );
 
-		$result = \PHPUnit_Utils::call_method( $this->sut, 'has_wc_session', [] );
+		$result = \Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\PhpunitUtils::call_method( $this->sut, 'has_wc_session', [] );
 		$this->assertSame( $expected, $result );
 	}
 }

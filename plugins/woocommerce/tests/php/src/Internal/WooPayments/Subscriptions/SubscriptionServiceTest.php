@@ -5,16 +5,36 @@
  * @package WooCommerce\Payments\Tests
  */
 
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Subscriptions;
+
 use PHPUnit\Framework\MockObject\MockObject;
-use WCPay\Constants\Currency_Code;
-use WCPay\Constants\Order_Mode;
-use WCPay\Core\Mode;
-use WCPay\Exceptions\Subscription_Mode_Mismatch_Exception;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CurrencyCode;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\OrderMode;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Mode;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\SubscriptionModeMismatchException;
+use Automattic\WooCommerce\Internal\WooPayments\CustomerService;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\OrderService;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\Subscriptions\InvoiceService;
+use Automattic\WooCommerce\Internal\WooPayments\Subscriptions\ProductService;
+use Automattic\WooCommerce\Internal\WooPayments\Subscriptions\SubscriptionService;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\OrderHelper;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\PhpunitUtils;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\TokenHelper;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+use WC_Order_Item_Coupon;
+use WC_Order_Item_Tax;
+use WC_Payment_Token_CC;
+use WC_Subscription;
+use WC_Subscriptions;
+use WC_Subscriptions_Product;
 
 /**
  * WC_Payments_Subscription_Service_Test unit tests.
  */
-class WC_Payments_Subscription_Service_Test extends WCPAY_UnitTestCase {
+class SubscriptionServiceTest extends WooPaymentsUnitTestCase {
 
 	/**
 	 * Subscription meta key used to store WCPay subscription's ID.
@@ -33,35 +53,35 @@ class WC_Payments_Subscription_Service_Test extends WCPAY_UnitTestCase {
 	/**
 	 * Mock WC_Payments_API_Client.
 	 *
-	 * @var WC_Payments_API_Client|MockObject
+	 * @var ApiClient|MockObject
 	 */
 	private $mock_api_client;
 
 	/**
 	 * Mock WC_Payments_Customer_Service.
 	 *
-	 * @var WC_Payments_Customer_Service|MockObject
+	 * @var CustomerService|MockObject
 	 */
 	private $mock_customer_service;
 
 	/**
 	 * Mock WC_Payments_Product_Service.
 	 *
-	 * @var WC_Payments_Product_Service|MockObject
+	 * @var ProductService|MockObject
 	 */
 	private $mock_product_service;
 
 	/**
 	 * Mock WC_Payments_Invoice_Service.
 	 *
-	 * @var WC_Payments_Invoice_Service|MockObject
+	 * @var InvoiceService|MockObject
 	 */
 	private $mock_invoice_service;
 
 	/**
 	 * Mock WC_Payments_Subscription_Service
 	 *
-	 * @var WC_Payments_Subscription_Service
+	 * @var SubscriptionService
 	 */
 	private $subscription_service;
 
@@ -71,12 +91,12 @@ class WC_Payments_Subscription_Service_Test extends WCPAY_UnitTestCase {
 	public function set_up() {
 		parent::set_up();
 
-		$this->mock_api_client       = $this->createMock( WC_Payments_API_Client::class );
-		$this->mock_customer_service = $this->createMock( WC_Payments_Customer_Service::class );
-		$this->mock_product_service  = $this->createMock( WC_Payments_Product_Service::class );
-		$this->mock_invoice_service  = $this->createMock( WC_Payments_Invoice_Service::class );
+		$this->mock_api_client       = $this->createMock( ApiClient::class );
+		$this->mock_customer_service = $this->createMock( CustomerService::class );
+		$this->mock_product_service  = $this->createMock( ProductService::class );
+		$this->mock_invoice_service  = $this->createMock( InvoiceService::class );
 
-		$this->subscription_service = new WC_Payments_Subscription_Service( $this->mock_api_client, $this->mock_customer_service, $this->mock_product_service, $this->mock_invoice_service );
+		$this->subscription_service = new SubscriptionService( $this->mock_api_client, $this->mock_customer_service, $this->mock_product_service, $this->mock_invoice_service );
 	}
 
 	public function tear_down() {
@@ -139,12 +159,12 @@ class WC_Payments_Subscription_Service_Test extends WCPAY_UnitTestCase {
 		);
 
 		$mock_subscription_product->save();
-		$mock_order         = WC_Helper_Order::create_order( 1, 50, $mock_subscription_product );
+		$mock_order         = OrderHelper::create_order( 1, 50, $mock_subscription_product );
 		$mock_line_item     = array_values( $mock_order->get_items() )[0];
 		$mock_shipping_item = array_values( $mock_order->get_items( 'shipping' ) )[0];
 		$mock_subscription  = new WC_Subscription();
 		$mock_subscription->set_parent( $mock_order );
-		$mock_subscription->set_props( [ 'payment_method' => WC_Payment_Gateway_WCPay::GATEWAY_ID ] );
+		$mock_subscription->set_props( [ 'payment_method' => Gateway::GATEWAY_ID ] );
 		$mock_wcpay_product_id           = 'wcpay_prod_test123';
 		$mock_wcpay_subscription_id      = 'wcpay_subscription_test12345';
 		$mock_wcpay_subscription_item_id = 'wcpay_subscription_item_test12345';
@@ -254,12 +274,12 @@ class WC_Payments_Subscription_Service_Test extends WCPAY_UnitTestCase {
 		);
 		$mock_subscription_product->save();
 
-		$mock_order        = WC_Helper_Order::create_order( 1, 50, $mock_subscription_product );
+		$mock_order        = OrderHelper::create_order( 1, 50, $mock_subscription_product );
 		$mock_subscription = new WC_Subscription();
 
 		$mock_subscription->set_requires_manual_renewal( true );
 		$mock_subscription->set_parent( $mock_order );
-		$mock_subscription->set_props( [ 'payment_method' => WC_Payment_Gateway_WCPay::GATEWAY_ID ] );
+		$mock_subscription->set_props( [ 'payment_method' => Gateway::GATEWAY_ID ] );
 		$mock_subscription->payment_tokens = [ uniqid( 'pm_' ) ];
 
 		WC_Subscriptions::set_wcs_get_subscriptions_for_renewal_order(
@@ -302,7 +322,7 @@ class WC_Payments_Subscription_Service_Test extends WCPAY_UnitTestCase {
 	 * Test WC_Payments_Subscription_Service->create_subscription_for_manual_renewal() run on existing WCPay subscription.
 	 */
 	public function test_create_subscription_for_manual_renewal_on_existing_wcpay_subscription() {
-		$mock_order        = WC_Helper_Order::create_order();
+		$mock_order        = OrderHelper::create_order();
 		$mock_subscription = new WC_Subscription();
 		$mock_subscription->set_requires_manual_renewal( true );
 		$mock_subscription->update_meta_data( self::SUBSCRIPTION_ID_META_KEY, 'sub_test123' );
@@ -408,14 +428,14 @@ class WC_Payments_Subscription_Service_Test extends WCPAY_UnitTestCase {
 	 * Test WC_Payments_Subscription_Service->update_wcpay_subscription_payment_method()
 	 */
 	public function test_update_wcpay_subscription_payment_method() {
-		$mock_order                 = WC_Helper_Order::create_order();
+		$mock_order                 = OrderHelper::create_order();
 		$subscription               = new WC_Subscription();
 		$mock_wcpay_subscription_id = 'wcpay_subscription_test12345';
 		$mock_wcpay_token_id        = 'wcpay_test_token1234';
-		$token                      = WC_Helper_Token::create_token( $mock_wcpay_token_id, 1 );
+		$token                      = TokenHelper::create_token( $mock_wcpay_token_id, 1 );
 		$subscription->set_parent( $mock_order );
 
-		$subscription->set_payment_method( WC_Payment_Gateway_WCPay::GATEWAY_ID );
+		$subscription->set_payment_method( Gateway::GATEWAY_ID );
 		$subscription->update_meta_data( self::SUBSCRIPTION_ID_META_KEY, $mock_wcpay_subscription_id );
 
 		WC_Subscriptions::set_wcs_get_subscription(
@@ -449,7 +469,7 @@ class WC_Payments_Subscription_Service_Test extends WCPAY_UnitTestCase {
 			]
 		);
 		$mock_subscription_product->save();
-		$mock_order         = WC_Helper_Order::create_order( 1, 50, $mock_subscription_product );
+		$mock_order         = OrderHelper::create_order( 1, 50, $mock_subscription_product );
 		$mock_line_item     = array_values( $mock_order->get_items() )[0];
 		$mock_shipping_item = array_values( $mock_order->get_items( 'shipping' ) )[0];
 		$mock_coupon_item   = new WC_Order_Item_Coupon();
@@ -476,7 +496,7 @@ class WC_Payments_Subscription_Service_Test extends WCPAY_UnitTestCase {
 
 		$mock_subscription->set_parent( $mock_order );
 
-		update_user_option( 1, WC_Payments_Customer_Service::WCPAY_LIVE_CUSTOMER_ID_OPTION, $mock_wcpay_customer_id );
+		update_user_option( 1, CustomerService::WCPAY_LIVE_CUSTOMER_ID_OPTION, $mock_wcpay_customer_id );
 
 		$this->mock_product_service->expects( $this->exactly( 2 ) )
 			->method( 'get_wcpay_product_id_for_item' )
@@ -544,7 +564,7 @@ class WC_Payments_Subscription_Service_Test extends WCPAY_UnitTestCase {
 			],
 		];
 
-		$actual_result = PHPUnit_Utils::call_method(
+		$actual_result = PhpunitUtils::call_method(
 			$this->subscription_service,
 			'prepare_wcpay_subscription_data',
 			[ $mock_wcpay_customer_id, $mock_subscription ]
@@ -568,7 +588,7 @@ class WC_Payments_Subscription_Service_Test extends WCPAY_UnitTestCase {
 			->with( $mock_wcpay_subscription_id, $mock_data )
 			->willReturn( [ 'updated' => $mock_wcpay_subscription_id ] );
 
-		$actual_result = PHPUnit_Utils::call_method(
+		$actual_result = PhpunitUtils::call_method(
 			$this->subscription_service,
 			'update_subscription',
 			[ $mock_subscription, $mock_data ]
@@ -592,7 +612,7 @@ class WC_Payments_Subscription_Service_Test extends WCPAY_UnitTestCase {
 			->with( $mock_wcpay_subscription_id, [ 'trial_end' => $mock_trial_end ] )
 			->willReturn( [ 'updated_trial_end' => $mock_trial_end ] );
 
-		PHPUnit_Utils::call_method(
+		PhpunitUtils::call_method(
 			$this->subscription_service,
 			'set_trial_end_for_subscription',
 			[ $mock_subscription, $mock_trial_end ]
@@ -613,7 +633,7 @@ class WC_Payments_Subscription_Service_Test extends WCPAY_UnitTestCase {
 			->method( 'update_subscription' )
 			->with( $mock_wcpay_subscription_id, [ 'trial_end' => 'now' ] );
 
-		PHPUnit_Utils::call_method(
+		PhpunitUtils::call_method(
 			$this->subscription_service,
 			'set_trial_end_for_subscription',
 			[ $mock_subscription, $mock_trial_end ]
@@ -627,7 +647,7 @@ class WC_Payments_Subscription_Service_Test extends WCPAY_UnitTestCase {
 		$mock_subscription       = new WC_Subscription();
 		$mock_pending_invoice_id = 'wcpay_pending_invoice_idtest123';
 
-		$mock_subscription->update_meta_data( WC_Payments_Invoice_Service_Test::PENDING_INVOICE_ID_KEY, $mock_pending_invoice_id );
+		$mock_subscription->update_meta_data( InvoiceServiceTest::PENDING_INVOICE_ID_KEY, $mock_pending_invoice_id );
 		$mock_subscription->update_meta_data( self::SUBSCRIPTION_ID_META_KEY, 'sub_123' );
 		$mock_subscription->payment_method = 'woocommerce_payments';
 		$mock_subscription->save();
@@ -643,7 +663,7 @@ class WC_Payments_Subscription_Service_Test extends WCPAY_UnitTestCase {
 			->with( $mock_pending_invoice_id )
 			->willReturn( [ 'invoice_paid' ] );
 
-		PHPUnit_Utils::call_method(
+		PhpunitUtils::call_method(
 			$this->subscription_service,
 			'maybe_attempt_payment_for_subscription',
 			[ $mock_subscription, new WC_Payment_Token_CC() ]
@@ -688,16 +708,16 @@ class WC_Payments_Subscription_Service_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_has_delayed_payment() {
 		$mock_subscription = new WC_Subscription();
-		$order             = WC_Helper_Order::create_order();
+		$order             = OrderHelper::create_order();
 
 		$mock_subscription->set_parent( $order );
 		$mock_subscription->trial_end = 0;
 
-		$this->assertFalse( WC_Payments_Subscription_Service::has_delayed_payment( $mock_subscription ) );
+		$this->assertFalse( SubscriptionService::has_delayed_payment( $mock_subscription ) );
 
 		$mock_subscription->trial_end = time() + 1000;
 
-		$this->assertTrue( WC_Payments_Subscription_Service::has_delayed_payment( $mock_subscription ) );
+		$this->assertTrue( SubscriptionService::has_delayed_payment( $mock_subscription ) );
 	}
 
 	/**
@@ -707,11 +727,11 @@ class WC_Payments_Subscription_Service_Test extends WCPAY_UnitTestCase {
 		$subscription               = new WC_Subscription();
 		$mock_wcpay_subscription_id = 'wcpay_subscription_test111';
 
-		$this->assertEquals( '', WC_Payments_Subscription_Service::get_wcpay_subscription_id( $subscription ) );
+		$this->assertEquals( '', SubscriptionService::get_wcpay_subscription_id( $subscription ) );
 
 		$subscription->update_meta_data( self::SUBSCRIPTION_ID_META_KEY, $mock_wcpay_subscription_id );
 
-		$this->assertEquals( $mock_wcpay_subscription_id, WC_Payments_Subscription_Service::get_wcpay_subscription_id( $subscription ) );
+		$this->assertEquals( $mock_wcpay_subscription_id, SubscriptionService::get_wcpay_subscription_id( $subscription ) );
 	}
 
 	/**
@@ -725,7 +745,7 @@ class WC_Payments_Subscription_Service_Test extends WCPAY_UnitTestCase {
 		// Test a subscription with no WCPay subscription ID is set.
 		$this->assertNotEquals( $mock_wcpay_subscription_id_1, $subscription->get_meta( self::SUBSCRIPTION_ID_META_KEY ) );
 
-		PHPUnit_Utils::call_method(
+		PhpunitUtils::call_method(
 			$this->subscription_service,
 			'set_wcpay_subscription_id',
 			[ $subscription, $mock_wcpay_subscription_id_1 ]
@@ -734,7 +754,7 @@ class WC_Payments_Subscription_Service_Test extends WCPAY_UnitTestCase {
 		$this->assertEquals( $mock_wcpay_subscription_id_1, $subscription->get_meta( self::SUBSCRIPTION_ID_META_KEY ) );
 
 		// Test overriding an existing WCPay Subscription ID.
-		PHPUnit_Utils::call_method(
+		PhpunitUtils::call_method(
 			$this->subscription_service,
 			'set_wcpay_subscription_id',
 			[ $subscription, $mock_wcpay_subscription_id_2 ]
@@ -748,14 +768,14 @@ class WC_Payments_Subscription_Service_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_is_wcpay_subscription() {
 		$subscription = new WC_Subscription();
-		$this->assertFalse( WC_Payments_Subscription_Service::is_wcpay_subscription( $subscription ) );
+		$this->assertFalse( SubscriptionService::is_wcpay_subscription( $subscription ) );
 
 		$subscription->payment_method = 'woocommerce_payments';
-		$this->assertFalse( WC_Payments_Subscription_Service::is_wcpay_subscription( $subscription ) );
+		$this->assertFalse( SubscriptionService::is_wcpay_subscription( $subscription ) );
 
 		$subscription->update_meta_data( self::SUBSCRIPTION_ID_META_KEY, 'test_is_wcpay_subscription' );
 
-		$this->assertTrue( WC_Payments_Subscription_Service::is_wcpay_subscription( $subscription ) );
+		$this->assertTrue( SubscriptionService::is_wcpay_subscription( $subscription ) );
 	}
 
 	/**
@@ -768,7 +788,7 @@ class WC_Payments_Subscription_Service_Test extends WCPAY_UnitTestCase {
 
 		$this->mock_wcs_get_subscriptions_for_order( [ $subscription ] );
 
-		$this->assertTrue( WC_Payments_Subscription_Service::is_wcpay_subscription_order( WC_Helper_Order::create_order() ) );
+		$this->assertTrue( SubscriptionService::is_wcpay_subscription_order( OrderHelper::create_order() ) );
 	}
 
 	/**
@@ -782,7 +802,7 @@ class WC_Payments_Subscription_Service_Test extends WCPAY_UnitTestCase {
 
 		$this->mock_wcs_get_subscriptions_for_order( [ $subscription ] );
 
-		$this->assertFalse( WC_Payments_Subscription_Service::is_wcpay_subscription_order( WC_Helper_Order::create_order() ) );
+		$this->assertFalse( SubscriptionService::is_wcpay_subscription_order( OrderHelper::create_order() ) );
 	}
 
 	/**
@@ -799,7 +819,7 @@ class WC_Payments_Subscription_Service_Test extends WCPAY_UnitTestCase {
 
 		$this->mock_wcs_get_subscriptions_for_order( [ $tokenised, $stripe_billed ] );
 
-		$this->assertTrue( WC_Payments_Subscription_Service::is_wcpay_subscription_order( WC_Helper_Order::create_order() ) );
+		$this->assertTrue( SubscriptionService::is_wcpay_subscription_order( OrderHelper::create_order() ) );
 	}
 
 	/**
@@ -808,7 +828,7 @@ class WC_Payments_Subscription_Service_Test extends WCPAY_UnitTestCase {
 	public function test_is_wcpay_subscription_order_without_subscriptions() {
 		$this->mock_wcs_get_subscriptions_for_order( [] );
 
-		$this->assertFalse( WC_Payments_Subscription_Service::is_wcpay_subscription_order( WC_Helper_Order::create_order() ) );
+		$this->assertFalse( SubscriptionService::is_wcpay_subscription_order( OrderHelper::create_order() ) );
 	}
 
 	/**
@@ -847,7 +867,7 @@ class WC_Payments_Subscription_Service_Test extends WCPAY_UnitTestCase {
 			'unit_amount_decimal' => 1033.33,
 		];
 
-		$actual = WC_Payments_Subscription_Service::format_item_price_data( Currency_Code::UNITED_STATES_DOLLAR, '', 10.3333 );
+		$actual = SubscriptionService::format_item_price_data( CurrencyCode::UNITED_STATES_DOLLAR, '', 10.3333 );
 
 		$this->assertEquals( $expected, $actual );
 	}
@@ -856,29 +876,29 @@ class WC_Payments_Subscription_Service_Test extends WCPAY_UnitTestCase {
 	 * Test WC_Payments_Subscription_Service->check_wcpay_mode_for_subscription()
 	 */
 	public function test_check_wcpay_mode_for_subscription() {
-		$mock_order        = WC_Helper_Order::create_order();
+		$mock_order        = OrderHelper::create_order();
 		$mock_subscription = new WC_Subscription();
 		$mock_subscription->set_parent( $mock_order );
-		$mock_order->update_meta_data( WC_Payments_Order_Service::WCPAY_MODE_META_KEY, Order_Mode::TEST );
+		$mock_order->update_meta_data( OrderService::WCPAY_MODE_META_KEY, OrderMode::TEST );
 
-		WC_Payments::mode()->test();
+		WooPayments::mode()->test();
 
 		$items  = [ 'item1', 'item2' ];
 		$result = $this->subscription_service->check_wcpay_mode_for_subscription( $items, $mock_order, $mock_subscription );
 		$this->assertEquals( $items, $result );
 
-		WC_Payments::mode()->live();
+		WooPayments::mode()->live();
 
-		$this->expectException( Subscription_Mode_Mismatch_Exception::class );
+		$this->expectException( SubscriptionModeMismatchException::class );
 		$this->expectExceptionMessage( 'Subscription was made when WooPayments was in the test mode and cannot be renewed in the live mode.' );
 		$this->subscription_service->check_wcpay_mode_for_subscription( $items, $mock_order, $mock_subscription );
 
-		$mock_order->update_meta_data( WC_Payments_Order_Service::WCPAY_MODE_META_KEY, Order_Mode::PRODUCTION );
+		$mock_order->update_meta_data( OrderService::WCPAY_MODE_META_KEY, OrderMode::PRODUCTION );
 		$result = $this->subscription_service->check_wcpay_mode_for_subscription( $items, $mock_order, $mock_subscription );
 		$this->assertEquals( $items, $result );
 
-		WC_Payments::mode()->test();
-		$this->expectException( Subscription_Mode_Mismatch_Exception::class );
+		WooPayments::mode()->test();
+		$this->expectException( SubscriptionModeMismatchException::class );
 		$this->expectExceptionMessage( 'Subscription was made when WooPayments was in the live mode and cannot be renewed in the test mode.' );
 		$this->subscription_service->check_wcpay_mode_for_subscription( $items, $mock_order, $mock_subscription );
 	}

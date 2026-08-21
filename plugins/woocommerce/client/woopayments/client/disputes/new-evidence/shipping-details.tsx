@@ -35,19 +35,19 @@ const ShippingDetails: React.FC< ShippingDetailsProps > = ( {
 	return (
 		<section className="wcpay-dispute-evidence-shipping-details">
 			<h3 className="wcpay-dispute-evidence-shipping-details__heading">
-				{ __( 'Delivery details', 'woocommerce-payments' ) }
+				{ __( 'Delivery details', 'woocommerce' ) }
 			</h3>
 			<div className="wcpay-dispute-evidence-shipping-details__subheading">
 				{ __(
 					'Please ensure all prefilled information is correct and complete any missing details.',
-					'woocommerce-payments'
+					'woocommerce'
 				) }
 			</div>
 			<div className="wcpay-dispute-evidence-shipping-details__field-group">
 				<TextControl
 					__nextHasNoMarginBottom
 					__next40pxDefaultSize
-					label={ __( 'SHIPPING CARRIER', 'woocommerce-payments' ) }
+					label={ __( 'SHIPPING CARRIER', 'woocommerce' ) }
 					onChange={ onShippingCarrierChange }
 					value={ shippingCarrier }
 					disabled={ readOnly }
@@ -57,7 +57,7 @@ const ShippingDetails: React.FC< ShippingDetailsProps > = ( {
 				<TextControl
 					__nextHasNoMarginBottom
 					__next40pxDefaultSize
-					label={ __( 'SHIPPING DATE', 'woocommerce-payments' ) }
+					label={ __( 'SHIPPING DATE', 'woocommerce' ) }
 					onChange={ onShippingDateChange }
 					type="date"
 					value={
@@ -74,7 +74,7 @@ const ShippingDetails: React.FC< ShippingDetailsProps > = ( {
 				<TextControl
 					__nextHasNoMarginBottom
 					__next40pxDefaultSize
-					label={ __( 'TRACKING NUMBER', 'woocommerce-payments' ) }
+					label={ __( 'TRACKING NUMBER', 'woocommerce' ) }
 					onChange={ onShippingTrackingNumberChange }
 					value={ shippingTrackingNumber }
 					disabled={ readOnly }
@@ -84,7 +84,7 @@ const ShippingDetails: React.FC< ShippingDetailsProps > = ( {
 				<TextControl
 					__nextHasNoMarginBottom
 					__next40pxDefaultSize
-					label={ __( 'SHIPPING ADDRESS', 'woocommerce-payments' ) }
+					label={ __( 'SHIPPING ADDRESS', 'woocommerce' ) }
 					onChange={ onShippingAddressChange }
 					value={ shippingAddress.replace( /\n/g, ' ' ) }
 					disabled={ readOnly }

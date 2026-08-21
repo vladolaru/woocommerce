@@ -5,9 +5,9 @@
  * @package WooCommerce Payments
  */
 
-namespace WCPay\Core\Server\Request;
+namespace Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
 
-use WCPay\Fraud_Prevention\Buyer_Fingerprinting_Service;
+use Automattic\WooCommerce\Internal\WooPayments\FraudPrevention\BuyerFingerprintingService;
 
 /**
  * Trait for intention helpers.
@@ -21,7 +21,7 @@ trait Intention {
 	 * @return array List of fingerprinting metadata.
 	 */
 	private function get_fingerprint_metadata( $fingerprint = '' ): array {
-		$customer_fingerprint_metadata                                    = Buyer_Fingerprinting_Service::get_instance()->get_hashed_data_for_customer( $fingerprint );
+		$customer_fingerprint_metadata                                    = BuyerFingerprintingService::get_instance()->get_hashed_data_for_customer( $fingerprint );
 		$customer_fingerprint_metadata['fraud_prevention_data_available'] = true;
 
 		return $customer_fingerprint_metadata;
@@ -64,3 +64,5 @@ trait Intention {
 		return $this->http_interface->is_connected();
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \trait_exists( 'WCPay\\Core\\Server\\Request\\Intention', false ) || \class_alias( Intention::class, 'WCPay\\Core\\Server\\Request\\Intention', false );

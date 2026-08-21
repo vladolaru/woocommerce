@@ -5,10 +5,10 @@
  * @package WCPay\MultiCurrency\Compatibility
  */
 
-namespace WCPay\MultiCurrency\Compatibility;
+namespace Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Compatibility;
 
 use WC_Product;
-use WCPay\MultiCurrency\MultiCurrency;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency;
 
 /**
  * Class that controls Multi Currency Compatibility with WooCommerce Deposits Plugin.
@@ -146,3 +146,5 @@ class WooCommerceDeposits extends BaseCompatibility {
 		return false;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\MultiCurrency\\Compatibility\\WooCommerceDeposits', false ) || \class_alias( WooCommerceDeposits::class, 'WCPay\\MultiCurrency\\Compatibility\\WooCommerceDeposits', false );

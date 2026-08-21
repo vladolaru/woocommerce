@@ -5,24 +5,29 @@
  * @package WooCommerce\Payments\Tests
  */
 
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Subscriptions;
+
 use PHPUnit\Framework\MockObject\MockObject;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\Subscriptions\SubscriptionMinimumAmountHandler;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
 
 /**
  * WC_Payments_Subscription_Minimum_Amount_Handler unit tests.
  */
-class WC_Payments_Subscription_Minimum_Amount_Handler_Test extends WCPAY_UnitTestCase {
+class SubscriptionMinimumAmountHandlerTest extends WooPaymentsUnitTestCase {
 
 	/**
 	 * Mock WC_Payments_API_Client.
 	 *
-	 * @var WC_Payments_API_Client|MockObject
+	 * @var ApiClient|MockObject
 	 */
 	private $mock_api_client;
 
 	/**
 	 * WC_Payments_Subscription_Minimum_Amount_Handler object.
 	 *
-	 * @var WC_Payments_Subscription_Minimum_Amount_Handler
+	 * @var SubscriptionMinimumAmountHandler
 	 */
 	private $minimum_amount_handler;
 
@@ -34,8 +39,8 @@ class WC_Payments_Subscription_Minimum_Amount_Handler_Test extends WCPAY_UnitTes
 	public function set_up() {
 		parent::set_up();
 
-		$this->mock_api_client        = $this->createMock( WC_Payments_API_Client::class );
-		$this->minimum_amount_handler = new WC_Payments_Subscription_Minimum_Amount_Handler( $this->mock_api_client );
+		$this->mock_api_client        = $this->createMock( ApiClient::class );
+		$this->minimum_amount_handler = new SubscriptionMinimumAmountHandler( $this->mock_api_client );
 	}
 
 	/**

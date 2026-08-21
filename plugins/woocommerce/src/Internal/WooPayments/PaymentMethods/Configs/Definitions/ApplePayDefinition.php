@@ -5,11 +5,11 @@
  * @package WCPay\PaymentMethods\Configs\Definitions
  */
 
-namespace WCPay\PaymentMethods\Configs\Definitions;
+namespace Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions;
 
-use WCPay\PaymentMethods\Configs\Interfaces\PaymentMethodDefinitionInterface;
-use WCPay\PaymentMethods\Configs\Constants\PaymentMethodCapability;
-use WCPay\PaymentMethods\Configs\Utils\PaymentMethodUtils;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Interfaces\PaymentMethodDefinitionInterface;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Constants\PaymentMethodCapability;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Utils\PaymentMethodUtils;
 
 /**
  * Class implementing the Apple Pay payment method definition.
@@ -61,7 +61,7 @@ class ApplePayDefinition implements PaymentMethodDefinitionInterface {
 	 * @return string
 	 */
 	public static function get_title( ?string $_unused_account_country = null ): string {
-		return __( 'Apple Pay', 'woocommerce-payments' );
+		return __( 'Apple Pay', 'woocommerce' );
 	}
 
 	/**
@@ -94,7 +94,7 @@ class ApplePayDefinition implements PaymentMethodDefinitionInterface {
 	 * @return string
 	 */
 	public static function get_description( ?string $_unused_account_country = null ): string {
-		return __( 'Apple Pay is an easy and secure way for customers to pay on your store.', 'woocommerce-payments' );
+		return __( 'Apple Pay is an easy and secure way for customers to pay on your store.', 'woocommerce' );
 	}
 
 	/**
@@ -225,3 +225,5 @@ class ApplePayDefinition implements PaymentMethodDefinitionInterface {
 		return null;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\PaymentMethods\\Configs\\Definitions\\ApplePayDefinition', false ) || \class_alias( ApplePayDefinition::class, 'WCPay\\PaymentMethods\\Configs\\Definitions\\ApplePayDefinition', false );

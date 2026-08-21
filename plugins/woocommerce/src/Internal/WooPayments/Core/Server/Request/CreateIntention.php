@@ -5,17 +5,17 @@
  * @package WooCommerce Payments
  */
 
-namespace WCPay\Core\Server\Request;
+namespace Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
 
-use WC_Payments;
-use WCPay\Core\Exceptions\Server\Request\Invalid_Request_Parameter_Exception;
-use WCPay\Core\Server\Request;
-use WC_Payments_API_Client;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Exceptions\Server\Request\InvalidRequestParameterException;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
 
 /**
  * Request class for creating intents.
  */
-class Create_Intention extends Request {
+class CreateIntention extends Request {
 	use Intention;
 	use Level3;
 
@@ -35,7 +35,7 @@ class Create_Intention extends Request {
 	 * @return string
 	 */
 	public function get_api(): string {
-		return WC_Payments_API_Client::INTENTIONS_API;
+		return ApiClient::INTENTIONS_API;
 	}
 
 	/**
@@ -51,7 +51,7 @@ class Create_Intention extends Request {
 	 * @param string $payment_method_id ID of payment method to process charge with.
 	 *
 	 * @return void
-	 * @throws Invalid_Request_Parameter_Exception
+	 * @throws InvalidRequestParameterException
 	 */
 	public function set_payment_method( string $payment_method_id ) {
 		// Including the 'card' prefix to support subscription renewals using legacy payment method IDs.
@@ -65,7 +65,7 @@ class Create_Intention extends Request {
 	 * @param string $confirmation_token The confirmation token.
 	 *
 	 * @return void
-	 * @throws Invalid_Request_Parameter_Exception
+	 * @throws InvalidRequestParameterException
 	 */
 	public function set_confirmation_token( string $confirmation_token ) {
 		$this->validate_stripe_id( $confirmation_token, 'ctoken' );
@@ -89,7 +89,7 @@ class Create_Intention extends Request {
 	 * @param string $customer_id ID of the customer making the payment.
 	 * @return void
 	 *
-	 * @throws Invalid_Request_Parameter_Exception
+	 * @throws InvalidRequestParameterException
 	 */
 	public function set_customer( string $customer_id ) {
 		$this->validate_stripe_id( $customer_id, 'cus' );
@@ -100,7 +100,7 @@ class Create_Intention extends Request {
 	 * Stores the amount for the intent.
 	 *
 	 * @param int $amount The amount in ToDo units.
-	 * @throws Invalid_Request_Parameter_Exception
+	 * @throws InvalidRequestParameterException
 	 */
 	public function set_amount( int $amount ) {
 		$this->validate_is_larger_than( $amount, 0 );
@@ -111,7 +111,7 @@ class Create_Intention extends Request {
 	 * Currency code setter.
 	 *
 	 * @param  string $currency_code Currency to charge in.
-	 * @throws Invalid_Request_Parameter_Exception When the currency code is invalid.
+	 * @throws InvalidRequestParameterException When the currency code is invalid.
 	 */
 	public function set_currency_code( string $currency_code ) {
 		$this->validate_currency_code( $currency_code );
@@ -131,7 +131,7 @@ class Create_Intention extends Request {
 	 * Metadata setter.
 	 *
 	 * @param  array $metadata                     Meta data values to be sent along with payment intent creation.
-	 * @throws Invalid_Request_Parameter_Exception In case there is no order number provided.
+	 * @throws InvalidRequestParameterException In case there is no order number provided.
 	 */
 	public function set_metadata( array $metadata ) {
 		$this->set_param( 'metadata', $metadata );
@@ -164,7 +164,7 @@ class Create_Intention extends Request {
 	 * @param string $fingerprint Fingerprint data.
 	 *
 	 * @return void
-	 * @throws Invalid_Request_Parameter_Exception
+	 * @throws InvalidRequestParameterException
 	 */
 	public function set_fingerprint( string $fingerprint = '' ) {
 		$metadata = $this->get_param( 'metadata' );
@@ -217,3 +217,5 @@ class Create_Intention extends Request {
 		return $this->api_client->deserialize_payment_intention_object_from_array( $response );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Core\\Server\\Request\\Create_Intention', false ) || \class_alias( CreateIntention::class, 'WCPay\\Core\\Server\\Request\\Create_Intention', false );

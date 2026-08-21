@@ -55,7 +55,7 @@ const InstantPayoutButton: React.FC< InstantPayoutButtonProps > = ( {
 					__(
 						/* translators: %s: Available instant payout amount */
 						'Get %s now',
-						'woocommerce-payments'
+						'woocommerce'
 					),
 					formatCurrency(
 						instantBalance.amount,

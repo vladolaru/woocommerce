@@ -48,14 +48,14 @@ const EnableWooPaymentsCheckbox = () => {
 				onChange={ handleCheckboxClick }
 				label={ sprintf(
 					/* translators: %s: WooPayments */
-					__( 'Enable %s', 'woocommerce-payments' ),
+					__( 'Enable %s', 'woocommerce' ),
 					'WooPayments'
 				) }
 				help={ sprintf(
 					/* translators: %s: WooPayments */
 					__(
 						'When enabled, payment methods powered by %s will appear on checkout.',
-						'woocommerce-payments'
+						'woocommerce'
 					),
 					'WooPayments'
 				) }

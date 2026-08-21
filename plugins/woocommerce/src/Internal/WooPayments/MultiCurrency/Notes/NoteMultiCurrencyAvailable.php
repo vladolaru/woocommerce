@@ -5,11 +5,11 @@
  * @package WooCommerce\Payments\MultiCurrency
  */
 
-namespace WCPay\MultiCurrency\Notes;
+namespace Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Notes;
 
 use Automattic\WooCommerce\Admin\Notes\Note;
 use Automattic\WooCommerce\Admin\Notes\NoteTraits;
-use WCPay\MultiCurrency\Interfaces\MultiCurrencyAccountInterface;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Interfaces\MultiCurrencyAccountInterface;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -43,15 +43,15 @@ class NoteMultiCurrencyAvailable {
 	public static function get_note() {
 		$note = new Note();
 
-		$note->set_title( __( 'Sell worldwide in multiple currencies', 'woocommerce-payments' ) );
-		$note->set_content( __( 'Boost your international sales by allowing your customers to shop and pay in their local currency.', 'woocommerce-payments' ) );
+		$note->set_title( __( 'Sell worldwide in multiple currencies', 'woocommerce' ) );
+		$note->set_content( __( 'Boost your international sales by allowing your customers to shop and pay in their local currency.', 'woocommerce' ) );
 		$note->set_content_data( (object) [] );
 		$note->set_type( Note::E_WC_ADMIN_NOTE_INFORMATIONAL );
 		$note->set_name( self::NOTE_NAME );
 		$note->set_source( 'woocommerce-payments' );
 		$note->add_action(
 			self::NOTE_NAME,
-			__( 'Set up now', 'woocommerce-payments' ),
+			__( 'Set up now', 'woocommerce' ),
 			self::NOTE_SETUP_URL,
 			'unactioned',
 			true
@@ -86,3 +86,5 @@ class NoteMultiCurrencyAvailable {
 		self::$account = $account;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\MultiCurrency\\Notes\\NoteMultiCurrencyAvailable', false ) || \class_alias( NoteMultiCurrencyAvailable::class, 'WCPay\\MultiCurrency\\Notes\\NoteMultiCurrencyAvailable', false );

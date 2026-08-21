@@ -5,13 +5,13 @@
  * @package WCPay\PaymentMethods\Configs\Definitions
  */
 
-namespace WCPay\PaymentMethods\Configs\Definitions;
+namespace Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions;
 
-use WCPay\PaymentMethods\Configs\Interfaces\PaymentMethodDefinitionInterface;
-use WCPay\PaymentMethods\Configs\Constants\PaymentMethodCapability;
-use WCPay\Constants\Country_Code;
-use WCPay\Constants\Currency_Code;
-use WCPay\PaymentMethods\Configs\Utils\PaymentMethodUtils;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Interfaces\PaymentMethodDefinitionInterface;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Constants\PaymentMethodCapability;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CountryCode;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CurrencyCode;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Utils\PaymentMethodUtils;
 
 /**
  * Class implementing the iDEAL payment method definition.
@@ -62,7 +62,7 @@ class IdealDefinition implements PaymentMethodDefinitionInterface {
 	 * @return string
 	 */
 	public static function get_title( ?string $_unused_account_country = null ): string {
-		return __( 'iDEAL | Wero', 'woocommerce-payments' );
+		return __( 'iDEAL | Wero', 'woocommerce' );
 	}
 
 	/**
@@ -95,7 +95,7 @@ class IdealDefinition implements PaymentMethodDefinitionInterface {
 	 * @return string
 	 */
 	public static function get_description( ?string $_unused_account_country = null ): string {
-		return __( 'Expand your business with iDEAL | Wero — Netherlands\'s most popular payment method.', 'woocommerce-payments' );
+		return __( 'Expand your business with iDEAL | Wero — Netherlands\'s most popular payment method.', 'woocommerce' );
 	}
 
 	/**
@@ -104,7 +104,7 @@ class IdealDefinition implements PaymentMethodDefinitionInterface {
 	 * @return string[] Array of currency codes
 	 */
 	public static function get_supported_currencies(): array {
-		return [ Currency_Code::EURO ];
+		return [ CurrencyCode::EURO ];
 	}
 
 	/**
@@ -114,7 +114,7 @@ class IdealDefinition implements PaymentMethodDefinitionInterface {
 	 * @return string[] Array of country codes
 	 */
 	public static function get_supported_countries( ?string $_unused_account_country = null ): array {
-		return [ Country_Code::NETHERLANDS ];
+		return [ CountryCode::NETHERLANDS ];
 	}
 
 	/**
@@ -217,3 +217,5 @@ class IdealDefinition implements PaymentMethodDefinitionInterface {
 		return null;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\PaymentMethods\\Configs\\Definitions\\IdealDefinition', false ) || \class_alias( IdealDefinition::class, 'WCPay\\PaymentMethods\\Configs\\Definitions\\IdealDefinition', false );

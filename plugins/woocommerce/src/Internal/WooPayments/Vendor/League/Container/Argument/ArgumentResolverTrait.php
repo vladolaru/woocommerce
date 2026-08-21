@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace WCPay\Vendor\League\Container\Argument;
+namespace Automattic\WooCommerce\Internal\WooPayments\Vendor\League\Container\Argument;
 
-use WCPay\Vendor\League\Container\DefinitionContainerInterface;
-use WCPay\Vendor\League\Container\Exception\{ContainerException, NotFoundException};
-use WCPay\Vendor\League\Container\ReflectionContainer;
-use WCPay\Vendor\Psr\Container\ContainerInterface;
+use Automattic\WooCommerce\Internal\WooPayments\Vendor\League\Container\DefinitionContainerInterface;
+use Automattic\WooCommerce\Internal\WooPayments\Vendor\League\Container\Exception\{ContainerException, NotFoundException};
+use Automattic\WooCommerce\Internal\WooPayments\Vendor\League\Container\ReflectionContainer;
+use Automattic\WooCommerce\Internal\WooPayments\Vendor\Psr\Container\ContainerInterface;
 use ReflectionFunctionAbstract;
 use ReflectionNamedType;
 
@@ -109,3 +109,5 @@ trait ArgumentResolverTrait
 
     abstract public function getContainer(): DefinitionContainerInterface;
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \trait_exists( 'WCPay\\Vendor\\League\\Container\\Argument\\ArgumentResolverTrait', false ) || \class_alias( ArgumentResolverTrait::class, 'WCPay\\Vendor\\League\\Container\\Argument\\ArgumentResolverTrait', false );

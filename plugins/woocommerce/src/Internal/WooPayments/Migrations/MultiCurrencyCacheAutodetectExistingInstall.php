@@ -5,7 +5,7 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Migrations;
+namespace Automattic\WooCommerce\Internal\WooPayments\Migrations;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -21,7 +21,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * @since 11.0.0
  */
-class Multi_Currency_Cache_Autodetect_Existing_Install {
+class MultiCurrencyCacheAutodetectExistingInstall {
 
 	/**
 	 * The plugin version this migration ships in.
@@ -60,3 +60,5 @@ class Multi_Currency_Cache_Autodetect_Existing_Install {
 		update_option( self::AUTODETECT_DONE_OPTION, 'yes' );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Migrations\\Multi_Currency_Cache_Autodetect_Existing_Install', false ) || \class_alias( MultiCurrencyCacheAutodetectExistingInstall::class, 'WCPay\\Migrations\\Multi_Currency_Cache_Autodetect_Existing_Install', false );

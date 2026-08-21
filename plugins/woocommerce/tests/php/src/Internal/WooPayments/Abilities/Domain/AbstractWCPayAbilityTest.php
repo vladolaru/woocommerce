@@ -5,15 +5,15 @@
  * @package WooCommerce\Payments\Tests
  */
 
-namespace WCPay\Tests\Internal\Abilities\Domain;
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Abilities\Domain;
 
-use WCPAY_UnitTestCase;
-use WCPay\Internal\Abilities\Domain\AbstractWCPayAbility;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+use Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\AbstractWCPayAbility;
 
 /**
- * @coversDefaultClass \WCPay\Internal\Abilities\Domain\AbstractWCPayAbility
+ * @coversDefaultClass \Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\AbstractWCPayAbility
  */
-class AbstractWCPayAbilityTest extends WCPAY_UnitTestCase {
+class AbstractWCPayAbilityTest extends WooPaymentsUnitTestCase {
 
 	public function test_collection_output_schema_shape(): void {
 		$schema = self::invoke_protected( 'get_collection_output_schema', [ 'transactions', [ 'type' => 'object' ] ] );

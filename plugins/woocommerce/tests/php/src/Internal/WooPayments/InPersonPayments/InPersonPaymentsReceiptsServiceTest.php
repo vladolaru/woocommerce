@@ -5,13 +5,22 @@
  * @package WooCommerce\Payments\Tests
  */
 
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\InPersonPayments;
+
+use Automattic\WooCommerce\Internal\WooPayments\InPersonPayments\InPersonPaymentsReceiptsService;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\OrderHelper;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+use DOMDocument;
+use PHPUnit_Framework_MockObject_MockObject;
+use WC_Emails;
+
 /**
  * WC_Payments_In_Person_Payments_Receipts_Service_Test unit tests.
  */
-class WC_Payments_In_Person_Payments_Receipts_Service_Test extends WCPAY_UnitTestCase {
+class InPersonPaymentsReceiptsServiceTest extends WooPaymentsUnitTestCase {
 	/**
 	 * System under test.
-	 * @var WC_Payments_In_Person_Payments_Receipts_Service
+	 * @var InPersonPaymentsReceiptsService
 	 */
 	private $receipts_service;
 
@@ -40,11 +49,11 @@ class WC_Payments_In_Person_Payments_Receipts_Service_Test extends WCPAY_UnitTes
 	public function set_up() {
 		parent::set_up();
 
-		$this->receipts_service = new WC_Payments_In_Person_Payments_Receipts_Service();
+		$this->receipts_service = new InPersonPaymentsReceiptsService();
 	}
 
 	public function test_get_receipt_markup_is_EMV_compliant() {
-		$mock_order  = WC_Helper_Order::create_order();
+		$mock_order  = OrderHelper::create_order();
 		$mock_charge = [
 			'amount_captured'        => 10,
 			'order'                  => [
@@ -74,7 +83,7 @@ class WC_Payments_In_Person_Payments_Receipts_Service_Test extends WCPAY_UnitTes
 	}
 
 	public function test_get_receipt_markup_displays_terminal_card_brand_name() {
-		$mock_order  = WC_Helper_Order::create_order();
+		$mock_order  = OrderHelper::create_order();
 		$mock_charge = [
 			'amount_captured'        => 10,
 			'payment_method_details' => [
@@ -97,7 +106,7 @@ class WC_Payments_In_Person_Payments_Receipts_Service_Test extends WCPAY_UnitTes
 	}
 
 	public function test_get_receipt_markup_prefers_card_network_for_brand_name() {
-		$mock_order  = WC_Helper_Order::create_order();
+		$mock_order  = OrderHelper::create_order();
 		$mock_charge = [
 			'amount_captured'        => 10,
 			'payment_method_details' => [
@@ -121,7 +130,7 @@ class WC_Payments_In_Person_Payments_Receipts_Service_Test extends WCPAY_UnitTes
 	}
 
 	public function test_get_receipt_markup_uses_card_brand_for_unsupported_network() {
-		$mock_order  = WC_Helper_Order::create_order();
+		$mock_order  = OrderHelper::create_order();
 		$mock_charge = [
 			'amount_captured'        => 10,
 			'payment_method_details' => [
@@ -149,7 +158,7 @@ class WC_Payments_In_Person_Payments_Receipts_Service_Test extends WCPAY_UnitTes
 	 */
 
 	public function test_get_receipt_markup_handles_charge_validation_errors( $input_charge, $expected_message ) {
-		$mock_order = WC_Helper_Order::create_order();
+		$mock_order = OrderHelper::create_order();
 		$this->expectException( \RuntimeException::class );
 		$this->expectExceptionMessage( $expected_message );
 		$this->receipts_service->get_receipt_markup( $this->mock_settings, $mock_order, $input_charge );
@@ -159,7 +168,7 @@ class WC_Payments_In_Person_Payments_Receipts_Service_Test extends WCPAY_UnitTes
 	 * @dataProvider provide_settings_validation_data
 	 */
 	public function test_get_receipt_markup_handles_settings_validation_errors( $input_settings, $expected_message ) {
-		$mock_order = WC_Helper_Order::create_order();
+		$mock_order = OrderHelper::create_order();
 		$this->expectException( \RuntimeException::class );
 		$this->expectExceptionMessage( $expected_message );
 		$this->receipts_service->get_receipt_markup( $input_settings, $mock_order, [] );

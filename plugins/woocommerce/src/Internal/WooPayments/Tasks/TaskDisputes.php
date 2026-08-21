@@ -5,12 +5,12 @@
  * @package WooCommerce\Payments\Tasks
  */
 
-namespace WooCommerce\Payments\Tasks;
+namespace Automattic\WooCommerce\Internal\WooPayments\Tasks;
 
 use Automattic\WooCommerce\Admin\Features\OnboardingTasks\Task;
-use WCPay\Database_Cache;
-use WC_Payments_Utils;
-use WC_Payments_API_Client;
+use Automattic\WooCommerce\Internal\WooPayments\DatabaseCache;
+use Automattic\WooCommerce\Internal\WooPayments\Utils;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -19,18 +19,18 @@ defined( 'ABSPATH' ) || exit;
  *
  * Note: this task is separate to the Payments → Overview disputes task, which is defined in client/overview/task-list/tasks.js.
  */
-class WC_Payments_Task_Disputes extends Task {
+class TaskDisputes extends Task {
 	/**
 	 * Client for making requests to the WooCommerce Payments API
 	 *
-	 * @var WC_Payments_API_Client
+	 * @var ApiClient
 	 */
 	private $api_client;
 
 	/**
 	 * Database_Cache instance.
 	 *
-	 * @var Database_Cache
+	 * @var DatabaseCache
 	 */
 	private $database_cache;
 
@@ -61,8 +61,8 @@ class WC_Payments_Task_Disputes extends Task {
 	 */
 	public function __construct() {
 
-		$this->api_client     = \WC_Payments::get_payments_api_client();
-		$this->database_cache = \WC_Payments::get_database_cache();
+		$this->api_client     = \Automattic\WooCommerce\Internal\WooPayments\WooPayments::get_payments_api_client();
+		$this->database_cache = \Automattic\WooCommerce\Internal\WooPayments\WooPayments::get_database_cache();
 		parent::__construct();
 	}
 
@@ -94,18 +94,18 @@ class WC_Payments_Task_Disputes extends Task {
 		}
 		if ( count( (array) $this->disputes_due_within_7d ) === 1 ) {
 			$dispute          = $this->disputes_due_within_7d[0];
-			$amount           = WC_Payments_Utils::interpret_stripe_amount( $dispute['amount'], $dispute['currency'] );
-			$amount_formatted = WC_Payments_Utils::format_currency( $amount, $dispute['currency'] );
+			$amount           = Utils::interpret_stripe_amount( $dispute['amount'], $dispute['currency'] );
+			$amount_formatted = Utils::format_currency( $amount, $dispute['currency'] );
 			if ( count( (array) $this->disputes_due_within_1d ) > 0 ) {
 				return sprintf(
 					/* translators: %s is a currency formatted amount */
-					__( 'Respond to a dispute for %s – Last day', 'woocommerce-payments' ),
+					__( 'Respond to a dispute for %s – Last day', 'woocommerce' ),
 					$amount_formatted
 				);
 			}
 			return sprintf(
 				/* translators: %s is a currency formatted amount */
-				__( 'Respond to a dispute for %s', 'woocommerce-payments' ),
+				__( 'Respond to a dispute for %s', 'woocommerce' ),
 				$amount_formatted
 			);
 		}
@@ -121,7 +121,7 @@ class WC_Payments_Task_Disputes extends Task {
 		if ( count( $dispute_currencies ) > 1 ) {
 			return sprintf(
 				// translators: %d is a number greater than 1.
-				__( 'Respond to %d active disputes', 'woocommerce-payments' ),
+				__( 'Respond to %d active disputes', 'woocommerce' ),
 				count( $active_disputes )
 			);
 		}
@@ -135,14 +135,14 @@ class WC_Payments_Task_Disputes extends Task {
 			0
 		);
 
-		$dispute_total_formatted = WC_Payments_Utils::format_currency(
-			WC_Payments_Utils::interpret_stripe_amount( $dispute_total, $dispute_currencies[0] ),
+		$dispute_total_formatted = Utils::format_currency(
+			Utils::interpret_stripe_amount( $dispute_total, $dispute_currencies[0] ),
 			$dispute_currencies[0]
 		);
 
 		return sprintf(
 			/* translators: %d is a number greater than 1. %s is a formatted amount, eg: $10.00 */
-			__( 'Respond to %1$d active disputes for a total of %2$s', 'woocommerce-payments' ),
+			__( 'Respond to %1$d active disputes for a total of %2$s', 'woocommerce' ),
 			count( $active_disputes ),
 			$dispute_total_formatted
 		);
@@ -180,7 +180,7 @@ class WC_Payments_Task_Disputes extends Task {
 			if ( count( (array) $this->disputes_due_within_1d ) > 0 ) {
 				return sprintf(
 					/* translators: %s is time, eg: 11:59 PM */
-					__( 'Respond today by %s', 'woocommerce-payments' ),
+					__( 'Respond today by %s', 'woocommerce' ),
 					date_i18n( wc_time_format(), $due_by_ts )
 				);
 			}
@@ -190,10 +190,10 @@ class WC_Payments_Task_Disputes extends Task {
 
 			return sprintf(
 				/* translators: %1$s is a date, eg: Jan 1, 2021. %2$s is the number of days left, eg: 2 days. */
-				__( 'By %1$s – %2$s left to respond', 'woocommerce-payments' ),
+				__( 'By %1$s – %2$s left to respond', 'woocommerce' ),
 				date_i18n( wc_date_format(), $due_by_ts ),
 				/* translators: %s is the number of days left, e.g. 1 day. */
-				sprintf( _n( '%d day', '%d days', $diff->days, 'woocommerce-payments' ), $diff->days )
+				sprintf( _n( '%d day', '%d days', $diff->days, 'woocommerce' ), $diff->days )
 			);
 		}
 
@@ -202,7 +202,7 @@ class WC_Payments_Task_Disputes extends Task {
 				/* translators: %d is the number of disputes. */
 				__(
 					'Final day to respond to %d of the disputes',
-					'woocommerce-payments'
+					'woocommerce'
 				),
 				count( (array) $this->disputes_due_within_1d )
 			);
@@ -212,7 +212,7 @@ class WC_Payments_Task_Disputes extends Task {
 			/* translators: %d is the number of disputes. */
 			__(
 				'Last week to respond to %d of the disputes',
-				'woocommerce-payments'
+				'woocommerce'
 			),
 			count( (array) $this->disputes_due_within_7d )
 		);
@@ -339,7 +339,7 @@ class WC_Payments_Task_Disputes extends Task {
 		}
 
 		$this->disputes_needing_response = $this->database_cache->get_or_add(
-			Database_Cache::ACTIVE_DISPUTES_KEY,
+			DatabaseCache::ACTIVE_DISPUTES_KEY,
 			function () {
 				try {
 					$response = $this->api_client->get_disputes(
@@ -375,3 +375,5 @@ class WC_Payments_Task_Disputes extends Task {
 		return $this->disputes_needing_response;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WooCommerce\\Payments\\Tasks\\WC_Payments_Task_Disputes', false ) || \class_alias( TaskDisputes::class, 'WooCommerce\\Payments\\Tasks\\WC_Payments_Task_Disputes', false );

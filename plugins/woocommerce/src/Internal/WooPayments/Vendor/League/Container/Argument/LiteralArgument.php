@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace WCPay\Vendor\League\Container\Argument;
+namespace Automattic\WooCommerce\Internal\WooPayments\Vendor\League\Container\Argument;
 
 use InvalidArgumentException;
 
@@ -46,3 +46,5 @@ class LiteralArgument implements LiteralArgumentInterface
         return $this->value;
     }
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Vendor\\League\\Container\\Argument\\LiteralArgument', false ) || \class_alias( LiteralArgument::class, 'WCPay\\Vendor\\League\\Container\\Argument\\LiteralArgument', false );

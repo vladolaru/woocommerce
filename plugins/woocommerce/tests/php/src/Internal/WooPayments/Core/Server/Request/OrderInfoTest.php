@@ -5,16 +5,22 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use WCPay\Core\Server\Request\Order_Info;
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Core\Server\Request;
+
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\OrderInfo;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\OrderHelper;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+use WC_Subscription;
+use WC_Subscriptions;
 
 /**
  * WCPay\Core\Server\Order_Info unit tests.
  */
-class Trait_Order_Info_Test extends WCPAY_UnitTestCase {
-	use Order_Info;
+class OrderInfoTest extends WooPaymentsUnitTestCase {
+	use OrderInfo;
 
 	public function test_build_order_info() {
-		$mock_order     = WC_Helper_Order::create_order();
+		$mock_order     = OrderHelper::create_order();
 		$mock_order_id  = $mock_order->get_id();
 		$edit_order_url = "http://example.org/wp-admin/post.php?post=$mock_order_id&action=edit";
 
@@ -31,7 +37,7 @@ class Trait_Order_Info_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_build_order_info_with_subscriptions() {
-		$mock_order     = WC_Helper_Order::create_order();
+		$mock_order     = OrderHelper::create_order();
 		$mock_order_id  = $mock_order->get_id();
 		$edit_order_url = "http://example.org/wp-admin/post.php?post=$mock_order_id&action=edit";
 

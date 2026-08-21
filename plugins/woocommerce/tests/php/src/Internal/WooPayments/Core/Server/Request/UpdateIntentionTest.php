@@ -5,25 +5,30 @@
  * @package WooCommerce\Payments\Tests
  */
 
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Core\Server\Request;
+
 use PHPUnit\Framework\MockObject\MockObject;
-use WCPay\Core\Exceptions\Server\Request\Invalid_Request_Parameter_Exception;
-use WCPay\Core\Server\Request\Update_Intention;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Exceptions\Server\Request\InvalidRequestParameterException;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\UpdateIntention;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\HttpInterface;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
 
 /**
  * WCPay\Core\Server\Update_Intention_Test unit tests.
  */
-class Update_Intention_Test extends WCPAY_UnitTestCase {
+class UpdateIntentionTest extends WooPaymentsUnitTestCase {
 
 	/**
 	 * Mock WC_Payments_API_Client.
 	 *
-	 * @var WC_Payments_API_Client|MockObject
+	 * @var ApiClient|MockObject
 	 */
 	private $mock_api_client;
 	/**
 	 * Mock WC_Payments_API_Client.
 	 *
-	 * @var WC_Payments_Http_Interface|MockObject
+	 * @var HttpInterface|MockObject
 	 */
 	private $mock_wc_payments_http_client;
 
@@ -36,24 +41,24 @@ class Update_Intention_Test extends WCPAY_UnitTestCase {
 	public function set_up() {
 		parent::set_up();
 
-		$this->mock_api_client              = $this->createMock( WC_Payments_API_Client::class );
-		$this->mock_wc_payments_http_client = $this->createMock( WC_Payments_Http_Interface::class );
+		$this->mock_api_client              = $this->createMock( ApiClient::class );
+		$this->mock_wc_payments_http_client = $this->createMock( HttpInterface::class );
 	}
 
 	public function test_exception_will_throw_if_amount_is_negative_number() {
-		$request = new Update_Intention( $this->mock_api_client, $this->mock_wc_payments_http_client, 'pi_mock' );
-		$this->expectException( Invalid_Request_Parameter_Exception::class );
+		$request = new UpdateIntention( $this->mock_api_client, $this->mock_wc_payments_http_client, 'pi_mock' );
+		$this->expectException( InvalidRequestParameterException::class );
 		$request->set_amount( -1 );
 	}
 	public function test_exception_will_throw_if_customer_is_invalid() {
-		$request = new Update_Intention( $this->mock_api_client, $this->mock_wc_payments_http_client, 'pi_mock' );
-		$this->expectException( Invalid_Request_Parameter_Exception::class );
+		$request = new UpdateIntention( $this->mock_api_client, $this->mock_wc_payments_http_client, 'pi_mock' );
+		$this->expectException( InvalidRequestParameterException::class );
 		$request->set_customer( '1' );
 	}
 
 	public function test_exception_will_throw_if_intent_is_invalid() {
-		$this->expectException( Invalid_Request_Parameter_Exception::class );
-		new Update_Intention( $this->mock_api_client, $this->mock_wc_payments_http_client, '1' );
+		$this->expectException( InvalidRequestParameterException::class );
+		new UpdateIntention( $this->mock_api_client, $this->mock_wc_payments_http_client, '1' );
 	}
 
 	public function test_update_intent_request_will_be_created() {
@@ -64,7 +69,7 @@ class Update_Intention_Test extends WCPAY_UnitTestCase {
 		$payment_type = 'card';
 		$intent_id    = 'pi_1';
 
-		$request = new Update_Intention( $this->mock_api_client, $this->mock_wc_payments_http_client, $intent_id );
+		$request = new UpdateIntention( $this->mock_api_client, $this->mock_wc_payments_http_client, $intent_id );
 		$request->set_amount( $amount );
 		$request->set_currency_code( $currency );
 		$request->set_customer( $cs );
@@ -87,6 +92,6 @@ class Update_Intention_Test extends WCPAY_UnitTestCase {
 		$this->assertSame( $payment_type, $params['payment_method_types'][0] );
 		$this->assertArrayHasKey( 'level3', $params );
 		$this->assertSame( 'POST', $request->get_method() );
-		$this->assertSame( WC_Payments_API_Client::INTENTIONS_API . '/' . $intent_id, $request->get_api() );
+		$this->assertSame( ApiClient::INTENTIONS_API . '/' . $intent_id, $request->get_api() );
 	}
 }

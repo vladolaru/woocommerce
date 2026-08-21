@@ -5,14 +5,14 @@
 import { __, sprintf } from '@wordpress/i18n';
 
 export default {
-	button: __( 'Dismiss', 'woocommerce-payments' ),
+	button: __( 'Dismiss', 'woocommerce' ),
 
-	heading: __( "You're ready to accept payments!", 'woocommerce-payments' ),
+	heading: __( "You're ready to accept payments!", 'woocommerce' ),
 
 	description: sprintf(
 		__(
 			'Great news — your %s account has been activated. You can now start accepting payments on your store.',
-			'woocommerce-payments'
+			'woocommerce'
 		),
 		'WooPayments'
 	),

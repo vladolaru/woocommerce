@@ -38,12 +38,12 @@ const Deposit: React.FC< DepositProps > = ( { depositId, dateAvailable } ) => {
 	// Show an icon with a tooltip to communicate that the payout will be available in the future.
 	return (
 		<>
-			{ __( 'Future payout', 'woocommerce-payments' ) }
+			{ __( 'Future payout', 'woocommerce' ) }
 			<ClickTooltip
 				content={ interpolateComponents( {
 					mixedString: __(
 						'This transaction will be included in an upcoming automated payout. The date of the payout will be displayed here once it is scheduled. {{learnMoreLink}}Learn more{{/learnMoreLink}}',
-						'woocommerce-payments'
+						'woocommerce'
 					),
 					components: {
 						learnMoreLink: (

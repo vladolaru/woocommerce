@@ -5,9 +5,9 @@
  * @package WooCommerce\Admin
  */
 
-namespace WCPay\MultiCurrency;
+namespace Automattic\WooCommerce\Internal\WooPayments\MultiCurrency;
 
-use WCPay\MultiCurrency\Interfaces\MultiCurrencyAccountInterface;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Interfaces\MultiCurrencyAccountInterface;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -46,7 +46,7 @@ class SettingsOnboardCta extends \WC_Settings_Page {
 		$this->multi_currency   = $multi_currency;
 		$this->payments_account = $payments_account;
 		$this->id               = $this->multi_currency->id;
-		$this->label            = _x( 'Multi-currency', 'Settings tab label', 'woocommerce-payments' );
+		$this->label            = _x( 'Multi-currency', 'Settings tab label', 'woocommerce' );
 
 		parent::__construct();
 	}
@@ -71,13 +71,13 @@ class SettingsOnboardCta extends \WC_Settings_Page {
 					<?php
 						printf(
 							/* translators: %s: WooPayments */
-							esc_html__( 'To add new currencies to your store, please finish setting up %s.', 'woocommerce-payments' ),
+							esc_html__( 'To add new currencies to your store, please finish setting up %s.', 'woocommerce' ),
 							'WooPayments'
 						);
 					?>
 				</p>
 				<a href="<?php echo esc_url( $href ); ?>" id="wcpay_enabled_currencies_onboarding_cta" type="button" class="button-primary">
-					<?php esc_html_e( 'Get started', 'woocommerce-payments' ); ?>
+					<?php esc_html_e( 'Get started', 'woocommerce' ); ?>
 				</a>
 			</div>
 		<?php
@@ -96,10 +96,10 @@ class SettingsOnboardCta extends \WC_Settings_Page {
 
 		return [
 			[
-				'title' => __( 'Enabled currencies', 'woocommerce-payments' ),
+				'title' => __( 'Enabled currencies', 'woocommerce' ),
 				'desc'  => sprintf(
 					/* translators: %s: url to documentation. */
-					__( 'Accept payments in multiple currencies. Prices are converted based on exchange rates and rounding rules. <a href="%s">Learn more</a>', 'woocommerce-payments' ),
+					__( 'Accept payments in multiple currencies. Prices are converted based on exchange rates and rounding rules. <a href="%s">Learn more</a>', 'woocommerce' ),
 					self::LEARN_MORE_URL
 				),
 				'type'  => 'title',
@@ -115,3 +115,5 @@ class SettingsOnboardCta extends \WC_Settings_Page {
 		];
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\MultiCurrency\\SettingsOnboardCta', false ) || \class_alias( SettingsOnboardCta::class, 'WCPay\\MultiCurrency\\SettingsOnboardCta', false );

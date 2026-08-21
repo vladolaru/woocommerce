@@ -129,7 +129,7 @@ const ProtectionLevels: React.FC = () => {
 				<InlineNotice icon status="error" isDismissible={ false }>
 					{ __(
 						'There was an error retrieving your fraud protection settings. Please refresh the page to try again.',
-						'woocommerce-payments'
+						'woocommerce'
 					) }
 				</InlineNotice>
 			) }
@@ -158,13 +158,13 @@ const ProtectionLevels: React.FC = () => {
 								className="fraud-protection-radio-wrapper__item"
 								htmlFor="fraud-protection__basic-level"
 							>
-								{ __( 'Basic', 'woocommerce-payments' ) }
+								{ __( 'Basic', 'woocommerce' ) }
 							</label>
 							<HelpOutlineIcon
 								size={ 18 }
 								title={ __(
 									'Basic level help icon',
-									'woocommerce-payments'
+									'woocommerce'
 								) }
 								className="fraud-protection__help-icon"
 								onClick={ handleBasicModalOpen }
@@ -197,7 +197,7 @@ const ProtectionLevels: React.FC = () => {
 									) }
 								/>
 								<p className="fraud-protection-radio-wrapper__item">
-									{ __( 'Advanced', 'woocommerce-payments' ) }
+									{ __( 'Advanced', 'woocommerce' ) }
 								</p>
 							</div>
 							<FraudProtectionHelpText
@@ -217,8 +217,8 @@ const ProtectionLevels: React.FC = () => {
 							}
 						>
 							{ isAdvancedSettingsConfigured
-								? __( 'Edit', 'woocommerce-payments' )
-								: __( 'Configure', 'woocommerce-payments' ) }
+								? __( 'Edit', 'woocommerce' )
+								: __( 'Configure', 'woocommerce' ) }
 						</Button>
 					</li>
 				</ul>

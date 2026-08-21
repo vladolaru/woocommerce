@@ -5,15 +5,20 @@
  * @package WooCommerce\Payments\Admin
  */
 
-use WCPay\Core\Server\Request;
-use WCPay\Core\Server\Request\List_Authorizations;
+namespace Automattic\WooCommerce\Internal\WooPayments\RestApi;
+
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\ListAuthorizations;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use WP_REST_Request;
+use WP_REST_Server;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * REST controller for authorizations.
  */
-class WC_REST_Payments_Authorizations_Controller extends WC_Payments_REST_Controller {
+class AuthorizationsRestController extends BaseRestController {
 
 	/**
 	 * Endpoint path.
@@ -58,12 +63,12 @@ class WC_REST_Payments_Authorizations_Controller extends WC_Payments_REST_Contro
 	/**
 	 * Retrieve authorizations to respond with via API.
 	 *
-	 * @see \WCPay\Internal\Abilities\Domain\GetAuthorizations
+	 * @see \Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\GetAuthorizations
 	 *
 	 * @param WP_REST_Request $request Full data about the request.
 	 */
 	public function get_authorizations( WP_REST_Request $request ) {
-		$wcpay_request = List_Authorizations::from_rest_request( $request );
+		$wcpay_request = ListAuthorizations::from_rest_request( $request );
 
 		return $wcpay_request->handle_rest_request();
 	}
@@ -75,7 +80,7 @@ class WC_REST_Payments_Authorizations_Controller extends WC_Payments_REST_Contro
 	 */
 	public function get_authorization( WP_REST_Request $request ) {
 		$payment_intent_id = $request->get_param( 'payment_intent_id' );
-		$request           = Request::get( WC_Payments_API_Client::AUTHORIZATIONS_API, $payment_intent_id );
+		$request           = Request::get( ApiClient::AUTHORIZATIONS_API, $payment_intent_id );
 		$request->assign_hook( 'wcpay_get_authorization_request' );
 		return $request->handle_rest_request();
 	}
@@ -83,11 +88,13 @@ class WC_REST_Payments_Authorizations_Controller extends WC_Payments_REST_Contro
 	/**
 	 * Retrieve authorizations summary to respond with via API.
 	 *
-	 * @see \WCPay\Internal\Abilities\Domain\GetAuthorizationsSummary
+	 * @see \Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\GetAuthorizationsSummary
 	 */
 	public function get_authorizations_summary() {
-		$request = Request::get( WC_Payments_API_Client::AUTHORIZATIONS_API . '/summary' );
+		$request = Request::get( ApiClient::AUTHORIZATIONS_API . '/summary' );
 		$request->assign_hook( 'wc_pay_get_authorizations_summary' );
 		return $request->handle_rest_request();
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_REST_Payments_Authorizations_Controller', false ) || \class_alias( AuthorizationsRestController::class, 'WC_REST_Payments_Authorizations_Controller', false );

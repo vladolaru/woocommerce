@@ -135,7 +135,7 @@ const PaymentProcessor = ( {
 							type: 'error',
 							message: __(
 								'Invalid or missing payment details. Please ensure the provided payment method is correctly entered.',
-								'woocommerce-payments'
+								'woocommerce'
 							),
 						};
 					}
@@ -156,7 +156,7 @@ const PaymentProcessor = ( {
 							type: 'error',
 							message: __(
 								'This payment method cannot be saved for future use.',
-								'woocommerce-payments'
+								'woocommerce'
 							),
 						};
 					}

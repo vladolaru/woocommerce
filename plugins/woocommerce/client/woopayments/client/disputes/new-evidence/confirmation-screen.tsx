@@ -40,7 +40,7 @@ const ConfirmationScreen: React.FC< ConfirmationScreenProps > = ( {
 							src={ DisputeEvidenceSubmittedIllustration }
 							alt={ __(
 								'Evidence submitted successfully',
-								'woocommerce-payments'
+								'woocommerce'
 							) }
 							className="wcpay-dispute-evidence-confirmation__illustration-image"
 						/>
@@ -50,7 +50,7 @@ const ConfirmationScreen: React.FC< ConfirmationScreenProps > = ( {
 					<h2 className="wcpay-dispute-evidence-confirmation__title">
 						{ __(
 							'Thanks for sharing your response!',
-							'woocommerce-payments'
+							'woocommerce'
 						) }
 					</h2>
 
@@ -58,36 +58,36 @@ const ConfirmationScreen: React.FC< ConfirmationScreenProps > = ( {
 						{ isVisaComplianceDispute
 							? __(
 									'Your response has been submitted under Visa’s compliance process.',
-									'woocommerce-payments'
+									'woocommerce'
 							  )
 							: __(
 									"Your evidence has been sent to the cardholder's bank for review.",
-									'woocommerce-payments'
+									'woocommerce'
 							  ) }
 					</p>
 
 					{ /* What's next section */ }
 					<div className="wcpay-dispute-evidence-confirmation__next-steps">
 						<h3>
-							{ __( 'What’s next?', 'woocommerce-payments' ) }
+							{ __( 'What’s next?', 'woocommerce' ) }
 						</h3>
 						<ul>
 							<li>
 								{ isVisaComplianceDispute
 									? __(
 											'Visa will review your submission under its network rules and determine the outcome of the dispute.',
-											'woocommerce-payments'
+											'woocommerce'
 									  )
 									: __(
 											'The cardholder’s bank will review your response. Please be patient — this usually takes a few weeks, but in some cases it can take up to 3 months.',
-											'woocommerce-payments'
+											'woocommerce'
 									  ) }
 							</li>
 							{ isVisaComplianceDispute && (
 								<li>
 									{ __(
 										'This review typically takes several weeks, but in some cases may take up to 3 months.',
-										'woocommerce-payments'
+										'woocommerce'
 									) }
 								</li>
 							) }
@@ -95,7 +95,7 @@ const ConfirmationScreen: React.FC< ConfirmationScreenProps > = ( {
 								{ createInterpolateElement(
 									__(
 										"You'll be informed of any updates via email, or you can check the status of your case at any time in your <disputesPageLink>Disputes area</disputesPageLink>.",
-										'woocommerce-payments'
+										'woocommerce'
 									),
 									{
 										disputesPageLink: (
@@ -107,7 +107,7 @@ const ConfirmationScreen: React.FC< ConfirmationScreenProps > = ( {
 											>
 												{ __(
 													'Disputes page',
-													'woocommerce-payments'
+													'woocommerce'
 												) }
 											</a>
 										),
@@ -118,21 +118,21 @@ const ConfirmationScreen: React.FC< ConfirmationScreenProps > = ( {
 					</div>
 					<div className="wcpay-dispute-evidence-confirmation__resources">
 						<h3>
-							{ __( 'Useful resources', 'woocommerce-payments' ) }
+							{ __( 'Useful resources', 'woocommerce' ) }
 						</h3>
 						<ul>
 							<li>
 								{ createInterpolateElement(
 									__(
 										'Help prevent any further disputes by <learnMoreLink>following the advice in our guide</learnMoreLink>',
-										'woocommerce-payments'
+										'woocommerce'
 									),
 									{
 										learnMoreLink: (
 											<ExternalLink href="https://woocommerce.com/document/woopayments/fraud-and-disputes/preventing-disputes/">
 												{ __(
 													'Learn more about preventing disputes',
-													'woocommerce-payments'
+													'woocommerce'
 												) }
 											</ExternalLink>
 										),
@@ -143,14 +143,14 @@ const ConfirmationScreen: React.FC< ConfirmationScreenProps > = ( {
 								{ createInterpolateElement(
 									__(
 										'Learn more about the dispute process using <learnMoreLink>our resources</learnMoreLink>',
-										'woocommerce-payments'
+										'woocommerce'
 									),
 									{
 										learnMoreLink: (
 											<ExternalLink href="https://woocommerce.com/document/woopayments/fraud-and-disputes/managing-disputes/#how-they-work">
 												{ __(
 													'Learn more about disputes',
-													'woocommerce-payments'
+													'woocommerce'
 												) }
 											</ExternalLink>
 										),
@@ -171,7 +171,7 @@ const ConfirmationScreen: React.FC< ConfirmationScreenProps > = ( {
 							? createInterpolateElement(
 									__(
 										'<strong>The outcome of this dispute will be determined by Visa.</strong> WooPayments has no influence over the decision and is not liable for any chargebacks.',
-										'woocommerce-payments'
+										'woocommerce'
 									),
 									{
 										strong: <strong />,
@@ -182,13 +182,13 @@ const ConfirmationScreen: React.FC< ConfirmationScreenProps > = ( {
 										? sprintf(
 												__(
 													'<strong>The outcome of this dispute will be determined by %1$s.</strong> WooPayments has no influence over the decision and is not liable for any chargebacks.',
-													'woocommerce-payments'
+													'woocommerce'
 												),
 												bankName
 										  )
 										: __(
 												"<strong>The outcome of this dispute will be determined by the cardholder's bank.</strong> WooPayments has no influence over the decision and is not liable for any chargebacks.",
-												'woocommerce-payments'
+												'woocommerce'
 										  ),
 									{
 										strong: <strong />,
@@ -209,7 +209,7 @@ const ConfirmationScreen: React.FC< ConfirmationScreenProps > = ( {
 						>
 							{ __(
 								'Return to disputes',
-								'woocommerce-payments'
+								'woocommerce'
 							) }
 						</Button>
 						<Button
@@ -224,7 +224,7 @@ const ConfirmationScreen: React.FC< ConfirmationScreenProps > = ( {
 						>
 							{ __(
 								'View submitted dispute',
-								'woocommerce-payments'
+								'woocommerce'
 							) }
 						</Button>
 					</div>

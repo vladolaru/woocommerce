@@ -5,10 +5,14 @@
  * @package WooCommerce\Payments
  */
 
-use WCPay\Core\Server\Request\Get_Account_Capital_Link;
-use WCPay\Core\Server\Request\Get_Account_Login_Data;
-use WCPay\Exceptions\API_Exception;
-use WCPay\Tracker;
+namespace Automattic\WooCommerce\Internal\WooPayments;
+
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\GetAccountCapitalLink;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\GetAccountLoginData;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
+use Automattic\WooCommerce\Internal\WooPayments\Tracker;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Exception;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -17,22 +21,22 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Class handling redirects business logic.
  */
-class WC_Payments_Redirect_Service {
+class RedirectService {
 
 	/**
 	 * Client for making requests to the WooCommerce Payments API
 	 *
-	 * @var WC_Payments_API_Client
+	 * @var ApiClient
 	 */
 	private $payments_api_client;
 
 	/**
 	 * Constructor for WC_Payments_Session_Service.
 	 *
-	 * @param WC_Payments_API_Client $payments_api_client - WooCommerce Payments API client.
+	 * @param ApiClient $payments_api_client - WooCommerce Payments API client.
 	 */
 	public function __construct(
-		WC_Payments_API_Client $payments_api_client
+		ApiClient $payments_api_client
 	) {
 		$this->payments_api_client = $payments_api_client;
 	}
@@ -82,11 +86,11 @@ class WC_Payments_Redirect_Service {
 	 * Redirects to the capital view offer page or overview page with error message.
 	 */
 	public function redirect_to_capital_view_offer_page(): void {
-		$return_url  = WC_Payments_Account::get_overview_page_url();
+		$return_url  = Account::get_overview_page_url();
 		$refresh_url = add_query_arg( [ 'wcpay-loan-offer' => '' ], admin_url( 'admin.php' ) );
 
 		try {
-			$request = Get_Account_Capital_Link::create();
+			$request = GetAccountCapitalLink::create();
 			$type    = 'capital_financing_offer';
 			$request->set_type( $type );
 			$request->set_return_url( $return_url );
@@ -115,7 +119,7 @@ class WC_Payments_Redirect_Service {
 			}
 
 			$this->redirect_to( $link['url'] );
-		} catch ( API_Exception $e ) {
+		} catch ( ApiException $e ) {
 			$this->redirect_to_overview_page_with_error( [ 'wcpay-server-link-error' => '1' ] );
 		}
 	}
@@ -173,7 +177,7 @@ class WC_Payments_Redirect_Service {
 
 		// If we were given an error message, store it in a very short-lived transient to show it on the page.
 		if ( ! empty( $error_message ) ) {
-			set_transient( WC_Payments_Account::ERROR_MESSAGE_TRANSIENT, $error_message, 30 );
+			set_transient( Account::ERROR_MESSAGE_TRANSIENT, $error_message, 30 );
 		}
 
 		$params = array_merge( $params, $additional_params );
@@ -253,7 +257,7 @@ class WC_Payments_Redirect_Service {
 			$params['from'] = $from;
 		}
 
-		$this->redirect_to( add_query_arg( $params, WC_Payments_Account::get_overview_page_url() ) );
+		$this->redirect_to( add_query_arg( $params, Account::get_overview_page_url() ) );
 	}
 
 	/**
@@ -264,7 +268,7 @@ class WC_Payments_Redirect_Service {
 	public function redirect_to_overview_page_with_error( array $error ): void {
 		$overview_url_with_error = add_query_arg(
 			$error,
-			WC_Payments_Account::get_overview_page_url()
+			Account::get_overview_page_url()
 		);
 		$this->redirect_to( $overview_url_with_error );
 	}
@@ -274,9 +278,9 @@ class WC_Payments_Redirect_Service {
 	 */
 	public function redirect_to_login(): void {
 
-		$redirect_url = WC_Payments_Account::get_overview_page_url();
+		$redirect_url = Account::get_overview_page_url();
 
-		$request = Get_Account_Login_Data::create();
+		$request = GetAccountLoginData::create();
 		$request->set_redirect_url( $redirect_url );
 
 		$response   = $request->send();
@@ -284,3 +288,5 @@ class WC_Payments_Redirect_Service {
 		$this->redirect_to( $login_data['url'] );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Redirect_Service', false ) || \class_alias( RedirectService::class, 'WC_Payments_Redirect_Service', false );

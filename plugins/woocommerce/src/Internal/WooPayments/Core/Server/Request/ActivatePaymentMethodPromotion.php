@@ -5,16 +5,16 @@
  * @package WooCommerce Payments
  */
 
-namespace WCPay\Core\Server\Request;
+namespace Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
 
-use WCPay\Core\Server\Request;
-use WCPay\Core\Exceptions\Server\Request\Invalid_Request_Parameter_Exception;
-use WC_Payments_API_Client;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Exceptions\Server\Request\InvalidRequestParameterException;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
 
 /**
  * Request class for activating a PM promotion.
  */
-class Activate_PM_Promotion extends Request {
+class ActivatePaymentMethodPromotion extends Request {
 	/**
 	 * Specifies the WordPress hook name that will be triggered upon calling the send() method.
 	 *
@@ -33,7 +33,7 @@ class Activate_PM_Promotion extends Request {
 		if ( empty( $this->id ) ) {
 			throw new \InvalidArgumentException( 'Promotion ID is required for activation' );
 		}
-		return WC_Payments_API_Client::PROMOTIONS_API . '/' . $this->id . '/activate';
+		return ApiClient::PROMOTIONS_API . '/' . $this->id . '/activate';
 	}
 
 	/**
@@ -52,3 +52,5 @@ class Activate_PM_Promotion extends Request {
 		$this->id = $id;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Core\\Server\\Request\\Activate_PM_Promotion', false ) || \class_alias( ActivatePaymentMethodPromotion::class, 'WCPay\\Core\\Server\\Request\\Activate_PM_Promotion', false );

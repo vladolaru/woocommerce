@@ -81,14 +81,14 @@ const PurchasePriceThresholdCustomForm: React.FC<
 
 	return (
 		<div className="fraud-protection-rule-toggle-children-container">
-			<strong>{ __( 'Limits', 'woocommerce-payments' ) }</strong>
+			<strong>{ __( 'Limits', 'woocommerce' ) }</strong>
 			<div className="fraud-protection-rule-toggle-children-horizontal-form">
 				<div className="fraud-protection-rule-toggle-children-vertical-form">
 					<AmountInput
 						id="fraud-protection-purchase-price-minimum"
 						label={ __(
 							'Minimum purchase price',
-							'woocommerce-payments'
+							'woocommerce'
 						) }
 						prefix={ currencySymbol }
 						placeholder="0.00"
@@ -96,7 +96,7 @@ const PurchasePriceThresholdCustomForm: React.FC<
 						onChange={ handleAmountInputChange( 'min_amount' ) }
 						help={ __(
 							'Leave blank for no limit',
-							'woocommerce-payments'
+							'woocommerce'
 						) }
 					/>
 				</div>
@@ -105,7 +105,7 @@ const PurchasePriceThresholdCustomForm: React.FC<
 						id="fraud-protection-purchase-price-maximum"
 						label={ __(
 							'Maximum purchase price',
-							'woocommerce-payments'
+							'woocommerce'
 						) }
 						prefix={ currencySymbol }
 						placeholder="0.00"
@@ -113,7 +113,7 @@ const PurchasePriceThresholdCustomForm: React.FC<
 						onChange={ handleAmountInputChange( 'max_amount' ) }
 						help={ __(
 							'Leave blank for no limit',
-							'woocommerce-payments'
+							'woocommerce'
 						) }
 					/>
 				</div>
@@ -123,7 +123,7 @@ const PurchasePriceThresholdCustomForm: React.FC<
 					<FraudProtectionRuleCardNotice type="warning">
 						{ __(
 							'A price range must be set for this filter to take effect.',
-							'woocommerce-payments'
+							'woocommerce'
 						) }
 					</FraudProtectionRuleCardNotice>
 				</div>
@@ -133,7 +133,7 @@ const PurchasePriceThresholdCustomForm: React.FC<
 					<FraudProtectionRuleCardNotice type="error">
 						{ __(
 							'Maximum purchase price must be greater than the minimum purchase price.',
-							'woocommerce-payments'
+							'woocommerce'
 						) }
 					</FraudProtectionRuleCardNotice>
 				</div>
@@ -144,19 +144,19 @@ const PurchasePriceThresholdCustomForm: React.FC<
 
 const PurchasePriceThresholdRuleCard: React.FC = () => (
 	<FraudProtectionRuleCard
-		title={ __( 'Purchase Price Threshold', 'woocommerce-payments' ) }
+		title={ __( 'Purchase Price Threshold', 'woocommerce' ) }
 		id="purchase-price-threshold-card"
 	>
 		<FraudProtectionRuleToggle
 			setting="purchase_price_threshold"
 			label={ __(
 				'Enable Purchase Price Threshold filter',
-				'woocommerce-payments'
+				'woocommerce'
 			) }
 			description={ __(
 				'This filter compares the purchase price of an order to the minimum and maximum purchase amounts that you specify. ' +
 					'When enabled the payment will be blocked.',
-				'woocommerce-payments'
+				'woocommerce'
 			) }
 		>
 			<PurchasePriceThresholdCustomForm setting="purchase_price_threshold" />
@@ -166,7 +166,7 @@ const PurchasePriceThresholdRuleCard: React.FC = () => (
 			{ __(
 				'An unusually high purchase amount, compared to the average for your business, ' +
 					'can indicate potential fraudulent activity.',
-				'woocommerce-payments'
+				'woocommerce'
 			) }
 		</FraudProtectionRuleDescription>
 	</FraudProtectionRuleCard>
@@ -186,7 +186,7 @@ export const PurchasePriceThresholdValidation = (
 			setValidationError(
 				__(
 					'A price range must be set for the "Purchase Price threshold" filter.',
-					'woocommerce-payments'
+					'woocommerce'
 				)
 			);
 			return false;
@@ -196,7 +196,7 @@ export const PurchasePriceThresholdValidation = (
 			setValidationError(
 				__(
 					'Maximum purchase price must be greater than the minimum purchase price.',
-					'woocommerce-payments'
+					'woocommerce'
 				)
 			);
 			return false;

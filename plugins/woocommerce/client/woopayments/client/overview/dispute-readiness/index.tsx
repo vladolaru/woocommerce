@@ -39,7 +39,7 @@ const learnMoreUrl =
 const LoadingState = () => (
 	<Card className="wcpay-dispute-readiness-card">
 		<CardHeader className="wcpay-dispute-readiness-card__header">
-			{ __( 'Dispute readiness', 'woocommerce-payments' ) }
+			{ __( 'Dispute readiness', 'woocommerce' ) }
 		</CardHeader>
 		<CardBody className="wcpay-dispute-readiness-card__body is-loading">
 			<Spinner />
@@ -141,7 +141,7 @@ const DisputeReadinessCard = () => {
 						<div className="wcpay-dispute-readiness-card__title">
 							{ __(
 								'Dispute readiness',
-								'woocommerce-payments'
+								'woocommerce'
 							) }
 						</div>
 						<p className="wcpay-dispute-readiness-card__description">
@@ -150,12 +150,12 @@ const DisputeReadinessCard = () => {
 								__(
 									// eslint-disable-next-line max-len
 									'These %d steps help customers recognize charges, understand your policies, and contact you before opening a dispute.',
-									'woocommerce-payments'
+									'woocommerce'
 								),
 								overview.total
 							) }{ ' ' }
 							<ExternalLink href={ learnMoreUrl }>
-								{ __( 'Learn more', 'woocommerce-payments' ) }
+								{ __( 'Learn more', 'woocommerce' ) }
 							</ExternalLink>
 						</p>
 					</div>
@@ -163,7 +163,7 @@ const DisputeReadinessCard = () => {
 						icon={ moreVertical }
 						label={ __(
 							'Dispute readiness actions',
-							'woocommerce-payments'
+							'woocommerce'
 						) }
 						popoverProps={ {
 							position: 'bottom left',
@@ -178,7 +178,7 @@ const DisputeReadinessCard = () => {
 										onClose();
 									} }
 								>
-									{ __( 'Dismiss', 'woocommerce-payments' ) }
+									{ __( 'Dismiss', 'woocommerce' ) }
 								</MenuItem>
 							</MenuGroup>
 						) }
@@ -188,8 +188,8 @@ const DisputeReadinessCard = () => {
 					className="wcpay-dispute-readiness-card__task-list"
 					collapsed={ false }
 					show={ overview.signals.length }
-					collapseLabel={ __( 'Hide tasks', 'woocommerce-payments' ) }
-					expandLabel={ __( 'Show tasks', 'woocommerce-payments' ) }
+					collapseLabel={ __( 'Hide tasks', 'woocommerce' ) }
+					expandLabel={ __( 'Show tasks', 'woocommerce' ) }
 				>
 					{ overview.signals.map(
 						( signal: DisputeReadinessSignal ) => {
@@ -215,7 +215,7 @@ const DisputeReadinessCard = () => {
 									}
 									actionLabel={
 										signal.actionLabel ||
-										__( 'Fix it', 'woocommerce-payments' )
+										__( 'Fix it', 'woocommerce' )
 									}
 								/>
 							);
@@ -227,7 +227,7 @@ const DisputeReadinessCard = () => {
 				<Modal
 					title={ __(
 						'Review statement descriptor',
-						'woocommerce-payments'
+						'woocommerce'
 					) }
 					className="wcpay-dispute-readiness-card__statement-descriptor-modal"
 					onRequestClose={ () =>
@@ -240,7 +240,7 @@ const DisputeReadinessCard = () => {
 							<div className="wcpay-dispute-readiness-card__statement-descriptor-current-label">
 								{ __(
 									'Current statement descriptor',
-									'woocommerce-payments'
+									'woocommerce'
 								) }
 							</div>
 							<div className="wcpay-dispute-readiness-card__statement-descriptor-current-value">

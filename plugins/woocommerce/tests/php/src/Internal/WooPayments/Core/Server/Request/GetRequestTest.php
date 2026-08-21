@@ -5,26 +5,31 @@
  * @package WooCommerce\Payments\Tests
  */
 
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Core\Server\Request;
+
 use PHPUnit\Framework\MockObject\MockObject;
-use WCPay\Core\Exceptions\Server\Request\Invalid_Request_Parameter_Exception;
-use WCPay\Core\Server\Request;
-use WCPay\Core\Server\Request\Get_Request;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Exceptions\Server\Request\InvalidRequestParameterException;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\GetRequest;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\HttpInterface;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
 
 /**
  * WCPay\Core\Server\Get_Request_Test unit tests.
  */
-class Get_Request_Test extends WCPAY_UnitTestCase {
+class GetRequestTest extends WooPaymentsUnitTestCase {
 
 	/**
 	 * Mock WC_Payments_API_Client.
 	 *
-	 * @var WC_Payments_API_Client|MockObject
+	 * @var ApiClient|MockObject
 	 */
 	private $mock_api_client;
 	/**
 	 * Mock WC_Payments_API_Client.
 	 *
-	 * @var WC_Payments_Http_Interface|MockObject
+	 * @var HttpInterface|MockObject
 	 */
 	private $mock_wc_payments_http_client;
 
@@ -37,38 +42,38 @@ class Get_Request_Test extends WCPAY_UnitTestCase {
 	public function set_up() {
 		parent::set_up();
 
-		$this->mock_api_client              = $this->createMock( WC_Payments_API_Client::class );
-		$this->mock_wc_payments_http_client = $this->createMock( WC_Payments_Http_Interface::class );
+		$this->mock_api_client              = $this->createMock( ApiClient::class );
+		$this->mock_wc_payments_http_client = $this->createMock( HttpInterface::class );
 	}
 
 	public function test_exception_will_throw_if_api_route_not_set() {
-		$request = new Get_Request( $this->mock_api_client, $this->mock_wc_payments_http_client );
-		$this->expectException( Invalid_Request_Parameter_Exception::class );
+		$request = new GetRequest( $this->mock_api_client, $this->mock_wc_payments_http_client );
+		$this->expectException( InvalidRequestParameterException::class );
 		$request->send( '' );
 	}
 	/**
 	 * @dataProvider invalid_api_routes_provider
 	 */
 	public function test_exception_will_throw_if_api_route_is_invalid( $route, $id ) {
-		$request = new Get_Request( $this->mock_api_client, $this->mock_wc_payments_http_client, $id );
-		$this->expectException( Invalid_Request_Parameter_Exception::class );
+		$request = new GetRequest( $this->mock_api_client, $this->mock_wc_payments_http_client, $id );
+		$this->expectException( InvalidRequestParameterException::class );
 		$request->set_api( $route );
 	}
 
 	public function test_exception_will_throw_if_api_route_is_invalid_when_request_filter_is_applied() {
-		$request = new Get_Request( $this->mock_api_client, $this->mock_wc_payments_http_client );
-		$request->set_api( WC_Payments_API_Client::DEPOSITS_API );
+		$request = new GetRequest( $this->mock_api_client, $this->mock_wc_payments_http_client );
+		$request->set_api( ApiClient::DEPOSITS_API );
 		add_filter(
 			'test_exception_will_throw_if_invalid_api_route_is_set_when_filter_is_applied',
 			function () {
-				$new_class = new class( $this->mock_api_client, $this->mock_wc_payments_http_client) extends Get_Request {
+				$new_class = new class( $this->mock_api_client, $this->mock_wc_payments_http_client) extends GetRequest {
 
 				};
 				$new_class->set_api( 'foo' );
 				return $new_class;
 			}
 		);
-		$this->expectException( Invalid_Request_Parameter_Exception::class );
+		$this->expectException( InvalidRequestParameterException::class );
 		$request->apply_filters( 'test_exception_will_throw_if_invalid_api_route_is_set_when_filter_is_applied' ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
 	}
 
@@ -76,8 +81,8 @@ class Get_Request_Test extends WCPAY_UnitTestCase {
 	 * @dataProvider valid_api_routes_provider
 	 */
 	public function test_request_will_be_created( $route, $id ) {
-		$request = new Get_Request( $this->mock_api_client, $this->mock_wc_payments_http_client, $id );
-		$request->set_api( WC_Payments_API_Client::DEPOSITS_API );
+		$request = new GetRequest( $this->mock_api_client, $this->mock_wc_payments_http_client, $id );
+		$request->set_api( ApiClient::DEPOSITS_API );
 		$this->assertSame( 'GET', $request->get_method() );
 		$this->assertSame( $id ? $route . '/' . $id : $route, $request->get_api() );
 	}
@@ -87,7 +92,7 @@ class Get_Request_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_get_method_from_parent_request_class_will_create_get_request( $route, $id ) {
 		$request = Request::get( $route, $id );
-		$this->assertInstanceOf( Get_Request::class, $request );
+		$this->assertInstanceOf( GetRequest::class, $request );
 		$this->assertSame( $id ? $route . '/' . $id : $route, $request->get_api() );
 	}
 
@@ -100,8 +105,8 @@ class Get_Request_Test extends WCPAY_UnitTestCase {
 
 	public function valid_api_routes_provider(): array {
 		return [
-			'valid_api_route_without_id_param' => [ WC_Payments_API_Client::DEPOSITS_API, null ],
-			'valid_api_route_with_id_param'    => [ WC_Payments_API_Client::DEPOSITS_API, '1' ],
+			'valid_api_route_without_id_param' => [ ApiClient::DEPOSITS_API, null ],
+			'valid_api_route_with_id_param'    => [ ApiClient::DEPOSITS_API, '1' ],
 		];
 	}
 }

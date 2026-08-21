@@ -5,15 +5,15 @@
  * @package WooCommerce Payments
  */
 
-namespace WCPay\Core\Server\Request;
+namespace Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
 
-use WCPay\Core\Exceptions\Server\Request\Invalid_Request_Parameter_Exception;
-use WCPay\Core\Server\Request;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Exceptions\Server\Request\InvalidRequestParameterException;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
 
 /**
  * Generic GET WCPay Server Request.
  */
-class Get_Request extends Request {
+class GetRequest extends Request {
 	/**
 	 * The request's API.
 	 *
@@ -26,7 +26,7 @@ class Get_Request extends Request {
 	 *
 	 * @param string $api Api route.
 	 *
-	 * @throws Invalid_Request_Parameter_Exception
+	 * @throws InvalidRequestParameterException
 	 */
 	public function set_api( string $api ) {
 		$this->validate_api_route( $api );
@@ -84,3 +84,5 @@ class Get_Request extends Request {
 		return $response;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Core\\Server\\Request\\Get_Request', false ) || \class_alias( GetRequest::class, 'WCPay\\Core\\Server\\Request\\Get_Request', false );

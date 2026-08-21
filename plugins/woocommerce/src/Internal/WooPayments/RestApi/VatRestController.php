@@ -5,15 +5,20 @@
  * @package WooCommerce\Payments\Admin
  */
 
-use WCPay\Core\Server\Request;
-use WCPay\Exceptions\API_Exception;
+namespace Automattic\WooCommerce\Internal\WooPayments\RestApi;
+
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use WP_REST_Request;
+use WP_REST_Server;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * REST controller for vat.
  */
-class WC_REST_Payments_VAT_Controller extends WC_Payments_REST_Controller {
+class VatRestController extends BaseRestController {
 
 	/**
 	 * Endpoint path.
@@ -70,7 +75,7 @@ class WC_REST_Payments_VAT_Controller extends WC_Payments_REST_Controller {
 	 */
 	public function validate_vat( $request ) {
 		$vat_number     = sanitize_text_field( $request->get_param( 'vat_number' ) );
-		$server_request = Request::get( WC_Payments_API_Client::VAT_API, $vat_number );
+		$server_request = Request::get( ApiClient::VAT_API, $vat_number );
 		$server_request->assign_hook( 'wcpay_validate_vat_request' );
 		return $server_request->handle_rest_request();
 	}
@@ -87,3 +92,5 @@ class WC_REST_Payments_VAT_Controller extends WC_Payments_REST_Controller {
 		return $this->forward_request( 'save_vat_details', [ $vat_number, $name, $address ] );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_REST_Payments_VAT_Controller', false ) || \class_alias( VatRestController::class, 'WC_REST_Payments_VAT_Controller', false );

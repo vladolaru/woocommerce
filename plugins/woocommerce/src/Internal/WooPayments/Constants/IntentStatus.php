@@ -5,7 +5,7 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Constants;
+namespace Automattic\WooCommerce\Internal\WooPayments\Constants;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @phpstan-immutable
  */
-class Intent_Status extends Base_Constant {
+class IntentStatus extends BaseConstant {
 	const REQUIRES_PAYMENT_METHOD = 'requires_payment_method';
 	const REQUIRES_CONFIRMATION   = 'requires_confirmation';
 	const REQUIRES_ACTION         = 'requires_action';
@@ -38,3 +38,5 @@ class Intent_Status extends Base_Constant {
 		self::PROCESSING,
 	];
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Constants\\Intent_Status', false ) || \class_alias( IntentStatus::class, 'WCPay\\Constants\\Intent_Status', false );

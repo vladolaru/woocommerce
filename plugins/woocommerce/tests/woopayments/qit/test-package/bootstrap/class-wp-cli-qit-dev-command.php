@@ -5,7 +5,7 @@
  * @package WooCommerce\Payments
  */
 
-use WCPay\Database_Cache;
+use Automattic\WooCommerce\Internal\WooPayments\DatabaseCache;
 
 /**
  * QIT development tools for WooPayments E2E testing.
@@ -61,7 +61,7 @@ class WP_CLI_QIT_Dev_Command {
 		$this->enable_dev_mode();
 
 		// Refresh account data to get real account info from server (like regular E2E tests).
-		if ( class_exists( 'WC_Payments' ) ) {
+		if ( class_exists( 'Automattic\WooCommerce\Internal\WooPayments\WooPayments' ) ) {
 			$this->refresh_account_data();
 		}
 
@@ -88,10 +88,10 @@ class WP_CLI_QIT_Dev_Command {
 			\WP_CLI::line( 'Blog ID: ' . ( $blog_id ? $blog_id : 'Not Set' ) );
 		}
 
-		if ( class_exists( 'WC_Payments' ) ) {
-			$database_cache = \WC_Payments::get_database_cache();
+		if ( class_exists( 'Automattic\WooCommerce\Internal\WooPayments\WooPayments' ) ) {
+			$database_cache = \Automattic\WooCommerce\Internal\WooPayments\WooPayments::get_database_cache();
 			if ( $database_cache ) {
-				$account_data = $database_cache->get( Database_Cache::ACCOUNT_KEY );
+				$account_data = $database_cache->get( DatabaseCache::ACCOUNT_KEY );
 				\WP_CLI::line( 'Account Data: ' . ( $account_data ? 'Present' : 'Not Set' ) );
 			}
 		}
@@ -161,8 +161,8 @@ class WP_CLI_QIT_Dev_Command {
 		update_option( 'woocommerce_woocommerce_payments_settings', $gateway_settings );
 
 		// CRITICAL: Use WC_Payments_Onboarding_Service to set test mode (this sets test_mode_onboarding).
-		if ( class_exists( 'WC_Payments_Onboarding_Service' ) ) {
-			\WC_Payments_Onboarding_Service::set_test_mode( true );
+		if ( class_exists( 'Automattic\WooCommerce\Internal\WooPayments\OnboardingService' ) ) {
+			\Automattic\WooCommerce\Internal\WooPayments\OnboardingService::set_test_mode( true );
 			\WP_CLI::log( 'Set WC_Payments_Onboarding_Service test mode - this enables test_mode_onboarding' );
 		}
 
@@ -173,20 +173,20 @@ class WP_CLI_QIT_Dev_Command {
 	 * Refreshes account data from the WCP server and validates the connection.
 	 */
 	private function refresh_account_data(): void {
-		if ( ! class_exists( 'WC_Payments' ) ) {
+		if ( ! class_exists( 'Automattic\WooCommerce\Internal\WooPayments\WooPayments' ) ) {
 			\WP_CLI::log( 'WC_Payments not available - skipping account refresh' );
 			return;
 		}
 
 		try {
-			$account_service = \WC_Payments::get_account_service();
+			$account_service = \Automattic\WooCommerce\Internal\WooPayments\WooPayments::get_account_service();
 			\WP_CLI::log( 'Attempting to refresh account data...' );
 
 			$result = $account_service->refresh_account_data();
 
 			// Check if data was actually set.
-			$database_cache = \WC_Payments::get_database_cache();
-			$account_data   = $database_cache ? $database_cache->get( Database_Cache::ACCOUNT_KEY ) : null;
+			$database_cache = \Automattic\WooCommerce\Internal\WooPayments\WooPayments::get_database_cache();
+			$account_data   = $database_cache ? $database_cache->get( DatabaseCache::ACCOUNT_KEY ) : null;
 
 			// Debug: Log what refresh_account_data() actually returned.
 			\WP_CLI::log( 'Refresh result type: ' . gettype( $result ) );

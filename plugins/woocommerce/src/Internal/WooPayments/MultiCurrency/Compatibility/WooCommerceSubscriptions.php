@@ -5,12 +5,12 @@
  * @package WCPay\MultiCurrency\Compatibility
  */
 
-namespace WCPay\MultiCurrency\Compatibility;
+namespace Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Compatibility;
 
 use WC_Subscription;
-use WCPay\MultiCurrency\Logger;
-use WCPay\MultiCurrency\FrontendCurrencies;
-use WCPay\MultiCurrency\MultiCurrency;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Logger;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\FrontendCurrencies;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency;
 
 /**
  * Class that controls Multi Currency Compatibility with WooCommerce Subscriptions Plugin and WCPay Subscriptions.
@@ -57,7 +57,7 @@ class WooCommerceSubscriptions extends BaseCompatibility {
 	 */
 	public function init() {
 		// Add needed actions and filters if WC Subscriptions or WCPay Subscriptions are active.
-		if ( class_exists( 'WC_Subscriptions' ) || class_exists( 'WC_Payments_Subscriptions' ) ) {
+		if ( class_exists( 'WC_Subscriptions' ) || class_exists( 'Automattic\WooCommerce\Internal\WooPayments\Subscriptions\Subscriptions' ) ) {
 			if ( ! is_admin() && ! defined( 'DOING_CRON' ) ) {
 				$this->frontend_currencies = $this->multi_currency->get_frontend_currencies();
 
@@ -516,3 +516,5 @@ class WooCommerceSubscriptions extends BaseCompatibility {
 		return false;
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\MultiCurrency\\Compatibility\\WooCommerceSubscriptions', false ) || \class_alias( WooCommerceSubscriptions::class, 'WCPay\\MultiCurrency\\Compatibility\\WooCommerceSubscriptions', false );

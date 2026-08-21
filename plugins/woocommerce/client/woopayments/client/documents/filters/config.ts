@@ -33,17 +33,17 @@ const documentTypesOptions = Object.entries( displayType )
 
 export const filters: [ DocumentsFilterType ] = [
 	{
-		label: __( 'Show', 'woocommerce-payments' ),
+		label: __( 'Show', 'woocommerce' ),
 		param: 'filter',
 		staticParams: [ 'paged', 'per_page', 'orderby', 'order' ],
 		showFilters: () => true,
 		filters: [
 			{
-				label: __( 'All documents', 'woocommerce-payments' ),
+				label: __( 'All documents', 'woocommerce' ),
 				value: 'all',
 			},
 			{
-				label: __( 'Advanced filters', 'woocommerce-payments' ),
+				label: __( 'Advanced filters', 'woocommerce' ),
 				value: 'advanced',
 			},
 		],
@@ -61,49 +61,49 @@ export const advancedFilters = {
 		wooCommerceVersion < 7.8
 			? __(
 					'Documents match {{select /}} filters',
-					'woocommerce-payments'
+					'woocommerce'
 			  )
 			: __(
 					'Documents match <select /> filters',
-					'woocommerce-payments'
+					'woocommerce'
 			  ),
 	filters: {
 		date: {
 			labels: {
-				add: __( 'Date', 'woocommerce-payments' ),
+				add: __( 'Date', 'woocommerce' ),
 				remove: __(
 					'Remove document date filter',
-					'woocommerce-payments'
+					'woocommerce'
 				),
 				rule: __(
 					'Select a document date filter match',
-					'woocommerce-payments'
+					'woocommerce'
 				),
 				/* translators: A sentence describing a Document date filter. */
 				title:
 					wooCommerceVersion < 7.8
 						? __(
 								'{{title}}Date{{/title}} {{rule /}} {{filter /}}',
-								'woocommerce-payments'
+								'woocommerce'
 						  )
 						: __(
 								'<title>Date</title> <rule /> <filter />',
-								'woocommerce-payments'
+								'woocommerce'
 						  ),
-				filter: __( 'Select a document date', 'woocommerce-payments' ),
+				filter: __( 'Select a document date', 'woocommerce' ),
 			},
 			rules: [
 				{
 					value: 'before',
-					label: __( 'Before', 'woocommerce-payments' ),
+					label: __( 'Before', 'woocommerce' ),
 				},
 				{
 					value: 'after',
-					label: __( 'After', 'woocommerce-payments' ),
+					label: __( 'After', 'woocommerce' ),
 				},
 				{
 					value: 'between',
-					label: __( 'Between', 'woocommerce-payments' ),
+					label: __( 'Between', 'woocommerce' ),
 				},
 			],
 			input: {
@@ -112,33 +112,33 @@ export const advancedFilters = {
 		},
 		type: {
 			labels: {
-				add: __( 'Type', 'woocommerce-payments' ),
+				add: __( 'Type', 'woocommerce' ),
 				remove: __(
 					'Remove document type filter',
-					'woocommerce-payments'
+					'woocommerce'
 				),
 				rule: __(
 					'Select a document type filter match',
-					'woocommerce-payments'
+					'woocommerce'
 				),
 				/* translators: A sentence describing a Document type filter. */
 				title:
 					wooCommerceVersion < 7.8
 						? __(
 								'{{title}}Type{{/title}} {{rule /}} {{filter /}}',
-								'woocommerce-payments'
+								'woocommerce'
 						  )
 						: __(
 								'<title>Type</title> <rule /> <filter />',
-								'woocommerce-payments'
+								'woocommerce'
 						  ),
-				filter: __( 'Select a document type', 'woocommerce-payments' ),
+				filter: __( 'Select a document type', 'woocommerce' ),
 			},
 			rules: [
 				{
 					value: 'is',
 					/* translators: Sentence fragment, logical, "Is" refers to searching for documents matching a chosen document type. */
-					label: _x( 'Is', 'document type', 'woocommerce-payments' ),
+					label: _x( 'Is', 'document type', 'woocommerce' ),
 				},
 				{
 					value: 'is_not',
@@ -146,7 +146,7 @@ export const advancedFilters = {
 					label: _x(
 						'Is not',
 						'document type',
-						'woocommerce-payments'
+						'woocommerce'
 					),
 				},
 			],

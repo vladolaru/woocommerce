@@ -5,18 +5,26 @@
  * @package WooCommerce\Payments\Tests
  */
 
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\RestApi;
+
 use PHPUnit\Framework\MockObject\MockObject;
-use WCPay\Exceptions\Invalid_Webhook_Data_Exception;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\InvalidWebhookDataException;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\RestApi\WebhookRestController;
+use Automattic\WooCommerce\Internal\WooPayments\WebhookProcessingService;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+use Exception;
+use WP_REST_Request;
 
 /**
  * WC_REST_Payments_Webhook_Controller unit tests.
  */
-class WC_REST_Payments_Webhook_Controller_Test extends WCPAY_UnitTestCase {
+class WebhookRestControllerTest extends WooPaymentsUnitTestCase {
 
 	/**
 	 * The system under test.
 	 *
-	 * @var WC_REST_Payments_Webhook_Controller
+	 * @var WebhookRestController
 	 */
 	private $controller;
 
@@ -42,14 +50,14 @@ class WC_REST_Payments_Webhook_Controller_Test extends WCPAY_UnitTestCase {
 		// Set the user so that we can pass the authentication.
 		wp_set_current_user( 1 );
 
-		/** @var WC_Payments_API_Client|MockObject $mock_api_client */
-		$mock_api_client = $this->getMockBuilder( WC_Payments_API_Client::class )
+		/** @var ApiClient|MockObject $mock_api_client */
+		$mock_api_client = $this->getMockBuilder( ApiClient::class )
 			->disableOriginalConstructor()
 			->getMock();
 
-		$this->mock_webhook_processing_service = $this->createMock( WC_Payments_Webhook_Processing_Service::class );
+		$this->mock_webhook_processing_service = $this->createMock( WebhookProcessingService::class );
 
-		$this->controller = new WC_REST_Payments_Webhook_Controller( $mock_api_client, $this->mock_webhook_processing_service );
+		$this->controller = new WebhookRestController( $mock_api_client, $this->mock_webhook_processing_service );
 
 		// Setup a test request.
 		$this->request = new WP_REST_Request(
@@ -95,7 +103,7 @@ class WC_REST_Payments_Webhook_Controller_Test extends WCPAY_UnitTestCase {
 		$this->mock_webhook_processing_service
 			->expects( $this->once() )
 			->method( 'process' )
-			->willThrowException( new Invalid_Webhook_Data_Exception( 'message' ) );
+			->willThrowException( new InvalidWebhookDataException( 'message' ) );
 
 		// Run the test.
 		$response = $this->controller->handle_webhook( $this->request );

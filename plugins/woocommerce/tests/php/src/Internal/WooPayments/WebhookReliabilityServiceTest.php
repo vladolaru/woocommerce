@@ -5,34 +5,40 @@
  * @package WooCommerce\Payments\Tests
  */
 
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments;
+
 use PHPUnit\Framework\MockObject\MockObject;
-use WCPay\Exceptions\API_Exception;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
+use Automattic\WooCommerce\Internal\WooPayments\ActionSchedulerService;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\WebhookProcessingService;
+use Automattic\WooCommerce\Internal\WooPayments\WebhookReliabilityService;
 
 
 /**
  * WC_Payments_Webhook_Reliability_Service unit tests.
  */
-class WC_Payments_Webhook_Reliability_Service_Test extends WCPAY_UnitTestCase {
+class WebhookReliabilityServiceTest extends WooPaymentsUnitTestCase {
 
 	/**
 	 * System under test.
 	 *
-	 * @var WC_Payments_Webhook_Reliability_Service
+	 * @var WebhookReliabilityService
 	 */
 	private $webhook_reliability_service;
 
 	/**
-	 * @var MockObject|WC_Payments_API_Client
+	 * @var MockObject|ApiClient
 	 */
 	private $mock_api_client;
 
 	/**
-	 * @var MockObject|WC_Payments_Action_Scheduler_Service
+	 * @var MockObject|ActionSchedulerService
 	 */
 	private $mock_action_scheduler_service;
 
 	/**
-	 * @var MockObject|WC_Payments_Webhook_Processing_Service
+	 * @var MockObject|WebhookProcessingService
 	 */
 	private $mock_webhook_processing_service;
 
@@ -53,19 +59,19 @@ class WC_Payments_Webhook_Reliability_Service_Test extends WCPAY_UnitTestCase {
 	public function set_up() {
 		parent::set_up();
 
-		$this->mock_api_client = $this->getMockBuilder( WC_Payments_API_Client::class )
+		$this->mock_api_client = $this->getMockBuilder( ApiClient::class )
 			->disableOriginalConstructor()
 			->setMethods( [ 'get_failed_webhook_events' ] )
 			->getMock();
 
-		$this->mock_action_scheduler_service = $this->getMockBuilder( WC_Payments_Action_Scheduler_Service::class )
+		$this->mock_action_scheduler_service = $this->getMockBuilder( ActionSchedulerService::class )
 			->disableOriginalConstructor()
 			->setMethods( [ 'schedule_job' ] )
 			->getMock();
 
-		$this->mock_webhook_processing_service = $this->createMock( WC_Payments_Webhook_Processing_Service::class );
+		$this->mock_webhook_processing_service = $this->createMock( WebhookProcessingService::class );
 
-		$this->webhook_reliability_service = new WC_Payments_Webhook_Reliability_Service(
+		$this->webhook_reliability_service = new WebhookReliabilityService(
 			$this->mock_api_client,
 			$this->mock_action_scheduler_service,
 			$this->mock_webhook_processing_service
@@ -81,14 +87,14 @@ class WC_Payments_Webhook_Reliability_Service_Test extends WCPAY_UnitTestCase {
 		$this->assertNotFalse( has_filter( 'woocommerce_payments_account_refreshed', [ $this->webhook_reliability_service, 'maybe_schedule_fetch_events' ] ) );
 		$this->assertNotFalse(
 			has_filter(
-				WC_Payments_Webhook_Reliability_Service::WEBHOOK_FETCH_EVENTS_ACTION,
+				WebhookReliabilityService::WEBHOOK_FETCH_EVENTS_ACTION,
 				[
 					$this->webhook_reliability_service,
 					'fetch_events_and_schedule_processing_jobs',
 				]
 			)
 		);
-		$this->assertNotFalse( has_filter( WC_Payments_Webhook_Reliability_Service::WEBHOOK_PROCESS_EVENT_ACTION, [ $this->webhook_reliability_service, 'process_event' ] ) );
+		$this->assertNotFalse( has_filter( WebhookReliabilityService::WEBHOOK_PROCESS_EVENT_ACTION, [ $this->webhook_reliability_service, 'process_event' ] ) );
 	}
 
 	/**
@@ -107,7 +113,7 @@ class WC_Payments_Webhook_Reliability_Service_Test extends WCPAY_UnitTestCase {
 			->method( 'schedule_job' )
 			->with(
 				$this->lessThanOrEqual( time() ),
-				WC_Payments_Webhook_Reliability_Service::WEBHOOK_FETCH_EVENTS_ACTION
+				WebhookReliabilityService::WEBHOOK_FETCH_EVENTS_ACTION
 			);
 
 		// Act.
@@ -119,11 +125,11 @@ class WC_Payments_Webhook_Reliability_Service_Test extends WCPAY_UnitTestCase {
 			'Account data has nothing'               => [ null, false ],
 			'Account data is empty'                  => [ [], false ],
 			'Account data has schedule flag - false' => [
-				[ WC_Payments_Webhook_Reliability_Service::CONTINUOUS_FETCH_FLAG_ACCOUNT_DATA => false ],
+				[ WebhookReliabilityService::CONTINUOUS_FETCH_FLAG_ACCOUNT_DATA => false ],
 				false,
 			],
 			'Account data has schedule flag - true'  => [
-				[ WC_Payments_Webhook_Reliability_Service::CONTINUOUS_FETCH_FLAG_ACCOUNT_DATA => true ],
+				[ WebhookReliabilityService::CONTINUOUS_FETCH_FLAG_ACCOUNT_DATA => true ],
 				true,
 			],
 		];
@@ -134,7 +140,7 @@ class WC_Payments_Webhook_Reliability_Service_Test extends WCPAY_UnitTestCase {
 		$this->mock_api_client
 			->expects( $this->once() )
 			->method( 'get_failed_webhook_events' )
-			->willThrowException( $this->createMock( API_Exception::class ) );
+			->willThrowException( $this->createMock( ApiException::class ) );
 
 		$this->mock_action_scheduler_service
 			->expects( $this->never() )
@@ -164,7 +170,7 @@ class WC_Payments_Webhook_Reliability_Service_Test extends WCPAY_UnitTestCase {
 			->method( 'schedule_job' )
 			->with(
 				$this->lessThanOrEqual( time() ),
-				WC_Payments_Webhook_Reliability_Service::WEBHOOK_FETCH_EVENTS_ACTION
+				WebhookReliabilityService::WEBHOOK_FETCH_EVENTS_ACTION
 			);
 
 		$this->webhook_reliability_service->fetch_events_and_schedule_processing_jobs();
@@ -202,7 +208,7 @@ class WC_Payments_Webhook_Reliability_Service_Test extends WCPAY_UnitTestCase {
 					function ( $event_id ) {
 						return [
 							$this->greaterThanOrEqual( time() ),
-							WC_Payments_Webhook_Reliability_Service::WEBHOOK_PROCESS_EVENT_ACTION,
+							WebhookReliabilityService::WEBHOOK_PROCESS_EVENT_ACTION,
 							$this->callback(
 								function ( $args ) use ( $event_id ) {
 									$this->assertSame( [ 'event_id' => $event_id ], $args );

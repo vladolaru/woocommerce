@@ -68,10 +68,10 @@ const ContinueButton = ( {
 	const renderText = () => {
 		if ( selectedCurrencyCodesLength === 0 ) {
 			if ( enabledCurrencyCodes.length > 1 ) {
-				return __( 'Continue', 'woocommerce-payments' );
+				return __( 'Continue', 'woocommerce' );
 			}
 
-			return __( 'Add currencies', 'woocommerce-payments' );
+			return __( 'Add currencies', 'woocommerce' );
 		}
 
 		return sprintf(
@@ -79,7 +79,7 @@ const ContinueButton = ( {
 				'Add %s currency',
 				'Add %s currencies',
 				selectedCurrencyCodesLength,
-				'woocommerce-payments'
+				'woocommerce'
 			),
 			selectedCurrencyCodesLength
 		);
@@ -186,13 +186,13 @@ const AddCurrenciesTask = () => {
 	return (
 		<WizardTaskItem
 			className="add-currencies-task"
-			title={ __( 'Add currencies', 'woocommerce-payments' ) }
+			title={ __( 'Add currencies', 'woocommerce' ) }
 			visibleDescription={ sprintf(
 				_n(
 					'%s currency added',
 					'%s currencies added',
 					selectedCurrencyCodesLength,
-					'woocommerce-payments'
+					'woocommerce'
 				),
 				selectedCurrencyCodesLength < 10
 					? _.capitalize( numberWords[ selectedCurrencyCodesLength ] )
@@ -207,7 +207,7 @@ const AddCurrenciesTask = () => {
 							mixedString: __(
 								"Add currencies so international customers can shop and pay in their local currency. Your store's " +
 									'default currency is {{storeCurrencyText /}}.',
-								'woocommerce-payments'
+								'woocommerce'
 							),
 							components: {
 								storeCurrencyText: (
@@ -225,7 +225,7 @@ const AddCurrenciesTask = () => {
 						{ interpolateComponents( {
 							mixedString: __(
 								"You've already added {{enabledCurrenciesText /}} to your store.",
-								'woocommerce-payments'
+								'woocommerce'
 							),
 							components: {
 								enabledCurrenciesText: (
@@ -250,7 +250,7 @@ const AddCurrenciesTask = () => {
 								onChange={ setSearchText }
 								placeholder={ __(
 									'Search currencies',
-									'woocommerce-payments'
+									'woocommerce'
 								) }
 							/>
 						</div>
@@ -261,7 +261,7 @@ const AddCurrenciesTask = () => {
 								{ sprintf(
 									__(
 										'Search results (%1$d currencies)',
-										'woocommerce-payments'
+										'woocommerce'
 									),
 									filteredCurrencyCodes.length
 								) }
@@ -280,7 +280,7 @@ const AddCurrenciesTask = () => {
 												<h4>
 													{ __(
 														'Recommended currencies',
-														'woocommerce-payments'
+														'woocommerce'
 													) }
 												</h4>
 											</li>
@@ -305,7 +305,7 @@ const AddCurrenciesTask = () => {
 											<h4>
 												{ __(
 													'All currencies',
-													'woocommerce-payments'
+													'woocommerce'
 												) }
 											</h4>
 										</li>

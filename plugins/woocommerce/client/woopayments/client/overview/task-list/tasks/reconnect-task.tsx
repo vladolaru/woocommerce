@@ -31,21 +31,21 @@ export const getReconnectWpcomTask = (
 		content: '',
 		title: sprintf(
 			/* translators: %s: WooPayments */
-			__( 'Reconnect %s', 'woocommerce-payments' ),
+			__( 'Reconnect %s', 'woocommerce' ),
 			'WooPayments'
 		),
 		additionalInfo: sprintf(
 			/* translators: %s: WooPayments */
 			__(
 				'%s is missing a connected WordPress.com account. Some functionality will be limited without a connected account.',
-				'woocommerce-payments'
+				'woocommerce'
 			),
 			'WooPayments'
 		),
 		completed: false,
 		onClick: handleClick,
 		action: handleClick,
-		actionLabel: __( 'Reconnect', 'woocommerce-payments' ),
+		actionLabel: __( 'Reconnect', 'woocommerce' ),
 		expandable: true,
 		expanded: true,
 		showActionButton: true,

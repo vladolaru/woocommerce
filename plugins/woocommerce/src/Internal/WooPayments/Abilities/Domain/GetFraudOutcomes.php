@@ -5,10 +5,10 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay\Internal\Abilities\Domain;
+namespace Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain;
 
 use Automattic\WooCommerce\Abilities\AbilityDefinition;
-use WCPay\Internal\Abilities\AbilitiesRegistrar;
+use Automattic\WooCommerce\Internal\WooPayments\Abilities\AbilitiesRegistrar;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -20,7 +20,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * @internal Only loaded when WooCommerce 10.9+ is active.
  *
- * @see \WC_REST_Payments_Transactions_Controller::get_fraud_outcome_transactions()
+ * @see \Automattic\WooCommerce\Internal\WooPayments\RestApi\TransactionsRestController::get_fraud_outcome_transactions()
  */
 class GetFraudOutcomes extends AbstractWCPayAbility implements AbilityDefinition {
 
@@ -45,7 +45,7 @@ class GetFraudOutcomes extends AbstractWCPayAbility implements AbilityDefinition
 		$filter_properties = [
 			'status'      => [
 				'type'        => 'string',
-				'description' => __( 'Fraud outcome status to filter by (e.g. block, review).', 'woocommerce-payments' ),
+				'description' => __( 'Fraud outcome status to filter by (e.g. block, review).', 'woocommerce' ),
 			],
 			'search'      => [
 				'type'  => 'array',
@@ -60,8 +60,8 @@ class GetFraudOutcomes extends AbstractWCPayAbility implements AbilityDefinition
 		];
 
 		return [
-			'label'               => __( 'List flagged (fraud outcome) transactions', 'woocommerce-payments' ),
-			'description'         => __( 'List transactions flagged by fraud protection for a given outcome status (e.g. block, review).', 'woocommerce-payments' ),
+			'label'               => __( 'List flagged (fraud outcome) transactions', 'woocommerce' ),
+			'description'         => __( 'List transactions flagged by fraud protection for a given outcome status (e.g. block, review).', 'woocommerce' ),
 			'category'            => AbilitiesRegistrar::CATEGORY_SLUG,
 			'input_schema'        => [
 				'type'                 => 'object',
@@ -95,7 +95,7 @@ class GetFraudOutcomes extends AbstractWCPayAbility implements AbilityDefinition
 	/**
 	 * Execute the get-fraud-outcomes ability.
 	 *
-	 * @see \WC_REST_Payments_Transactions_Controller::get_fraud_outcome_transactions()
+	 * @see \Automattic\WooCommerce\Internal\WooPayments\RestApi\TransactionsRestController::get_fraud_outcome_transactions()
 	 *
 	 * @param array<string, mixed> $input Required `status`; optional pagination/search.
 	 * @return array|\WP_Error
@@ -106,7 +106,7 @@ class GetFraudOutcomes extends AbstractWCPayAbility implements AbilityDefinition
 		if ( ! isset( $input['status'] ) || ! is_string( $input['status'] ) || '' === $input['status'] ) {
 			return new \WP_Error(
 				'wcpay_missing_status',
-				__( 'A status is required to list fraud outcomes.', 'woocommerce-payments' )
+				__( 'A status is required to list fraud outcomes.', 'woocommerce' )
 			);
 		}
 
@@ -122,3 +122,5 @@ class GetFraudOutcomes extends AbstractWCPayAbility implements AbilityDefinition
 		return self::wrap_paginated_response( $response, 'fraud_outcomes', $input['page'], $input['per_page'] );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Internal\\Abilities\\Domain\\GetFraudOutcomes', false ) || \class_alias( GetFraudOutcomes::class, 'WCPay\\Internal\\Abilities\\Domain\\GetFraudOutcomes', false );

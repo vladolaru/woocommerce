@@ -5,16 +5,16 @@
  * @package WooCommerce\Payments\Tests
  */
 
-namespace WCPay\Tests\Internal\Abilities\Domain;
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Abilities\Domain;
 
-use WCPAY_UnitTestCase;
-use WCPay\Internal\Abilities\AbilitiesRegistrar;
-use WCPay\Internal\Abilities\Domain\GetCharge;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+use Automattic\WooCommerce\Internal\WooPayments\Abilities\AbilitiesRegistrar;
+use Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\GetCharge;
 
 /**
- * @coversDefaultClass \WCPay\Internal\Abilities\Domain\GetCharge
+ * @coversDefaultClass \Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\GetCharge
  */
-class GetChargeTest extends WCPAY_UnitTestCase {
+class GetChargeTest extends WooPaymentsUnitTestCase {
 
 	public function test_name(): void {
 		$this->assertSame( 'woocommerce-payments/get-charge', GetCharge::get_name() );

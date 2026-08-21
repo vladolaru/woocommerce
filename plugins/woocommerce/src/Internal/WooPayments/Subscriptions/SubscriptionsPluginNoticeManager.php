@@ -5,14 +5,20 @@
  * @package WooCommerce\Payments
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments\Subscriptions;
+
+use Automattic\WooCommerce\Internal\WooPayments\Compatibility\Subscriptions\SubscriptionsUtilities;
+use Automattic\WooCommerce\Internal\WooPayments\Utils;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
  * A class to handle the displaying of a warning notice when admin deactivate the WC Subscriptions extension.
  */
-class WC_Payments_Subscriptions_Plugin_Notice_Manager {
+class SubscriptionsPluginNoticeManager {
 
-	use WC_Payments_Subscriptions_Utilities;
+	use SubscriptionsUtilities;
 
 	/**
 	 * Initialize the class.
@@ -47,7 +53,7 @@ class WC_Payments_Subscriptions_Plugin_Notice_Manager {
 	 * Enqueues the admin scripts needed on the plugins screen.
 	 */
 	public function enqueue_scripts_and_styles() {
-		if ( ! $this->is_admin_plugins_screen() || ! WC_Payments_Subscription_Service::store_has_active_wcpay_subscriptions() ) {
+		if ( ! $this->is_admin_plugins_screen() || ! SubscriptionService::store_has_active_wcpay_subscriptions() ) {
 			return;
 		}
 
@@ -64,7 +70,7 @@ class WC_Payments_Subscriptions_Plugin_Notice_Manager {
 
 		wp_enqueue_script( 'wcpay-subscriptions-plugin' );
 
-		WC_Payments_Utils::enqueue_style(
+		Utils::enqueue_style(
 			'wcpay-subscriptions-plugin-styles',
 			plugins_url( 'includes/subscriptions/assets/css/plugin-page.css', WCPAY_PLUGIN_FILE ),
 			[],
@@ -81,13 +87,15 @@ class WC_Payments_Subscriptions_Plugin_Notice_Manager {
 			return;
 		}
 
-		wc_get_template( 'html-subscriptions-plugin-notice.php', [], '', dirname( __DIR__ ) . '/subscriptions/templates/' );
+		wc_get_template( 'html-subscriptions-plugin-notice.php', [], '', dirname( __DIR__ ) . '/../../../includes/woopayments/subscriptions/templates/' );
 
 		// Load a slightly different notice for folks still using the legacy WCPay Subscriptions functionality.
-		if ( WC_Payments::get_gateway()->is_subscriptions_plugin_active() ) {
-			wc_get_template( 'html-woo-payments-deactivate-warning.php', [], '', dirname( __DIR__ ) . '/subscriptions/templates/' );
+		if ( WooPayments::get_gateway()->is_subscriptions_plugin_active() ) {
+			wc_get_template( 'html-woo-payments-deactivate-warning.php', [], '', dirname( __DIR__ ) . '/../../../includes/woopayments/subscriptions/templates/' );
 		} else {
-			wc_get_template( 'html-wcpay-deactivate-warning.php', [], '', dirname( __DIR__ ) . '/subscriptions/templates/' );
+			wc_get_template( 'html-wcpay-deactivate-warning.php', [], '', dirname( __DIR__ ) . '/../../../includes/woopayments/subscriptions/templates/' );
 		}
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Subscriptions_Plugin_Notice_Manager', false ) || \class_alias( SubscriptionsPluginNoticeManager::class, 'WC_Payments_Subscriptions_Plugin_Notice_Manager', false );

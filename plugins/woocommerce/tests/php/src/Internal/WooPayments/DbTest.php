@@ -5,13 +5,18 @@
  * @package WooCommerce\Payments\Tests
  */
 
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments;
+
+use Automattic\WooCommerce\Internal\WooPayments\Db;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\OrderHelper;
+
 /**
  * WC_Payments_DB unit tests.
  */
-class WC_Payments_DB_Test extends WCPAY_UnitTestCase {
+class DbTest extends WooPaymentsUnitTestCase {
 
 	/**
-	 * @var WC_Payments_DB
+	 * @var Db
 	 */
 	private $wcpay_db;
 
@@ -22,7 +27,7 @@ class WC_Payments_DB_Test extends WCPAY_UnitTestCase {
 	public function set_up() {
 		parent::set_up();
 
-		$this->wcpay_db = new WC_Payments_DB();
+		$this->wcpay_db = new Db();
 	}
 
 	public function test_get_orders_with_charge_id_from_charge_ids() {
@@ -45,7 +50,7 @@ class WC_Payments_DB_Test extends WCPAY_UnitTestCase {
 		];
 
 		foreach ( $existing_charge_ids as $charge_id ) {
-			$order = WC_Helper_Order::create_order();
+			$order = OrderHelper::create_order();
 			$order->update_meta_data( '_charge_id', $charge_id );
 			$order->save();
 		}
@@ -61,7 +66,7 @@ class WC_Payments_DB_Test extends WCPAY_UnitTestCase {
 
 	public function test_order_from_charge_id() {
 		$charge_id = 'ch_123';
-		$order     = WC_Helper_Order::create_order();
+		$order     = OrderHelper::create_order();
 		$order->update_meta_data( '_charge_id', $charge_id );
 		$order->save();
 
@@ -70,7 +75,7 @@ class WC_Payments_DB_Test extends WCPAY_UnitTestCase {
 	}
 	public function test_order_from_charge_id_will_return_false_if_value_is_empty() {
 		$charge_id = 'ch_123';
-		$order     = WC_Helper_Order::create_order();
+		$order     = OrderHelper::create_order();
 		$order->update_meta_data( '_charge_id', $charge_id );
 		$order->save();
 

@@ -5,6 +5,8 @@
  * @package WooCommerce\Payments
  */
 
+namespace Automattic\WooCommerce\Internal\WooPayments;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
@@ -14,13 +16,16 @@ if ( ! class_exists( 'Automattic\\WooCommerce\\Internal\\AddressProvider\\Abstra
 }
 
 use Automattic\WooCommerce\Internal\AddressProvider\AbstractAutomatticAddressProvider;
-use WCPay\Database_Cache;
-use WCPay\Logger;
+use Automattic\WooCommerce\Internal\WooPayments\DatabaseCache;
+use Automattic\WooCommerce\Internal\WooPayments\Logger;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use WC_Site_Tracking;
+use WP_Error;
 
 /**
  * Address provider implementation for WooCommerce Payments.
  */
-class WC_Payments_Address_Provider extends AbstractAutomatticAddressProvider {
+class AddressProvider extends AbstractAutomatticAddressProvider {
 	/**
 	 * Placeholder value to use in the cache when the token retrieval fails.
 	 */
@@ -29,34 +34,34 @@ class WC_Payments_Address_Provider extends AbstractAutomatticAddressProvider {
 	/**
 	 * Client for making requests to the WooCommerce Payments API
 	 *
-	 * @var WC_Payments_API_Client
+	 * @var ApiClient
 	 */
 	protected $payments_api_client;
 
 	/**
 	 * Payments account service.
 	 *
-	 * @var WC_Payments_Account
+	 * @var Account
 	 */
 	private $account;
 
 	/**
 	 * Database cache instance.
 	 *
-	 * @var Database_Cache
+	 * @var DatabaseCache
 	 */
 	private $database_cache;
 
 	/**
 	 * Constructor.
 	 *
-	 * @param WC_Payments_API_Client $payments_api_client The API client for making requests.
-	 * @param WC_Payments_Account    $account The payments account service.
-	 * @param Database_Cache         $database_cache The database cache instance.
+	 * @param ApiClient $payments_api_client The API client for making requests.
+	 * @param Account    $account The payments account service.
+	 * @param DatabaseCache         $database_cache The database cache instance.
 	 */
-	public function __construct( WC_Payments_API_Client $payments_api_client, WC_Payments_Account $account, Database_Cache $database_cache ) {
+	public function __construct( ApiClient $payments_api_client, Account $account, DatabaseCache $database_cache ) {
 		$this->id                  = 'woocommerce_payments';
-		$this->name                = __( 'WooCommerce Payments', 'woocommerce-payments' );
+		$this->name                = __( 'WooCommerce Payments', 'woocommerce' );
 		$this->payments_api_client = $payments_api_client;
 		$this->account             = $account;
 		$this->database_cache      = $database_cache;
@@ -85,7 +90,7 @@ class WC_Payments_Address_Provider extends AbstractAutomatticAddressProvider {
 	 */
 	public function get_address_service_jwt() {
 		if ( ! $this->account->is_stripe_connected( true ) ) {
-			$this->database_cache->delete( Database_Cache::ADDRESS_AUTOCOMPLETE_JWT_KEY );
+			$this->database_cache->delete( DatabaseCache::ADDRESS_AUTOCOMPLETE_JWT_KEY );
 			return new WP_Error(
 				'wcpay_address_service_error',
 				'Address autocomplete is unavailable because the payment account is not connected.'
@@ -93,7 +98,7 @@ class WC_Payments_Address_Provider extends AbstractAutomatticAddressProvider {
 		}
 
 		$token = $this->database_cache->get_or_add(
-			Database_Cache::ADDRESS_AUTOCOMPLETE_JWT_KEY,
+			DatabaseCache::ADDRESS_AUTOCOMPLETE_JWT_KEY,
 			function () {
 				try {
 					$response = $this->payments_api_client->get_address_autocomplete_token();
@@ -126,3 +131,5 @@ class WC_Payments_Address_Provider extends AbstractAutomatticAddressProvider {
 		return WC_Site_Tracking::is_tracking_enabled();
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Address_Provider', false ) || \class_alias( AddressProvider::class, 'WC_Payments_Address_Provider', false );

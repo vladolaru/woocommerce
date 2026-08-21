@@ -209,19 +209,19 @@ const getLocalizedBillingPeriod = ( period, interval ) => {
 	if ( interval > 1 ) {
 		const plurals = {
 			day: sprintf(
-				_n( '%d day', '%d days', interval, 'woocommerce-payments' ),
+				_n( '%d day', '%d days', interval, 'woocommerce' ),
 				interval
 			),
 			week: sprintf(
-				_n( '%d week', '%d weeks', interval, 'woocommerce-payments' ),
+				_n( '%d week', '%d weeks', interval, 'woocommerce' ),
 				interval
 			),
 			month: sprintf(
-				_n( '%d month', '%d months', interval, 'woocommerce-payments' ),
+				_n( '%d month', '%d months', interval, 'woocommerce' ),
 				interval
 			),
 			year: sprintf(
-				_n( '%d year', '%d years', interval, 'woocommerce-payments' ),
+				_n( '%d year', '%d years', interval, 'woocommerce' ),
 				interval
 			),
 		};
@@ -229,10 +229,10 @@ const getLocalizedBillingPeriod = ( period, interval ) => {
 	}
 
 	const singulars = {
-		day: __( 'day', 'woocommerce-payments' ),
-		week: __( 'week', 'woocommerce-payments' ),
-		month: __( 'month', 'woocommerce-payments' ),
-		year: __( 'year', 'woocommerce-payments' ),
+		day: __( 'day', 'woocommerce' ),
+		week: __( 'week', 'woocommerce' ),
+		month: __( 'month', 'woocommerce' ),
+		year: __( 'year', 'woocommerce' ),
 	};
 	return singulars[ period ] || period;
 };
@@ -270,7 +270,7 @@ const formatRecurringTotal = ( subscription ) => {
 
 	/* translators: %1$s: formatted price (e.g. "$7.58"), %2$s: billing period (e.g. "month", "2 months") */
 	return sprintf(
-		__( '%1$s / %2$s', 'woocommerce-payments' ),
+		__( '%1$s / %2$s', 'woocommerce' ),
 		formattedPrice,
 		periodLabel
 	);
@@ -431,7 +431,7 @@ addFilter(
 
 		const recurringTotalLabel = __(
 			'Recurring total',
-			'woocommerce-payments'
+			'woocommerce'
 		);
 
 		subscriptions.forEach( ( subscription ) => {
@@ -476,7 +476,7 @@ addFilter(
 					...item,
 					name: `${ item.name } (${ __(
 						'recurring',
-						'woocommerce-payments'
+						'woocommerce'
 					) })`,
 					// Only replace prices with recurring amounts for $0 carts
 					// (pure free trials). When a sign-up fee is present, keep
@@ -493,11 +493,11 @@ addFilter(
 						{
 							name: __(
 								'Recurring total',
-								'woocommerce-payments'
+								'woocommerce'
 							),
 							/* translators: %1$s: recurring price with period (e.g. "$7.58 / month"), %2$s: date (e.g. "May 9, 2026") */
 							value: sprintf(
-								__( '%1$s on %2$s', 'woocommerce-payments' ),
+								__( '%1$s on %2$s', 'woocommerce' ),
 								formatRecurringTotal( subscription ),
 								subscription.next_payment_date
 							),

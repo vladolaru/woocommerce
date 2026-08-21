@@ -5,17 +5,17 @@
  * @package WooCommerce Payments
  */
 
-namespace WCPay\Core\Server\Request;
+namespace Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
 
-use WC_Payments;
-use WCPay\Core\Exceptions\Server\Request\Invalid_Request_Parameter_Exception;
-use WCPay\Core\Server\Request;
-use WC_Payments_API_Client;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Exceptions\Server\Request\InvalidRequestParameterException;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
 
 /**
  * Request class for capturing intents.
  */
-class Capture_Intention extends Request {
+class CaptureIntention extends Request {
 	use Intention;
 	use Level3;
 
@@ -37,7 +37,7 @@ class Capture_Intention extends Request {
 	 *
 	 * @param string $id Sets the intent ID, which will be used in the request URL.
 	 *
-	 * @throws Invalid_Request_Parameter_Exception
+	 * @throws InvalidRequestParameterException
 	 */
 	protected function set_id( string $id ) {
 		$this->validate_stripe_id( $id );
@@ -48,10 +48,10 @@ class Capture_Intention extends Request {
 	 * Returns the request's API.
 	 *
 	 * @return string
-	 * @throws Invalid_Request_Parameter_Exception
+	 * @throws InvalidRequestParameterException
 	 */
 	public function get_api(): string {
-		return WC_Payments_API_Client::INTENTIONS_API . '/' . $this->id . '/capture';
+		return ApiClient::INTENTIONS_API . '/' . $this->id . '/capture';
 	}
 
 	/**
@@ -102,3 +102,5 @@ class Capture_Intention extends Request {
 		return $this->api_client->deserialize_payment_intention_object_from_array( $response );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Core\\Server\\Request\\Capture_Intention', false ) || \class_alias( CaptureIntention::class, 'WCPay\\Core\\Server\\Request\\Capture_Intention', false );

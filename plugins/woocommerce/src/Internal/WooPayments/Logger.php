@@ -5,10 +5,10 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay;
+namespace Automattic\WooCommerce\Internal\WooPayments;
 
 use Throwable;
-use WCPay\Internal\Logger as InternalLogger;
+use Automattic\WooCommerce\Internal\WooPayments\Logging\Logger as InternalLogger;
 
 defined( 'ABSPATH' ) || exit; // block direct access.
 
@@ -151,3 +151,5 @@ class Logger {
 		self::log( $message, 'debug', $context );
 	}
 }
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Logger', false ) || \class_alias( Logger::class, 'WCPay\\Logger', false );
