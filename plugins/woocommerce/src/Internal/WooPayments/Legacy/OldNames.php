@@ -327,6 +327,7 @@ final class OldNames {
 		'WCPay\\Migrations\\Migrate_Payment_Request_To_Express_Checkout_Enabled' => 'Automattic\\WooCommerce\\Internal\\WooPayments\\Migrations\\MigratePaymentRequestToExpressCheckoutEnabled',
 		'WCPay\\Migrations\\Multi_Currency_Cache_Autodetect_Existing_Install' => 'Automattic\\WooCommerce\\Internal\\WooPayments\\Migrations\\MultiCurrencyCacheAutodetectExistingInstall',
 		'WCPay\\Migrations\\Payment_Method_Deprecation_Settings_Update' => 'Automattic\\WooCommerce\\Internal\\WooPayments\\Migrations\\PaymentMethodDeprecationSettingsUpdate',
+		'WCPay\\Migrations\\Qualitative_Feedback_Admin_Note_Removal' => 'Automattic\\WooCommerce\\Internal\\WooPayments\\Migrations\\QualitativeFeedbackAdminNoteRemoval',
 		'WCPay\\Migrations\\Update_Service_Data_From_Server' => 'Automattic\\WooCommerce\\Internal\\WooPayments\\Migrations\\UpdateServiceDataFromServer',
 		'WCPay\\MultiCurrency\\AdminNotices' => 'Automattic\\WooCommerce\\Internal\\WooPayments\\MultiCurrency\\AdminNotices',
 		'WCPay\\MultiCurrency\\Analytics' => 'Automattic\\WooCommerce\\Internal\\WooPayments\\MultiCurrency\\Analytics',
