@@ -13,6 +13,8 @@ use Automattic\WooCommerce\Internal\WooPayments\Core\Exceptions\Server\Request\I
 use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\ListTransactions;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\HttpInterface;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\OrderHelper;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
 use WP_REST_Request;
 
@@ -239,5 +241,71 @@ class ListTransactionsRequestTest extends WooPaymentsUnitTestCase {
 		$this->assertSame( $currency, $params['store_currency_is'] );
 		$this->assertSame( 'GET', $request->get_method() );
 		$this->assertSame( ApiClient::TRANSACTIONS_API, $request->get_api() );
+	}
+
+	public function test_format_response_adds_early_fraud_warning_from_order_meta() {
+		$order = OrderHelper::create_order();
+		$order->add_meta_data( '_charge_id', 'ch_with_efw' );
+		$order->save();
+
+		// Store the warning through the writer, so a future rename of the meta keys fails here.
+		WooPayments::get_order_service()->mark_payment_early_fraud_warning(
+			$order,
+			'ch_with_efw',
+			'issfr_mock',
+			true,
+			'made_with_stolen_card',
+			1752969600
+		);
+
+		$request = new ListTransactions( $this->mock_api_client, $this->mock_wc_payments_http_client );
+
+		$result = $request->format_response(
+			[
+				'data' => [
+					[
+						'transaction_id' => 'txn_1',
+						'type'           => 'charge',
+						'charge_id'      => 'ch_with_efw',
+					],
+				],
+			]
+		);
+
+		$this->assertSame(
+			[
+				'actionable' => true,
+				'fraud_type' => 'made_with_stolen_card',
+			],
+			$result['data'][0]['early_fraud_warning']
+		);
+	}
+
+	public function test_format_response_omits_early_fraud_warning_when_order_has_none() {
+		$order = OrderHelper::create_order();
+		$order->add_meta_data( '_charge_id', 'ch_without_efw' );
+		$order->save();
+
+		$request = new ListTransactions( $this->mock_api_client, $this->mock_wc_payments_http_client );
+
+		$result = $request->format_response(
+			[
+				'data' => [
+					[
+						'transaction_id' => 'txn_1',
+						'type'           => 'charge',
+						'charge_id'      => 'ch_without_efw',
+					],
+					[
+						'transaction_id' => 'txn_2',
+						'type'           => 'charge',
+						'charge_id'      => 'ch_no_matching_order',
+					],
+				],
+			]
+		);
+
+		$this->assertArrayNotHasKey( 'early_fraud_warning', $result['data'][0] );
+		$this->assertArrayNotHasKey( 'early_fraud_warning', $result['data'][1] );
 	}
 }
