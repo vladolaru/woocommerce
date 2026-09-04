@@ -15,7 +15,6 @@ use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
 use Automattic\WooCommerce\Internal\WooPayments\DatabaseCache;
 use Automattic\WooCommerce\Internal\WooPayments\InlineScriptPayloads\WooPaymentsPaymentMethodDefinitions;
 use Automattic\WooCommerce\Internal\WooPayments\InlineScriptPayloads\WooPaymentsPaymentMethodsConfig;
-use Automattic\WooCommerce\Internal\WooPayments\Experiment\ReviewPromptExperiment;
 use Automattic\WooCommerce\Internal\WooPayments\Logger;
 use Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPayUtilities;
 use Automattic\WooCommerce\Internal\WooPayments\Account;
@@ -203,7 +202,6 @@ class Admin {
 		add_action( 'admin_init', [ $this, 'add_css_classes' ] );
 		add_action( 'admin_enqueue_scripts', [ $this, 'enqueue_wc_payment_settings_spotlight' ] );
 		add_action( 'admin_footer', [ $this, 'inject_payment_settings_spotlight_container' ] );
-		add_action( 'admin_enqueue_scripts', [ $this, 'enqueue_wc_payments_review_prompt' ] );
 	}
 
 	/**
@@ -745,17 +743,6 @@ class Admin {
 			plugins_url( 'dist/wc-payments-settings-spotlight.css', WCPAY_PLUGIN_FILE ),
 			[],
 			WooPayments::get_file_version( 'dist/wc-payments-settings-spotlight.css' ),
-			'all'
-		);
-
-		WooPayments::register_script_with_dependencies( 'WCPAY_REVIEW_PROMPT', 'dist/wc-payments-review-prompt' );
-		wp_set_script_translations( 'WCPAY_REVIEW_PROMPT', 'woocommerce' );
-
-		Utils::register_style(
-			'WCPAY_REVIEW_PROMPT',
-			plugins_url( 'dist/wc-payments-review-prompt.css', WCPAY_PLUGIN_FILE ),
-			[],
-			WooPayments::get_file_version( 'dist/wc-payments-review-prompt.css' ),
 			'all'
 		);
 	}
@@ -1577,94 +1564,6 @@ class Admin {
 			! isset( $_REQUEST['section'] )
 			&& is_admin();
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
-	}
-
-	/**
-	 * Check if the review prompt should be shown based on eligibility and user state.
-	 *
-	 * @return bool True if the prompt should be shown, false otherwise.
-	 */
-	public function should_show_review_prompt() {
-		// Only show on top-level Payments Settings page.
-		if ( ! $this->is_wc_admin_payments_settings_page() ) {
-			return false;
-		}
-
-		// Check account eligibility.
-		if ( ! $this->account->is_review_prompt_eligible() ) {
-			return false;
-		}
-
-		// Check user dismissal/cooldown state.
-		$user_id     = get_current_user_id();
-		$dismissed   = (int) get_user_meta( $user_id, 'woocommerce_admin_wc_payments_review_prompt_dismissed', true );
-		$maybe_later = (int) get_user_meta( $user_id, 'woocommerce_admin_wc_payments_review_prompt_maybe_later', true );
-
-		// If dismissed permanently, don't show.
-		if ( $dismissed > 0 ) {
-			return false;
-		}
-
-		// If cooldown is active (within 10 days), don't show.
-		if ( $maybe_later > 0 ) {
-			$cooldown_seconds = 10 * DAY_IN_SECONDS;
-			$now              = time();
-			if ( $now < ( $maybe_later + $cooldown_seconds ) ) {
-				return false;
-			}
-		}
-
-		return true;
-	}
-
-	/**
-	 * Enqueue the review prompt script on top-level Payments Settings page.
-	 */
-	public function enqueue_wc_payments_review_prompt() {
-		if ( ! $this->should_show_review_prompt() ) {
-			return;
-		}
-
-		add_action( 'admin_footer', [ $this, 'inject_review_prompt_container' ] );
-
-		$experiment = wcpay_get_container()->get( ReviewPromptExperiment::class );
-
-		/**
-		 * Filters the review prompt experiment variant.
-		 *
-		 * Internal filter for QA: forces a specific design variant locally
-		 * without an ExPlat assignment. Not a public extension point.
-		 *
-		 * @since 11.0.0
-		 *
-		 * @param string $variant The assigned variant.
-		 */
-		$variant = apply_filters( 'wcpay_review_prompt_experiment_variant', $experiment->get_variant() );
-		$variant = is_scalar( $variant ) ? (string) $variant : '';
-
-		if ( ! $experiment->is_valid_variant( $variant ) ) {
-			$variant = ReviewPromptExperiment::VARIANT_CONTROL;
-		}
-
-		wp_localize_script(
-			'WCPAY_REVIEW_PROMPT',
-			'wcpayReviewPromptSettings',
-			[
-				'version'    => WCPAY_VERSION_NUMBER,
-				'experiment' => $experiment->name(),
-				'variant'    => $variant,
-			]
-		);
-
-		wp_enqueue_script( 'WCPAY_REVIEW_PROMPT' );
-		wp_enqueue_style( 'WCPAY_REVIEW_PROMPT' );
-	}
-
-	/**
-	 * Inject the container div for the review prompt on top-level Payments settings page.
-	 */
-	public function inject_review_prompt_container() {
-		echo '<div id="wcpay-review-prompt"></div>';
 	}
 }
 

@@ -293,7 +293,6 @@ final class OldNames {
 		'WCPay\\Internal\\DependencyManagement\\ServiceProvider\\PaymentsServiceProvider' => 'Automattic\\WooCommerce\\Internal\\WooPayments\\DependencyManagement\\ServiceProvider\\PaymentsServiceProvider',
 		'WCPay\\Internal\\DependencyManagement\\ServiceProvider\\ProxiesServiceProvider' => 'Automattic\\WooCommerce\\Internal\\WooPayments\\DependencyManagement\\ServiceProvider\\ProxiesServiceProvider',
 		'WCPay\\Internal\\Experiment\\Experiment' => 'Automattic\\WooCommerce\\Internal\\WooPayments\\Experiment\\Experiment',
-		'WCPay\\Internal\\Experiment\\ReviewPromptExperiment' => 'Automattic\\WooCommerce\\Internal\\WooPayments\\Experiment\\ReviewPromptExperiment',
 		'WCPay\\Internal\\Logger' => 'Automattic\\WooCommerce\\Internal\\WooPayments\\Logging\\Logger',
 		'WCPay\\Internal\\LoggerContext' => 'Automattic\\WooCommerce\\Internal\\WooPayments\\Logging\\LoggerContext',
 		'WCPay\\Internal\\PluginManagement\\TranslationsLoader' => 'Automattic\\WooCommerce\\Internal\\WooPayments\\PluginManagement\\TranslationsLoader',

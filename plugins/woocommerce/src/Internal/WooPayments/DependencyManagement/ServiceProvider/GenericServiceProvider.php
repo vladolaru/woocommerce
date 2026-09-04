@@ -10,7 +10,6 @@ namespace Automattic\WooCommerce\Internal\WooPayments\DependencyManagement\Servi
 use Automattic\WooCommerce\Internal\WooPayments\Account;
 use Automattic\WooCommerce\Internal\WooPayments\Core\Mode;
 use Automattic\WooCommerce\Internal\WooPayments\DependencyManagement\AbstractServiceProvider;
-use Automattic\WooCommerce\Internal\WooPayments\Experiment\ReviewPromptExperiment;
 use Automattic\WooCommerce\Internal\WooPayments\Logging\Logger;
 use Automattic\WooCommerce\Internal\WooPayments\Logging\LoggerContext;
 use Automattic\WooCommerce\Internal\WooPayments\Proxy\HooksProxy;
@@ -37,7 +36,6 @@ class GenericServiceProvider extends AbstractServiceProvider {
 		Level3Service::class,
 		DisputeReadinessService::class,
 		TranslationsLoader::class,
-		ReviewPromptExperiment::class,
 	];
 
 	/**
@@ -72,9 +70,6 @@ class GenericServiceProvider extends AbstractServiceProvider {
 		$container->addShared( TranslationsLoader::class )
 			->addArgument( Logger::class )
 			->addArgument( HooksProxy::class );
-
-		$container->addShared( ReviewPromptExperiment::class )
-			->addArgument( LegacyProxy::class );
 	}
 }
 
