@@ -9,6 +9,7 @@ namespace Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
 
 use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
 use Automattic\WooCommerce\Internal\WooPayments\Db;
+use Automattic\WooCommerce\Internal\WooPayments\OrderService;
 use Automattic\WooCommerce\Internal\WooPayments\Utils;
 use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Response;
 use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\RequestUtils;
@@ -304,6 +305,15 @@ class ListTransactions extends Paginated {
 						$order                            = $order_with_charge_id['order'];
 						$transaction['order']             = $this->build_order_info( $order );
 						$transaction['payment_intent_id'] = $order->get_meta( '_intent_id' );
+
+						// The key is omitted entirely when the order never received a warning.
+						$early_fraud_warning = $order->get_meta( OrderService::WCPAY_EARLY_FRAUD_WARNING_META_KEY, true );
+						if ( is_array( $early_fraud_warning ) && [] !== $early_fraud_warning ) {
+							$transaction['early_fraud_warning'] = [
+								'actionable' => (bool) ( $early_fraud_warning['efw_actionable'] ?? false ),
+								'fraud_type' => (string) ( $early_fraud_warning['efw_type'] ?? '' ),
+							];
+						}
 					}
 				}
 			}
