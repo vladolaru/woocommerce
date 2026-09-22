@@ -755,7 +755,7 @@ class SubscriptionService {
 			return $actions;
 		}
 
-		if ( wcs_is_subscription( $theorder ) && self::is_wcpay_subscription( $theorder ) ) {
+		if ( wcs_is_subscription( $theorder ) && $theorder instanceof WC_Subscription && self::is_wcpay_subscription( $theorder ) ) {
 			unset(
 				$actions['wcs_create_pending_parent'],
 				$actions['wcs_create_pending_renewal'],
