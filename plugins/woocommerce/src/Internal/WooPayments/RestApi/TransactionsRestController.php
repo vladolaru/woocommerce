@@ -9,6 +9,7 @@ namespace Automattic\WooCommerce\Internal\WooPayments\RestApi;
 
 use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\ListTransactions;
 use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\ListFraudOutcomeTransactions;
+use Automattic\WooCommerce\Internal\WooPayments\FraudPrevention\Models\Rule;
 use DateTime;
 use DateTimeZone;
 use WP_REST_Request;
@@ -84,6 +85,7 @@ class TransactionsRestController extends BaseRestController {
 				'methods'             => WP_REST_Server::READABLE,
 				'callback'            => [ $this, 'get_fraud_outcome_transactions' ],
 				'permission_callback' => [ $this, 'check_permission' ],
+				'args'                => $this->get_fraud_outcome_args(),
 			]
 		);
 		register_rest_route(
@@ -93,6 +95,7 @@ class TransactionsRestController extends BaseRestController {
 				'methods'             => WP_REST_Server::READABLE,
 				'callback'            => [ $this, 'get_fraud_outcome_transactions_summary' ],
 				'permission_callback' => [ $this, 'check_permission' ],
+				'args'                => $this->get_fraud_outcome_args(),
 			]
 		);
 		register_rest_route(
@@ -102,6 +105,7 @@ class TransactionsRestController extends BaseRestController {
 				'methods'             => WP_REST_Server::READABLE,
 				'callback'            => [ $this, 'get_fraud_outcome_transactions_search_autocomplete' ],
 				'permission_callback' => [ $this, 'check_permission' ],
+				'args'                => $this->get_fraud_outcome_args(),
 			]
 		);
 		register_rest_route(
@@ -111,8 +115,29 @@ class TransactionsRestController extends BaseRestController {
 				'methods'             => WP_REST_Server::READABLE,
 				'callback'            => [ $this, 'get_fraud_outcome_transactions_export' ],
 				'permission_callback' => [ $this, 'check_permission' ],
+				'args'                => $this->get_fraud_outcome_args(),
 			]
 		);
+	}
+
+	/**
+	 * Returns the shared arguments for the fraud outcome routes.
+	 *
+	 * The status is required and validated here so a missing or unknown value is a 400 from
+	 * WordPress, rather than reaching List_Fraud_Outcome_Transactions::get_api(), which throws
+	 * when the request is sent.
+	 *
+	 * @return array
+	 */
+	private function get_fraud_outcome_args(): array {
+		return [
+			'status' => [
+				'required'    => true,
+				'type'        => 'string',
+				'enum'        => Rule::FRAUD_OUTCOME_STATUSES,
+				'description' => __( 'Fraud outcome status to list transactions for.', 'woocommerce-payments' ),
+			],
+		];
 	}
 
 	/**
