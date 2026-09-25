@@ -15,6 +15,8 @@ use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentMethod;
 use Automattic\WooCommerce\Internal\WooPayments\FraudPrevention\Models\Rule;
 use Automattic\WooCommerce\Internal\WooPayments\Constants\RefundStatus;
 use Automattic\WooCommerce\Internal\WooPayments\Constants\RefundFailureReason;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\CancelIntention;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\GetIntention;
 use Automattic\WooCommerce\Internal\WooPayments\Admin\AttachRate\PostKycActivationNotice;
 use Automattic\WooCommerce\Internal\WooPayments\Gateway;
 use Automattic\WooCommerce\Internal\WooPayments\OrderService;
@@ -3096,6 +3098,159 @@ class OrderServiceTest extends WooPaymentsUnitTestCase {
 		$this->assertFalse( $this->order_service->has_live_sale() );
 
 		$order->delete( true );
+	}
+
+	/**
+	 * A cached intention status of `succeeded` or `canceled` is a terminal Stripe state that can never
+	 * transition back to `requires_capture`, so the order is provably not capturable without asking
+	 * the server. `capture_authorization_on_order_status_change` should short-circuit on that cached
+	 * meta rather than paying for a `Get_Intention` round trip on every order marked completed.
+	 *
+	 * @dataProvider provider_capture_authorization_skips_terminal_intention_status
+	 *
+	 * @param string $intention_status The cached, terminal `_intention_status` meta value.
+	 */
+	public function test_capture_authorization_on_order_status_change_skips_get_intention_for_terminal_status( string $intention_status ) {
+		// Arrange: an order whose cached intention status is already terminal and non-capturable.
+		$this->order_service->set_intent_id_for_order( $this->order, 'pi_mock' );
+		$this->order_service->set_intention_status_for_order( $this->order, $intention_status );
+
+		$notes_before = $this->order_note_contents();
+
+		// Assert: the intent must never be fetched from the server.
+		$this->mock_wcpay_request( GetIntention::class, 0 );
+
+		// Act.
+		$this->order_service->capture_authorization_on_order_status_change( $this->order->get_id() );
+
+		// Assert: nothing about the order changed as a result of the (skipped) attempt.
+		$this->assertSame( $intention_status, $this->order_service->get_intention_status_for_order( $this->order->get_id() ) );
+		$this->assertSame( $notes_before, $this->order_note_contents() );
+	}
+
+	public function provider_capture_authorization_skips_terminal_intention_status(): array {
+		return [
+			'Succeeded intent' => [ IntentStatus::SUCCEEDED ],
+			'Canceled intent'  => [ IntentStatus::CANCELED ],
+		];
+	}
+
+	/**
+	 * Any cached intention status that isn't one of the proven-terminal statuses must fall back to
+	 * the regular flow and fetch the live intent - including `requires_capture` itself (the actual
+	 * capturable case) and a never-cached/empty status, since neither can be assumed non-capturable.
+	 *
+	 * @dataProvider provider_capture_authorization_falls_back_to_regular_flow_for_non_terminal_status
+	 *
+	 * @param string $intention_status The cached, non-terminal `_intention_status` meta value.
+	 */
+	public function test_capture_authorization_on_order_status_change_falls_back_to_regular_flow_for_non_terminal_status( string $intention_status ) {
+		// Arrange: an order whose cached intention status is not one of the proven-terminal statuses.
+		$this->order_service->set_intent_id_for_order( $this->order, 'pi_mock' );
+		$this->order_service->set_intention_status_for_order( $this->order, $intention_status );
+
+		$intent = IntentionHelper::create_intention( [ 'status' => IntentStatus::SUCCEEDED ] );
+
+		// Assert: the regular flow fetches the live intent exactly once.
+		$request = $this->mock_wcpay_request( GetIntention::class, 1, 'pi_mock' );
+		$request->expects( $this->once() )
+			->method( 'format_response' )
+			->willReturn( $intent );
+
+		// Act.
+		$this->order_service->capture_authorization_on_order_status_change( $this->order->get_id() );
+
+		// Assert: the cached status was refreshed from the live response, proving the fallback ran.
+		$this->assertSame( IntentStatus::SUCCEEDED, $this->order_service->get_intention_status_for_order( $this->order->get_id() ) );
+	}
+
+	public function provider_capture_authorization_falls_back_to_regular_flow_for_non_terminal_status(): array {
+		return [
+			'Requires capture (the normal, capturable case)' => [ IntentStatus::REQUIRES_CAPTURE ],
+			'Requires payment method' => [ IntentStatus::REQUIRES_PAYMENT_METHOD ],
+			'Requires confirmation'   => [ IntentStatus::REQUIRES_CONFIRMATION ],
+			'Requires action'         => [ IntentStatus::REQUIRES_ACTION ],
+			'Processing'              => [ IntentStatus::PROCESSING ],
+			'No cached status yet'    => [ '' ],
+		];
+	}
+
+	/**
+	 * A cached intention status of `succeeded` or `canceled` is a terminal Stripe state that can never
+	 * transition back to `requires_capture`, so there is provably no open authorization to cancel.
+	 * `cancel_authorizations_on_order_status_change` should short-circuit on that cached meta rather
+	 * than paying for a `Get_Intention` round trip on every order marked cancelled.
+	 *
+	 * @dataProvider provider_cancel_authorizations_skips_terminal_intention_status
+	 *
+	 * @param string $intention_status The cached, terminal `_intention_status` meta value.
+	 */
+	public function test_cancel_authorizations_on_order_status_change_skips_get_intention_for_terminal_status( string $intention_status ) {
+		// Arrange: an order whose cached intention status is already terminal.
+		$this->order_service->set_intent_id_for_order( $this->order, 'pi_mock' );
+		$this->order_service->set_intention_status_for_order( $this->order, $intention_status );
+
+		$notes_before = $this->order_note_contents();
+
+		// Assert: the intent must never be fetched from, nor cancelled on, the server.
+		$this->mock_wcpay_request( GetIntention::class, 0 );
+		$this->mock_wcpay_request( CancelIntention::class, 0 );
+
+		// Act.
+		$this->order_service->cancel_authorizations_on_order_status_change( $this->order->get_id() );
+
+		// Assert: nothing about the order changed as a result of the (skipped) attempt.
+		$this->assertSame( $intention_status, $this->order_service->get_intention_status_for_order( $this->order->get_id() ) );
+		$this->assertSame( $notes_before, $this->order_note_contents() );
+	}
+
+	public function provider_cancel_authorizations_skips_terminal_intention_status(): array {
+		return [
+			'Succeeded intent' => [ IntentStatus::SUCCEEDED ],
+			'Canceled intent'  => [ IntentStatus::CANCELED ],
+		];
+	}
+
+	/**
+	 * Any cached intention status that isn't one of the proven-terminal statuses must fall back to
+	 * the regular flow and fetch the live intent - including `requires_capture` itself (the actual
+	 * cancellable case) and a never-cached/empty status, since neither can be assumed terminal.
+	 *
+	 * @dataProvider provider_cancel_authorizations_falls_back_to_regular_flow_for_non_terminal_status
+	 *
+	 * @param string $intention_status The cached, non-terminal `_intention_status` meta value.
+	 */
+	public function test_cancel_authorizations_on_order_status_change_falls_back_to_regular_flow_for_non_terminal_status( string $intention_status ) {
+		// Arrange: an order whose cached intention status is not one of the proven-terminal statuses.
+		$this->order_service->set_intent_id_for_order( $this->order, 'pi_mock' );
+		$this->order_service->set_intention_status_for_order( $this->order, $intention_status );
+
+		$intent = IntentionHelper::create_intention( [ 'status' => IntentStatus::CANCELED ] );
+
+		// Assert: the regular flow fetches the live intent exactly once, and - since the live intent
+		// has no open authorization - does not attempt to cancel it.
+		$request = $this->mock_wcpay_request( GetIntention::class, 1, 'pi_mock' );
+		$request->expects( $this->once() )
+			->method( 'format_response' )
+			->willReturn( $intent );
+		$this->mock_wcpay_request( CancelIntention::class, 0 );
+
+		// Act.
+		$this->order_service->cancel_authorizations_on_order_status_change( $this->order->get_id() );
+
+		// Assert: the cached status was refreshed from the live response, proving the fallback ran.
+		$this->assertSame( 'canceled', $this->order_service->get_intention_status_for_order( $this->order->get_id() ) );
+	}
+
+	public function provider_cancel_authorizations_falls_back_to_regular_flow_for_non_terminal_status(): array {
+		return [
+			'Requires capture (the normal, cancellable case)' => [ IntentStatus::REQUIRES_CAPTURE ],
+			'Requires payment method' => [ IntentStatus::REQUIRES_PAYMENT_METHOD ],
+			'Requires confirmation'   => [ IntentStatus::REQUIRES_CONFIRMATION ],
+			'Requires action'         => [ IntentStatus::REQUIRES_ACTION ],
+			'Processing'              => [ IntentStatus::PROCESSING ],
+			'No cached status yet'    => [ '' ],
+		];
 	}
 
 	/**

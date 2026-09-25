@@ -82,6 +82,19 @@ class OrderService {
 	const INTENTION_STATUS_META_KEY = '_intention_status';
 
 	/**
+	 * Intent statuses that are terminal: Stripe never transitions an intent back to
+	 * `requires_capture` once it reaches one of these, so a cached `_intention_status`
+	 * meta of one of these values proves there is no open authorization left to capture,
+	 * without needing a live intent lookup.
+	 *
+	 * @const string[]
+	 */
+	const TERMINAL_INTENT_STATUSES = [
+		IntentStatus::SUCCEEDED,
+		IntentStatus::CANCELED,
+	];
+
+	/**
 	 * Meta key used to store the charge risk level.
 	 *
 	 * @const string
@@ -1805,7 +1818,7 @@ class OrderService {
 		$order = new WC_Order( $order_id );
 		if ( null !== $order ) {
 			$intent_id = $this->get_intent_id_for_order( $order );
-			if ( null !== $intent_id && '' !== $intent_id ) {
+			if ( null !== $intent_id && '' !== $intent_id && ! in_array( $this->get_intention_status_for_order( $order ), self::TERMINAL_INTENT_STATUSES, true ) ) {
 				try {
 					$request = GetIntention::create( $intent_id );
 					$request->set_hook_args( $order );
@@ -1860,7 +1873,7 @@ class OrderService {
 
 		if ( null !== $order ) {
 			$intent_id = $this->get_intent_id_for_order( $order );
-			if ( null !== $intent_id && '' !== $intent_id ) {
+			if ( null !== $intent_id && '' !== $intent_id && ! in_array( $this->get_intention_status_for_order( $order ), self::TERMINAL_INTENT_STATUSES, true ) ) {
 				try {
 					$request = GetIntention::create( $intent_id );
 					$request->set_hook_args( $order );
