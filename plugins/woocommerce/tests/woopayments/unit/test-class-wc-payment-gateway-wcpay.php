@@ -2522,11 +2522,15 @@ class WC_Payment_Gateway_WCPay_Test extends WCPAY_UnitTestCase {
 		$order->update_meta_data( '_intention_status', $intent->get_status() );
 		$order->update_status( OrderStatus::PROCESSING );
 
-		$get_intent_request = $this->mock_wcpay_request( GetIntention::class, 1, $intent_id );
-		$get_intent_request->expects( $this->once() )
-			->method( 'format_response' )
-			->willReturn( $intent );
-
+		if ( in_array( $intent->get_status(), [ IntentStatus::SUCCEEDED, IntentStatus::CANCELED ], true ) ) {
+			// There is no need to call an API if the intent state is final.
+			$this->mock_wcpay_request( GetIntention::class, 0, $intent_id );
+		} else {
+			$get_intent_request = $this->mock_wcpay_request( GetIntention::class, 1, $intent_id );
+			$get_intent_request->expects( $this->once() )
+				->method( 'format_response' )
+				->willReturn( $intent );
+		}
 		$this->mock_wcpay_request( CancelIntention::class, 0, $intent_id );
 
 		$order->set_status( OrderStatus::CANCELLED );
