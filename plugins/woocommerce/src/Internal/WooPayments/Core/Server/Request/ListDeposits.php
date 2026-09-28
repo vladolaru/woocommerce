@@ -17,6 +17,11 @@ class ListDeposits extends Paginated {
 
 	use DateParameters;
 
+	const DEFAULT_PARAMS = [
+		'sort'      => 'date',
+		'direction' => 'desc',
+	];
+
 	/**
 	 * Specifies the WordPress hook name that will be triggered upon calling the send() method.
 	 *
