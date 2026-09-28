@@ -840,7 +840,7 @@ class Gateway extends WC_Payment_Gateway_CC {
 		}
 
 		// Note: Payments Task is not a very accurate from value, but it is the best we can do, for now.
-		return html_entity_decode( Account::get_connect_url( OnboardingService::FROM_WCADMIN_PAYMENTS_TASK ) );
+		return Utils::decode_html_entities( Account::get_connect_url( OnboardingService::FROM_WCADMIN_PAYMENTS_TASK ) );
 	}
 
 	/**
