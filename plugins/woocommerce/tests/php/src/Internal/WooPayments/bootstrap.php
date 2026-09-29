@@ -100,6 +100,7 @@ function _manually_load_plugin() {
 	require_once $_plugin_dir . '../../../src/Internal/WooPayments/RestApi/SettingsRestController.php';
 	require_once $_plugin_dir . '../../../src/Internal/WooPayments/RestApi/SettingsOptionRestController.php';
 	require_once $_plugin_dir . '../../../src/Internal/WooPayments/RestApi/SurveyRestController.php';
+	require_once $_plugin_dir . '../../../src/Internal/WooPayments/RestApi/WooPaySessionRestController.php';
 	require_once $_plugin_dir . '../../../src/Internal/WooPayments/Tracker.php';
 	require_once $_plugin_dir . '../../../src/Internal/WooPayments/RestApi/ReaderRestController.php';
 	require_once $_plugin_dir . '../../../src/Internal/WooPayments/RestApi/FilesRestController.php';
