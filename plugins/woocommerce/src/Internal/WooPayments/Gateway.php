@@ -54,6 +54,7 @@ use Automattic\WooCommerce\Internal\WooPayments\FraudPrevention\Models\Rule as F
 use Automattic\WooCommerce\Internal\WooPayments\Logger;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentInformation;
 use Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPayOrderStatusSync;
+use Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPaySession;
 use Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPayUtilities;
 use Automattic\WooCommerce\Internal\WooPayments\SessionRateLimiter;
 use Automattic\WooCommerce\Internal\WooPayments\Tracker;
@@ -1231,15 +1232,14 @@ class Gateway extends WC_Payment_Gateway_CC {
 					'invalid_phone_number'
 				);
 			}
-			// Check if session exists and we're currently not processing a WooPay request before instantiating `Fraud_Prevention_Service`.
-			/**
-			 * Filters whether the current request is a WooPay Store API request.
-			 *
-			 * @since 7.2.0
-			 *
-			 * @param bool $is_woopay_store_api_request Whether this is a WooPay Store API request.
-			 */
-			if ( WC()->session && ! apply_filters( 'wcpay_is_woopay_store_api_request', false ) ) {
+			// Check if session exists and we're currently not processing a WooPay request before
+			// instantiating `Fraud_Prevention_Service`.
+			//
+			// This asks for proof that WooPay composed the request. A Cart-Token or the
+			// User-Agent is not that: any visitor can send both for their own cart, and turning
+			// card-testing protection off is not something a shopper should be able to ask for
+			// by sending a header.
+			if ( WC()->session && ! WooPaySession::is_request_vouched_by_woopay() ) {
 				$fraud_prevention_service = FraudPreventionService::get_instance();
 				$fraud_token              = isset( $_POST['wcpay-fraud-prevention-token'] ) ? wc_clean( wp_unslash( $_POST['wcpay-fraud-prevention-token'] ) ) : null; // phpcs:ignore WordPress.Security.NonceVerification.Missing
 				if ( $fraud_prevention_service->is_enabled() && ! $fraud_prevention_service->verify_token( $fraud_token ) ) {
