@@ -7,6 +7,7 @@
 
 namespace Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions;
 
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CountryCode;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Interfaces\PaymentMethodDefinitionInterface;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Constants\PaymentMethodCapability;
 use Automattic\WooCommerce\Internal\WooPayments\Constants\CurrencyCode;
@@ -56,11 +57,15 @@ class LinkDefinition implements PaymentMethodDefinitionInterface {
 	/**
 	 * Get the customer-facing title of the payment method
 	 *
-	 * @param string|null $_unused_account_country Optional. The merchant's account country.
+	 * @param string|null $account_country Optional. The merchant's account country.
 	 *
 	 * @return string
 	 */
-	public static function get_title( ?string $_unused_account_country = null ): string {
+	public static function get_title( ?string $account_country = null ): string {
+		if ( CountryCode::UNITED_KINGDOM === $account_country ) {
+			return __( 'Onelink', 'woocommerce-payments' );
+		}
+
 		return __( 'Link', 'woocommerce-payments' );
 	}
 
@@ -90,11 +95,15 @@ class LinkDefinition implements PaymentMethodDefinitionInterface {
 	/**
 	 * Get the customer-facing description of the payment method
 	 *
-	 * @param string|null $_unused_account_country Optional. The merchant's account country.
+	 * @param string|null $account_country Optional. The merchant's account country.
 	 *
 	 * @return string
 	 */
-	public static function get_description( ?string $_unused_account_country = null ): string {
+	public static function get_description( ?string $account_country = null ): string {
+		if ( CountryCode::UNITED_KINGDOM === $account_country ) {
+			return __( 'Onelink autofills your customers\' payment and shipping details to deliver an easy and seamless checkout experience.', 'woocommerce-payments' );
+		}
+
 		return __( 'Link autofills your customers\' payment and shipping details to deliver an easy and seamless checkout experience.', 'woocommerce-payments' );
 	}
 
@@ -104,7 +113,10 @@ class LinkDefinition implements PaymentMethodDefinitionInterface {
 	 * @return string[] Array of currency codes
 	 */
 	public static function get_supported_currencies(): array {
-		return [ CurrencyCode::UNITED_STATES_DOLLAR ];
+		return [
+			CurrencyCode::UNITED_STATES_DOLLAR,
+			CurrencyCode::POUND_STERLING,
+		];
 	}
 
 	/**
@@ -133,11 +145,15 @@ class LinkDefinition implements PaymentMethodDefinitionInterface {
 	/**
 	 * Get the URL for the payment method's icon
 	 *
-	 * @param string|null $_unused_account_country Optional. The merchant's account country.
+	 * @param string|null $account_country Optional. The merchant's account country.
 	 *
 	 * @return string
 	 */
-	public static function get_icon_url( ?string $_unused_account_country = null ): string {
+	public static function get_icon_url( ?string $account_country = null ): string {
+		if ( CountryCode::UNITED_KINGDOM === $account_country ) {
+			return plugins_url( 'assets/images/payment-methods/onelink.svg', WCPAY_PLUGIN_FILE );
+		}
+
 		return plugins_url( 'assets/images/payment-methods/link.svg', WCPAY_PLUGIN_FILE );
 	}
 
