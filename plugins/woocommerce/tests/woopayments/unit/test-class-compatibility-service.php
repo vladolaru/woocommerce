@@ -9,6 +9,7 @@ use PHPUnit\Framework\MockObject\MockObject;
 use Automattic\WooCommerce\Internal\WooPayments\CompatibilityService;
 use Automattic\WooCommerce\Internal\WooPayments\ActionSchedulerService;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 
 /**
  * Unit tests related to the Compatibility_Service class.
@@ -73,6 +74,11 @@ class Compatibility_Service_Test extends WCPAY_UnitTestCase {
 		$this->mock_api_client       = $this->createMock( ApiClient::class );
 		$this->compatibility_service = new CompatibilityService( $this->mock_api_client );
 		$this->compatibility_service->init_hooks();
+
+		// The Compatibility_Service goes through the singleton WC_Payments_Action_Scheduler_Service
+		// (via WC_Payments::get_action_scheduler_service()), whose in-request dedupe set persists
+		// across PHPUnit test methods. Reset it so schedule_job() actually schedules each test.
+		WooPayments::get_action_scheduler_service()->reset_scheduled_in_request();
 
 		$this->add_stylesheet_filter();
 		$this->add_option_active_plugins_filter();
