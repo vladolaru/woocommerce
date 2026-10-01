@@ -67,6 +67,7 @@ use Automattic\WooCommerce\Internal\WooPayments\RestApi\DepositsRestController;
 use Automattic\WooCommerce\Internal\WooPayments\RestApi\DisputeReadinessRestController;
 use Automattic\WooCommerce\Internal\WooPayments\RestApi\DisputesRestController;
 use Automattic\WooCommerce\Internal\WooPayments\RestApi\DocumentsRestController;
+use Automattic\WooCommerce\Internal\WooPayments\RestApi\EarlyFraudWarningsRestController;
 use Automattic\WooCommerce\Internal\WooPayments\RestApi\FilesRestController;
 use Automattic\WooCommerce\Internal\WooPayments\RestApi\FraudOutcomesRestController;
 use Automattic\WooCommerce\Internal\WooPayments\RestApi\OnboardingRestController;
@@ -2153,6 +2154,9 @@ class WooPayments {
 
 		$disputes_controller = new DisputesRestController( self::$api_client );
 		$disputes_controller->register_routes();
+
+		$early_fraud_warnings_controller = new EarlyFraudWarningsRestController( self::$api_client, self::$order_service, self::$database_cache );
+		$early_fraud_warnings_controller->register_routes();
 
 		$dispute_readiness_controller = new DisputeReadinessRestController( self::$api_client, wcpay_get_container()->get( DisputeReadinessService::class ) );
 		$dispute_readiness_controller->register_routes();
