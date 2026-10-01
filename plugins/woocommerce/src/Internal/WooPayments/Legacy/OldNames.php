@@ -133,6 +133,7 @@ final class OldNames {
 		'WC_REST_Payments_Dispute_Readiness_Controller' => 'Automattic\\WooCommerce\\Internal\\WooPayments\\RestApi\\DisputeReadinessRestController',
 		'WC_REST_Payments_Disputes_Controller' => 'Automattic\\WooCommerce\\Internal\\WooPayments\\RestApi\\DisputesRestController',
 		'WC_REST_Payments_Documents_Controller' => 'Automattic\\WooCommerce\\Internal\\WooPayments\\RestApi\\DocumentsRestController',
+		'WC_REST_Payments_Early_Fraud_Warnings_Controller' => 'Automattic\\WooCommerce\\Internal\\WooPayments\\RestApi\\EarlyFraudWarningsRestController',
 		'WC_REST_Payments_Files_Controller' => 'Automattic\\WooCommerce\\Internal\\WooPayments\\RestApi\\FilesRestController',
 		'WC_REST_Payments_Fraud_Outcomes_Controller' => 'Automattic\\WooCommerce\\Internal\\WooPayments\\RestApi\\FraudOutcomesRestController',
 		'WC_REST_Payments_Onboarding_Controller' => 'Automattic\\WooCommerce\\Internal\\WooPayments\\RestApi\\OnboardingRestController',
