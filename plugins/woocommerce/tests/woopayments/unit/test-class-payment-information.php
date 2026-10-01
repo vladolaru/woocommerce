@@ -31,6 +31,7 @@ class Payment_Information_Test extends WCPAY_UnitTestCase {
 	public function set_up() {
 		parent::set_up();
 
+		wp_set_current_user( self::factory()->user->create( [ 'role' => 'customer' ] ) );
 		$this->card_token = WC_Helper_Token::create_token( self::TOKEN );
 	}
 
@@ -200,6 +201,43 @@ class Payment_Information_Test extends WCPAY_UnitTestCase {
 		$this->assertNull( $token );
 	}
 
+	public function test_get_token_from_request_returns_null_for_ownerless_token_when_logged_out() {
+		wp_set_current_user( 0 );
+		$ownerless_token = WC_Helper_Token::create_token( 'pm_ownerless', 0 );
+
+		$token = PaymentInformation::get_token_from_request(
+			[
+				'payment_method'             => Gateway::GATEWAY_ID,
+				self::CARD_TOKEN_REQUEST_KEY => $ownerless_token->get_id(),
+			]
+		);
+		$this->assertNull( $token );
+	}
+
+	public function test_get_token_from_request_returns_null_for_ownerless_token_when_logged_in() {
+		$ownerless_token = WC_Helper_Token::create_token( 'pm_ownerless', 0 );
+
+		$token = PaymentInformation::get_token_from_request(
+			[
+				'payment_method'             => Gateway::GATEWAY_ID,
+				self::CARD_TOKEN_REQUEST_KEY => $ownerless_token->get_id(),
+			]
+		);
+		$this->assertNull( $token );
+	}
+
+	public function test_get_token_from_request_returns_null_for_owned_token_when_logged_out() {
+		wp_set_current_user( 0 );
+
+		$token = PaymentInformation::get_token_from_request(
+			[
+				'payment_method'             => Gateway::GATEWAY_ID,
+				self::CARD_TOKEN_REQUEST_KEY => $this->card_token->get_id(),
+			]
+		);
+		$this->assertNull( $token );
+	}
+
 	public function test_get_token_from_request_returns_null_when_missing_payment_method() {
 		$token = PaymentInformation::get_token_from_request(
 			[ self::CARD_TOKEN_REQUEST_KEY => $this->card_token->get_id() + 1 ]
@@ -233,6 +271,36 @@ class Payment_Information_Test extends WCPAY_UnitTestCase {
 		$this->assertEquals( $this->card_token, $payment_information->get_payment_token() );
 		$this->assertTrue( $payment_information->is_merchant_initiated() );
 		$this->assertNull( $payment_information->get_error() );
+	}
+
+	public function test_from_payment_request_rejects_ownerless_token_when_logged_out() {
+		wp_set_current_user( 0 );
+		$ownerless_token = WC_Helper_Token::create_token( 'pm_ownerless', 0 );
+
+		$this->expectException( \Automattic\WooCommerce\Internal\WooPayments\Exceptions\InvalidPaymentMethodException::class );
+
+		PaymentInformation::from_payment_request(
+			[
+				'payment_method'             => Gateway::GATEWAY_ID,
+				self::CARD_TOKEN_REQUEST_KEY => $ownerless_token->get_id(),
+			]
+		);
+	}
+
+	public function test_from_payment_request_ignores_ownerless_token_and_uses_new_payment_method_when_logged_out() {
+		wp_set_current_user( 0 );
+		$ownerless_token = WC_Helper_Token::create_token( 'pm_ownerless', 0 );
+
+		$payment_information = PaymentInformation::from_payment_request(
+			[
+				'payment_method'                 => Gateway::GATEWAY_ID,
+				self::PAYMENT_METHOD_REQUEST_KEY => self::PAYMENT_METHOD,
+				self::CARD_TOKEN_REQUEST_KEY     => $ownerless_token->get_id(),
+			]
+		);
+		$this->assertFalse( $payment_information->is_using_saved_payment_method() );
+		$this->assertNull( $payment_information->get_payment_token() );
+		$this->assertEquals( 'pm_mock', $payment_information->get_payment_method() );
 	}
 
 	public function test_from_payment_request_without_token() {
