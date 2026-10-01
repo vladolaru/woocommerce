@@ -2254,6 +2254,8 @@ class GatewayProcessPaymentTest extends WooPaymentsUnitTestCase {
 	}
 
 	private function setup_saved_payment_method() {
+		// Saved tokens are only usable by their logged-in owner.
+		wp_set_current_user( self::factory()->user->create( [ 'role' => 'customer' ] ) );
 		$token = TokenHelper::create_token( 'pm_mock' );
 
 		return [
