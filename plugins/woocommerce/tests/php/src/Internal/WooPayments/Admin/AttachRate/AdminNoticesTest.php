@@ -11,9 +11,7 @@ use Automattic\WooCommerce\Internal\WooPayments\Account;
 use Automattic\WooCommerce\Internal\WooPayments\Admin\AttachRate\AbstractAdminNotice;
 use Automattic\WooCommerce\Internal\WooPayments\Admin\AttachRate\AdminNotices;
 use Automattic\WooCommerce\Internal\WooPayments\Admin\AttachRate\OneAndDoneNotice;
-use Automattic\WooCommerce\Internal\WooPayments\Admin\AttachRate\PostKycActivationNotice;
 use Automattic\WooCommerce\Internal\WooPayments\Gateway;
-use Automattic\WooCommerce\Internal\WooPayments\OrderService;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
 use ReflectionClass;
 
@@ -44,8 +42,14 @@ class AdminNoticesTest extends WooPaymentsUnitTestCase {
 				$this->remove_notice_hooks( $notice );
 			}
 		}
+		remove_action( 'admin_enqueue_scripts', [ 'WC_Payments_Admin_Notices', 'register_retired_notice_assets' ], 9 );
 		$this->coordinators = [];
 		parent::tear_down();
+	}
+
+	public function test_only_one_and_done_is_registered(): void {
+		$notices = $this->get_coordinator_notices( $this->make_coordinator() );
+		$this->assertSame( [ 'Automattic\WooCommerce\Internal\WooPayments\Admin\AttachRate\OneAndDoneNotice' ], array_map( 'get_class', $notices ) );
 	}
 
 	public function test_init_global_hooks_dispatches_to_each_notice(): void {
@@ -59,13 +63,6 @@ class AdminNoticesTest extends WooPaymentsUnitTestCase {
 		foreach ( [ 'woocommerce_payment_complete', 'woocommerce_order_status_completed', 'woocommerce_order_status_processing' ] as $tag ) {
 			$this->assert_action_registered( $tag, [ $one_and_done, 'invalidate_cache_on_order' ] );
 		}
-
-		// Post-KYC registers the first-live-sale invalidator.
-		$post_kyc = $this->find_notice( $notices, PostKycActivationNotice::class );
-		$this->assert_action_registered(
-			'add_option_' . OrderService::HAS_LIVE_SALE_OPTION,
-			[ $post_kyc, 'invalidate_cache' ]
-		);
 	}
 
 	public function test_init_hooks_dispatches_to_each_notice(): void {
@@ -79,9 +76,8 @@ class AdminNoticesTest extends WooPaymentsUnitTestCase {
 			$this->assert_action_registered( 'admin_init', [ $notice, 'hide_notice' ] );
 		}
 
-		// Post-KYC additionally registers the account_refreshed invalidator.
-		$post_kyc = $this->find_notice( $notices, PostKycActivationNotice::class );
-		$this->assert_action_registered( 'woocommerce_payments_account_refreshed', [ $post_kyc, 'invalidate_cache' ] );
+		// The retired notices' asset handles stay registered for extensions that depend on them.
+		$this->assertSame( 9, has_action( 'admin_enqueue_scripts', [ 'WC_Payments_Admin_Notices', 'register_retired_notice_assets' ] ) );
 	}
 
 	/**
@@ -126,13 +122,6 @@ class AdminNoticesTest extends WooPaymentsUnitTestCase {
 			remove_action( 'woocommerce_payment_complete', [ $notice, 'invalidate_cache_on_order' ] );
 			remove_action( 'woocommerce_order_status_completed', [ $notice, 'invalidate_cache_on_order' ] );
 			remove_action( 'woocommerce_order_status_processing', [ $notice, 'invalidate_cache_on_order' ] );
-		}
-		if ( $notice instanceof PostKycActivationNotice ) {
-			remove_action( 'woocommerce_payments_account_refreshed', [ $notice, 'invalidate_cache' ] );
-			remove_action(
-				'add_option_' . OrderService::HAS_LIVE_SALE_OPTION,
-				[ $notice, 'invalidate_cache' ]
-			);
 		}
 	}
 
