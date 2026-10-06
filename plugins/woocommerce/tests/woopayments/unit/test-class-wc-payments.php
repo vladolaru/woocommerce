@@ -20,6 +20,8 @@ class WC_Payments_Test extends WCPAY_UnitTestCase {
 	];
 
 	public function set_up() {
+		parent::set_up();
+
 		// Mock the main class's cache service.
 		$this->_cache        = WooPayments::get_database_cache();
 		$this->_card_gateway = WooPayments::get_gateway();

@@ -62,6 +62,8 @@ class WC_Payments_Product_Service_Test extends WCPAY_UnitTestCase {
 
 	public function tear_down() {
 		WooPayments::mode()->live();
+
+		parent::tear_down();
 	}
 
 	/**
