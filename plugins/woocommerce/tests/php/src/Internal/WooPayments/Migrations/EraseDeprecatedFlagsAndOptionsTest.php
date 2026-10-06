@@ -21,6 +21,8 @@ class EraseDeprecatedFlagsAndOptionsTest extends WooPaymentsUnitTestCase {
 	private $migration;
 
 	public function set_up() {
+		parent::set_up();
+
 		$this->migration = new EraseDeprecatedFlagsAndOptions();
 		// one of the old options, for which we'll test for.
 		update_option( '_wcpay_feature_grouped_settings', '1' );

@@ -75,6 +75,8 @@ class LegacyProxyTest extends WooPaymentsUnitTestCase {
 	 * Instantiate the service under test.
 	 */
 	public function setUp(): void {
+		parent::setUp();
+
 		$this->sut         = new LegacyProxy();
 		$this->mock_object = $this->createMock( ProxyObject::class );
 	}

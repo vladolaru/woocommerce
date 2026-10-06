@@ -36,6 +36,8 @@ class FeaturesTest extends WooPaymentsUnitTestCase {
 	];
 
 	public function set_up() {
+		parent::set_up();
+
 		// Mock the main class's cache service.
 		$this->_cache     = WooPayments::get_database_cache();
 		$this->mock_cache = $this->createMock( \Automattic\WooCommerce\Internal\WooPayments\DatabaseCache::class );

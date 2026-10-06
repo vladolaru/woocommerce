@@ -30,6 +30,8 @@ class AllowedPaymentRequestButtonTypesUpdateTest extends WooPaymentsUnitTestCase
 	private $migration;
 
 	public function set_up() {
+		parent::set_up();
+
 		$this->gateway_mock = $this->getMockBuilder( Gateway::class )
 			->disableOriginalConstructor()
 			->getMock();

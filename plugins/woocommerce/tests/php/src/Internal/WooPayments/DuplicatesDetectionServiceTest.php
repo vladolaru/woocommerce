@@ -50,6 +50,10 @@ class DuplicatesDetectionServiceTest extends WooPaymentsUnitTestCase {
 	 * Pre-test setup
 	 */
 	public function set_up() {
+		parent::set_up();
+
+		$this->reset_payment_method_registry();
+
 		$this->service = new DuplicatesDetectionService();
 
 		$this->woopayments_gateway         = new Test_Gateway();
@@ -66,12 +70,7 @@ class DuplicatesDetectionServiceTest extends WooPaymentsUnitTestCase {
 	public function tear_down() {
 		WC()->payment_gateways()->payment_gateways = $this->cached_gateways;
 
-		// resetting to prevent test pollution.
-		$reflection        = new \ReflectionClass( PaymentMethodDefinitionRegistry::class );
-		$instance_property = $reflection->getProperty( 'instance' );
-		$instance_property->setAccessible( true );
-		$instance_property->setValue( null, null );
-		$instance_property->setAccessible( false );
+		parent::tear_down();
 	}
 
 	public function test_two_cc_both_enabled() {

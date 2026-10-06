@@ -31,6 +31,8 @@ class UpdateServiceDataFromServerTest extends WooPaymentsUnitTestCase {
 	private $migration;
 
 	public function set_up() {
+		parent::set_up();
+
 		$this->account_mock = $this->getMockBuilder( \Automattic\WooCommerce\Internal\WooPayments\Account::class )->disableOriginalConstructor()->setMethods( [ 'get_cached_account_data', 'refresh_account_data' ] )->getMock();
 		$this->migration    = new UpdateServiceDataFromServer( $this->account_mock );
 	}

@@ -437,9 +437,11 @@ class FraudServiceTest extends WooPaymentsUnitTestCase {
 			->disableOriginalConstructor()
 			->getMock();
 
-		$logger_ref = new ReflectionProperty( 'Automattic\WooCommerce\Internal\WooPayments\Logging\Logger', 'wc_logger' );
+		$internal_logger = wcpay_get_container()->get( InternalLogger::class );
+		$logger_ref      = new ReflectionProperty( 'Automattic\WooCommerce\Internal\WooPayments\Logging\Logger', 'wc_logger' );
 		$logger_ref->setAccessible( true );
-		$logger_ref->setValue( wcpay_get_container()->get( InternalLogger::class ), $mock_logger );
+		$wc_logger = $logger_ref->getValue( $internal_logger );
+		$logger_ref->setValue( $internal_logger, $mock_logger );
 
 		// Make sure the gateway is set because the logger will not log otherwise.
 		$gateway                = WooPayments::get_gateway();
@@ -455,10 +457,13 @@ class FraudServiceTest extends WooPaymentsUnitTestCase {
 			->method( 'log' )
 			->with( $this->anything(), $this->stringStartsWith( '[Tracking] Error when linking session with user' ) );
 
-		$this->fraud_service->link_session_if_user_just_logged_in();
-
-		// Put the previous gateway back.
-		WooPayments::set_gateway( $gateway );
+		try {
+			$this->fraud_service->link_session_if_user_just_logged_in();
+		} finally {
+			// Put the previous gateway and logger back, even if a mock expectation fails above.
+			WooPayments::set_gateway( $gateway );
+			$logger_ref->setValue( $internal_logger, $wc_logger );
+		}
 	}
 
 	private function mock_in_admin() {

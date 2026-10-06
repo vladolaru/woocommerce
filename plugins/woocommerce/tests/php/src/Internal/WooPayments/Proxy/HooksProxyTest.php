@@ -52,6 +52,8 @@ class HooksProxyTest extends WooPaymentsUnitTestCase {
 	 * Test setup.
 	 */
 	public function setUp(): void {
+		parent::setUp();
+
 		$this->sut    = new HooksProxy();
 		$this->helper = $this->createMock( HooksHelper::class );
 	}
