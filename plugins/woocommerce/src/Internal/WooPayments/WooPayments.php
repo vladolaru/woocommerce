@@ -403,13 +403,6 @@ class WooPayments {
 	private static $fee_remediation;
 
 	/**
-	 * Instance of WC_Payments_Post_Kyc_Activation_Email_Service, created in init function
-	 *
-	 * @var PostKycActivationEmailService
-	 */
-	private static $post_kyc_activation_email_service;
-
-	/**
 	 * Entry point to the initialization logic.
 	 */
 	public static function init() {
@@ -463,9 +456,6 @@ class WooPayments {
 
 		// Init the email template for In Person payment receipt email. We need to do it before passing the mailer to the service.
 		add_filter( 'woocommerce_email_classes', [ 'WC_Payments', 'add_ipp_emails' ], 10 );
-
-		// Register the post-KYC activation reminder email.
-		add_filter( 'woocommerce_email_classes', [ 'WC_Payments', 'add_post_kyc_activation_email' ], 10 );
 
 		self::$order_service                        = new \Automattic\WooCommerce\Internal\WooPayments\OrderService( self::$api_client );
 		self::$compatibility_service                = new CompatibilityService( self::$api_client );
@@ -547,8 +537,8 @@ class WooPayments {
 		self::$card_gateway->init_hooks();
 		self::$wc_payments_checkout->init_hooks();
 
-		self::$post_kyc_activation_email_service = new PostKycActivationEmailService( self::$account, self::$card_gateway, self::$order_service );
-		self::$post_kyc_activation_email_service->init_hooks();
+		// Inert handler for residual jobs claimed before the retirement cleanup.
+		add_action( 'wcpay_post_kyc_activation_email_send', '__return_null' );
 
 		self::$webhook_processing_service  = new WebhookProcessingService( self::$api_client, self::$db_helper, self::$account, self::$remote_note_service, self::$order_service, self::$in_person_payments_receipts_service, self::get_gateway(), self::$database_cache, self::$onboarding_service, self::$token_service );
 		self::$webhook_reliability_service = new WebhookReliabilityService( self::$api_client, self::$action_scheduler_service, self::$webhook_processing_service );
@@ -663,6 +653,7 @@ class WooPayments {
 		add_action( 'woocommerce_woocommerce_payments_updated', [ new \Automattic\WooCommerce\Internal\WooPayments\Migrations\AddAmazonPayToExpressCheckoutLocations(), 'maybe_migrate' ] );
 		add_action( 'woocommerce_woocommerce_payments_updated', [ new \Automattic\WooCommerce\Internal\WooPayments\Migrations\DeleteAppearanceTransients(), 'maybe_migrate' ] );
 		add_action( 'woocommerce_woocommerce_payments_updated', [ new \Automattic\WooCommerce\Internal\WooPayments\Migrations\MultiCurrencyCacheAutodetectExistingInstall(), 'maybe_migrate' ] );
+		add_action( 'woocommerce_woocommerce_payments_updated', [ new \Automattic\WooCommerce\Internal\WooPayments\Migrations\RetirePostKycActivationEmails(), 'maybe_migrate' ] );
 		add_action( 'woocommerce_woocommerce_payments_updated', [ 'WC_Payments_Styles_Cache', 'handle_theme_change' ] );
 
 		ExplicitPriceFormatter::init();
@@ -753,17 +744,6 @@ class WooPayments {
 	 */
 	public static function add_ipp_emails( array $email_classes ): array {
 		$email_classes['WC_Payments_Email_IPP_Receipt'] = include __DIR__ . '/../../../includes/woopayments/emails/class-wc-payments-email-ipp-receipt.php';
-		return $email_classes;
-	}
-
-	/**
-	 * Adds the post-KYC activation reminder email to WooCommerce emails.
-	 *
-	 * @param array $email_classes the email classes.
-	 * @return array
-	 */
-	public static function add_post_kyc_activation_email( array $email_classes ): array {
-		$email_classes['WC_Payments_Email_Post_Kyc_Activation'] = include __DIR__ . '/../../../includes/woopayments/emails/class-wc-payments-email-post-kyc-activation.php';
 		return $email_classes;
 	}
 
