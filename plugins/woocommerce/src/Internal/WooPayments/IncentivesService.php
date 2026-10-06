@@ -498,8 +498,6 @@ class IncentivesService {
 	 * not actual use of it. This mirrors how we decide whether an account belongs to
 	 * a genuine live merchant.
 	 *
-	 * @see Account::maybe_record_kyc_completion_date()
-	 *
 	 * @return boolean
 	 */
 	private function has_wcpay_account_data(): bool {

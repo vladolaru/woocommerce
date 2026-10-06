@@ -17,7 +17,6 @@ use Automattic\WooCommerce\Internal\WooPayments\Constants\RefundStatus;
 use Automattic\WooCommerce\Internal\WooPayments\Constants\RefundFailureReason;
 use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\CancelIntention;
 use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\GetIntention;
-use Automattic\WooCommerce\Internal\WooPayments\Admin\AttachRate\PostKycActivationNotice;
 use Automattic\WooCommerce\Internal\WooPayments\Gateway;
 use Automattic\WooCommerce\Internal\WooPayments\OrderService;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
@@ -3414,34 +3413,34 @@ class OrderServiceTest extends WooPaymentsUnitTestCase {
 
 	public function test_maybe_record_first_live_sale_short_circuits_when_option_already_set(): void {
 		update_option( OrderService::HAS_LIVE_SALE_OPTION, '1', true );
-		set_transient( PostKycActivationNotice::TRANSIENT_ELIGIBLE, '1', HOUR_IN_SECONDS );
+		$writes  = 0;
+		$counter = function ( $value ) use ( &$writes ) {
+			++$writes;
+			return $value;
+		};
+		add_filter( 'pre_update_option_' . OrderService::HAS_LIVE_SALE_OPTION, $counter );
 
 		$this->order->update_meta_data( OrderService::WCPAY_MODE_META_KEY, OrderMode::PRODUCTION );
 		$this->order->save();
 
 		$this->order_service->maybe_record_first_live_sale( $this->order->get_id() );
 
-		$this->assertSame( '1', get_transient( PostKycActivationNotice::TRANSIENT_ELIGIBLE ) );
+		remove_filter( 'pre_update_option_' . OrderService::HAS_LIVE_SALE_OPTION, $counter );
+		$this->assertSame( 0, $writes );
 
 		delete_option( OrderService::HAS_LIVE_SALE_OPTION );
-		delete_transient( PostKycActivationNotice::TRANSIENT_ELIGIBLE );
 	}
 
 	public function test_maybe_record_first_live_sale_short_circuits_when_order_id_invalid(): void {
 		delete_option( OrderService::HAS_LIVE_SALE_OPTION );
-		set_transient( PostKycActivationNotice::TRANSIENT_ELIGIBLE, '1', HOUR_IN_SECONDS );
 
 		$this->order_service->maybe_record_first_live_sale( 99999999 );
 
 		$this->assertFalse( get_option( OrderService::HAS_LIVE_SALE_OPTION ) );
-		$this->assertSame( '1', get_transient( PostKycActivationNotice::TRANSIENT_ELIGIBLE ) );
-
-		delete_transient( PostKycActivationNotice::TRANSIENT_ELIGIBLE );
 	}
 
 	public function test_maybe_record_first_live_sale_skips_test_mode_order(): void {
 		delete_option( OrderService::HAS_LIVE_SALE_OPTION );
-		set_transient( PostKycActivationNotice::TRANSIENT_ELIGIBLE, '1', HOUR_IN_SECONDS );
 
 		$this->order->update_meta_data( OrderService::WCPAY_MODE_META_KEY, OrderMode::TEST );
 		$this->order->save();
@@ -3449,9 +3448,6 @@ class OrderServiceTest extends WooPaymentsUnitTestCase {
 		$this->order_service->maybe_record_first_live_sale( $this->order->get_id() );
 
 		$this->assertFalse( get_option( OrderService::HAS_LIVE_SALE_OPTION ) );
-		$this->assertSame( '1', get_transient( PostKycActivationNotice::TRANSIENT_ELIGIBLE ) );
-
-		delete_transient( PostKycActivationNotice::TRANSIENT_ELIGIBLE );
 	}
 
 	public function test_maybe_record_first_live_sale_records_for_production_order(): void {
