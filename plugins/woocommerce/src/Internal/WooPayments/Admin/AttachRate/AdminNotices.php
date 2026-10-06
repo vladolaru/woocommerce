@@ -38,8 +38,6 @@ class AdminNotices {
 	public function __construct( Gateway $wcpay_gateway, Account $account ) {
 		$this->notices = [
 			new OneAndDoneNotice( $wcpay_gateway, $account ),
-			new TestToLiveNotice( $wcpay_gateway, $account ),
-			new PostKycActivationNotice( $wcpay_gateway, $account ),
 		];
 	}
 
@@ -63,8 +61,21 @@ class AdminNotices {
 	 * @return void
 	 */
 	public function init_hooks(): void {
+		add_action( 'admin_enqueue_scripts', [ 'WC_Payments_Admin_Notices', 'register_retired_notice_assets' ], 9 );
 		foreach ( $this->notices as $notice ) {
 			$notice->init_hooks();
+		}
+	}
+
+	/**
+	 * Keep old dependency handles resolvable without loading retired bundles.
+	 *
+	 * @since 11.3.0
+	 */
+	public static function register_retired_notice_assets(): void {
+		foreach ( [ 'WCPAY_TEST_TO_LIVE_NOTICE', 'WCPAY_POST_KYC_ACTIVATION_NOTICE' ] as $handle ) {
+			wp_register_script( $handle, false, [], null, true ); // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion -- No asset is loaded.
+			wp_register_style( $handle, false, [], null ); // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion -- No asset is loaded.
 		}
 	}
 }

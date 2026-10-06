@@ -86,8 +86,6 @@ function _manually_load_plugin() {
 	require_once $_plugin_dir . '../src/Internal/WooPayments/Admin/AdminSettings.php';
 	require_once $_plugin_dir . '../src/Internal/WooPayments/Admin/AttachRate/AbstractAdminNotice.php';
 	require_once $_plugin_dir . '../src/Internal/WooPayments/Admin/AttachRate/OneAndDoneNotice.php';
-	require_once $_plugin_dir . '../src/Internal/WooPayments/Admin/AttachRate/TestToLiveNotice.php';
-	require_once $_plugin_dir . '../src/Internal/WooPayments/Admin/AttachRate/PostKycActivationNotice.php';
 	require_once $_plugin_dir . '../src/Internal/WooPayments/Admin/AttachRate/AdminNotices.php';
 	require_once $_plugin_dir . '../src/Internal/WooPayments/RestApi/BaseRestController.php';
 	require_once $_plugin_dir . '../src/Internal/WooPayments/RestApi/AccountsRestController.php';
