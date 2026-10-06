@@ -67,6 +67,8 @@ class ProductServiceTest extends WooPaymentsUnitTestCase {
 
 	public function tear_down() {
 		WooPayments::mode()->live();
+
+		parent::tear_down();
 	}
 
 	/**

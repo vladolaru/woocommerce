@@ -429,6 +429,9 @@ class GatewaySubscriptionsProcessPaymentTest extends WooPaymentsUnitTestCase {
 		$subscriptions = [ new WC_Subscription() ];
 		$subscriptions[0]->set_parent( $order );
 
+		$this->mock_wcs_order_contains_subscription( true );
+		$this->mock_wcs_get_subscriptions_for_order( $subscriptions );
+
 		$request = $this->mock_wcpay_request( CreateAndConfirmSetupIntention::class );
 
 		$request->expects( $this->once() )

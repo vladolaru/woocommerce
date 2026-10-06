@@ -100,6 +100,8 @@ class AdminTest extends WooPaymentsUnitTestCase {
 	private $payments_admin;
 
 	public function set_up() {
+		parent::set_up();
+
 		global $menu, $submenu;
 
 		$menu    = null; // phpcs:ignore: WordPress.WP.GlobalVariablesOverride.Prohibited

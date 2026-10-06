@@ -48,6 +48,8 @@ class SubscriptionMigrationLogHandlerTest extends WooPaymentsUnitTestCase {
 			)
 		);
 
+		Constants::clear_single_constant( 'WC_LOG_HANDLER' );
+
 		parent::tearDown();
 	}
 
