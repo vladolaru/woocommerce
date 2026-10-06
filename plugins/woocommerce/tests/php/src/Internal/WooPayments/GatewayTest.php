@@ -5735,9 +5735,10 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 		}
 	}
 
-	public function test_update_order_status_does_not_reduce_stock_when_changing_subscription_payment_method() {
+	public function test_update_order_status_does_not_complete_payment_when_changing_subscription_payment_method() {
+		// A 3DS card change finishes here; marking the subscription paid would pay its last unpaid renewal.
 		$product = $this->create_stock_managed_product( 10 );
-		$order   = OrderHelper::create_order( 1, 0, $product );
+		$order   = OrderHelper::create_order( 1, 50, $product );
 
 		$token = TokenHelper::create_token( 'pm_mock' );
 		$order->add_payment_token( $token );
@@ -5783,14 +5784,23 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 		try {
 			ob_start();
 			$this->card_gateway->update_order_status();
-			ob_end_clean();
+			$response = json_decode( ob_get_clean(), true );
 		} finally {
 			remove_filter( 'wp_doing_ajax', '__return_true' );
 			remove_filter( 'wp_die_ajax_handler', [ $this, 'return_ajax_wp_die_handler' ] );
 		}
 
+		$this->assertArrayHasKey( 'return_url', $response );
+		$this->assertArrayNotHasKey( 'error', $response );
+		$result_order = wc_get_order( $order->get_id() );
+		$this->assertSame( 'pending', $result_order->get_status() );
+		$this->assertSame( '', $result_order->get_transaction_id() );
+		$this->assertSame( 'succeeded', $this->order_service->get_intention_status_for_order( $result_order ) );
+		foreach ( wc_get_order_notes( [ 'order_id' => $order->get_id() ] ) as $note ) {
+			$this->assertStringNotContainsString( 'seti_mock_pm_change', $note->content );
+		}
 		$this->assertEquals( 10, wc_get_product( $product->get_id() )->get_stock_quantity() );
-		$this->assertEmpty( wc_get_order( $order->get_id() )->get_meta( '_order_stock_reduced', true ) );
+		$this->assertEmpty( $result_order->get_meta( '_order_stock_reduced', true ) );
 	}
 
 	public function test_update_order_status_sets_branded_payment_method_title_from_charge_details() {
