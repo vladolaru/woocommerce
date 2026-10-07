@@ -7,6 +7,7 @@
 
 namespace Automattic\WooCommerce\Tests\Internal\WooPayments\MultiCurrency;
 
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CurrencyCode;
 use Automattic\WooCommerce\Internal\WooPayments\LocalizationService;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
 use PHPUnit_Framework_MockObject_MockObject;
@@ -46,6 +47,13 @@ class FrontendPricesTest extends WooPaymentsUnitTestCase {
 	private $localization_service;
 
 	/**
+	 * A `woocommerce_currency` filter standing in for the currency WooCommerce reports.
+	 *
+	 * @var callable|null
+	 */
+	private $reported_currency_filter;
+
+	/**
 	 * Pre-test setup
 	 */
 	public function set_up() {
@@ -62,6 +70,9 @@ class FrontendPricesTest extends WooPaymentsUnitTestCase {
 	public function tear_down() {
 		remove_all_filters( 'wc_tax_enabled' );
 		remove_all_filters( 'woocommerce_find_rates' );
+		if ( $this->reported_currency_filter ) {
+			remove_filter( 'woocommerce_currency', $this->reported_currency_filter, 5 );
+		}
 		WC()->session->cleanup_sessions();
 
 		parent::tear_down();
@@ -391,9 +402,109 @@ class FrontendPricesTest extends WooPaymentsUnitTestCase {
 		$this->assertFalse( $order->meta_exists( '_wcpay_multi_currency_order_default_currency' ) );
 	}
 
-	public function test_add_order_meta() {
-		$this->mock_multi_currency->method( 'get_default_currency' )->willReturn( new \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Currency( $this->localization_service, 'USD' ) );
+	public function test_add_order_meta_skips_order_in_third_party_switcher_currency() {
+		// An idle Multi-Currency module leaves the selection on the store currency, while a third-party
+		// currency switcher filters the WooCommerce currency and the order is created in it.
+		$default_currency = new \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Currency( $this->localization_service, CurrencyCode::UNITED_STATES_DOLLAR );
+		$this->mock_multi_currency->method( 'get_default_currency' )->willReturn( $default_currency );
+		$this->mock_multi_currency->method( 'get_selected_currency' )->willReturn( $default_currency );
+		$this->mock_multi_currency->method( 'get_price' )->with( 1, 'exchange_rate' )->willReturn( 1.0 );
+		$this->report_woocommerce_currency( CurrencyCode::EURO );
+
+		$order = wc_create_order();
+		$order->set_currency( CurrencyCode::EURO );
+
+		$this->frontend_prices->add_order_meta( $order->get_id(), $order );
+
+		// Get the order from the database.
+		$order = wc_get_order( $order->get_id() );
+
+		$this->assertFalse( $order->meta_exists( '_wcpay_multi_currency_order_exchange_rate' ) );
+		$this->assertFalse( $order->meta_exists( '_wcpay_multi_currency_order_default_currency' ) );
+	}
+
+	public function test_add_order_meta_skips_switcher_order_in_currency_also_enabled_in_multi_currency() {
+		// Multi-Currency has the currency enabled, but the shopper never selected it there: the
+		// third-party switcher set it, and Multi-Currency did not convert the order.
+		$default_currency = new \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Currency( $this->localization_service, CurrencyCode::UNITED_STATES_DOLLAR );
+		$this->mock_multi_currency->method( 'get_default_currency' )->willReturn( $default_currency );
+		$this->mock_multi_currency->method( 'get_enabled_currencies' )->willReturn(
+			[
+				CurrencyCode::UNITED_STATES_DOLLAR => $default_currency,
+				CurrencyCode::EURO                 => new \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Currency( $this->localization_service, CurrencyCode::EURO ),
+			]
+		);
+		$this->mock_multi_currency->method( 'get_selected_currency' )->willReturn( $default_currency );
+		$this->mock_multi_currency->method( 'get_price' )->with( 1, 'exchange_rate' )->willReturn( 1.0 );
+		$this->report_woocommerce_currency( CurrencyCode::EURO );
+
+		$order = wc_create_order();
+		$order->set_currency( CurrencyCode::EURO );
+
+		$this->frontend_prices->add_order_meta( $order->get_id(), $order );
+
+		// Get the order from the database.
+		$order = wc_get_order( $order->get_id() );
+
+		$this->assertFalse( $order->meta_exists( '_wcpay_multi_currency_order_exchange_rate' ) );
+		$this->assertFalse( $order->meta_exists( '_wcpay_multi_currency_order_default_currency' ) );
+	}
+
+	public function test_add_order_meta_skips_switcher_order_overriding_multi_currency_selection() {
+		// The shopper selected GBP in Multi-Currency, but a switcher hooked after it reports EUR,
+		// which Multi-Currency also has enabled.
+		$default_currency  = new \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Currency( $this->localization_service, CurrencyCode::UNITED_STATES_DOLLAR );
+		$selected_currency = new \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Currency( $this->localization_service, CurrencyCode::POUND_STERLING );
+		$this->mock_multi_currency->method( 'get_default_currency' )->willReturn( $default_currency );
+		$this->mock_multi_currency->method( 'get_enabled_currencies' )->willReturn(
+			[
+				CurrencyCode::UNITED_STATES_DOLLAR => $default_currency,
+				CurrencyCode::POUND_STERLING       => $selected_currency,
+				CurrencyCode::EURO                 => new \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Currency( $this->localization_service, CurrencyCode::EURO ),
+			]
+		);
+		$this->mock_multi_currency->method( 'get_selected_currency' )->willReturn( $selected_currency );
 		$this->mock_multi_currency->method( 'get_price' )->with( 1, 'exchange_rate' )->willReturn( 0.71 );
+		$this->report_woocommerce_currency( CurrencyCode::EURO );
+
+		$order = wc_create_order();
+		$order->set_currency( CurrencyCode::EURO );
+
+		$this->frontend_prices->add_order_meta( $order->get_id(), $order );
+
+		// Get the order from the database.
+		$order = wc_get_order( $order->get_id() );
+
+		$this->assertFalse( $order->meta_exists( '_wcpay_multi_currency_order_exchange_rate' ) );
+		$this->assertFalse( $order->meta_exists( '_wcpay_multi_currency_order_default_currency' ) );
+	}
+
+	public function test_add_order_meta_keeps_explicit_order_currency() {
+		// An order created through the REST API or code with an explicit currency, while WooCommerce
+		// itself still reports the store currency.
+		$default_currency = new \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Currency( $this->localization_service, CurrencyCode::UNITED_STATES_DOLLAR );
+		$this->mock_multi_currency->method( 'get_default_currency' )->willReturn( $default_currency );
+		$this->mock_multi_currency->method( 'get_selected_currency' )->willReturn( $default_currency );
+		$this->mock_multi_currency->method( 'get_price' )->with( 1, 'exchange_rate' )->willReturn( 1.0 );
+
+		$order = wc_create_order();
+		$order->set_currency( CurrencyCode::EURO );
+
+		$this->frontend_prices->add_order_meta( $order->get_id(), $order );
+
+		// Get the order from the database.
+		$order = wc_get_order( $order->get_id() );
+
+		$this->assertSame( '1', $order->get_meta( '_wcpay_multi_currency_order_exchange_rate' ) );
+		$this->assertSame( 'USD', $order->get_meta( '_wcpay_multi_currency_order_default_currency' ) );
+	}
+
+	public function test_add_order_meta() {
+		// The shopper selected GBP in Multi-Currency, which reports it as the WooCommerce currency.
+		$this->mock_multi_currency->method( 'get_default_currency' )->willReturn( new \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Currency( $this->localization_service, 'USD' ) );
+		$this->mock_multi_currency->method( 'get_selected_currency' )->willReturn( new \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Currency( $this->localization_service, CurrencyCode::POUND_STERLING ) );
+		$this->mock_multi_currency->method( 'get_price' )->with( 1, 'exchange_rate' )->willReturn( 0.71 );
+		$this->report_woocommerce_currency( CurrencyCode::POUND_STERLING );
 
 		$order = wc_create_order();
 		$order->set_currency( 'GBP' );
@@ -649,5 +760,17 @@ class FrontendPricesTest extends WooPaymentsUnitTestCase {
 		$this->assertSame( '7', $modified_query['meta_query'][0]['value'] );
 		$this->assertSame( '75', $modified_query['meta_query'][1]['value'] );
 		$this->assertSame( '74', $modified_query['meta_query'][2]['value'] );
+	}
+
+	/**
+	 * Makes WooCommerce report the given currency, as a currency switcher's filter would.
+	 *
+	 * @param string $currency_code The currency code to report.
+	 */
+	private function report_woocommerce_currency( string $currency_code ) {
+		$this->reported_currency_filter = static function () use ( $currency_code ) {
+			return $currency_code;
+		};
+		add_filter( 'woocommerce_currency', $this->reported_currency_filter, 5 );
 	}
 }
