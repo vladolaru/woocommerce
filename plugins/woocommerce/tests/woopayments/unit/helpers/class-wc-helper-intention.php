@@ -65,7 +65,7 @@ class WC_Helper_Intention {
 			]
 		);
 
-		return new ApiCharge(
+		$charge = new ApiCharge(
 			$charge_data['id'],
 			$charge_data['amount'],
 			$charge_data['created'],
@@ -88,6 +88,12 @@ class WC_Helper_Intention {
 			$charge_data['refunds'],
 			$charge_data['status']
 		);
+
+		if ( isset( $charge_data['captured'] ) ) {
+			$charge->set_captured( $charge_data['captured'] );
+		}
+
+		return $charge;
 	}
 
 	/**
