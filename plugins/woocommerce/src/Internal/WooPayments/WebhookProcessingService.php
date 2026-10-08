@@ -365,7 +365,7 @@ class WebhookProcessingService {
 				break;
 			case RefundStatus::SUCCEEDED:
 				if ( $matched_wc_refund ) {
-					$this->order_service->add_note_and_metadata_for_created_refund( $order, $matched_wc_refund, $refund_id, $balance_transaction ?? null );
+					$this->order_service->add_note_and_metadata_for_created_refund( $order, $matched_wc_refund, $refund_id, $balance_transaction );
 				}
 				break;
 			default:
