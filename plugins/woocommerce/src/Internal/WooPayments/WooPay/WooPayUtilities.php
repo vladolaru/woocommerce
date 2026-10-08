@@ -112,7 +112,7 @@ class WooPayUtilities {
 	 * @return boolean
 	 */
 	public function is_woopay_express_checkout_enabled() {
-		return Features::is_woopay_express_checkout_enabled() && $this->is_country_available( WooPayments::get_gateway() ); // Feature flag.
+		return Features::is_woopay_express_checkout_enabled() && $this->is_country_available(); // Feature flag.
 	}
 
 	/**
@@ -121,7 +121,7 @@ class WooPayUtilities {
 	 * @return bool
 	 */
 	public function is_woopay_first_party_auth_enabled() {
-		return Features::is_woopay_express_checkout_enabled() && $this->is_country_available( WooPayments::get_gateway() ); // Feature flag.
+		return Features::is_woopay_express_checkout_enabled() && $this->is_country_available(); // Feature flag.
 	}
 
 	/**

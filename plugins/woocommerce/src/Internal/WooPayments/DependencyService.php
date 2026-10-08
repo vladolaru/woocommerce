@@ -32,7 +32,7 @@ class DependencyService {
 	 * @return void
 	 */
 	public function init_hooks() {
-		add_filter( 'admin_notices', [ $this, 'display_admin_notices' ] );
+		add_action( 'admin_notices', [ $this, 'display_admin_notices' ] );
 	}
 
 	/**
