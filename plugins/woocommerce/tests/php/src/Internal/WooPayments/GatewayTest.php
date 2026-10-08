@@ -2609,6 +2609,19 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 					]
 				),
 			],
+			'Failed charge, intent out of sync'   => [
+				IntentionHelper::create_intention(
+					[
+						'id'     => uniqid( 'pi_' ),
+						'status' => IntentStatus::REQUIRES_CAPTURE,
+						'charge' => [
+							'status'   => 'failed',
+							'id'       => uniqid( 'ch_' ),
+							'captured' => false,
+						],
+					]
+				),
+			],
 		];
 	}
 
@@ -4151,7 +4164,7 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 		$pi                                    = new PaymentInformation( 'pm_test', $order, null, null, null, null, null, '', 'afterpay_clearpay' );
 
 		if ( $expected_exception ) {
-			$this->mock_wcpay_request( CreateAndConfirmIntention::class, 0, null, null, null, null, true );
+			$this->mock_wcpay_request( CreateAndConfirmIntention::class, 0 );
 			$this->expectException( $expected_exception );
 		} else {
 			$request = $this->mock_wcpay_request( CreateAndConfirmIntention::class );
