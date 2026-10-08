@@ -52,7 +52,7 @@ class WooPayOrderStatusSync {
 	 * Register hooks.
 	 */
 	public function init_hooks() {
-		add_filter( 'woocommerce_webhook_topic_hooks', [ 'WCPay\\WooPay\\WooPay_Order_Status_Sync', 'add_topics' ], 20, 2 );
+		add_filter( 'woocommerce_webhook_topic_hooks', [ 'WCPay\\WooPay\\WooPay_Order_Status_Sync', 'add_topics' ], 20, 1 );
 		add_filter( 'woocommerce_webhook_payload', [ 'WCPay\\WooPay\\WooPay_Order_Status_Sync', 'create_payload' ], 10, 4 );
 		add_filter( 'woocommerce_valid_webhook_resources', [ 'WCPay\\WooPay\\WooPay_Order_Status_Sync', 'add_resource' ], 10, 1 );
 		add_filter( 'woocommerce_valid_webhook_events', [ 'WCPay\\WooPay\\WooPay_Order_Status_Sync', 'add_event' ], 10, 1 );
