@@ -22,7 +22,7 @@ const DebugMode = () => {
 						? __(
 								'Log error messages (defaulted on for test accounts)',
 								'woocommerce'
-						  )
+							)
 						: __( 'Log error messages', 'woocommerce' )
 				}
 				help={ __(

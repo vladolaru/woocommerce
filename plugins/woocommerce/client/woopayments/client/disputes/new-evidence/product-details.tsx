@@ -58,7 +58,7 @@ const ProductDetails: React.FC< ProductDetailsProps > = ( {
 						label: __( 'Other', 'woocommerce' ),
 						value: 'other',
 					},
-			  ]
+				]
 			: [
 					{
 						label: __(
@@ -67,7 +67,7 @@ const ProductDetails: React.FC< ProductDetailsProps > = ( {
 						),
 						value: 'multiple',
 					},
-			  ] ),
+				] ),
 	];
 
 	return (
@@ -82,11 +82,11 @@ const ProductDetails: React.FC< ProductDetailsProps > = ( {
 					? __(
 							'Please ensure the product or service type and description have been entered accurately.',
 							'woocommerce'
-					  )
+						)
 					: __(
 							'Please ensure the product type and description have been entered accurately.',
 							'woocommerce'
-					  ) }
+						) }
 			</div>
 			<div className="wcpay-dispute-evidence-product-details__field-group">
 				<SelectControl
@@ -97,7 +97,7 @@ const ProductDetails: React.FC< ProductDetailsProps > = ( {
 							? __(
 									'PRODUCT OR SERVICE TYPE',
 									'woocommerce'
-							  )
+								)
 							: __( 'PRODUCT TYPE', 'woocommerce' )
 					}
 					value={ productType }
@@ -115,11 +115,11 @@ const ProductDetails: React.FC< ProductDetailsProps > = ( {
 							? __(
 									'PRODUCT OR SERVICE DESCRIPTION',
 									'woocommerce'
-							  )
+								)
 							: __(
 									'PRODUCT DESCRIPTION',
 									'woocommerce'
-							  )
+								)
 					}
 					value={ productDescription }
 					onChange={ onProductDescriptionChange }

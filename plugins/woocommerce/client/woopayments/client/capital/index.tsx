@@ -82,7 +82,7 @@ const getLoanStatusText = ( loan: CapitalLoan ) => {
 				/* translators: %s: date when the loan was paid off */
 				__( 'Paid off: %s', 'woocommerce' ),
 				formatDateTimeFromString( loan.fully_paid_at )
-		  )
+			)
 		: __( 'Active', 'woocommerce' );
 };
 

@@ -109,7 +109,7 @@ export const advancedFilters = {
 			? __(
 					'Disputes match {{select /}} filters',
 					'woocommerce'
-			  )
+				)
 			: __( 'Disputes match <select /> filters', 'woocommerce' ),
 	filters: {
 		date: {
@@ -129,11 +129,11 @@ export const advancedFilters = {
 						? __(
 								'{{title}}Date{{/title}} {{rule /}} {{filter /}}',
 								'woocommerce'
-						  )
+							)
 						: __(
 								'<title>Date</title> <rule /> <filter />',
 								'woocommerce'
-						  ),
+							),
 				filter: __( 'Select a dispute date', 'woocommerce' ),
 			},
 			rules: [
@@ -171,11 +171,11 @@ export const advancedFilters = {
 						? __(
 								'{{title}}Status{{/title}} {{rule /}} {{filter /}}',
 								'woocommerce'
-						  )
+							)
 						: __(
 								'<title>Status</title> <rule /> <filter />',
 								'woocommerce'
-						  ),
+							),
 				filter: __( 'Select a dispute status', 'woocommerce' ),
 			},
 			rules: [

@@ -103,11 +103,11 @@ export const advancedFilters = {
 						? __(
 								'{{title}}Date{{/title}} {{rule /}} {{filter /}}',
 								'woocommerce'
-						  )
+							)
 						: __(
 								'<title>Date</title> <rule /> <filter />',
 								'woocommerce'
-						  ),
+							),
 				filter: __( 'Select a payout date', 'woocommerce' ),
 			},
 			rules: [
@@ -145,11 +145,11 @@ export const advancedFilters = {
 						? __(
 								'{{title}}Status{{/title}} {{rule /}} {{filter /}}',
 								'woocommerce'
-						  )
+							)
 						: __(
 								'<title>Status</title> <rule /> <filter />',
 								'woocommerce'
-						  ),
+							),
 				filter: __( 'Select a payout status', 'woocommerce' ),
 			},
 			rules: [

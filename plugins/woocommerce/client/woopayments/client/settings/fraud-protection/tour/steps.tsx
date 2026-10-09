@@ -63,10 +63,7 @@ const readyForReviewStep = {
 	},
 	meta: {
 		name: 'review-blocked-transactions',
-		heading: __(
-			'Review blocked transactions 📥️',
-			'woocommerce'
-		),
+		heading: __( 'Review blocked transactions 📥️', 'woocommerce' ),
 		descriptions: {
 			desktop: interpolateComponents( {
 				mixedString: __(
