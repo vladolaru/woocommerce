@@ -62,11 +62,11 @@ export const advancedFilters = {
 			? __(
 					'Documents match {{select /}} filters',
 					'woocommerce'
-			  )
+				)
 			: __(
 					'Documents match <select /> filters',
 					'woocommerce'
-			  ),
+				),
 	filters: {
 		date: {
 			labels: {
@@ -85,11 +85,11 @@ export const advancedFilters = {
 						? __(
 								'{{title}}Date{{/title}} {{rule /}} {{filter /}}',
 								'woocommerce'
-						  )
+							)
 						: __(
 								'<title>Date</title> <rule /> <filter />',
 								'woocommerce'
-						  ),
+							),
 				filter: __( 'Select a document date', 'woocommerce' ),
 			},
 			rules: [
@@ -127,11 +127,11 @@ export const advancedFilters = {
 						? __(
 								'{{title}}Type{{/title}} {{rule /}} {{filter /}}',
 								'woocommerce'
-						  )
+							)
 						: __(
 								'<title>Type</title> <rule /> <filter />',
 								'woocommerce'
-						  ),
+							),
 				filter: __( 'Select a document type', 'woocommerce' ),
 			},
 			rules: [

@@ -146,11 +146,11 @@ export const getAdvancedFilters = (
 				? __(
 						'Transactions match {{select /}} filters',
 						'woocommerce'
-				  )
+					)
 				: __(
 						'Transactions match <select /> filters',
 						'woocommerce'
-				  ),
+					),
 		filters: {
 			date: {
 				labels: {
@@ -169,11 +169,11 @@ export const getAdvancedFilters = (
 							? __(
 									'{{title}}Date{{/title}} {{rule /}} {{filter /}}',
 									'woocommerce'
-							  )
+								)
 							: __(
 									'<title>Date</title> <rule /> <filter />',
 									'woocommerce'
-							  ),
+								),
 					filter: __(
 						'Select a transaction date',
 						'woocommerce'
@@ -214,11 +214,11 @@ export const getAdvancedFilters = (
 							? __(
 									'{{title}}Customer currency{{/title}} {{rule /}} {{filter /}}',
 									'woocommerce'
-							  )
+								)
 							: __(
 									'<title>Customer currency</title> <rule /> <filter />',
 									'woocommerce'
-							  ),
+								),
 					filter: __(
 						'Select a customer currency',
 						'woocommerce'
@@ -311,11 +311,11 @@ export const getAdvancedFilters = (
 							? __(
 									'{{title}}Type{{/title}} {{rule /}} {{filter /}}',
 									'woocommerce'
-							  )
+								)
 							: __(
 									'<title>Type</title> <rule /> <filter />',
 									'woocommerce'
-							  ),
+								),
 					filter: __(
 						'Select a transaction type',
 						'woocommerce'
@@ -363,11 +363,11 @@ export const getAdvancedFilters = (
 							? __(
 									'{{title}}Device type{{/title}} {{rule /}} {{filter /}}',
 									'woocommerce'
-							  )
+								)
 							: __(
 									'<title>Device type</title> <rule /> <filter />',
 									'woocommerce'
-							  ),
+								),
 					filter: __(
 						'Select a transaction device type',
 						'woocommerce'
@@ -414,11 +414,11 @@ export const getAdvancedFilters = (
 							? __(
 									'{{title}}Sales channel{{/title}} {{rule /}} {{filter /}}',
 									'woocommerce'
-							  )
+								)
 							: __(
 									'<title>Sales channel</title> <rule /> <filter />',
 									'woocommerce'
-							  ),
+								),
 					filter: __(
 						'Select a transaction sales channel',
 						'woocommerce'
@@ -466,11 +466,11 @@ export const getAdvancedFilters = (
 							? __(
 									'{{title}}Customer country{{/title}} {{rule /}} {{filter /}}',
 									'woocommerce'
-							  )
+								)
 							: __(
 									'<title>Customer country</title> <rule /> <filter />',
 									'woocommerce'
-							  ),
+								),
 					filter: __(
 						'Select a transaction customer country',
 						'woocommerce'
@@ -518,11 +518,11 @@ export const getAdvancedFilters = (
 							? __(
 									'{{title}}Risk Level{{/title}} {{rule /}} {{filter /}}',
 									'woocommerce'
-							  )
+								)
 							: __(
 									'<title>Risk Level</title> <rule /> <filter />',
 									'woocommerce'
-							  ),
+								),
 					filter: __(
 						'Select a transaction Risk Level',
 						'woocommerce'
@@ -582,11 +582,11 @@ export const getAdvancedFilters = (
 						? __(
 								'{{title}}Loan{{/title}} {{rule /}} {{filter /}}',
 								'woocommerce'
-						  )
+							)
 						: __(
 								'<title>Loan</title> <rule /> <filter />',
 								'woocommerce'
-						  ),
+							),
 				filter: __( 'Select a loan', 'woocommerce' ),
 			},
 			input: {

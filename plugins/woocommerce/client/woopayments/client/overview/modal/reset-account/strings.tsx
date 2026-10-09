@@ -21,7 +21,7 @@ export default {
 					'woocommerce'
 				),
 				'WooPayments'
-		  )
+			)
 		: sprintf(
 				/* translators: 1: WooPayments. */
 				__(
@@ -29,7 +29,7 @@ export default {
 					'woocommerce'
 				),
 				'WooPayments'
-		  ),
+			),
 	beforeContinue: __( 'Before you continue', 'woocommerce' ),
 	step1: sprintf(
 		/* translators: %s: WooPayments. */

@@ -85,7 +85,7 @@ export function* acceptDispute( dispute ) {
 						'woocommerce'
 					),
 					updatedDispute.order.number
-			  )
+				)
 			: __( 'You have accepted the dispute.', 'woocommerce' );
 		yield controls.dispatch(
 			'core/notices',

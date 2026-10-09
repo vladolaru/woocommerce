@@ -166,7 +166,7 @@ export const DepositOverview: React.FC< DepositOverviewProps > = ( {
 							? __(
 									'Withdrawal overview',
 									'woocommerce'
-							  )
+								)
 							: __( 'Payout overview', 'woocommerce' )
 					}
 				>
@@ -179,11 +179,11 @@ export const DepositOverview: React.FC< DepositOverviewProps > = ( {
 									? __(
 											'Withdrawal amount',
 											'woocommerce'
-									  )
+										)
 									: __(
 											'Payout amount',
 											'woocommerce'
-									  )
+										)
 							}
 							value={ formatExplicitCurrency(
 								deposit.amount + deposit.fee,
@@ -212,11 +212,11 @@ export const DepositOverview: React.FC< DepositOverviewProps > = ( {
 									? __(
 											'Net withdrawal amount',
 											'woocommerce'
-									  )
+										)
 									: __(
 											'Net payout amount',
 											'woocommerce'
-									  )
+										)
 							}
 							value={ formatExplicitCurrency(
 								deposit.amount,
