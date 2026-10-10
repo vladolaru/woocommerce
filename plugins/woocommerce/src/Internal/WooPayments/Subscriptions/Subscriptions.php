@@ -91,7 +91,6 @@ class Subscriptions {
 
 		( new SubscriptionChangePaymentMethodHandler() )->init_hooks();
 		( new SubscriptionsPluginNoticeManager() )->init_hooks();
-		( new SubscriptionsEmptyStateManager( $account ) )->init_hooks();
 		( new SubscriptionsOnboardingHandler( $account ) )->init_hooks();
 		( new SubscriptionMinimumAmountHandler( $api_client ) )->init_hooks();
 
