@@ -19,6 +19,7 @@ use Automattic\WooCommerce\Internal\WooPayments\FraudPrevention\FraudPreventionS
 use Automattic\WooCommerce\Internal\WooPayments\Account;
 use Automattic\WooCommerce\Internal\WooPayments\Features;
 use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentRequestSession;
 use Automattic\WooCommerce\Internal\WooPayments\Utils;
 use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 use WC_AJAX;
@@ -246,7 +247,7 @@ class ExpressCheckoutButtonHandler {
 						'platform_tracker'             => wp_create_nonce( 'platform_tracks_nonce' ),
 						// needed to communicate via the Store API.
 						'tokenized_cart_nonce'         => wp_create_nonce( ExpressCheckoutButtonHelper::TOKENIZED_CART_NONCE_ACTION ),
-						'tokenized_cart_session_nonce' => wp_create_nonce( 'woopayments_tokenized_cart_session_nonce' ),
+						'tokenized_cart_session_nonce' => wp_create_nonce( PaymentRequestSession::TOKENIZED_CART_SESSION_NONCE_ACTION ),
 						'store_api_nonce'              => wp_create_nonce( 'wc_store_api' ),
 					],
 					'checkout'                    => [
