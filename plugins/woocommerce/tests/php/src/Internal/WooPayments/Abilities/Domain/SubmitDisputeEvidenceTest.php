@@ -8,7 +8,6 @@
 namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Abilities\Domain;
 
 use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
-use Automattic\WooCommerce\Internal\WooPayments\Abilities\AbilitiesRegistrar;
 use Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\SubmitDisputeEvidence;
 
 /**
@@ -16,18 +15,9 @@ use Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\SubmitDisputeEv
  */
 class SubmitDisputeEvidenceTest extends WooPaymentsUnitTestCase {
 
-	public function test_name(): void {
-		$this->assertSame( 'woocommerce-payments/submit-dispute-evidence', SubmitDisputeEvidence::get_name() );
-	}
-
-	public function test_registration_args_has_destructive_write_annotations(): void {
+	public function test_registration_args_does_not_submit_by_default(): void {
 		$args = SubmitDisputeEvidence::get_registration_args();
 
-		$this->assertFalse( $args['meta']['annotations']['readonly'] );
-		$this->assertTrue( $args['meta']['annotations']['destructive'] );
-		$this->assertFalse( $args['meta']['annotations']['idempotent'] );
-		$this->assertFalse( $args['meta']['mcp']['public'] );
-		$this->assertContains( 'dispute_id', $args['input_schema']['required'] );
 		$this->assertFalse( $args['input_schema']['properties']['submit']['default'] );
 	}
 

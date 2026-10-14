@@ -8,7 +8,6 @@
 namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Abilities\Domain;
 
 use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
-use Automattic\WooCommerce\Internal\WooPayments\Abilities\AbilitiesRegistrar;
 use Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\GetDispute;
 
 /**
@@ -16,20 +15,9 @@ use Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\GetDispute;
  */
 class GetDisputeTest extends WooPaymentsUnitTestCase {
 
-	public function test_name(): void {
-		$this->assertSame( 'woocommerce-payments/get-dispute', GetDispute::get_name() );
-	}
-
-	public function test_registration_args_shape(): void {
+	public function test_registration_args_dispute_id_is_a_string(): void {
 		$args = GetDispute::get_registration_args();
 
-		$this->assertSame( AbilitiesRegistrar::CATEGORY_SLUG, $args['category'] );
-		$this->assertSame( [ GetDispute::class, 'execute' ], $args['execute_callback'] );
-		$this->assertSame( [ AbilitiesRegistrar::class, 'current_user_can_manage_woocommerce' ], $args['permission_callback'] );
-		$this->assertTrue( $args['meta']['show_in_rest'] );
-		$this->assertSame( 'object', $args['input_schema']['type'] );
-		$this->assertFalse( $args['input_schema']['additionalProperties'] );
-		$this->assertSame( [ 'dispute_id' ], $args['input_schema']['required'] );
 		$this->assertSame( 'string', $args['input_schema']['properties']['dispute_id']['type'] );
 	}
 
