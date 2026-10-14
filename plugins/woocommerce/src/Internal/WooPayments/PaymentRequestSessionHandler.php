@@ -27,9 +27,9 @@ final class PaymentRequestSessionHandler extends WC_Session_Handler {
 	protected $token;
 
 	/**
-	 * The session id to reference in the sessions table.
+	 * The session id to reference in the sessions table. Null until the token session loads.
 	 *
-	 * @var string
+	 * @var string|null
 	 */
 	public $session_id;
 
@@ -129,11 +129,12 @@ final class PaymentRequestSessionHandler extends WC_Session_Handler {
 
 	/**
 	 * Delete the session from the cache and database.
+	 * Before the token session loads, the parent can still act on the cookie's session (e.g. when it's invalid).
 	 *
-	 * @param int $_unused_customer_id Customer ID.
+	 * @param string $customer_id Customer ID.
 	 */
-	public function delete_session( $_unused_customer_id ) {
-		parent::delete_session( $this->session_id );
+	public function delete_session( $customer_id ) {
+		parent::delete_session( $this->session_id ?? $customer_id );
 	}
 
 	/**
@@ -143,7 +144,7 @@ final class PaymentRequestSessionHandler extends WC_Session_Handler {
 	 * @param int    $timestamp Timestamp to expire the cookie.
 	 */
 	public function update_session_timestamp( $customer_id, $timestamp ) {
-		parent::update_session_timestamp( $this->session_id, $timestamp );
+		parent::update_session_timestamp( $this->session_id ?? $customer_id, $timestamp );
 	}
 
 	/**
@@ -172,9 +173,16 @@ final class PaymentRequestSessionHandler extends WC_Session_Handler {
 	/**
 	 * Save data - copy of parent method with a few modifications.
 	 *
-	 * @param int $_unused_old_session_key session ID before user logs in.
+	 * @param string $old_session_key session ID before user logs in.
 	 */
-	public function save_data( $_unused_old_session_key = 0 ) {
+	public function save_data( $old_session_key = '' ) {
+		// Before the token session loads, the parent can only be saving the cookie's session,
+		// e.g. moving a guest's regular cart to the user who just logged in. Keep it under the cookie's customer ID.
+		if ( null === $this->session_id ) {
+			parent::save_data( $old_session_key );
+			return;
+		}
+
 		// Dirty if something changed - prevents saving nothing new.
 		if ( $this->_dirty ) {
 			global $wpdb;
