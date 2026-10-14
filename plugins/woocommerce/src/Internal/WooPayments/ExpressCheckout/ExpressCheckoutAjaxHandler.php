@@ -14,6 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 use Automattic\WooCommerce\Internal\WooPayments\Constants\CountryCode;
 use Automattic\WooCommerce\Internal\WooPayments\Exceptions\InvalidPriceException;
 use Automattic\WooCommerce\Internal\WooPayments\Logger;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentRequestSession;
 use Automattic\WooCommerce\Internal\WooPayments\Utils;
 use WC_Data_Store;
 
@@ -54,6 +55,7 @@ class ExpressCheckoutAjaxHandler {
 		}
 
 		add_filter( 'rest_pre_dispatch', [ $this, 'tokenized_cart_store_api_address_normalization' ], 10, 3 );
+		add_filter( 'rest_post_dispatch', [ $this, 'add_tokenized_cart_nonce_headers' ], 10, 3 );
 		add_filter( 'woocommerce_get_country_locale', [ $this, 'modify_country_locale_for_express_checkout' ], 20 );
 	}
 
@@ -201,6 +203,32 @@ class ExpressCheckoutAjaxHandler {
 			}
 			$request->set_param( 'billing_address', $billing_address );
 		}
+
+		return $response;
+	}
+
+	/**
+	 * Sends the express checkout nonces with every response, the way the Store API sends its own `Nonce`.
+	 * The page's nonces can stop working mid-flow: the Store API logs the shopper in when it creates their account,
+	 * and full-page caches can serve the page after its nonces expired.
+	 *
+	 * @param \WP_REST_Response $response The response.
+	 * @param \WP_REST_Server   $server Server instance.
+	 * @param \WP_REST_Request  $request Request used to generate the response.
+	 *
+	 * @return \WP_REST_Response
+	 */
+	public function add_tokenized_cart_nonce_headers( $response, $server, $request ) {
+		if ( 0 !== strpos( $request->get_route(), '/wc/store/' ) ) {
+			return $response;
+		}
+
+		if ( ! $request->get_header( 'X-WooPayments-Tokenized-Cart-Nonce' ) ) {
+			return $response;
+		}
+
+		$response->header( 'X-WooPayments-Tokenized-Cart-Nonce', wp_create_nonce( ExpressCheckoutButtonHelper::TOKENIZED_CART_NONCE_ACTION ) );
+		$response->header( 'X-WooPayments-Tokenized-Cart-Session-Nonce', wp_create_nonce( PaymentRequestSession::TOKENIZED_CART_SESSION_NONCE_ACTION ) );
 
 		return $response;
 	}
