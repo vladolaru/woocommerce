@@ -205,6 +205,7 @@ class WC_Payment_Gateway_WCPay_Payment_Types extends WCPAY_UnitTestCase {
 	public function tear_down() {
 		parent::tear_down();
 		WooPayments::set_gateway( $this->wcpay_gateway );
+		FraudPreventionService::set_instance( null );
 	}
 
 	/**
