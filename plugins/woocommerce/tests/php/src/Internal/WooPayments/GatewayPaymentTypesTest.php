@@ -213,6 +213,7 @@ class GatewayPaymentTypesTest extends WooPaymentsUnitTestCase {
 	public function tear_down() {
 		parent::tear_down();
 		WooPayments::set_gateway( $this->wcpay_gateway );
+		FraudPreventionService::set_instance( null );
 	}
 
 	/**
