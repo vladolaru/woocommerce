@@ -13,6 +13,7 @@ use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentMethod;
 use Automattic\WooCommerce\Internal\WooPayments\Gateway;
 use Automattic\WooCommerce\Internal\WooPayments\OrderService;
 use Automattic\WooCommerce\Internal\WooPayments\OrderSuccessPage;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\IntentionHelper;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\OrderHelper;
 use WC_Order;
@@ -175,6 +176,22 @@ class OrderSuccessPageTest extends WooPaymentsUnitTestCase {
 		$result      = $this->payments_order_success_page->show_woocommerce_payments_payment_method_name( $method_name, $order );
 
 		$this->assertSame( $method_name, $result );
+	}
+
+	public function test_show_woocommerce_payments_payment_method_name_shows_link_for_one_off_link_payment() {
+		$order = OrderHelper::create_order();
+		$order->set_payment_method( 'woocommerce_payments' );
+		WooPayments::get_order_service()->store_payment_method_details( $order, [ 'type' => 'link' ] );
+		$order->save();
+
+		add_filter( 'woocommerce_is_order_received_page', '__return_true' );
+		try {
+			$result = $this->payments_order_success_page->show_woocommerce_payments_payment_method_name( 'Card', $order );
+		} finally {
+			remove_filter( 'woocommerce_is_order_received_page', '__return_true' );
+		}
+
+		$this->assertStringContainsString( 'alt="Link"', $result );
 	}
 
 	public function test_show_lpm_payment_method_name() {
