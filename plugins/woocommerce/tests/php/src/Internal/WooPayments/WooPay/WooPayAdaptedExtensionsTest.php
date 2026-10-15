@@ -14,6 +14,9 @@ use WC_GC_Checkout_Blocks_Integration;
 use WC_Points_Rewards_Integration;
 use WP_User;
 
+require_once __DIR__ . '/../../../../helpers/WooPayments/Stubs/class-wc-helper-points-and-rewards.php';
+require_once __DIR__ . '/../../../../helpers/WooPayments/Stubs/class-wc-helper-gift-cards.php';
+
 /**
  * WooPay_Adapted_Extensions unit tests.
  */
@@ -151,6 +154,10 @@ class WooPayAdaptedExtensionsTest extends WooPaymentsUnitTestCase {
 		$this->assertEquals( $this->woopay_adapted_extensions->get_extension_data(), [] );
 	}
 
+	/**
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
 	public function test_get_extension_data() {
 		define( 'WOOCOMMERCE_MULTICURRENCY_VERSION', '0.0.0' );
 
