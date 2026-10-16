@@ -7,6 +7,7 @@
 
 namespace Automattic\WooCommerce\Internal\WooPayments\PaymentTokens;
 
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 use WC_Payment_Token;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -52,13 +53,14 @@ class LinkToken extends WC_Payment_Token {
 	 * @return string
 	 */
 	public function get_display_name( $_unused_deprecated = '' ) {
-		$display = sprintf(
-			/* translators: customer email */
-			__( 'Stripe Link email ending in %s', 'woocommerce' ),
+		$account_country = WooPayments::get_gateway()->get_account_country();
+
+		return sprintf(
+			/* translators: 1: Link brand name (Stripe Link or Onelink), 2: customer email. */
+			__( '%1$s email ending in %2$s', 'woocommerce' ),
+			\Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\LinkDefinition::get_title( $account_country ),
 			$this->get_redacted_email()
 		);
-
-		return $display;
 	}
 
 	/**
