@@ -32,9 +32,13 @@ class NoteSetUpStripeLinkTest extends WooPaymentsUnitTestCase {
 				[
 					'get_upe_available_payment_methods',
 					'get_payment_method_ids_enabled_at_checkout_filtered_by_fees',
+					'get_account_country',
 				]
 			)
 			->getMock();
+		$this->mock_wcpay_gateway
+			->method( 'get_account_country' )
+			->willReturn( \Automattic\WooCommerce\Internal\WooPayments\Constants\CountryCode::UNITED_STATES );
 	}
 
 	public function test_stripelink_setup_get_note() {
@@ -43,7 +47,7 @@ class NoteSetUpStripeLinkTest extends WooPaymentsUnitTestCase {
 		$note = \Automattic\WooCommerce\Internal\WooPayments\Notes\NoteSetUpStripeLink::get_note();
 
 		$this->assertSame( 'Increase conversion at checkout', $note->get_title() );
-		$this->assertSame( 'Reduce cart abandonment and create a frictionless checkout experience with Link by Stripe. Link autofills your customer’s payment and shipping details, so they can check out in just six seconds with the Link optimized experience.', $note->get_content() );
+		$this->assertSame( 'Reduce cart abandonment and create a frictionless checkout experience with Stripe Link. Stripe Link autofills your customer’s payment and shipping details, so they can check out in just six seconds with the Stripe Link optimized experience.', $note->get_content() );
 		$this->assertSame( 'info', $note->get_type() );
 		$this->assertSame( 'wc-payments-notes-set-up-stripe-link', $note->get_name() );
 		$this->assertSame( 'woocommerce-payments', $note->get_source() );
@@ -52,6 +56,29 @@ class NoteSetUpStripeLinkTest extends WooPaymentsUnitTestCase {
 		$this->assertSame( 'wc-payments-notes-set-up-stripe-link', $set_up_action->name );
 		$this->assertSame( 'Set up now', $set_up_action->label );
 		$this->assertStringStartsWith( 'https://woocommerce.com/document/woopayments/payment-methods/link-by-stripe/', $set_up_action->query );
+	}
+
+	public function test_stripelink_setup_note_uses_onelink_content_for_gb_account() {
+		$this->mock_wcpay_gateway = $this->getMockBuilder( '\Automattic\WooCommerce\Internal\WooPayments\Gateway' )
+			->disableOriginalConstructor()
+			->setMethods(
+				[
+					'get_upe_available_payment_methods',
+					'get_payment_method_ids_enabled_at_checkout_filtered_by_fees',
+					'get_account_country',
+				]
+			)
+			->getMock();
+		$this->mock_wcpay_gateway
+			->method( 'get_account_country' )
+			->willReturn( \Automattic\WooCommerce\Internal\WooPayments\Constants\CountryCode::UNITED_KINGDOM );
+
+		$this->mock_gateway_data( '1', [ 'card', 'link' ], [ 'card' ] );
+
+		$note = \Automattic\WooCommerce\Internal\WooPayments\Notes\NoteSetUpStripeLink::get_note();
+
+		$this->assertStringContainsString( 'Onelink', $note->get_content() );
+		$this->assertStringNotContainsString( 'Link by Stripe', $note->get_content() );
 	}
 
 	public function test_stripelink_setup_note_null_when_link_not_available() {

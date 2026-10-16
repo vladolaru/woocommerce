@@ -66,7 +66,7 @@ class LinkDefinition implements PaymentMethodDefinitionInterface {
 			return __( 'Onelink', 'woocommerce' );
 		}
 
-		return __( 'Link', 'woocommerce' );
+		return __( 'Stripe Link', 'woocommerce' );
 	}
 
 	/**
