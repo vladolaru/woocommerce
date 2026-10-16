@@ -21,6 +21,7 @@ use Automattic\WooCommerce\Internal\WooPayments\PaymentInformation;
 use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentType;
 use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentInitiatedBy;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\AmazonPayDefinition;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\LinkDefinition;
 use Automattic\WooCommerce\Internal\WooPayments\ExplicitPriceFormatter;
 use Automattic\WooCommerce\Internal\WooPayments\Features;
 use Automattic\WooCommerce\Internal\WooPayments\Gateway;
@@ -203,9 +204,10 @@ trait GatewaySubscriptionsTrait {
 			$email = $token->get_redacted_email();
 			// Avoid duplication if the title already contains the email.
 			if ( ! empty( $email ) && false === strpos( $default_title, $email ) ) {
-				// Link uses the card gateway, so $default_title is "Card". Use "Stripe Link" instead.
-				// translators: 1: payment method (Stripe Link), 2: redacted customer email.
-				return sprintf( __( '%1$s (%2$s)', 'woocommerce-payments' ), __( 'Stripe Link', 'woocommerce-payments' ), $email );
+				// Link uses the card gateway, so $default_title is "Card". Use the Link brand name instead,
+				// which is country-aware ("Onelink" for GB, "Stripe Link" elsewhere).
+				// translators: 1: payment method (Stripe Link or Onelink), 2: redacted customer email.
+				return sprintf( __( '%1$s (%2$s)', 'woocommerce-payments' ), LinkDefinition::get_title( $this->get_account_country() ), $email );
 			}
 		}
 
@@ -1107,9 +1109,10 @@ trait GatewaySubscriptionsTrait {
 					return sprintf( __( '%1$s (%2$s)', 'woocommerce-payments' ), $new_payment_method_title, $payment_method['amazon_pay']['email'] );
 				}
 				if ( ! empty( $payment_method['link']['email'] ) ) {
-					// Link uses the card gateway, so $new_payment_method_title is "Card". Use "Stripe Link" instead.
-					// translators: 1: payment method (Stripe Link), 2: customer email.
-					return sprintf( __( '%1$s (%2$s)', 'woocommerce-payments' ), __( 'Stripe Link', 'woocommerce-payments' ), $payment_method['link']['email'] );
+					// Link uses the card gateway, so $new_payment_method_title is "Card". Use the Link brand name
+					// instead, which is country-aware ("Onelink" for GB, "Stripe Link" elsewhere).
+					// translators: 1: payment method (Stripe Link or Onelink), 2: customer email.
+					return sprintf( __( '%1$s (%2$s)', 'woocommerce-payments' ), LinkDefinition::get_title( $this->get_account_country() ), $payment_method['link']['email'] );
 				}
 			} catch ( Exception $e ) {
 				Logger::error( $e );

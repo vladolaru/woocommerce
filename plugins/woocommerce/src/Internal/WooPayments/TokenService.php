@@ -13,6 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 use Automattic\WooCommerce\Internal\WooPayments\Logger;
 use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentMethod;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\LinkDefinition;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentTokens\AmazonPayToken;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentTokens\LinkToken;
@@ -495,8 +496,13 @@ class TokenService {
 	 */
 	public function get_account_saved_payment_methods_list_item_link( $item, $payment_token ) {
 		if ( LinkToken::TYPE === strtolower( $payment_token->get_type() ) ) {
+			$account_country         = WooPayments::get_gateway()->get_account_country();
 			$item['method']['last4'] = $payment_token->get_redacted_email();
-			$item['method']['brand'] = esc_html__( 'Stripe Link email', 'woocommerce-payments' );
+			$item['method']['brand'] = sprintf(
+				/* translators: %s: Link brand name (Stripe Link or Onelink). */
+				esc_html__( '%s email', 'woocommerce-payments' ),
+				LinkDefinition::get_title( $account_country )
+			);
 		}
 		return $item;
 	}
@@ -569,11 +575,15 @@ class TokenService {
 	 * Normalizes the Stripe Link label on My Account page.
 	 *
 	 * @param string $label Token label.
-	 * @return string $label Capitalized SEPA IBAN label.
+	 * @return string $label Capitalized  Link/Onelink label.
 	 */
 	public function normalize_stripe_link_label( $label ) {
 		if ( 'stripe link email' === strtolower( $label ) ) {
 			return 'Stripe Link email';
+		}
+
+		if ( 'onelink email' === strtolower( $label ) ) {
+			return 'Onelink email';
 		}
 
 		return $label;
