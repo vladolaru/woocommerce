@@ -10,6 +10,7 @@ namespace Automattic\WooCommerce\Tests\Internal\WooPayments;
 use PHPUnit\Framework\MockObject\MockObject;
 use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\CreateAndConfirmIntention;
 use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentMethod;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentType;
 use Automattic\WooCommerce\Internal\WooPayments\DuplicatePaymentPreventionService;
 use Automattic\WooCommerce\Internal\WooPayments\DuplicatesDetectionService;
 use Automattic\WooCommerce\Internal\WooPayments\SessionRateLimiter;
@@ -254,6 +255,10 @@ class GatewayPaymentTypesTest extends WooPaymentsUnitTestCase {
 		$this->mock_wcs_order_contains_subscription( false );
 		$this->mock_wcs_get_subscriptions_for_order( [] );
 
+		$this->mock_wcpay_gateway->expects( $this->once() )
+			->method( 'get_metadata_from_order' )
+			->with( $this->anything(), PaymentType::SINGLE() );
+
 		$intent  = IntentionHelper::create_intention();
 		$request = $this->mock_wcpay_request( CreateAndConfirmIntention::class );
 
@@ -282,6 +287,10 @@ class GatewayPaymentTypesTest extends WooPaymentsUnitTestCase {
 		$this->mock_wcs_order_contains_subscription( true );
 		$this->mock_wcs_get_subscriptions_for_order( [ $subscription ] );
 
+		$this->mock_wcpay_gateway->expects( $this->once() )
+			->method( 'get_metadata_from_order' )
+			->with( $this->anything(), PaymentType::RECURRING() );
+
 		$intent  = IntentionHelper::create_intention();
 		$request = $this->mock_wcpay_request( CreateAndConfirmIntention::class );
 
@@ -306,6 +315,10 @@ class GatewayPaymentTypesTest extends WooPaymentsUnitTestCase {
 		$this->mock_wcs_get_subscriptions_for_renewal_order( [] );
 
 		$order->add_payment_token( $this->token );
+
+		$this->mock_wcpay_gateway->expects( $this->once() )
+			->method( 'get_metadata_from_order' )
+			->with( $this->anything(), PaymentType::RECURRING() );
 
 		$intent  = IntentionHelper::create_intention();
 		$request = $this->mock_wcpay_request( CreateAndConfirmIntention::class );

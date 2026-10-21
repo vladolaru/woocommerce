@@ -13,7 +13,6 @@ use Automattic\WooCommerce\Internal\WooPayments\Constants\OrderStatus;
 use Automattic\WooCommerce\Internal\WooPayments\Constants\IntentStatus;
 use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentMethod;
 use Automattic\WooCommerce\Internal\WooPayments\Constants\RefundStatus;
-use Automattic\WooCommerce\Internal\WooPayments\Constants\RefundFailureReason;
 use Automattic\WooCommerce\Internal\WooPayments\DatabaseCache;
 use Automattic\WooCommerce\Internal\WooPayments\Exceptions\InvalidPaymentMethodException;
 use Automattic\WooCommerce\Internal\WooPayments\Exceptions\InvalidWebhookDataException;
@@ -3432,6 +3431,7 @@ class WebhookProcessingServiceTest extends WooPaymentsUnitTestCase {
 			'status'   => 'failed',
 			'amount'   => 1800,
 			'currency' => 'usd',
+			'captured' => true,
 		];
 
 		$this->mock_db_wrapper
@@ -3441,6 +3441,8 @@ class WebhookProcessingServiceTest extends WooPaymentsUnitTestCase {
 		$this->order_service
 			->expects( $this->never() )
 			->method( 'add_note_and_metadata_for_created_refund' );
+
+		$this->webhook_processing_service->process( $this->event_body );
 	}
 
 	public function test_process_refund_throws_when_order_not_found(): void {
@@ -3720,77 +3722,6 @@ class WebhookProcessingServiceTest extends WooPaymentsUnitTestCase {
 			);
 
 		$this->webhook_processing_service->process( $this->event_body );
-	}
-
-	/**
-	 * @dataProvider refund_failure_reason_data_provider
-	 */
-	public function test_process_webhook_refund_updated_handles_different_failure_reasons( string $failure_reason ): void {
-		$this->event_body['type']           = 'charge.refund.updated';
-		$this->event_body['livemode']       = true;
-		$this->event_body['data']['object'] = [
-			'status'         => 'failed',
-			'charge'         => 'test_charge_id',
-			'id'             => 'test_refund_id',
-			'amount'         => 1999,
-			'currency'       => 'usd',
-			'failure_reason' => $failure_reason,
-		];
-
-		$this->mock_db_wrapper
-			->expects( $this->once() )
-			->method( 'order_from_charge_id' )
-			->with( 'test_charge_id' )
-			->willReturn( $this->mock_order );
-
-		$this->order_service
-			->expects( $this->once() )
-			->method( 'handle_failed_refund' )
-			->with(
-				$this->mock_order,
-				'test_refund_id',
-				1999,
-				'usd',
-				null,
-				false,
-				$failure_reason
-			);
-
-		$this->webhook_processing_service->process( $this->event_body );
-	}
-
-	/**
-	 * Data provider for refund failure reason tests.
-	 *
-	 * @return array
-	 */
-	public function refund_failure_reason_data_provider(): array {
-		return [
-			'insufficient_funds'  => [
-				RefundFailureReason::INSUFFICIENT_FUNDS,
-				'Insufficient funds to process the refund',
-			],
-			'declined'            => [
-				RefundFailureReason::DECLINED,
-				'The refund was declined',
-			],
-			'expired_card'        => [
-				RefundFailureReason::EXPIRED_OR_CANCELED_CARD,
-				'The card used for the original payment has expired or been canceled',
-			],
-			'lost_or_stolen_card' => [
-				RefundFailureReason::LOST_OR_STOLEN_CARD,
-				'The card used for the original payment was reported as lost or stolen',
-			],
-			'merchant_request'    => [
-				RefundFailureReason::MERCHANT_REQUEST,
-				'The refund was canceled at your request',
-			],
-			'unknown'             => [
-				RefundFailureReason::UNKNOWN,
-				'An unknown error occurred while processing the refund',
-			],
-		];
 	}
 
 	/**

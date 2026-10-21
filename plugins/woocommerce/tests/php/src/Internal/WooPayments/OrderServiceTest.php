@@ -2782,7 +2782,9 @@ class OrderServiceTest extends WooPaymentsUnitTestCase {
 		$mock_order
 			->expects( $this->never() )
 			->method( 'update_meta_data' );
-		$this->order_service->attach_transaction_fee_to_order( $mock_order, new ApiCharge( 'ch_mock', 1500, new DateTime(), null, null, null, null, null, [], [], 'eur' ) );
+		$charge = new ApiCharge( 'ch_mock', 1500, new DateTime(), null, null, null, null, null, [], [], 'eur' );
+		$charge->set_captured( true );
+		$this->order_service->attach_transaction_fee_to_order( $mock_order, $charge );
 	}
 
 	public function test_attach_transaction_fee_to_order_uncaptured_charge() {
