@@ -940,34 +940,68 @@ class WC_Payments_Subscription_Service_Test extends WCPAY_UnitTestCase {
 		$this->assertEquals( $expected, $actual );
 	}
 
+	public function provider_check_wcpay_mode_for_subscription_matching_modes(): array {
+		return [
+			'test subscription in test mode' => [ OrderMode::TEST, true ],
+			'live subscription in live mode' => [ OrderMode::PRODUCTION, false ],
+		];
+	}
+
 	/**
-	 * Test WC_Payments_Subscription_Service->check_wcpay_mode_for_subscription()
+	 * Test WC_Payments_Subscription_Service->check_wcpay_mode_for_subscription() when the modes match.
+	 *
+	 * @dataProvider provider_check_wcpay_mode_for_subscription_matching_modes
+	 *
+	 * @param string $subscription_mode Mode stored on the parent order.
+	 * @param bool   $is_test_mode      Whether WooPayments runs in test mode.
 	 */
-	public function test_check_wcpay_mode_for_subscription() {
+	public function test_check_wcpay_mode_for_subscription_returns_items_when_modes_match( string $subscription_mode, bool $is_test_mode ) {
 		$mock_order        = WC_Helper_Order::create_order();
 		$mock_subscription = new WC_Subscription();
 		$mock_subscription->set_parent( $mock_order );
-		$mock_order->update_meta_data( OrderService::WCPAY_MODE_META_KEY, OrderMode::TEST );
+		$mock_order->update_meta_data( OrderService::WCPAY_MODE_META_KEY, $subscription_mode );
 
-		WooPayments::mode()->test();
+		$is_test_mode ? WooPayments::mode()->test() : WooPayments::mode()->live();
 
 		$items  = [ 'item1', 'item2' ];
 		$result = $this->subscription_service->check_wcpay_mode_for_subscription( $items, $mock_order, $mock_subscription );
-		$this->assertEquals( $items, $result );
+		$this->assertEquals( [ 'item1', 'item2' ], $result );
+	}
 
-		WooPayments::mode()->live();
+	public function provider_check_wcpay_mode_for_subscription_mismatched_modes(): array {
+		return [
+			'test subscription in live mode' => [
+				OrderMode::TEST,
+				false,
+				'Subscription was made when WooPayments was in the test mode and cannot be renewed in the live mode.',
+			],
+			'live subscription in test mode' => [
+				OrderMode::PRODUCTION,
+				true,
+				'Subscription was made when WooPayments was in the live mode and cannot be renewed in the test mode.',
+			],
+		];
+	}
+
+	/**
+	 * Test WC_Payments_Subscription_Service->check_wcpay_mode_for_subscription() when the modes differ.
+	 *
+	 * @dataProvider provider_check_wcpay_mode_for_subscription_mismatched_modes
+	 *
+	 * @param string $subscription_mode Mode stored on the parent order.
+	 * @param bool   $is_test_mode      Whether WooPayments runs in test mode.
+	 * @param string $expected_message  Expected exception message.
+	 */
+	public function test_check_wcpay_mode_for_subscription_throws_when_modes_differ( string $subscription_mode, bool $is_test_mode, string $expected_message ) {
+		$mock_order        = WC_Helper_Order::create_order();
+		$mock_subscription = new WC_Subscription();
+		$mock_subscription->set_parent( $mock_order );
+		$mock_order->update_meta_data( OrderService::WCPAY_MODE_META_KEY, $subscription_mode );
+
+		$is_test_mode ? WooPayments::mode()->test() : WooPayments::mode()->live();
 
 		$this->expectException( SubscriptionModeMismatchException::class );
-		$this->expectExceptionMessage( 'Subscription was made when WooPayments was in the test mode and cannot be renewed in the live mode.' );
-		$this->subscription_service->check_wcpay_mode_for_subscription( $items, $mock_order, $mock_subscription );
-
-		$mock_order->update_meta_data( OrderService::WCPAY_MODE_META_KEY, OrderMode::PRODUCTION );
-		$result = $this->subscription_service->check_wcpay_mode_for_subscription( $items, $mock_order, $mock_subscription );
-		$this->assertEquals( $items, $result );
-
-		WooPayments::mode()->test();
-		$this->expectException( SubscriptionModeMismatchException::class );
-		$this->expectExceptionMessage( 'Subscription was made when WooPayments was in the live mode and cannot be renewed in the test mode.' );
-		$this->subscription_service->check_wcpay_mode_for_subscription( $items, $mock_order, $mock_subscription );
+		$this->expectExceptionMessage( $expected_message );
+		$this->subscription_service->check_wcpay_mode_for_subscription( [ 'item1', 'item2' ], $mock_order, $mock_subscription );
 	}
 }
