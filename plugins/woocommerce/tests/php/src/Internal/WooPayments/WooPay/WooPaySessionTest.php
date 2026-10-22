@@ -328,7 +328,7 @@ class WooPaySessionTest extends WooPaymentsUnitTestCase {
 		$this->setup_session( 0 );
 		$this->setup_adapted_extensions();
 
-		$this->assertEquals( WooPaySession::get_user_id_from_cart_token(), 0 );
+		$this->assertNull( WooPaySession::get_user_id_from_cart_token() );
 	}
 
 	public function test_get_user_id_from_cart_token_with_non_numeric_customer_id() {
@@ -370,7 +370,7 @@ class WooPaySessionTest extends WooPaymentsUnitTestCase {
 		$this->setup_session( 0 );
 		$this->setup_adapted_extensions();
 
-		$this->assertEquals( WooPaySession::get_user_id_from_cart_token(), 0 );
+		$this->assertNull( WooPaySession::get_user_id_from_cart_token() );
 	}
 
 	public function test_get_user_id_from_cart_token_with_verified_user_store_api_token_without_adapted_extensions() {

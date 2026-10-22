@@ -86,6 +86,14 @@ class CoreRequestGenericTest extends WooPaymentsUnitTestCase {
 		$this->assertSame( $value, $response->offsetGet( $key ) );
 		$this->expectException( ServerResponseException::class );
 		$response->offsetSet( 'key', 'value' );
+	}
+
+	public function test_format_response_returns_response_that_cannot_unset_keys() {
+		$data     = [
+			$key = 'foo' => 'bar',
+		];
+		$request  = new Generic( 'API', 'POST' );
+		$response = $request->format_response( $data );
 		$this->expectException( ServerResponseException::class );
 		$response->offsetUnset( $key );
 	}

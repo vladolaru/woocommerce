@@ -455,6 +455,10 @@ class WooPayButtonHandlerTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_should_show_woopay_button_page_not_supported() {
+		$this->mock_pr
+			->method( 'is_woopay_enabled' )
+			->willReturn( true );
+
 		$this->mock_woopay_utilities
 			->expects( $this->never() )
 			->method( 'is_country_available' );

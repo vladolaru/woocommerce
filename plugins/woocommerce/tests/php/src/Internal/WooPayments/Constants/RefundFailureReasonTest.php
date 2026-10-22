@@ -16,19 +16,6 @@ use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
 class RefundFailureReasonTest extends WooPaymentsUnitTestCase {
 
 	/**
-	 * Test that all failure reason constants are defined.
-	 */
-	public function test_failure_reason_constants_are_defined() {
-		$this->assertTrue( defined( 'Automattic\WooCommerce\Internal\WooPayments\Constants\RefundFailureReason::LOST_OR_STOLEN_CARD' ) );
-		$this->assertTrue( defined( 'Automattic\WooCommerce\Internal\WooPayments\Constants\RefundFailureReason::EXPIRED_OR_CANCELED_CARD' ) );
-		$this->assertTrue( defined( 'Automattic\WooCommerce\Internal\WooPayments\Constants\RefundFailureReason::CHARGE_FOR_PENDING_REFUND_DISPUTED' ) );
-		$this->assertTrue( defined( 'Automattic\WooCommerce\Internal\WooPayments\Constants\RefundFailureReason::INSUFFICIENT_FUNDS' ) );
-		$this->assertTrue( defined( 'Automattic\WooCommerce\Internal\WooPayments\Constants\RefundFailureReason::DECLINED' ) );
-		$this->assertTrue( defined( 'Automattic\WooCommerce\Internal\WooPayments\Constants\RefundFailureReason::MERCHANT_REQUEST' ) );
-		$this->assertTrue( defined( 'Automattic\WooCommerce\Internal\WooPayments\Constants\RefundFailureReason::UNKNOWN' ) );
-	}
-
-	/**
 	 * Test that get_failure_message returns correct messages for all failure reasons.
 	 */
 	public function test_get_failure_message_returns_correct_messages() {
