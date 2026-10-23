@@ -533,10 +533,6 @@ class UpeSplitPaymentGatewayTest extends WooPaymentsUnitTestCase {
 		$this->assertEquals( OrderStatus::PROCESSING, $result_order->get_status() );
 	}
 
-	public function is_proper_intent_used_with_order_returns_false() {
-		$this->assertFalse( $this->mock_upe_gateway->is_proper_intent_used_with_order( OrderHelper::create_order(), 'wrong_intent_id' ) );
-	}
-
 	public function test_process_redirect_setup_intent_succeded() {
 
 		$order            = OrderHelper::create_order();
