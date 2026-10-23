@@ -159,10 +159,6 @@ class ExpressCheckoutButtonHelperTest extends WooPaymentsUnitTestCase {
 		return 'incl';
 	}
 
-	public function __return_base() {
-		return 'base';
-	}
-
 	/**
 	 * @return Gateway
 	 */
@@ -1227,13 +1223,6 @@ class ExpressCheckoutButtonHelperTest extends WooPaymentsUnitTestCase {
 	 */
 	public function return_eur_currency() {
 		return CurrencyCode::EURO;
-	}
-
-	/**
-	 * @return string
-	 */
-	public function return_usd_currency() {
-		return CurrencyCode::UNITED_STATES_DOLLAR;
 	}
 
 	/**

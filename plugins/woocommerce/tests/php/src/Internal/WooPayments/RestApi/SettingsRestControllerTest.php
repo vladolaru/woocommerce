@@ -7,8 +7,6 @@
 
 namespace Automattic\WooCommerce\Tests\Internal\WooPayments\RestApi;
 
-use Automattic\WooCommerce\Blocks\Package;
-use Automattic\WooCommerce\Blocks\RestApi;
 use PHPUnit\Framework\MockObject\MockObject;
 use Automattic\WooCommerce\Internal\WooPayments\CompatibilityService;
 use Automattic\WooCommerce\Internal\WooPayments\Constants\CountryCode;
@@ -48,7 +46,6 @@ use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\BlocksRestApiRegistrationPreventer;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
 use Closure;
-use Exception;
 use WP_Error;
 use WP_REST_Request;
 
@@ -1099,21 +1096,6 @@ class SettingsRestControllerTest extends WooPaymentsUnitTestCase {
 
 			return $allcaps;
 		};
-	}
-
-	/**
-	 * Deregister WooCommerce Blocks REST routes to prevent _doing_it_wrong() notices
-	 * after calls to rest_do_request().
-	 */
-	public function deregister_wc_blocks_rest_api() {
-		try {
-			/* For WooCommerce Blocks >= 2.6.0: */
-			$wc_blocks_rest_api = Package::container()->get( RestApi::class );
-			remove_action( 'rest_api_init', [ $wc_blocks_rest_api, 'register_rest_routes' ] );
-		} catch ( Exception $e ) {
-			/* For WooCommerce Blocks < 2.6.0: */
-			remove_action( 'rest_api_init', [ RestApi::class, 'register_rest_routes' ] );
-		}
 	}
 
 	public function test_get_settings_card_eligible_flag(): void {
