@@ -143,10 +143,6 @@ class WC_Payments_Express_Checkout_Button_Helper_Test extends WCPAY_UnitTestCase
 		return 'incl';
 	}
 
-	public function __return_base() {
-		return 'base';
-	}
-
 	/**
 	 * @return Gateway
 	 */
@@ -1211,13 +1207,6 @@ class WC_Payments_Express_Checkout_Button_Helper_Test extends WCPAY_UnitTestCase
 	 */
 	public function return_eur_currency() {
 		return CurrencyCode::EURO;
-	}
-
-	/**
-	 * @return string
-	 */
-	public function return_usd_currency() {
-		return CurrencyCode::UNITED_STATES_DOLLAR;
 	}
 
 	/**
