@@ -13,8 +13,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /**
  * Currency Code constants
- *
- * @psalm-immutale
  */
 class CurrencyCode extends BaseConstant {
 	const UNITED_STATES_DOLLAR                    = 'USD'; // United States Dollar.
