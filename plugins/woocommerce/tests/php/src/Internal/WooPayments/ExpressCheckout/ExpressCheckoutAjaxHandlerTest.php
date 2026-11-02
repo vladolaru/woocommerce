@@ -13,6 +13,7 @@ use Automattic\WooCommerce\Internal\WooPayments\ExpressCheckout\ExpressCheckoutA
 use Automattic\WooCommerce\Internal\WooPayments\ExpressCheckout\ExpressCheckoutButtonHelper;
 use Automattic\WooCommerce\Internal\WooPayments\Gateway;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+use WC_Validation;
 use WP_REST_Request;
 use WP_REST_Response;
 
@@ -148,7 +149,7 @@ class ExpressCheckoutAjaxHandlerTest extends WooPaymentsUnitTestCase {
 		$billing_address  = $request->get_param( 'billing_address' );
 
 		// this should be modified.
-		$this->assertSame( 'H3B000', $shipping_address['postcode'] );
+		$this->assertSame( 'H3B0A0', $shipping_address['postcode'] );
 		// this shouldn't be modified.
 		$this->assertSame( '90210', $billing_address['postcode'] );
 	}
@@ -179,8 +180,8 @@ class ExpressCheckoutAjaxHandlerTest extends WooPaymentsUnitTestCase {
 		$shipping_address = $request->get_param( 'shipping_address' );
 		$billing_address  = $request->get_param( 'billing_address' );
 
-		$this->assertSame( 'B1000', $shipping_address['postcode'] );
-		$this->assertSame( 'B2000', $billing_address['postcode'] );
+		$this->assertSame( 'B10AA', $shipping_address['postcode'] );
+		$this->assertSame( 'B20AA', $billing_address['postcode'] );
 	}
 
 	public function test_tokenized_cart_gb_address_outward_code_3_postcode_normalization() {
@@ -209,8 +210,8 @@ class ExpressCheckoutAjaxHandlerTest extends WooPaymentsUnitTestCase {
 		$shipping_address = $request->get_param( 'shipping_address' );
 		$billing_address  = $request->get_param( 'billing_address' );
 
-		$this->assertSame( 'B10000', $shipping_address['postcode'] );
-		$this->assertSame( 'B24000', $billing_address['postcode'] );
+		$this->assertSame( 'B100AA', $shipping_address['postcode'] );
+		$this->assertSame( 'B240AA', $billing_address['postcode'] );
 	}
 
 	public function test_tokenized_cart_gb_address_outward_code_4_postcode_normalization() {
@@ -239,8 +240,8 @@ class ExpressCheckoutAjaxHandlerTest extends WooPaymentsUnitTestCase {
 		$shipping_address = $request->get_param( 'shipping_address' );
 		$billing_address  = $request->get_param( 'billing_address' );
 
-		$this->assertSame( 'BB10000', $shipping_address['postcode'] );
-		$this->assertSame( 'GU52000', $billing_address['postcode'] );
+		$this->assertSame( 'BB100AA', $shipping_address['postcode'] );
+		$this->assertSame( 'GU520AA', $billing_address['postcode'] );
 	}
 
 	public function test_tokenized_cart_gb_address_unknown_outward_code_postcode_normalization() {
@@ -269,8 +270,60 @@ class ExpressCheckoutAjaxHandlerTest extends WooPaymentsUnitTestCase {
 		$shipping_address = $request->get_param( 'shipping_address' );
 		$billing_address  = $request->get_param( 'billing_address' );
 
-		$this->assertSame( 'ZZZY000', $shipping_address['postcode'] );
+		$this->assertSame( 'ZZZY0AA', $shipping_address['postcode'] );
 		$this->assertSame( 'ZQQZZZZ', $billing_address['postcode'] );
+	}
+
+	/**
+	 * Carrier plugins send the padded postcode to their own APIs, so it needs to be a valid postcode,
+	 * not only one that the validation bypass lets through.
+	 *
+	 * @dataProvider provider_redacted_postcodes
+	 *
+	 * @param string $country           The country code.
+	 * @param string $redacted_postcode The postcode as Apple Pay sends it.
+	 */
+	public function test_tokenized_cart_redacted_postcode_normalization_returns_valid_postcode( string $country, string $redacted_postcode ) {
+		$request = new WP_REST_Request();
+		$request->set_route( '/wc/store/v1/cart/update-customer' );
+		$request->set_header( 'X-WooPayments-Tokenized-Cart', 'true' );
+		$request->set_header( 'X-WooPayments-Tokenized-Cart-Nonce', wp_create_nonce( 'woopayments_tokenized_cart_nonce' ) );
+		$request->set_header( 'Content-Type', 'application/json' );
+		$request->set_param(
+			'shipping_address',
+			[
+				'country'  => $country,
+				'postcode' => $redacted_postcode,
+			]
+		);
+
+		$this->ajax_handler->tokenized_cart_store_api_address_normalization( null, null, $request );
+		remove_filter( 'woocommerce_validate_postcode', [ $this->ajax_handler, 'maybe_skip_postcode_validation' ], 10 );
+
+		$shipping_address = $request->get_param( 'shipping_address' );
+
+		$this->assertTrue( WC_Validation::is_postcode( $shipping_address['postcode'], $country ) );
+	}
+
+	/**
+	 * Redacted postcodes for the countries that get padded.
+	 *
+	 * @return array
+	 */
+	public function provider_redacted_postcodes(): array {
+		return [
+			'CA forward sortation area' => [ CountryCode::CANADA, 'H3B' ],
+			'GB 2 character outward'    => [ CountryCode::UNITED_KINGDOM, 'B1' ],
+			'GB 3 character outward'    => [ CountryCode::UNITED_KINGDOM, 'N1C' ],
+			'GB 4 character outward'    => [ CountryCode::UNITED_KINGDOM, 'SW1A' ],
+		];
+	}
+
+	public function test_maybe_skip_postcode_validation_allows_padded_postcodes() {
+		$this->assertTrue( $this->ajax_handler->maybe_skip_postcode_validation( false, 'ZZZY0AA', 'GB' ) );
+		$this->assertTrue( $this->ajax_handler->maybe_skip_postcode_validation( false, 'Z9Z0A0', 'CA' ) );
+		$this->assertFalse( $this->ajax_handler->maybe_skip_postcode_validation( false, 'ZZZY1AB', 'GB' ) );
+		$this->assertFalse( $this->ajax_handler->maybe_skip_postcode_validation( false, 'ZZZ0AA', 'US' ) );
 	}
 
 	public function test_tokenized_cart_avoid_address_postcode_normalization_if_route_incorrect() {
