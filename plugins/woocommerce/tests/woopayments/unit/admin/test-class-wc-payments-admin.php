@@ -14,7 +14,6 @@ use Automattic\WooCommerce\Internal\WooPayments\Admin\AdminSettings;
 use Automattic\WooCommerce\Internal\WooPayments\Features;
 use Automattic\WooCommerce\Internal\WooPayments\FraudService;
 use Automattic\WooCommerce\Internal\WooPayments\Gateway;
-use Automattic\WooCommerce\Internal\WooPayments\IncentivesService;
 use Automattic\WooCommerce\Internal\WooPayments\OnboardingService;
 use Automattic\WooCommerce\Internal\WooPayments\OrderService;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
@@ -55,13 +54,6 @@ class WC_Payments_Admin_Test extends WCPAY_UnitTestCase {
 	 * @var OrderService|MockObject;
 	 */
 	private $mock_order_service;
-
-	/**
-	 * Mock Incentives Service.
-	 *
-	 * @var IncentivesService|MockObject;
-	 */
-	private $mock_incentives_service;
 
 	/**
 	 * Mock Fraud Service.
@@ -131,10 +123,6 @@ class WC_Payments_Admin_Test extends WCPAY_UnitTestCase {
 			->disableOriginalConstructor()
 			->getMock();
 
-		$this->mock_incentives_service = $this->getMockBuilder( IncentivesService::class )
-			->disableOriginalConstructor()
-			->getMock();
-
 		$this->mock_fraud_service = $this->getMockBuilder( FraudService::class )
 			->disableOriginalConstructor()
 			->getMock();
@@ -161,7 +149,6 @@ class WC_Payments_Admin_Test extends WCPAY_UnitTestCase {
 			$this->mock_account,
 			$this->mock_onboarding_service,
 			$this->mock_order_service,
-			$this->mock_incentives_service,
 			$this->mock_pm_promotions_service,
 			$this->mock_fraud_service,
 			$this->mock_database_cache
