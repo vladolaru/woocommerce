@@ -151,6 +151,9 @@ class SubscriptionMigrationLogHandlerTest extends WooPaymentsUnitTestCase {
 		$old_file_path = $log_dir . $old_file_name;
 		$new_file_path = $log_dir . $new_file_name;
 
+		// The test writes into WC_LOG_DIR directly, so it must not rely on another test having created it.
+		wp_mkdir_p( $log_dir );
+
 		// Create an "old" log file with old date in filename.
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
 		file_put_contents( $old_file_path, $old_message . "\n" );
