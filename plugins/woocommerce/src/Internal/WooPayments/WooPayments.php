@@ -347,13 +347,6 @@ class WooPayments {
 	private static $duplicate_payment_prevention_service;
 
 	/**
-	 * Instance of WC_Payments_Incentives_Service, created in init function.
-	 *
-	 * @var IncentivesService
-	 */
-	private static $incentives_service;
-
-	/**
 	 * Instance of WC_Payments_PM_Promotions_Service, created in init function.
 	 *
 	 * @var PaymentMethodPromotionsService
@@ -476,7 +469,6 @@ class WooPayments {
 		self::$order_success_page                   = new OrderSuccessPage();
 		self::$woopay_util                          = new WooPayUtilities();
 		self::$woopay_tracker                       = new WooPayTracker( self::get_wc_payments_http() );
-		self::$incentives_service                   = new IncentivesService( self::$database_cache );
 		self::$pm_promotions_service                = new PaymentMethodPromotionsService( null, self::$account );
 		self::$duplicate_payment_prevention_service = new DuplicatePaymentPreventionService();
 		self::$duplicates_detection_service         = new DuplicatesDetectionService();
@@ -492,7 +484,6 @@ class WooPayments {
 		self::$account->init_hooks();
 		self::$fraud_service->init_hooks();
 		self::$onboarding_service->init_hooks();
-		self::$incentives_service->init_hooks();
 		self::$pm_promotions_service->init_hooks();
 		self::$compatibility_service->init_hooks();
 		self::$customer_service->init_hooks();
@@ -674,7 +665,6 @@ class WooPayments {
 				self::$account,
 				self::$onboarding_service,
 				self::$order_service,
-				self::$incentives_service,
 				self::$pm_promotions_service,
 				self::$fraud_service,
 				self::$database_cache

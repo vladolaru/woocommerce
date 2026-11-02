@@ -68,7 +68,6 @@ final class OldNames {
 		'WC_Payments_Http' => 'Automattic\\WooCommerce\\Internal\\WooPayments\\PaymentApi\\Http',
 		'WC_Payments_Http_Interface' => 'Automattic\\WooCommerce\\Internal\\WooPayments\\PaymentApi\\HttpInterface',
 		'WC_Payments_In_Person_Payments_Receipts_Service' => 'Automattic\\WooCommerce\\Internal\\WooPayments\\InPersonPayments\\InPersonPaymentsReceiptsService',
-		'WC_Payments_Incentives_Service' => 'Automattic\\WooCommerce\\Internal\\WooPayments\\IncentivesService',
 		'WC_Payments_Invoice_Service' => 'Automattic\\WooCommerce\\Internal\\WooPayments\\Subscriptions\\InvoiceService',
 		'WC_Payments_Localization_Service' => 'Automattic\\WooCommerce\\Internal\\WooPayments\\LocalizationService',
 		'WC_Payments_Notes_Additional_Payment_Methods' => 'Automattic\\WooCommerce\\Internal\\WooPayments\\Notes\\NoteAdditionalPaymentMethods',

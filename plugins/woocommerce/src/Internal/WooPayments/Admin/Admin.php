@@ -22,7 +22,6 @@ use Automattic\WooCommerce\Internal\WooPayments\ExplicitPriceFormatter;
 use Automattic\WooCommerce\Internal\WooPayments\ExpressCheckout\ExpressCheckoutButtonHandler;
 use Automattic\WooCommerce\Internal\WooPayments\FraudService;
 use Automattic\WooCommerce\Internal\WooPayments\Gateway;
-use Automattic\WooCommerce\Internal\WooPayments\IncentivesService;
 use Automattic\WooCommerce\Internal\WooPayments\OnboardingService;
 use Automattic\WooCommerce\Internal\WooPayments\OrderService;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
@@ -98,13 +97,6 @@ class Admin {
 	private $order_service;
 
 	/**
-	 * WC_Payments_Incentives_Service instance to get information for incentives.
-	 *
-	 * @var IncentivesService
-	 */
-	private $incentives_service;
-
-	/**
 	 * WC_Payments_PM_Promotions_Service instance to get information for payment method promotions.
 	 *
 	 * @var PaymentMethodPromotionsService
@@ -151,7 +143,6 @@ class Admin {
 	 * @param Account               $account               Account instance.
 	 * @param OnboardingService    $onboarding_service    Onboarding service instance.
 	 * @param OrderService         $order_service         Order service instance.
-	 * @param IncentivesService    $incentives_service    Incentives service instance.
 	 * @param PaymentMethodPromotionsService $pm_promotions_service PM Promotions service instance.
 	 * @param FraudService         $fraud_service         Fraud service instance.
 	 * @param DatabaseCache                    $database_cache        Database Cache instance.
@@ -162,7 +153,6 @@ class Admin {
 		Account $account,
 		OnboardingService $onboarding_service,
 		OrderService $order_service,
-		IncentivesService $incentives_service,
 		PaymentMethodPromotionsService $pm_promotions_service,
 		FraudService $fraud_service,
 		DatabaseCache $database_cache
@@ -172,7 +162,6 @@ class Admin {
 		$this->account               = $account;
 		$this->onboarding_service    = $onboarding_service;
 		$this->order_service         = $order_service;
-		$this->incentives_service    = $incentives_service;
 		$this->pm_promotions_service = $pm_promotions_service;
 		$this->fraud_service         = $fraud_service;
 		$this->database_cache        = $database_cache;
@@ -994,12 +983,7 @@ class Admin {
 			Logger::log( sprintf( 'WooPayments JS settings: Could not determine if the gateway should be in dev mode! Message: %s', $e->getMessage() ), 'warning' );
 		}
 
-		$connect_url       = Account::get_connect_url();
-		$connect_incentive = $this->incentives_service->get_connect_incentive();
-		// If we have an incentive ID, attach it to the connect URL.
-		if ( ! empty( $connect_incentive['id'] ) ) {
-			$connect_url = add_query_arg( [ 'promo' => sanitize_text_field( $connect_incentive['id'] ) ], $connect_url );
-		}
+		$connect_url = Account::get_connect_url();
 
 		// Get the site logo URL, if available.
 		$site_logo_id  = get_theme_mod( 'custom_logo' );
@@ -1014,7 +998,6 @@ class Admin {
 				'availableCountries' => Utils::supported_countries(),
 				'availableStates'    => WC()->countries->get_states(),
 			],
-			'connectIncentive'                   => $connect_incentive,
 			'devMode'                            => $dev_mode,
 			'devModeReason'                      => $dev_mode_reason,
 			'testModeOnboarding'                 => $test_mode_onboarding,
