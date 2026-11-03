@@ -1382,6 +1382,7 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 		$order_id             = $order->get_id();
 		$wp->query_vars       = [ 'order-pay' => strval( $order_id ) ];
 		$wp_query->query_vars = [ 'order-pay' => strval( $order_id ) ];
+		$this->authorize_order_pay_request( $order );
 
 		$affirm_method   = $this->payment_methods['affirm'];
 		$afterpay_method = $this->payment_methods['afterpay_clearpay'];
@@ -1402,12 +1403,37 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 		$wp->query_vars       = [ 'order-pay' => strval( $order_id ) ];
 		$wp_query->query_vars = [ 'order-pay' => strval( $order_id ) ];
 		$order->set_currency( CurrencyCode::UNITED_STATES_DOLLAR );
+		$this->authorize_order_pay_request( $order );
 
 		$affirm_method   = $this->payment_methods['affirm'];
 		$afterpay_method = $this->payment_methods['afterpay_clearpay'];
 
 		$this->assertFalse( $affirm_method->is_enabled_at_checkout( 'US' ) );
 		$this->assertTrue( $afterpay_method->is_enabled_at_checkout( 'US' ) );
+	}
+
+	public function test_payment_methods_ignore_order_total_in_order_pay_without_order_key() {
+		global $wp;
+		global $wp_query;
+
+		WC_Helper_Site_Currency::$mock_site_currency = CurrencyCode::UNITED_STATES_DOLLAR;
+
+		// Cart total is 100 USD, which is above Affirm minimum.
+		WC()->session->init();
+		WC()->cart->empty_cart();
+		WC()->cart->add_to_cart( ProductHelper::create_simple_product()->get_id(), 10 );
+		WC()->cart->calculate_totals();
+
+		// Order total is 30 USD, which is below Affirm minimum.
+		$order                = OrderHelper::create_order( 1, 30 );
+		$wp->query_vars       = [ 'order-pay' => strval( $order->get_id() ) ];
+		$wp_query->query_vars = [ 'order-pay' => strval( $order->get_id() ) ];
+		$_GET['key']          = 'wc_order_wrongkey';
+		wp_set_current_user( $order->get_user_id() );
+
+		$this->assertTrue( $this->payment_methods['affirm']->is_enabled_at_checkout( 'US' ) );
+
+		WC()->cart->empty_cart();
 	}
 
 	public function test_only_valid_payment_methods_returned_for_currency() {
@@ -1494,6 +1520,7 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 		$order_id       = $order->get_id();
 		$wp->query_vars = [ 'order-pay' => strval( $order_id ) ];
 		$order->set_currency( CurrencyCode::UNITED_STATES_DOLLAR );
+		$this->authorize_order_pay_request( $order );
 
 		$this->assertTrue( $card_method->is_currency_valid( $account_domestic_currency ) );
 		$this->assertFalse( $bancontact_method->is_currency_valid( $account_domestic_currency ) );
@@ -1507,6 +1534,23 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 
 		WC_Helper_Site_Currency::$mock_site_currency = CurrencyCode::UNITED_STATES_DOLLAR;
 		$wp->query_vars                              = [];
+	}
+
+	public function test_payment_method_ignores_order_currency_in_order_pay_without_order_key() {
+		global $wp;
+
+		WC_Helper_Site_Currency::$mock_site_currency = CurrencyCode::EURO;
+		$account_domestic_currency                   = CurrencyCode::UNITED_STATES_DOLLAR;
+
+		$order = OrderHelper::create_order();
+		$order->set_currency( CurrencyCode::UNITED_STATES_DOLLAR );
+		$order->save();
+		$wp->query_vars = [ 'order-pay' => strval( $order->get_id() ) ];
+		$_GET['key']    = 'wc_order_wrongkey';
+		wp_set_current_user( $order->get_user_id() );
+
+		$this->assertTrue( $this->payment_methods['bancontact']->is_currency_valid( $account_domestic_currency ) );
+		$this->assertFalse( $this->payment_methods['affirm']->is_currency_valid( $account_domestic_currency ) );
 	}
 
 	public function test_create_token_from_setup_intent_adds_token() {
@@ -4806,6 +4850,16 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 	}
 
 	/**
+	 * Gives the request the order key from the order's payment link, as the order's customer.
+	 *
+	 * @param WC_Order $order Order being paid.
+	 */
+	private function authorize_order_pay_request( WC_Order $order ) {
+		$_GET['key'] = $order->get_order_key();
+		wp_set_current_user( $order->get_user_id() );
+	}
+
+	/**
 	 * Tests that BNPL gateways are disabled on the order pay page when shipping data is missing.
 	 *
 	 * @dataProvider provider_test_bnpl_on_order_pay_page
@@ -4829,6 +4883,7 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 
 		set_query_var( 'order-pay', $order->get_id() );
 		$wp->set_query_var( 'order-pay', $order->get_id() );
+		$this->authorize_order_pay_request( $order );
 
 		$this->card_gateway->update_option( 'enabled', 'yes' );
 
@@ -4859,6 +4914,7 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 
 		set_query_var( 'order-pay', $order->get_id() );
 		$wp->set_query_var( 'order-pay', $order->get_id() );
+		$this->authorize_order_pay_request( $order );
 
 		$this->card_gateway->update_option( 'enabled', 'yes' );
 
@@ -4885,6 +4941,7 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 
 		set_query_var( 'order-pay', $order->get_id() );
 		$wp->set_query_var( 'order-pay', $order->get_id() );
+		$this->authorize_order_pay_request( $order );
 
 		$this->card_gateway->update_option( 'enabled', 'yes' );
 
@@ -4911,6 +4968,35 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 
 		set_query_var( 'order-pay', $order->get_id() );
 		$wp->set_query_var( 'order-pay', $order->get_id() );
+		$this->authorize_order_pay_request( $order );
+
+		$this->card_gateway->update_option( 'enabled', 'yes' );
+
+		$affirm_gateway = $this->get_gateway( PaymentMethod::AFFIRM );
+		$affirm_gateway->update_option( 'upe_enabled_payment_method_ids', [ PaymentMethod::CARD, PaymentMethod::AFFIRM ] );
+		$this->prepare_gateway_for_availability_testing( $affirm_gateway );
+
+		$this->assertTrue( $affirm_gateway->is_available() );
+	}
+
+	public function test_affirm_gateway_ignores_order_address_on_order_pay_page_without_order_key() {
+		global $wp;
+
+		// Missing name, which would disable Affirm if the order were read.
+		$order = OrderHelper::create_order();
+		$order->set_shipping_address_1( '123 Main St' );
+		$order->set_shipping_city( 'New York' );
+		$order->set_shipping_state( 'NY' );
+		$order->set_shipping_postcode( '10001' );
+		$order->set_shipping_country( 'US' );
+		$order->set_shipping_first_name( '' );
+		$order->set_shipping_last_name( '' );
+		$order->save();
+
+		set_query_var( 'order-pay', $order->get_id() );
+		$wp->set_query_var( 'order-pay', $order->get_id() );
+		$_GET['key'] = 'wc_order_wrongkey';
+		wp_set_current_user( $order->get_user_id() );
 
 		$this->card_gateway->update_option( 'enabled', 'yes' );
 
@@ -4937,6 +5023,7 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 
 		set_query_var( 'order-pay', $order->get_id() );
 		$wp->set_query_var( 'order-pay', $order->get_id() );
+		$this->authorize_order_pay_request( $order );
 
 		$this->card_gateway->update_option( 'enabled', 'yes' );
 
@@ -4962,6 +5049,7 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 
 		set_query_var( 'order-pay', $order->get_id() );
 		$wp->set_query_var( 'order-pay', $order->get_id() );
+		$this->authorize_order_pay_request( $order );
 
 		$this->card_gateway->update_option( 'enabled', 'yes' );
 
