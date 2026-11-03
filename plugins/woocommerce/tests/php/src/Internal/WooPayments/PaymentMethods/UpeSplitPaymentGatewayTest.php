@@ -572,6 +572,7 @@ class UpeSplitPaymentGatewayTest extends WooPaymentsUnitTestCase {
 					],
 				],
 				'last_setup_error'       => [],
+				'metadata'               => [ 'order_id' => (string) $order_id ],
 			]
 		);
 
