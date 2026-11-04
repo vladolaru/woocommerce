@@ -2450,7 +2450,7 @@ class GatewayProcessPaymentTest extends WooPaymentsUnitTestCase {
 			->willReturnOnConsecutiveCalls(
 				$this->throwException(
 					new ApiException(
-						'No such customer: cus_mock',
+						"Error: No such customer: 'cus_mock'",
 						'resource_missing',
 						400
 					)
@@ -2539,7 +2539,7 @@ class GatewayProcessPaymentTest extends WooPaymentsUnitTestCase {
 			->willReturnOnConsecutiveCalls(
 				$this->throwException(
 					new ApiException(
-						'No such customer: cus_mock',
+						"Error: No such customer: 'cus_mock'",
 						'resource_missing',
 						400
 					)
@@ -2574,8 +2574,11 @@ class GatewayProcessPaymentTest extends WooPaymentsUnitTestCase {
 	 */
 	public function provider_non_customer_resource_missing_errors() {
 		return [
-			'missing payment method' => [ 'No such payment_method: pm_123' ],
-			'missing price'          => [ 'No such price: price_123' ],
+			'missing payment method'          => [ 'No such payment_method: pm_123' ],
+			'missing price'                   => [ 'No such price: price_123' ],
+			'ID containing the word customer' => [ "Error: No such PaymentMethod: 'pm_customer'" ],
+			'missing token'                   => [ "Error: No such token: 'No such customer: cus_mock'" ],
+			'customer mentioned elsewhere'    => [ 'Error: The customer has no such source.' ],
 		];
 	}
 
