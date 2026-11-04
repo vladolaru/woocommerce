@@ -28,6 +28,7 @@ use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\OrderHelper;
 use DateTime;
 use Exception;
 use WC_Order;
+use WC_Subscriptions;
 
 /**
  * WC_Payments_Order_Service unit tests.
@@ -60,6 +61,35 @@ class OrderServiceTest extends WooPaymentsUnitTestCase {
 		$gateways = WC()->payment_gateways->payment_gateways();
 		$this->order->set_payment_method( $gateways[ Gateway::GATEWAY_ID ] );
 		$this->order->save();
+	}
+
+	/**
+	 * Only orders are completed from an intent, never a subscription.
+	 */
+	public function test_update_order_status_from_intent_skips_subscriptions() {
+		// A succeeded intent that would otherwise mark the order paid, on an order reported as a subscription.
+		$intent = IntentionHelper::create_intention();
+		$this->order->set_status( OrderStatus::ON_HOLD );
+		$this->order->save();
+		$order_id       = $this->order->get_id();
+		$expected_notes = wc_get_order_notes( [ 'order_id' => $order_id ] );
+
+		WC_Subscriptions::set_wcs_is_subscription(
+			function ( $order ) use ( $order_id ) {
+				return $order instanceof WC_Order && $order->get_id() === $order_id;
+			}
+		);
+
+		// Act.
+		$this->order_service->update_order_status_from_intent( $this->order, $intent );
+
+		// Assert: nothing was completed. No transaction id, no intent status, status and notes unchanged.
+		$this->assertSame( '', $this->order->get_transaction_id() );
+		$this->assertSame( '', $this->order_service->get_intention_status_for_order( $this->order ) );
+		$this->assertSame( OrderStatus::ON_HOLD, wc_get_order( $order_id )->get_status() );
+		$this->assertEquals( $expected_notes, wc_get_order_notes( [ 'order_id' => $order_id ] ) );
+
+		WC_Subscriptions::set_wcs_is_subscription( null );
 	}
 
 	/**

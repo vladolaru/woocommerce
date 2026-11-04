@@ -13,6 +13,8 @@ use Automattic\WooCommerce\Internal\WooPayments\Gateway;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\OrderHelper;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\TokenHelper;
 use PHPUnit_Framework_MockObject_MockObject;
+use WC_Subscription;
+use WC_Subscriptions;
 use WC_Subscriptions_Change_Payment_Gateway;
 
 /**
@@ -177,5 +179,24 @@ class GatewaySubscriptionsTraitTest extends WooPaymentsUnitTestCase {
 			has_action( 'woocommerce_subscription_failing_payment_method_updated_' . $amazon_pay_gateway_id ),
 			'Amazon Pay failing payment method hook should be registered'
 		);
+	}
+
+	public function test_is_changing_payment_method_for_subscription_is_true_for_a_subscription_object() {
+		// With no change_payment_method in the query string, the decision must come from the object.
+		unset( $_GET['change_payment_method'] );
+
+		$subscription = new WC_Subscription();
+		WC_Subscriptions::set_wcs_is_subscription(
+			function ( $order ) use ( $subscription ) {
+				return $order === $subscription;
+			}
+		);
+
+		// A subscription handed to the gateway is always a payment method change.
+		$this->assertTrue( $this->mock_wcpay_subscriptions_trait->is_changing_payment_method_for_subscription( $subscription ) );
+		// With no order and no query arg, nothing marks it as a change-payment request.
+		$this->assertFalse( $this->mock_wcpay_subscriptions_trait->is_changing_payment_method_for_subscription() );
+
+		WC_Subscriptions::set_wcs_is_subscription( null );
 	}
 }
