@@ -649,7 +649,8 @@ class GatewaySubscriptionsProcessPaymentTest extends WooPaymentsUnitTestCase {
 		$result       = $this->mock_wcpay_gateway->process_payment( $order->get_id() );
 		$result_order = wc_get_order( $order->get_id() );
 
-		$this->assertEquals( 'processing', $result_order->get_status() );
+		// A card change saves the card but must not complete the order, so it stays pending.
+		$this->assertEquals( 'pending', $result_order->get_status() );
 		$this->assertEquals( 'success', $result['result'] );
 		// Expect add token to order to be called, so it can be reused in renewals.
 		// This is an integration test, different scenarios for add_token_to_order method
