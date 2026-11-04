@@ -17,7 +17,6 @@ use Automattic\WooCommerce\Internal\WooPayments\Exceptions\AmountTooLargeExcepti
 use Automattic\WooCommerce\Internal\WooPayments\Exceptions\BlockedByFraudRulesException;
 use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ConnectionException;
 use Automattic\WooCommerce\Internal\WooPayments\FraudPrevention\FraudPreventionService;
-use Automattic\WooCommerce\Internal\WooPayments\FraudPrevention\BuyerFingerprintingService;
 use Automattic\WooCommerce\Internal\WooPayments\Logger;
 use Automattic\WooCommerce\Admin\API\Reports\Customers\DataStore;
 use Automattic\WooCommerce\Internal\WooPayments\Constants\CurrencyCode;
@@ -3142,22 +3141,6 @@ class ApiClient implements MultiCurrencyApiClientInterface {
 		$arr[2] = ( $arr[2] & 0x0fff ) | 0x4000;
 		$arr[3] = ( $arr[3] & 0x3fff ) | 0x8000;
 		return vsprintf( '%08x-%04x-%04x-%04x-%04x%08x', $arr );
-	}
-
-	/**
-	 * Returns a list of fingerprinting metadata to attach to order.
-	 *
-	 * @param string $fingerprint User fingerprint.
-	 *
-	 * @return array List of fingerprinting metadata.
-	 *
-	 * @throws ApiException If an error occurs.
-	 */
-	private function get_fingerprint_metadata( $fingerprint = '' ): array {
-		$customer_fingerprint_metadata                                    = BuyerFingerprintingService::get_instance()->get_hashed_data_for_customer( $fingerprint );
-		$customer_fingerprint_metadata['fraud_prevention_data_available'] = true;
-
-		return $customer_fingerprint_metadata;
 	}
 
 	/**
