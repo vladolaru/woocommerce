@@ -723,6 +723,8 @@ class WebhookProcessingServiceTest extends WooPaymentsUnitTestCase {
 			->willReturn(
 				IntentionHelper::create_intention(
 					[
+						'amount'                 => 1500,
+						'currency'               => 'eur',
 						'status'                 => $intent_status,
 						'payment_method_options' => [ 'card' => [ 'request_three_d_secure' => 'automatic' ] ],
 					]
@@ -747,6 +749,10 @@ class WebhookProcessingServiceTest extends WooPaymentsUnitTestCase {
 			$this->mock_order
 				->method( 'get_total' )
 				->willReturn( 15.00 );
+
+			$this->mock_order
+				->method( 'get_currency' )
+				->willReturn( CurrencyCode::EURO );
 
 		$this->mock_order
 			->expects( $this->exactly( 2 ) )
@@ -824,6 +830,8 @@ class WebhookProcessingServiceTest extends WooPaymentsUnitTestCase {
 			->willReturn(
 				IntentionHelper::create_intention(
 					[
+						'amount'                 => 1500,
+						'currency'               => 'eur',
 						'status'                 => IntentStatus::SUCCEEDED,
 						'payment_method_options' => [ 'card' => [ 'request_three_d_secure' => 'automatic' ] ],
 					]
@@ -842,6 +850,11 @@ class WebhookProcessingServiceTest extends WooPaymentsUnitTestCase {
 		$this->mock_order
 			->method( 'get_total' )
 			->willReturn( 15.00 );
+
+		$this->mock_order
+			->method( 'get_currency' )
+			->willReturn( CurrencyCode::EURO );
+
 		$this->mock_order
 			->method( 'has_status' )
 			->willReturn( false );
@@ -1066,6 +1079,8 @@ class WebhookProcessingServiceTest extends WooPaymentsUnitTestCase {
 			->willReturn(
 				IntentionHelper::create_intention(
 					[
+						'amount'                 => 1500,
+						'currency'               => 'eur',
 						'status'                 => IntentStatus::SUCCEEDED,
 						'payment_method_options' => [ 'card' => [ 'request_three_d_secure' => 'automatic' ] ],
 					]
@@ -1084,6 +1099,11 @@ class WebhookProcessingServiceTest extends WooPaymentsUnitTestCase {
 		$this->mock_order
 			->method( 'get_total' )
 			->willReturn( 15.00 );
+
+		$this->mock_order
+			->method( 'get_currency' )
+			->willReturn( CurrencyCode::EURO );
+
 		$this->mock_order
 			->method( 'has_status' )
 			->willReturn( false );
@@ -1162,6 +1182,8 @@ class WebhookProcessingServiceTest extends WooPaymentsUnitTestCase {
 			->willReturn(
 				IntentionHelper::create_intention(
 					[
+						'amount'                 => 1500,
+						'currency'               => 'eur',
 						'status'                 => IntentStatus::SUCCEEDED,
 						'payment_method_options' => [ 'card' => [ 'request_three_d_secure' => 'automatic' ] ],
 					]
@@ -1180,6 +1202,11 @@ class WebhookProcessingServiceTest extends WooPaymentsUnitTestCase {
 		$this->mock_order
 			->method( 'get_total' )
 			->willReturn( 15.00 );
+
+		$this->mock_order
+			->method( 'get_currency' )
+			->willReturn( CurrencyCode::EURO );
+
 		$this->mock_order
 			->method( 'has_status' )
 			->willReturn( false );
@@ -1254,6 +1281,8 @@ class WebhookProcessingServiceTest extends WooPaymentsUnitTestCase {
 			->willReturn(
 				IntentionHelper::create_intention(
 					[
+						'amount'                 => 1500,
+						'currency'               => 'eur',
 						'status'                 => IntentStatus::SUCCEEDED,
 						'payment_method_options' => [ 'card' => [ 'request_three_d_secure' => 'automatic' ] ],
 					]
@@ -1279,6 +1308,11 @@ class WebhookProcessingServiceTest extends WooPaymentsUnitTestCase {
 		$this->mock_order
 			->method( 'get_total' )
 			->willReturn( 15.00 );
+
+		$this->mock_order
+			->method( 'get_currency' )
+			->willReturn( CurrencyCode::EURO );
+
 		$this->mock_order
 			->method( 'has_status' )
 			->willReturn( false );
@@ -1381,6 +1415,8 @@ class WebhookProcessingServiceTest extends WooPaymentsUnitTestCase {
 			->willReturn(
 				IntentionHelper::create_intention(
 					[
+						'amount'                 => 1500,
+						'currency'               => 'eur',
 						'status'                 => $intent_status,
 						'payment_method_options' => [ 'card' => [ 'request_three_d_secure' => 'automatic' ] ],
 					]
@@ -1407,6 +1443,10 @@ class WebhookProcessingServiceTest extends WooPaymentsUnitTestCase {
 			$this->mock_order
 				->method( 'get_total' )
 				->willReturn( 15.00 );
+
+			$this->mock_order
+				->method( 'get_currency' )
+				->willReturn( CurrencyCode::EURO );
 
 		$this->mock_order
 			->expects( $this->exactly( 2 ) )
@@ -1482,6 +1522,8 @@ class WebhookProcessingServiceTest extends WooPaymentsUnitTestCase {
 			->willReturn(
 				IntentionHelper::create_intention(
 					[
+						'amount'                 => 1500,
+						'currency'               => 'eur',
 						'status'                 => $intent_status,
 						'payment_method_options' => [ 'card' => [ 'request_three_d_secure' => 'automatic' ] ],
 					]
@@ -1506,6 +1548,10 @@ class WebhookProcessingServiceTest extends WooPaymentsUnitTestCase {
 			$this->mock_order
 				->method( 'get_total' )
 				->willReturn( 15.00 );
+
+			$this->mock_order
+				->method( 'get_currency' )
+				->willReturn( CurrencyCode::EURO );
 
 		$this->mock_order
 			->expects( $this->exactly( 2 ) )
@@ -1642,6 +1688,51 @@ class WebhookProcessingServiceTest extends WooPaymentsUnitTestCase {
 	}
 
 	/**
+	 * Tests that a payment_intent.succeeded event for a Stripe Billing invoice records the charge
+	 * but leaves the order status to the invoice handlers.
+	 */
+	public function test_payment_intent_successful_for_invoice_does_not_complete_order() {
+		$order = OrderHelper::create_order();
+		$order->set_status( OrderStatus::ON_HOLD );
+		$order->save();
+
+		$this->event_body['type']           = 'payment_intent.succeeded';
+		$this->event_body['livemode']       = true;
+		$this->event_body['data']['object'] = [
+			'id'       => 'pi_invoice123',
+			'object'   => 'payment_intent',
+			'amount'   => 1000,
+			'charges'  => [
+				'data' => [
+					[
+						'id'             => 'ch_invoice123',
+						'payment_method' => 'pm_foo',
+					],
+				],
+			],
+			'currency' => 'usd',
+			'status'   => IntentStatus::SUCCEEDED,
+			'invoice'  => 'in_renewal123',
+			'metadata' => [],
+		];
+
+		$this->mock_db_wrapper
+			->method( 'order_from_intent_id' )
+			->with( 'pi_invoice123' )
+			->willReturn( $order );
+
+		$this->mock_api_client
+			->method( 'deserialize_payment_intention_object_from_array' )
+			->willReturn( IntentionHelper::create_intention( [ 'status' => IntentStatus::SUCCEEDED ] ) );
+
+		$this->webhook_processing_service->process( $this->event_body );
+
+		$stored_order = wc_get_order( $order->get_id() );
+		$this->assertSame( 'on-hold', $stored_order->get_status() );
+		$this->assertSame( 'ch_invoice123', $stored_order->get_meta( '_charge_id' ) );
+	}
+
+	/**
 	 * Tests that a payment_intent.succeeded event will complete the order and
 	 * send the card reader receipt to the customer.
 	 */
@@ -1683,7 +1774,9 @@ class WebhookProcessingServiceTest extends WooPaymentsUnitTestCase {
 			->willReturn(
 				IntentionHelper::create_intention(
 					[
-						'status' => $intent_status,
+						'amount'   => 1500,
+						'currency' => 'eur',
+						'status'   => $intent_status,
 					]
 				)
 			);
@@ -1702,6 +1795,10 @@ class WebhookProcessingServiceTest extends WooPaymentsUnitTestCase {
 			$this->mock_order
 				->method( 'get_total' )
 				->willReturn( 15.00 );
+
+			$this->mock_order
+				->method( 'get_currency' )
+				->willReturn( CurrencyCode::EURO );
 
 		$this->mock_order
 			->expects( $this->once() )
@@ -1786,6 +1883,8 @@ class WebhookProcessingServiceTest extends WooPaymentsUnitTestCase {
 			->willReturn(
 				IntentionHelper::create_intention(
 					[
+						'amount'                 => 1500,
+						'currency'               => 'eur',
 						'status'                 => $intent_status,
 						'payment_method_options' => [ 'card' => [ 'request_three_d_secure' => 'automatic' ] ],
 					]
@@ -1807,6 +1906,10 @@ class WebhookProcessingServiceTest extends WooPaymentsUnitTestCase {
 			$this->mock_order
 				->method( 'get_total' )
 				->willReturn( 15.00 );
+
+			$this->mock_order
+				->method( 'get_currency' )
+				->willReturn( CurrencyCode::EURO );
 
 		$this->mock_order
 			->expects( $this->exactly( 2 ) )
