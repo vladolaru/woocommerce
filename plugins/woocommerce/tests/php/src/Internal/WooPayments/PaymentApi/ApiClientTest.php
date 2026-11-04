@@ -16,7 +16,6 @@ use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiMerchantException;
 use Automattic\WooCommerce\Internal\WooPayments\Logging\Logger;
 use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ConnectionException;
 use Automattic\WooCommerce\Internal\WooPayments\FraudPrevention\FraudPreventionService;
-use Automattic\WooCommerce\Internal\WooPayments\FraudPrevention\BuyerFingerprintingService;
 use PHPUnit\Framework\MockObject\MockObject;
 use Automattic\WooCommerce\Internal\WooPayments\Db;
 use Automattic\WooCommerce\Internal\WooPayments\Features;
