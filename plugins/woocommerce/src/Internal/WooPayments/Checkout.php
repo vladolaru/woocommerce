@@ -274,6 +274,7 @@ class Checkout {
 			'wcpayVersionNumber'                => WCPAY_VERSION_NUMBER,
 			'woopaySignatureNonce'              => wp_create_nonce( 'woopay_signature_nonce' ),
 			'woopaySessionNonce'                => wp_create_nonce( 'woopay_session_nonce' ),
+			'woopaySaveUserNonce'               => wp_create_nonce( WooPaySession::SAVE_USER_NONCE_ACTION ),
 			'woopayMerchantId'                  => Jetpack_Options::get_option( 'id' ),
 			'icon'                              => $this->gateway->get_icon_url(),
 			'woopayMinimumSessionData'          => WooPaySession::get_woopay_minimum_session_data(),
