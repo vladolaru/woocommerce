@@ -948,6 +948,26 @@ class GatewayProcessPaymentTest extends WooPaymentsUnitTestCase {
 		$this->assertEmpty( $response['redirect'] );
 	}
 
+	public function test_checkout_draft_order_is_pending_before_its_intent_is_created() {
+		$order = OrderHelper::create_order();
+		$order->set_status( 'checkout-draft' );
+		$order->save();
+		$status_when_intent_created = null;
+		$this->mock_wcpay_request( CreateAndConfirmIntention::class )
+			->expects( $this->once() )
+			->method( 'format_response' )
+			->willReturnCallback(
+				function () use ( $order, &$status_when_intent_created ) {
+					$status_when_intent_created = wc_get_order( $order->get_id() )->get_status();
+					return IntentionHelper::create_intention( [ 'status' => IntentStatus::REQUIRES_ACTION ] );
+				}
+			);
+
+		$this->mock_wcpay_gateway->process_payment( $order->get_id() );
+
+		$this->assertSame( 'pending', $status_when_intent_created );
+	}
+
 	public function test_bad_request_exception_thrown() {
 		$error_message = 'Test error.';
 		$error_notice  = 'We\'re not able to process this request. Please refresh the page and try again.';
