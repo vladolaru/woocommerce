@@ -623,7 +623,6 @@ class WooPayments {
 
 		add_action( 'woocommerce_woocommerce_payments_updated', [ new AllowedPaymentRequestButtonTypesUpdate( self::get_gateway() ), 'maybe_migrate' ] );
 		add_action( 'woocommerce_woocommerce_payments_updated', [ new \Automattic\WooCommerce\Internal\WooPayments\Migrations\AllowedPaymentRequestButtonSizesUpdate( self::get_gateway() ), 'maybe_migrate' ] );
-		add_action( 'woocommerce_woocommerce_payments_updated', [ new \Automattic\WooCommerce\Internal\WooPayments\Migrations\UpdateServiceDataFromServer( self::get_account_service() ), 'maybe_migrate' ] );
 		add_action( 'woocommerce_woocommerce_payments_updated', [ new \Automattic\WooCommerce\Internal\WooPayments\Migrations\AdditionalPaymentMethodsAdminNotesRemoval(), 'maybe_migrate' ] );
 		add_action( 'woocommerce_woocommerce_payments_updated', [ new \Automattic\WooCommerce\Internal\WooPayments\Migrations\QualitativeFeedbackAdminNoteRemoval(), 'maybe_migrate' ] );
 		add_action( 'woocommerce_woocommerce_payments_updated', [ new \Automattic\WooCommerce\Internal\WooPayments\Migrations\LinkWooPayMutualExclusionHandler( self::get_gateway() ), 'maybe_migrate' ] );
