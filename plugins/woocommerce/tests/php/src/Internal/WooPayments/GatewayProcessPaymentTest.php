@@ -252,6 +252,7 @@ class GatewayProcessPaymentTest extends WooPaymentsUnitTestCase {
 		WooPayments::set_gateway( $this->wcpay_gateway );
 		WC()->session->set( 'wc_notices', [] );
 		WC()->session->set( OrderService::PAID_INTENT_ID_SESSION_KEY, null );
+		WC()->session->set( OrderService::PAID_INTENT_ID_SESSION_OWNER_KEY, null );
 		wcpay_get_test_container()->reset_all_replacements();
 		WooPayments::mode()->live();
 
@@ -380,6 +381,7 @@ class GatewayProcessPaymentTest extends WooPaymentsUnitTestCase {
 
 		// Assert: The paid intent id is remembered in the session for the order confirmation page.
 		$this->assertSame( 'pi_mock', WC()->session->get( OrderService::PAID_INTENT_ID_SESSION_KEY ) );
+		$this->assertSame( WC()->session->get_customer_id(), WC()->session->get( OrderService::PAID_INTENT_ID_SESSION_OWNER_KEY ) );
 	}
 
 	/**
