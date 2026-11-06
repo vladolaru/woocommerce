@@ -315,6 +315,7 @@ final class OldNames {
 		'WCPay\\Migrations\\Erase_Bnpl_Announcement_Meta' => 'Automattic\\WooCommerce\\Internal\\WooPayments\\Migrations\\EraseBnplAnnouncementMeta',
 		'WCPay\\Migrations\\Erase_Deprecated_Flags_And_Options' => 'Automattic\\WooCommerce\\Internal\\WooPayments\\Migrations\\EraseDeprecatedFlagsAndOptions',
 		'WCPay\\Migrations\\Gateway_Settings_Sync' => 'Automattic\\WooCommerce\\Internal\\WooPayments\\Migrations\\GatewaySettingsSync',
+		'WCPay\\Migrations\\Invalidate_Cached_Shipping_Rates' => 'Automattic\\WooCommerce\\Internal\\WooPayments\\Migrations\\InvalidateCachedShippingRates',
 		'WCPay\\Migrations\\Link_WooPay_Mutual_Exclusion_Handler' => 'Automattic\\WooCommerce\\Internal\\WooPayments\\Migrations\\LinkWooPayMutualExclusionHandler',
 		'WCPay\\Migrations\\Manual_Capture_Payment_Method_Settings_Update' => 'Automattic\\WooCommerce\\Internal\\WooPayments\\Migrations\\ManualCapturePaymentMethodSettingsUpdate',
 		'WCPay\\Migrations\\Migrate_Express_Checkout_Locations' => 'Automattic\\WooCommerce\\Internal\\WooPayments\\Migrations\\MigrateExpressCheckoutLocations',
