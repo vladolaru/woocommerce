@@ -5025,6 +5025,20 @@ class Gateway extends WC_Payment_Gateway_CC {
 				);
 			}
 
+			if ( ! $this->is_enabled() ) {
+				throw new AddPaymentMethodException(
+					__( "We're not able to add this payment method. Please try again later.", 'woocommerce-payments' ),
+					'gateway_disabled'
+				);
+			}
+
+			if ( ! $this->is_saved_cards_enabled() ) {
+				throw new AddPaymentMethodException(
+					__( "We're not able to add this payment method. Please try again later.", 'woocommerce-payments' ),
+					'saved_cards_disabled'
+				);
+			}
+
 			// The fraud prevention token lives in the session, which isn't loaded for every admin-ajax request.
 			WC()->initialize_session();
 
