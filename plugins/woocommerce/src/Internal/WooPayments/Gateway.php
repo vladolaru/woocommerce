@@ -1983,6 +1983,10 @@ class Gateway extends WC_Payment_Gateway_CC {
 			throw new \Exception( $error->get_error_message() );
 		}
 
+		// Before the setters below, so their save persists it: the takeover cleanup reads the mode as the sign
+		// of a new WooPayments attempt.
+		$order->update_meta_data( \Automattic\WooCommerce\Internal\WooPayments\OrderService::WCPAY_MODE_META_KEY, WooPayments::mode()->is_test() ? OrderMode::TEST : OrderMode::PRODUCTION );
+
 		// Make sure that we attach the payment method and the customer ID to the order meta data.
 		// Note: For confirmation tokens (ctoken_*), we don't store them here as they are not valid
 		// payment method IDs. The real payment method ID will be stored after intent creation.
@@ -1991,7 +1995,6 @@ class Gateway extends WC_Payment_Gateway_CC {
 			$this->order_service->set_payment_method_id_for_order( $order, $payment_method );
 		}
 		$this->order_service->set_customer_id_for_order( $order, $customer_id );
-		$order->update_meta_data( \Automattic\WooCommerce\Internal\WooPayments\OrderService::WCPAY_MODE_META_KEY, WooPayments::mode()->is_test() ? OrderMode::TEST : OrderMode::PRODUCTION );
 
 		/**
 		 * Filters whether the order payment can be confirmed without a payment intent.
