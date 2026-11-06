@@ -14,6 +14,7 @@ use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency;
 use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Utils;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
 use PHPUnit_Framework_MockObject_MockObject;
+use WC_Coupon;
 use WC_Order;
 
 /**
@@ -85,6 +86,30 @@ class CompatibilityTest extends WooPaymentsUnitTestCase {
 
 	public function test_should_convert_coupon_amount_return_true_on_null_coupon() {
 		$this->assertTrue( $this->compatibility->should_convert_coupon_amount( null ) );
+	}
+
+	public function test_should_convert_coupon_min_max_amount_return_true_on_null_coupon() {
+		$this->assertTrue( $this->compatibility->should_convert_coupon_min_max_amount( null ) );
+	}
+
+	public function test_should_convert_coupon_min_max_amount_passes_coupon_to_filter() {
+		$coupon          = new WC_Coupon();
+		$filtered_coupon = null;
+		$skip_conversion = function ( $_unused_should_convert, $coupon_arg ) use ( &$filtered_coupon ) {
+			$filtered_coupon = $coupon_arg;
+			return false;
+		};
+
+		// Without a callback, the amounts are converted.
+		$this->assertTrue( $this->compatibility->should_convert_coupon_min_max_amount( $coupon ) );
+
+		// A callback receives the coupon and can skip the conversion.
+		add_filter( 'wcpay_multi_currency_should_convert_coupon_min_max_amount', $skip_conversion, 10, 2 );
+		$should_convert = $this->compatibility->should_convert_coupon_min_max_amount( $coupon );
+		remove_filter( 'wcpay_multi_currency_should_convert_coupon_min_max_amount', $skip_conversion, 10 );
+
+		$this->assertFalse( $should_convert );
+		$this->assertSame( $coupon, $filtered_coupon );
 	}
 
 	public function test_should_convert_product_price_return_true_on_null_product() {
