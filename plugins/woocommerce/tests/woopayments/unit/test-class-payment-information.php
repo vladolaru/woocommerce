@@ -327,6 +327,47 @@ class Payment_Information_Test extends WCPAY_UnitTestCase {
 		$this->assertEquals( 'invalid_card', $error->get_error_code() );
 	}
 
+	public function test_from_payment_request_cleans_error_details() {
+		$payment_information = PaymentInformation::from_payment_request(
+			[
+				'payment_method'                     => Gateway::GATEWAY_ID,
+				self::PAYMENT_METHOD_REQUEST_KEY     => PaymentInformation::PAYMENT_METHOD_ERROR,
+				'wcpay-payment-method-error-message' => "Invalid\nCard",
+				'wcpay-payment-method-error-code'    => "invalid\ncard",
+			]
+		);
+
+		$error = $payment_information->get_error();
+		$this->assertSame( 'Invalid Card', $error->get_error_message() );
+		$this->assertSame( 'invalid card', $error->get_error_code() );
+	}
+
+	public function test_from_payment_request_with_array_error_message_uses_default() {
+		$payment_information = PaymentInformation::from_payment_request(
+			[
+				'payment_method'                     => Gateway::GATEWAY_ID,
+				self::PAYMENT_METHOD_REQUEST_KEY     => PaymentInformation::PAYMENT_METHOD_ERROR,
+				'wcpay-payment-method-error-message' => [ 'Invalid Card' ],
+				'wcpay-payment-method-error-code'    => 'invalid_card',
+			]
+		);
+
+		$this->assertSame( "We're not able to process this payment. Please try again later.", $payment_information->get_error()->get_error_message() );
+	}
+
+	public function test_from_payment_request_with_array_error_code_uses_default() {
+		$payment_information = PaymentInformation::from_payment_request(
+			[
+				'payment_method'                     => Gateway::GATEWAY_ID,
+				self::PAYMENT_METHOD_REQUEST_KEY     => PaymentInformation::PAYMENT_METHOD_ERROR,
+				'wcpay-payment-method-error-message' => 'Invalid Card',
+				'wcpay-payment-method-error-code'    => [ 'invalid_card' ],
+			]
+		);
+
+		$this->assertSame( 'unknown-error', $payment_information->get_error()->get_error_code() );
+	}
+
 	public function test_from_payment_request_with_error_no_details() {
 		$payment_information = PaymentInformation::from_payment_request(
 			[
