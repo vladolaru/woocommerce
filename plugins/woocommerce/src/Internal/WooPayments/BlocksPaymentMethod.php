@@ -64,13 +64,7 @@ class BlocksPaymentMethod extends AbstractPaymentMethodType {
 			);
 		}
 
-		wp_register_script(
-			'stripe',
-			'https://js.stripe.com/v3/',
-			[],
-			'3.0',
-			true
-		);
+		Utils::register_stripe_js();
 
 		WooPayments::register_script_with_dependencies( 'WCPAY_BLOCKS_CHECKOUT', 'dist/blocks-checkout', [ 'stripe' ] );
 
