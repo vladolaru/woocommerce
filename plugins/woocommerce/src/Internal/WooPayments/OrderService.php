@@ -20,6 +20,7 @@ use Automattic\WooCommerce\Internal\WooPayments\Logger;
 use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\GetIntention;
 use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\CancelIntention;
 use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\CaptureIntention;
+use Automattic\WooCommerce\Internal\WooPayments\Service\Level3Service;
 use Automattic\WooCommerce\Internal\WooPayments\Constants\OrderMode;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\Models\AbstractApiIntention;
@@ -2373,6 +2374,11 @@ class OrderService {
 					) {
 							$request = CaptureIntention::create( $intent_id );
 							$request->set_amount_to_capture( Utils::prepare_amount( $order->get_total(), $order->get_currency() ) );
+							// Without fresh Level 3 data, Stripe checks the capture against the data saved at
+							// authorization and refuses an edited total. Same Level 3 rule as capture_charge().
+						if ( 'woocommerce_payments_amazon_pay' !== $order->get_payment_method() ) {
+							$request->set_level3( wcpay_get_container()->get( Level3Service::class )->get_data_from_order( $order->get_id() ) );
+						}
 							$request->set_hook_args( $order );
 							$intent = $request->send();
 
