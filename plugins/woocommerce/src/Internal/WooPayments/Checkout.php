@@ -117,19 +117,7 @@ class Checkout {
 		if ( wp_script_is( 'wcpay-upe-checkout', 'enqueued' ) ) {
 			return;
 		}
-		// Register Stripe's JavaScript using the same ID as the Stripe Gateway plugin. This prevents this JS being
-		// loaded twice in the event a site has both plugins enabled. We still run the risk of different plugins
-		// loading different versions however. If Stripe release a v4 of their JavaScript, we could consider
-		// changing the ID to stripe_v4. This would allow older plugins to keep using v3 while we used any new
-		// feature in v4. Stripe have allowed loading of 2 different versions of stripe.js in the past (
-		// https://stripe.com/docs/stripe-js/elements/migrating).
-		wp_register_script(
-			'stripe',
-			'https://js.stripe.com/v3/',
-			[],
-			'3.0',
-			true
-		);
+		Utils::register_stripe_js();
 
 		$script_dependencies = [ 'stripe', 'wc-checkout', 'wp-i18n' ];
 
@@ -249,6 +237,7 @@ class Checkout {
 			'initWooPayNonce'                   => wp_create_nonce( 'wcpay_init_woopay_nonce' ),
 			'genericErrorMessage'               => __( 'There was a problem processing the payment. Please check your email inbox and refresh the page to try again.', 'woocommerce' ),
 			'fraudServices'                     => $this->fraud_service->get_fraud_services_config(),
+			'stripeJsUrl'                       => Utils::get_stripe_js_url(),
 			'features'                          => $this->gateway->supports,
 			'forceNetworkSavedCards'            => WooPayments::is_network_saved_cards_enabled() || $gateway->should_use_stripe_platform_on_checkout_page(),
 			'locale'                            => Utils::convert_to_stripe_locale( get_locale() ),

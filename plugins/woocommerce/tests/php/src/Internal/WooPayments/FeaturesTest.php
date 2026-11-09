@@ -138,6 +138,15 @@ class FeaturesTest extends WooPaymentsUnitTestCase {
 		$this->assertFalse( Features::is_dispute_outcome_view_enabled() );
 	}
 
+	public function test_is_stripe_js_dahlia_disabled_by_default() {
+		$this->assertFalse( Features::is_stripe_js_dahlia_enabled() );
+	}
+
+	public function test_is_stripe_js_dahlia_can_be_enabled() {
+		$this->set_feature_flag_option( Features::STRIPE_JS_DAHLIA_FLAG_NAME, '1' );
+		$this->assertTrue( Features::is_stripe_js_dahlia_enabled() );
+	}
+
 	public function test_is_woopay_eligible_returns_true() {
 		$this->mock_cache->method( 'get' )->willReturn( [ 'platform_checkout_eligible' => true ] );
 		$this->assertTrue( Features::is_woopay_eligible() );
