@@ -13,7 +13,9 @@ use Automattic\WooCommerce\Internal\WooPayments\Constants\OrderStatus;
 use Automattic\WooCommerce\Internal\WooPayments\Constants\IntentStatus;
 use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentMethod;
 use Automattic\WooCommerce\Internal\WooPayments\Constants\RefundStatus;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\GetIntention;
 use Automattic\WooCommerce\Internal\WooPayments\DatabaseCache;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
 use Automattic\WooCommerce\Internal\WooPayments\Exceptions\InvalidPaymentMethodException;
 use Automattic\WooCommerce\Internal\WooPayments\Exceptions\InvalidWebhookDataException;
 use Automattic\WooCommerce\Internal\WooPayments\Exceptions\OrderNotFoundException;
@@ -71,6 +73,16 @@ class WebhookProcessingServiceTest extends WooPaymentsUnitTestCase {
 	 * The intent of an authorization the `amount_capturable_updated` tests send.
 	 */
 	const AUTHORIZATION_INTENT_ID = 'pi_mock';
+
+	/**
+	 * The intent of an authorization the `charge.expired` tests send.
+	 */
+	const EXPIRED_INTENT_ID = 'pi_expired';
+
+	/**
+	 * The charge of that authorization.
+	 */
+	const EXPIRED_CHARGE_ID = 'ch_expired';
 
 	/**
 	 * System under test.
@@ -4202,6 +4214,197 @@ class WebhookProcessingServiceTest extends WooPaymentsUnitTestCase {
 		$this->webhook_processing_service->process( $this->event_body );
 
 		$this->assertSame( 'on-hold', wc_get_order( $order->get_id() )->get_status() );
+	}
+
+	/**
+	 * An expired authorization fails its order when the order never got the charge ID,
+	 * and stores the charge ID so later webhooks find the order.
+	 *
+	 * @dataProvider provider_charge_expired_order_statuses_waiting_for_payment
+	 *
+	 * @param string $status The order status before the authorization expires.
+	 */
+	public function test_charge_expired_fails_order_without_charge_id( string $status ) {
+		$order = $this->create_order_for_charge_expired( $status, Gateway::GATEWAY_ID, '' );
+		$this->set_up_charge_expired_event( $order );
+		$this->mock_wcpay_request( GetIntention::class, 1, self::EXPIRED_INTENT_ID )
+			->expects( $this->once() )
+			->method( 'format_response' )
+			->willReturn(
+				IntentionHelper::create_intention(
+					[
+						'id'     => self::EXPIRED_INTENT_ID,
+						'status' => IntentStatus::CANCELED,
+					]
+				)
+			);
+
+		$this->webhook_processing_service->process( $this->event_body );
+
+		$order = wc_get_order( $order->get_id() );
+		$this->assertSame( 'failed', $order->get_status() );
+		$this->assertSame( 'ch_expired', $order->get_meta( '_charge_id' ) );
+	}
+
+	public function provider_charge_expired_order_statuses_waiting_for_payment(): array {
+		return [
+			'On hold' => [ OrderStatus::ON_HOLD ],
+			'Pending' => [ OrderStatus::PENDING ],
+		];
+	}
+
+	/**
+	 * When fetching the intent fails, the charge ID isn't stored yet, so the server's retry
+	 * finds the order by its intent again and checks it again.
+	 */
+	public function test_charge_expired_does_not_store_charge_id_when_intent_request_fails() {
+		$order = $this->create_order_for_charge_expired( OrderStatus::ON_HOLD, Gateway::GATEWAY_ID, '' );
+		$this->set_up_charge_expired_event( $order );
+		$this->mock_wcpay_request( GetIntention::class, 1, self::EXPIRED_INTENT_ID )
+			->expects( $this->once() )
+			->method( 'format_response' )
+			->willThrowException( new ApiException( 'Server error.', 'server_error', 500 ) );
+
+		try {
+			$this->webhook_processing_service->process( $this->event_body );
+			$this->fail( 'The failed request should reach the server as an error, so that it retries.' );
+		} catch ( ApiException $e ) {
+			$this->assertSame( 'server_error', $e->get_error_code() );
+		}
+
+		$order = wc_get_order( $order->get_id() );
+		$this->assertSame( 'on-hold', $order->get_status() );
+		$this->assertSame( '', $order->get_meta( '_charge_id' ) );
+	}
+
+	/**
+	 * An expired authorization that matches no order is an error.
+	 */
+	public function test_charge_expired_throws_when_no_order_matches() {
+		$this->set_up_charge_expired_event( null );
+
+		$this->expectException( InvalidPaymentMethodException::class );
+		$this->expectExceptionMessage( 'Could not find order via charge ID: ch_expired' );
+
+		$this->webhook_processing_service->process( $this->event_body );
+	}
+
+	/**
+	 * An expired authorization leaves alone an order found by its intent that no longer waits for that payment,
+	 * without an error that would make the server send the event again.
+	 *
+	 * @dataProvider provider_charge_expired_orders_not_waiting_for_payment
+	 *
+	 * @param string $status         The order status.
+	 * @param string $payment_method The order's payment method.
+	 * @param string $charge_id      The charge ID stored on the order.
+	 */
+	public function test_charge_expired_leaves_order_not_waiting_for_payment( string $status, string $payment_method, string $charge_id ) {
+		$order = $this->create_order_for_charge_expired( $status, $payment_method, $charge_id );
+		$this->set_up_charge_expired_event( $order );
+		$this->mock_wcpay_request( GetIntention::class, 0 );
+
+		$this->webhook_processing_service->process( $this->event_body );
+
+		$order = wc_get_order( $order->get_id() );
+		$this->assertSame( $status, $order->get_status() );
+		$this->assertSame( $charge_id, $order->get_meta( '_charge_id' ) );
+	}
+
+	public function provider_charge_expired_orders_not_waiting_for_payment(): array {
+		return [
+			'Processing'         => [ OrderStatus::PROCESSING, Gateway::GATEWAY_ID, '' ],
+			'Cancelled'          => [ OrderStatus::CANCELLED, Gateway::GATEWAY_ID, '' ],
+			'Has another charge' => [ OrderStatus::ON_HOLD, Gateway::GATEWAY_ID, 'ch_other' ],
+		];
+	}
+
+	/**
+	 * An expired authorization leaves an order the shopper paid another way as it is, and notes it.
+	 * The order stores the canceled intent status, so completing it later doesn't fetch the intent.
+	 *
+	 * @dataProvider provider_charge_expired_stored_charge_ids
+	 *
+	 * @param string $stored_charge_id The charge ID stored on the order.
+	 */
+	public function test_charge_expired_notes_order_paid_with_another_gateway( string $stored_charge_id ) {
+		$order = $this->create_order_for_charge_expired( OrderStatus::ON_HOLD, 'bacs', $stored_charge_id );
+		$this->set_up_charge_expired_event( $order, '' !== $stored_charge_id );
+		$this->mock_wcpay_request( GetIntention::class, 0 );
+
+		$this->webhook_processing_service->process( $this->event_body );
+
+		$order = wc_get_order( $order->get_id() );
+		$this->assertSame( 'on-hold', $order->get_status() );
+		$this->assertSame( $stored_charge_id, $order->get_meta( '_charge_id' ) );
+		$this->assertSame( 'canceled', $order->get_meta( '_intention_status' ) );
+		$this->assertStringContainsString( 'This order now uses another payment method, so its status was not changed.', $this->get_order_notes_text( $order ) );
+	}
+
+	/**
+	 * A repeated expiry event for an order paid another way doesn't repeat the note.
+	 */
+	public function test_charge_expired_notes_order_paid_with_another_gateway_once() {
+		$order = $this->create_order_for_charge_expired( OrderStatus::ON_HOLD, 'bacs', self::EXPIRED_CHARGE_ID );
+		$this->set_up_charge_expired_event( $order, true );
+
+		$this->webhook_processing_service->process( $this->event_body );
+		$this->webhook_processing_service->process( $this->event_body );
+
+		$this->assertSame( 1, substr_count( $this->get_order_notes_text( $order ), 'This order now uses another payment method' ) );
+	}
+
+	public function provider_charge_expired_stored_charge_ids(): array {
+		return [
+			'Found by charge ID' => [ self::EXPIRED_CHARGE_ID ],
+			'Found by intent ID' => [ '' ],
+		];
+	}
+
+	/**
+	 * Creates an order whose WooPayments authorization is about to expire.
+	 *
+	 * @param string $status         The order status.
+	 * @param string $payment_method The order's payment method.
+	 * @param string $charge_id      The charge ID stored on the order.
+	 *
+	 * @return WC_Order
+	 */
+	private function create_order_for_charge_expired( string $status, string $payment_method, string $charge_id ): WC_Order {
+		$order = OrderHelper::create_order();
+		$order->set_payment_method( $payment_method );
+		$order->set_status( $status );
+		$order->update_meta_data( '_intent_id', self::EXPIRED_INTENT_ID );
+		$order->update_meta_data( '_charge_id', $charge_id );
+		$order->update_meta_data( '_intention_status', IntentStatus::REQUIRES_CAPTURE );
+		$order->save();
+
+		return $order;
+	}
+
+	/**
+	 * Sets up a `charge.expired` event for an order.
+	 *
+	 * @param WC_Order|null $order           The order the lookups find, or null when neither finds one.
+	 * @param bool          $found_by_charge Whether the lookup by charge finds the order, or only the one by intent.
+	 */
+	private function set_up_charge_expired_event( ?WC_Order $order, bool $found_by_charge = false ) {
+		$this->event_body['type']           = 'charge.expired';
+		$this->event_body['livemode']       = true;
+		$this->event_body['data']['object'] = [
+			'id'             => self::EXPIRED_CHARGE_ID,
+			'payment_intent' => self::EXPIRED_INTENT_ID,
+		];
+
+		$this->mock_db_wrapper
+			->method( 'order_from_charge_id' )
+			->with( 'ch_expired' )
+			->willReturn( $found_by_charge ? $order : false );
+
+		$this->mock_db_wrapper
+			->method( 'order_from_intent_id' )
+			->with( 'pi_expired' )
+			->willReturn( $order ?? false );
 	}
 
 	/**
