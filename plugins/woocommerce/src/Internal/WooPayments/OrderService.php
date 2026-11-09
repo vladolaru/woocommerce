@@ -2338,13 +2338,29 @@ class OrderService {
 		$order = wc_get_order( $order_id );
 
 		if ( $order instanceof WC_Order ) {
-			$intent_id = $this->get_intent_id_for_order( $order );
-			if ( null !== $intent_id && '' !== $intent_id && ! in_array( $this->get_intention_status_for_order( $order ), self::TERMINAL_INTENT_STATUSES, true ) ) {
+			$intent_id            = $this->get_intent_id_for_order( $order );
+			$cached_intent_status = $this->get_intention_status_for_order( $order );
+			if ( null !== $intent_id && '' !== $intent_id && ! in_array( $cached_intent_status, self::TERMINAL_INTENT_STATUSES, true ) ) {
 				try {
 					$request = GetIntention::create( $intent_id );
 					$request->set_hook_args( $order );
 					$intent = $request->send();
 					$charge = $intent->get_charge();
+
+					// WooCommerce has already completed the order by now, so the merchant can only be told.
+					// An order moved to another payment method may well be paid, so it gets no note.
+					if (
+						IntentStatus::REQUIRES_CAPTURE === $cached_intent_status
+						&& IntentStatus::CANCELED === $intent->get_status()
+						&& 0 === strpos( $order->get_payment_method(), Gateway::GATEWAY_ID )
+					) {
+						$order->add_order_note(
+							Utils::esc_interpolated_html(
+								__( '<strong>No payment was captured.</strong> The authorization expired or was canceled before the order was completed, so this order is not paid.', 'woocommerce-payments' ),
+								[ 'strong' => '<strong>' ]
+							)
+						);
+					}
 
 					/**
 					 * Successful but not captured Charge is an authorization

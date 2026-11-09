@@ -383,6 +383,10 @@ class WebhookProcessingService {
 	 * @throws InvalidPaymentMethodException When unable to resolve charge ID to order.
 	 */
 	private function process_webhook_expired_authorization( $event_body ) {
+		// Clear the authorization summary cache to trigger a fetch of new data.
+		$this->database_cache->delete( DatabaseCache::AUTHORIZATION_SUMMARY_KEY );
+		$this->database_cache->delete( DatabaseCache::AUTHORIZATION_SUMMARY_KEY_TEST_MODE );
+
 		$event_data   = $this->read_webhook_property( $event_body, 'data' );
 		$event_object = $this->read_webhook_property( $event_data, 'object' );
 
@@ -391,6 +395,13 @@ class WebhookProcessingService {
 
 		// Look up the order related to this charge.
 		$order = $this->wcpay_db->order_from_charge_id( $charge_id );
+		if ( ! $order ) {
+			$order = $this->wcpay_db->order_from_intent_id( (string) ( $event_object['payment_intent'] ?? '' ) );
+			// Nothing for this webhook to change, and an error would only make the server send it again.
+			if ( $order instanceof WC_Order && ! $this->is_order_waiting_for_expired_authorization( $order ) ) {
+				return;
+			}
+		}
 		if ( ! $order ) {
 			throw new InvalidPaymentMethodException(
 				sprintf(
@@ -402,6 +413,23 @@ class WebhookProcessingService {
 			);
 		}
 
+		if ( 0 !== strpos( $order->get_payment_method(), Gateway::GATEWAY_ID ) ) {
+			$note = sprintf(
+				Utils::esc_interpolated_html(
+					/* translators: %1: the ID of a WooPayments charge. */
+					__( 'A WooPayments authorization (<code>%1$s</code>) expired. This order now uses another payment method, so its status was not changed.', 'woocommerce-payments' ),
+					[ 'code' => '<code>' ]
+				),
+				$charge_id
+			);
+			if ( ! $this->order_service->order_note_exists( $order, $note ) ) {
+				$order->add_order_note( $note );
+			}
+			// Stripe cancels a payment when its authorization expires. Storing that spares a request when the order is completed.
+			$this->order_service->set_intention_status_for_order( $order, IntentStatus::CANCELED );
+			return;
+		}
+
 		// Get the intent_id and then its status.
 		$intent_id = $event_object['payment_intent'] ?? $order->get_meta( '_intent_id' );
 
@@ -411,12 +439,29 @@ class WebhookProcessingService {
 
 		$intent_status = $intent->get_status();
 
+		// Stored only after the request: if it fails, the retry must still find the order by its intent and check it.
+		if ( '' === $this->order_service->get_charge_id_for_order( $order ) ) {
+			$this->order_service->set_charge_id_for_order( $order, $charge_id );
+		}
+
 		// TODO: Revisit this logic once we support partial captures or multiple charges for order. We'll need to handle the "payment_intent.canceled" event too.
 		$this->order_service->mark_payment_capture_expired( $order, $intent_id, $intent_status, $charge_id );
+	}
 
-		// Clear the authorization summary cache to trigger a fetch of new data.
-		$this->database_cache->delete( DatabaseCache::AUTHORIZATION_SUMMARY_KEY );
-		$this->database_cache->delete( DatabaseCache::AUTHORIZATION_SUMMARY_KEY_TEST_MODE );
+	/**
+	 * Checks whether an order found by its intent still waits for the payment whose authorization expired.
+	 *
+	 * @param WC_Order $order The order found by the intent of the expired charge.
+	 *
+	 * @return bool
+	 */
+	private function is_order_waiting_for_expired_authorization( WC_Order $order ): bool {
+		// The charge lookup already failed, so a stored charge ID belongs to another payment.
+		if ( '' !== $this->order_service->get_charge_id_for_order( $order ) ) {
+			return false;
+		}
+
+		return $order->has_status( [ OrderStatus::ON_HOLD, OrderStatus::PENDING ] );
 	}
 
 	/**
