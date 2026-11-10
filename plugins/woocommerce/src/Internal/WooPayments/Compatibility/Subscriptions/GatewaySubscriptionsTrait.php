@@ -1258,6 +1258,7 @@ trait GatewaySubscriptionsTrait {
 			// subscription or its renewals.
 			OrderService::PAYMENT_DETAILS_REMOVED_META_KEY,
 			OrderService::SUPERSEDED_INTENT_IDS_META_KEY,
+			OrderService::SUPERSEDED_PAYMENT_SUCCEEDED_META_KEY,
 		];
 	}
 
