@@ -20,6 +20,6 @@ final class ExtensionHeader {
 	const VALUES = array(
 		'WCRequires' => '7.6',
 		'RequiresWP' => '6.0',
-		'Version'    => '11.2.1',
+		'Version'    => '11.3.0',
 	);
 }
