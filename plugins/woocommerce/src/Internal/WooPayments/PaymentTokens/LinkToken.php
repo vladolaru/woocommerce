@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * WooCommerce Stripe Link Payment Token.
+ * WooCommerce Link Payment Token.
  *
  * Representation of a payment token for Link.
  *
@@ -56,7 +56,7 @@ class LinkToken extends WC_Payment_Token {
 		$account_country = WooPayments::get_gateway()->get_account_country();
 
 		return sprintf(
-			/* translators: 1: Link brand name (Stripe Link or Onelink), 2: customer email. */
+			/* translators: 1: Link brand name (Link or Onelink), 2: customer email. */
 			__( '%1$s email ending in %2$s', 'woocommerce' ),
 			\Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\LinkDefinition::get_title( $account_country ),
 			$this->get_redacted_email()

@@ -2046,7 +2046,7 @@ class Gateway extends WC_Payment_Gateway_CC {
 				if ( $payment_token instanceof \Automattic\WooCommerce\Internal\WooPayments\PaymentTokens\LinkToken ) {
 					$note = sprintf(
 						Utils::esc_interpolated_html(
-							/* translators: %1$s: Link brand name (Stripe Link or Onelink), %2$s: redacted email address for the Link payment method */
+							/* translators: %1$s: Link brand name (Link or Onelink), %2$s: redacted email address for the Link payment method */
 							__( 'Payment method is changed to: <strong>%1$s ending in %2$s</strong>.', 'woocommerce' ),
 							[
 								'strong' => '<strong>',
@@ -2205,7 +2205,7 @@ class Gateway extends WC_Payment_Gateway_CC {
 					}
 				}
 
-				// For Stripe Link & SEPA, we must create mandate to acknowledge that terms have been shown to customer.
+				// For Link & SEPA, we must create mandate to acknowledge that terms have been shown to customer.
 				if ( $this->should_send_mandate_data( $payment_information ) ) {
 					$request->set_mandate_data( $this->get_mandate_data( $order ) );
 				}
@@ -2949,7 +2949,7 @@ class Gateway extends WC_Payment_Gateway_CC {
 		$eligible_payment_methods = WooPayments::get_gateway()->get_payment_method_ids_enabled_at_checkout( $order_id, true );
 
 		// If $gateway_id is `woocommerce_payments`, this must be the CC gateway.
-		// We only need to return single `card` payment method, adding `link` since Stripe Link is also supported.
+		// We only need to return single `card` payment method, adding `link` since Link is also supported.
 		$payment_methods = [ PaymentMethod::CARD ];
 		if ( in_array( PaymentMethod::LINK, $eligible_payment_methods, true ) ) {
 			$payment_methods[] = PaymentMethod::LINK;

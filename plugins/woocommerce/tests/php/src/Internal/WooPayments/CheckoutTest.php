@@ -797,7 +797,7 @@ class CheckoutTest extends WC_Unit_Test_Case {
 					'isReusable'             => true,
 					'isBnpl'                 => false,
 					'isExpressCheckout'      => false,
-					'title'                  => 'Stripe Link',
+					'title'                  => 'Link',
 					'icon'                   => $icon_url,
 					'darkIcon'               => $dark_icon_url,
 					'showSaveOption'         => true,

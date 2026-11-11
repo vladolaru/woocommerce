@@ -1714,7 +1714,7 @@ class GatewayProcessPaymentTest extends WooPaymentsUnitTestCase {
 	public function zero_amount_saved_link_title_provider() {
 		return [
 			'GB account' => [ 'GB', 'Onelink' ],
-			'US account' => [ 'US', 'Stripe Link' ],
+			'US account' => [ 'US', 'Link' ],
 		];
 	}
 

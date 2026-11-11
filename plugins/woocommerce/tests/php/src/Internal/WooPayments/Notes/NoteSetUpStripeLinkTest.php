@@ -47,7 +47,7 @@ class NoteSetUpStripeLinkTest extends WooPaymentsUnitTestCase {
 		$note = \Automattic\WooCommerce\Internal\WooPayments\Notes\NoteSetUpStripeLink::get_note();
 
 		$this->assertSame( 'Increase conversion at checkout', $note->get_title() );
-		$this->assertSame( 'Reduce cart abandonment and create a frictionless checkout experience with Stripe Link. Stripe Link autofills your customer’s payment and shipping details, so they can check out in just six seconds with the Stripe Link optimized experience.', $note->get_content() );
+		$this->assertSame( 'Reduce cart abandonment and create a frictionless checkout experience with Link. Link autofills your customer’s payment and shipping details, so they can check out in just six seconds with the Link optimized experience.', $note->get_content() );
 		$this->assertSame( 'info', $note->get_type() );
 		$this->assertSame( 'wc-payments-notes-set-up-stripe-link', $note->get_name() );
 		$this->assertSame( 'woocommerce-payments', $note->get_source() );

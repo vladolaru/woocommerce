@@ -1490,7 +1490,7 @@ class TokenServiceTest extends WooPaymentsUnitTestCase {
 			$token
 		);
 
-		$this->assertSame( 'Stripe Link email', $result['method']['brand'] );
+		$this->assertSame( 'Link email', $result['method']['brand'] );
 		$this->assertSame( '***uyer@link.com', $result['method']['last4'] );
 	}
 
@@ -1512,12 +1512,12 @@ class TokenServiceTest extends WooPaymentsUnitTestCase {
 		$this->assertSame( 'Onelink email', $result['method']['brand'] );
 	}
 
-	public function test_link_token_display_name_uses_stripe_link_for_us_account() {
+	public function test_link_token_display_name_uses_link_for_us_account() {
 		$this->set_mock_gateway_account_country( \Automattic\WooCommerce\Internal\WooPayments\Constants\CountryCode::UNITED_STATES );
 
 		$token = TokenHelper::create_link_token( 'pm_link_1', 1, 'buyer@link.com' );
 
-		$this->assertSame( 'Stripe Link email ending in ***uyer@link.com', $token->get_display_name() );
+		$this->assertSame( 'Link email ending in ***uyer@link.com', $token->get_display_name() );
 	}
 
 	public function test_link_token_display_name_uses_onelink_for_gb_account() {
@@ -1530,7 +1530,8 @@ class TokenServiceTest extends WooPaymentsUnitTestCase {
 
 	public function test_normalize_stripe_link_label_handles_onelink() {
 		$this->assertSame( 'Onelink email', $this->token_service->normalize_stripe_link_label( 'onelink email' ) );
-		$this->assertSame( 'Stripe Link email', $this->token_service->normalize_stripe_link_label( 'stripe link email' ) );
+		$this->assertSame( 'Link email', $this->token_service->normalize_stripe_link_label( 'stripe link email' ) );
+		$this->assertSame( 'Link email', $this->token_service->normalize_stripe_link_label( 'link email' ) );
 		$this->assertSame( 'anything else', $this->token_service->normalize_stripe_link_label( 'anything else' ) );
 	}
 
