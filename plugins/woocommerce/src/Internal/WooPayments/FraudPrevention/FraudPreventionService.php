@@ -52,8 +52,8 @@ class FraudPreventionService {
 	/**
 	 * Returns singleton instance.
 	 *
-	 * @param null $session Session instance.
-	 * @param null $gateway WC_Payment_Gateway_WCPay instance.
+	 * @param \WC_Session|null              $session Session instance.
+	 * @param Gateway|null $gateway WC_Payment_Gateway_WCPay instance.
 	 * @return FraudPreventionService
 	 */
 	public static function get_instance( $session = null, $gateway = null ): self {

@@ -7,7 +7,10 @@
 
 namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Service;
 
+use Automattic\WooCommerce\Utilities\PluginUtil;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Mode;
+use Automattic\WooCommerce\Internal\WooPayments\Service\ExampleService;
 use Automattic\WooCommerce\Internal\WooPayments\Service\ExampleServiceWithDependencies;
 
 /**
@@ -43,5 +46,18 @@ class ExampleServiceWithDependenciesTest extends WooPaymentsUnitTestCase {
 	 */
 	public function test_the_exception_method() {
 		$this->assertFalse( $this->sut->handle_exception() );
+	}
+
+	/**
+	 * Tests the exception method when nothing throws.
+	 */
+	public function test_the_exception_method_without_an_exception() {
+		$sut = new ExampleServiceWithDependencies(
+			$this->createMock( ExampleService::class ),
+			$this->createMock( Mode::class ),
+			$this->createMock( PluginUtil::class )
+		);
+
+		$this->assertNull( $sut->handle_exception() );
 	}
 }

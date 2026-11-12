@@ -684,6 +684,8 @@ class SettingsRestController extends BaseRestController {
 		if ( $request ) {
 			return new WP_REST_Response( [], 200 );
 		}
+
+		return null;
 	}
 
 	/**

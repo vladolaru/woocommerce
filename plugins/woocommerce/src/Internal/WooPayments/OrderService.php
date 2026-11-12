@@ -1163,8 +1163,8 @@ class OrderService {
 	/**
 	 * Set the payment metadata for payment transaction id.
 	 *
-	 * @param  mixed  $order The order.
-	 * @param  string $payment_transaction_id The value to be set.
+	 * @param  mixed       $order The order.
+	 * @param  string|null $payment_transaction_id The value to be set.
 	 *
 	 * @throws OrderNotFoundException
 	 */
@@ -1180,8 +1180,8 @@ class OrderService {
 	/**
 	 * Set the payment metadata for risk level.
 	 *
-	 * @param  mixed  $order      The order.
-	 * @param  string $risk_level The value to be set.
+	 * @param  mixed       $order      The order.
+	 * @param  string|null $risk_level The value to be set.
 	 *
 	 * @throws OrderNotFoundException
 	 */
