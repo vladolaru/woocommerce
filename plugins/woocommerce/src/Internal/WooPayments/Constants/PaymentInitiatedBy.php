@@ -15,6 +15,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Enum used in WCPay\Payment_Information to determine whether a payment was
  * initated by a merchant or a customer.
  *
+ * @method static PaymentInitiatedBy MERCHANT()
+ * @method static PaymentInitiatedBy CUSTOMER()
+ *
  * @phpstan-immutable
  */
 class PaymentInitiatedBy extends BaseConstant {
