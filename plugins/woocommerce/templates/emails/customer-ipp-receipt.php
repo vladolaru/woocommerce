@@ -13,7 +13,18 @@
  * @see https://woocommerce.com/document/template-structure/
  * @package WooCommerce\Payments\Templates\Emails
  * @version 1.0.0
+ *
+ * @var WC_Order                      $order
+ * @var array                         $merchant_settings
+ * @var array                         $charge
+ * @var string                        $email_heading
+ * @var string                        $additional_content
+ * @var bool                          $sent_to_admin
+ * @var bool                          $plain_text
+ * @var EmailIppReceipt $email
  */
+
+use Automattic\WooCommerce\Internal\WooPayments\Emails\EmailIppReceipt;
 
 defined( 'ABSPATH' ) || exit;
 
