@@ -13,6 +13,7 @@ use Automattic\WooCommerce\Internal\WooPayments\Constants\OrderStatus;
 use Automattic\WooCommerce\Internal\WooPayments\Constants\IntentStatus;
 use Automattic\WooCommerce\Internal\WooPayments\Constants\OrderMode;
 use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentMethod;
+use Automattic\WooCommerce\Internal\WooPayments\FraudPrevention\FraudRiskTools;
 use Automattic\WooCommerce\Internal\WooPayments\FraudPrevention\Models\Rule;
 use Automattic\WooCommerce\Internal\WooPayments\Constants\RefundStatus;
 use Automattic\WooCommerce\Internal\WooPayments\Constants\RefundFailureReason;
@@ -1469,6 +1470,40 @@ class OrderServiceTest extends WooPaymentsUnitTestCase {
 				'expected_fraud_outcome'  => Rule::FRAUD_OUTCOME_ALLOW,
 				'expected_fraud_meta_box' => FraudMetaBoxType::ALLOW,
 			],
+		];
+	}
+
+	/**
+	 * A later payment that succeeds without a fraud outcome, like a scheduled renewal retry,
+	 * must not leave the order showing as blocked.
+	 *
+	 * @dataProvider clears_fraud_block_provider
+	 */
+	public function test_payment_without_fraud_outcome_clears_fraud_block( $intent_status ) {
+		$this->order_service->mark_order_blocked_for_fraud(
+			$this->order,
+			'pi_blocked',
+			IntentStatus::CANCELED,
+			[ FraudRiskTools::RULE_AVS_VERIFICATION => Rule::FRAUD_OUTCOME_BLOCK ]
+		);
+		$intent = IntentionHelper::create_intention(
+			[
+				'status'                 => $intent_status,
+				'payment_method_options' => [ 'card' => [ 'request_three_d_secure' => 'automatic' ] ],
+			]
+		);
+
+		$this->order_service->update_order_status_from_intent( $this->order, $intent );
+
+		$this->assertSame( '', $this->order_service->get_fraud_outcome_status_for_order( $this->order ) );
+		$this->assertSame( '', $this->order_service->get_fraud_meta_box_type_for_order( $this->order ) );
+		$this->assertSame( [], $this->order_service->get_fraud_ruleset_results_for_order( $this->order ) );
+	}
+
+	public function clears_fraud_block_provider() {
+		return [
+			'payment_completed'  => [ IntentStatus::SUCCEEDED ],
+			'payment_authorized' => [ IntentStatus::REQUIRES_CAPTURE ],
 		];
 	}
 
