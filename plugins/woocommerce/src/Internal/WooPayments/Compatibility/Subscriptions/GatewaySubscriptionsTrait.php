@@ -18,6 +18,7 @@ use Automattic\WooCommerce\Internal\WooPayments\Exceptions\AddPaymentMethodExcep
 use Automattic\WooCommerce\Internal\WooPayments\Exceptions\OrderNotFoundException;
 use Automattic\WooCommerce\Internal\WooPayments\Logger;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentInformation;
+use Automattic\WooCommerce\Internal\WooPayments\SessionRateLimiter;
 use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentType;
 use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentInitiatedBy;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\AmazonPayDefinition;
@@ -1259,6 +1260,8 @@ trait GatewaySubscriptionsTrait {
 			OrderService::PAYMENT_DETAILS_REMOVED_META_KEY,
 			OrderService::SUPERSEDED_INTENT_IDS_META_KEY,
 			OrderService::SUPERSEDED_PAYMENT_SUCCEEDED_META_KEY,
+			// Declines count against the order they happened on. Copied, they would limit renewals after one decline.
+			SessionRateLimiter::DECLINED_CARD_REGISTRY_META_KEY,
 		];
 	}
 

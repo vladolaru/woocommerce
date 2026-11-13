@@ -12,6 +12,7 @@ use Automattic\WooCommerce\Internal\WooPayments\Constants\OrderStatus;
 use Automattic\WooCommerce\Internal\WooPayments\Constants\IntentStatus;
 use Automattic\WooCommerce\Internal\WooPayments\DuplicatePaymentPreventionService;
 use Automattic\WooCommerce\Internal\WooPayments\DuplicatesDetectionService;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\UpePaymentMethod;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\CardDefinition;
 use Automattic\WooCommerce\Internal\WooPayments\SessionRateLimiter;
@@ -608,6 +609,36 @@ class WC_Payment_Gateway_WCPay_Subscriptions_Process_Payment_Test extends WCPAY_
 		// are tested in WC_Payment_Gateway_WCPay_Subscriptions_Test.
 		$payment_tokens = $order->get_payment_tokens();
 		$this->assertEquals( $this->token->get_id(), end( $payment_tokens ) );
+	}
+
+	public function test_card_change_counts_declines_in_the_session_only() {
+		$order = WC_Helper_Order::create_order( self::USER_ID, 0 );
+
+		$_GET = [ 'change_payment_method' => 10 ];
+
+		$this->mock_wcs_order_contains_subscription( false );
+		WC_Subscriptions::set_wcs_is_subscription(
+			function ( $_unused_order ) {
+				return true;
+			}
+		);
+		$this->mock_wcs_get_subscriptions_for_order( [] );
+
+		$request = $this->mock_wcpay_request( CreateAndConfirmSetupIntention::class );
+		$request->expects( $this->once() )
+			->method( 'format_response' )
+			->willThrowException( new ApiException( 'Your card was declined.', 'card_declined', 402 ) );
+
+		$this->mock_rate_limiter
+			->expects( $this->once() )
+			->method( 'is_limited' )
+			->with( null );
+		$this->mock_rate_limiter
+			->expects( $this->once() )
+			->method( 'bump' )
+			->with( null );
+
+		$this->mock_wcpay_gateway->process_payment( $order->get_id() );
 	}
 
 	public function test_card_is_saved_when_updating_subscription_using_saved_payment_method() {
