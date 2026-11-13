@@ -102,7 +102,7 @@ class Db {
 				'meta_value' => $meta_value, //phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
 			]
 		);
-		if ( $orders && ! empty( $orders ) ) {
+		if ( ! empty( $orders ) ) {
 			return (string) $orders[0]->get_id();
 		}
 		return null;

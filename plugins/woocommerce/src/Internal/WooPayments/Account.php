@@ -2927,7 +2927,7 @@ class Account implements MultiCurrencyAccountInterface {
 		$gateway = WooPayments::get_gateway();
 		// If the gateway is not available, return an empty array.
 		// This should never happen, but better safe than sorry.
-		if ( empty( $gateway ) || ! $gateway instanceof Gateway ) {
+		if ( ! $gateway instanceof Gateway ) {
 			return [];
 		}
 

@@ -327,7 +327,7 @@ class ExpressCheckoutButtonHandler {
 
 		FraudPreventionService::maybe_append_fraud_prevention_token();
 
-		$gateways = WC()->payment_gateways->get_available_payment_gateways();
+		$gateways = WC()->payment_gateways()->get_available_payment_gateways();
 		if ( isset( $gateways['woocommerce_payments'] ) ) {
 			WooPayments::get_wc_payments_checkout()->register_scripts();
 		}
