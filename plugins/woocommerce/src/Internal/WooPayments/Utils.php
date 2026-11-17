@@ -14,6 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 use Automattic\WooCommerce\Internal\WooPayments\Exceptions\{ AmountTooSmallException, ApiException, ConnectionException };
 use Automattic\WooCommerce\Internal\WooPayments\Constants\CountryCode;
 use Automattic\WooCommerce\Internal\WooPayments\Constants\CurrencyCode;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentMethod;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Registry\PaymentMethodDefinitionRegistry;
 use Exception;
 use WC_Order;
@@ -968,6 +969,41 @@ class Utils {
 		}
 
 		return $definition_class::get_limits_per_currency();
+	}
+
+	/**
+	 * Get the selected BNPL methods whose account capability is active.
+	 *
+	 * @param Gateway $gateway WooPayments gateway.
+	 * @return string[] Active BNPL payment method IDs.
+	 */
+	public static function get_active_bnpl_payment_method_ids( Gateway $gateway ): array {
+		$enabled_bnpl_methods = array_intersect(
+			$gateway->get_upe_enabled_payment_method_ids(),
+			PaymentMethod::BNPL_PAYMENT_METHODS
+		);
+
+		if ( [] === $enabled_bnpl_methods ) {
+			return [];
+		}
+
+		$statuses           = $gateway->get_upe_enabled_payment_method_statuses();
+		$capability_key_map = $gateway->get_payment_method_capability_key_map();
+
+		return array_values(
+			array_filter(
+				$enabled_bnpl_methods,
+				static function ( $payment_method_id ) use ( $statuses, $capability_key_map ) {
+					$capability_key = $capability_key_map[ $payment_method_id ] ?? null;
+
+					if ( null === $capability_key ) {
+						return false;
+					}
+
+					return 'active' === ( $statuses[ $capability_key ]['status'] ?? null );
+				}
+			)
+		);
 	}
 
 	/**
