@@ -524,11 +524,11 @@ class WebhookProcessingService {
 		if ( $this->skip_superseded_attempt(
 			$order,
 			$event_object,
-			! $order->is_paid()
+			! $this->holds_a_payment( $order )
 				/* translators: %1: the ID of a WooPayments payment. */
 				? __( 'A WooPayments payment <code>%1$s</code> was authorized after this order was switched to another payment method, so the order was not updated. The authorization was not captured and expires on its own.', 'woocommerce' )
 				/* translators: %1: the ID of a WooPayments payment. */
-				: __( 'A WooPayments payment <code>%1$s</code> was authorized after this order was paid with another payment method, so the order was not updated. The authorization was not captured and expires on its own.', 'woocommerce' )
+				: __( 'A WooPayments payment <code>%1$s</code> was authorized after this order was paid with another payment, so the order was not updated. The authorization was not captured and expires on its own.', 'woocommerce' )
 		) ) {
 			return;
 		}
@@ -750,11 +750,11 @@ class WebhookProcessingService {
 		if ( $this->skip_superseded_attempt(
 			$order,
 			$event_object,
-			! $order->is_paid()
+			! $this->holds_a_payment( $order )
 				/* translators: %1: the ID of a WooPayments payment, %2: the ID of its charge. */
 				? __( 'A WooPayments payment <code>%1$s</code> (charge <code>%2$s</code>) succeeded after this order was switched to another payment method, so the order was not updated. If that payment method has paid or authorized this order, refund this payment. If not, this is the only payment for this order: keep or refund it.', 'woocommerce' )
 				/* translators: %1: the ID of a WooPayments payment, %2: the ID of its charge. */
-				: __( 'A WooPayments payment <code>%1$s</code> (charge <code>%2$s</code>) succeeded after this order was paid with another payment method, so the order was not updated. Check whether the payment needs a refund.', 'woocommerce' ),
+				: __( 'A WooPayments payment <code>%1$s</code> (charge <code>%2$s</code>) succeeded after this order was paid with another payment, so the order was not updated. Check whether the payment needs a refund.', 'woocommerce' ),
 			$charge_id
 		) ) {
 			$order->update_meta_data( OrderService::SUPERSEDED_PAYMENT_SUCCEEDED_META_KEY, $intent_id );
@@ -1219,6 +1219,23 @@ class WebhookProcessingService {
 	 */
 	private function has_webhook_property( $items, $key ) {
 		return isset( $items[ $key ] );
+	}
+
+	/**
+	 * Whether the order holds a payment, which picks the note for a WooPayments attempt from before another
+	 * gateway took the order over.
+	 *
+	 * WooCommerce counts an order as paid once it is processing or completed. A later WooPayments payment
+	 * authorized with manual capture leaves the order on hold instead, and the note must still name that
+	 * payment rather than the switch to another payment method.
+	 *
+	 * @param WC_Order $order The order.
+	 *
+	 * @return bool
+	 */
+	private function holds_a_payment( WC_Order $order ): bool {
+		return $order->is_paid()
+			|| in_array( (string) $order->get_meta( OrderService::INTENTION_STATUS_META_KEY ), [ IntentStatus::SUCCEEDED, IntentStatus::REQUIRES_CAPTURE ], true );
 	}
 
 	/**
