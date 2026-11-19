@@ -7,9 +7,13 @@
 
 namespace Automattic\WooCommerce\Internal\WooPayments;
 
+use Automattic\WooCommerce\Internal\WooPayments\Constants\IntentStatus;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\OrderMode;
 use Automattic\WooCommerce\Internal\WooPayments\Migrations\RemediateCanceledAuthFees;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\HttpInterface;
 use Exception;
+use WC_Abstract_Order;
+use WC_Order;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -115,7 +119,7 @@ class Status {
 					'button'   => __( 'Delete', 'woocommerce-payments' ),
 					'desc'     => sprintf(
 						/* translators: %s: WooPayments */
-						__( '<strong class="red">Note:</strong> This option deletes all test mode orders placed via %s. Orders placed via other gateways will not be affected. Use with caution, as this action cannot be undone.', 'woocommerce-payments' ),
+						__( '<strong class="red">Note:</strong> This option deletes test mode orders whose %s payment succeeded, was authorized, or is still processing. Orders with only failed or abandoned attempts and orders placed via other gateways will not be affected. Use with caution, as this action cannot be undone.', 'woocommerce-payments' ),
 						'WooPayments'
 					),
 					'callback' => [ $this, 'delete_test_orders' ],
@@ -146,9 +150,10 @@ class Status {
 	}
 
 	/**
-	 * Deletes all test orders created with WooPayments.
+	 * Deletes test orders with an accepted WooPayments payment.
 	 *
-	 * Test orders are identified by the '_wcpay_mode' meta key with value 'test'.
+	 * Keeps ambiguous orders: a failed test attempt can leave its mode and even its gateway
+	 * on an order subsequently paid through another gateway.
 	 *
 	 * @return string Success or error message.
 	 */
@@ -170,6 +175,8 @@ class Status {
 					'return'     => 'objects',
 				]
 			);
+
+			$test_orders = array_filter( $test_orders, [ $this, 'is_deletable_test_order' ] );
 
 			if ( empty( $test_orders ) ) {
 				return __( 'No test orders found.', 'woocommerce-payments' );
@@ -200,6 +207,27 @@ class Status {
 				$e->getMessage()
 			);
 		}
+	}
+
+	/**
+	 * Checks that a test-mode attempt is still the order's accepted WooPayments payment.
+	 *
+	 * @param WC_Abstract_Order $order Order being considered for permanent deletion.
+	 * @return bool
+	 */
+	private function is_deletable_test_order( WC_Abstract_Order $order ): bool {
+		if ( ! $order instanceof WC_Order ) {
+			return false;
+		}
+
+		$gateway   = $order->get_payment_method();
+		$intent_id = $order->get_meta( OrderService::INTENT_ID_META_KEY );
+
+		return OrderMode::TEST === $order->get_meta( OrderService::WCPAY_MODE_META_KEY )
+			&& ( Gateway::GATEWAY_ID === $gateway || 0 === strpos( $gateway, Gateway::GATEWAY_ID . '_' ) )
+			&& '' !== $intent_id
+			&& $intent_id === $order->get_transaction_id()
+			&& in_array( $order->get_meta( OrderService::INTENTION_STATUS_META_KEY ), IntentStatus::AUTHORIZED_STATUSES, true );
 	}
 
 	/**
