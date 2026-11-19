@@ -18,6 +18,7 @@ use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
 use Automattic\WooCommerce\Internal\WooPayments\Logger;
 use Automattic\WooCommerce\Internal\WooPayments\Constants\OrderStatus;
 use Automattic\WooCommerce\Internal\WooPayments\Constants\IntentStatus;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\OrderMode;
 use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentMethod;
 use Automattic\WooCommerce\Internal\WooPayments\CustomerService;
 use Automattic\WooCommerce\Internal\WooPayments\Gateway;
@@ -226,6 +227,9 @@ class OrdersRestController extends BaseRestController {
 			// Update the order: set the payment method and attach intent attributes.
 			$order->set_payment_method( Gateway::GATEWAY_ID );
 			$order->set_payment_method_title( __( 'WooCommerce In-Person Payments', 'woocommerce' ) );
+			// An earlier online attempt can leave the other mode on the order. The intent was just fetched
+			// in the store's mode, and attaching it saves the order.
+			$order->update_meta_data( OrderService::WCPAY_MODE_META_KEY, WooPayments::mode()->is_test() ? OrderMode::TEST : OrderMode::PRODUCTION );
 			$this->order_service->attach_intent_info_to_order( $order, $intent );
 
 			$this->order_service->update_order_status_from_intent( $order, $intent );
