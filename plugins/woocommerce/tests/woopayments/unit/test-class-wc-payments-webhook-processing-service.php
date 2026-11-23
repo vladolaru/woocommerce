@@ -274,6 +274,12 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 		WooPayments::mode()->live();
 	}
 
+	public function tear_down() {
+		as_unschedule_all_actions( 'wcpay_add_fee_breakdown_to_order_notes' );
+		as_unschedule_all_actions( 'wcpay_add_fee_breakdown_to_order_notes_fallback' );
+		parent::tear_down();
+	}
+
 	/**
 	 * Test processing a webhook that requires no action.
 	 */
@@ -890,6 +896,31 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 		$this->assertSame( 'ch_late_payment', $order->get_meta( '_charge_id' ) );
 		$this->assertSame( 'processing', $order->get_status() );
 		$this->assertStringNotContainsString( 'needs a refund', $this->get_order_notes_text( $order ) );
+	}
+
+	/**
+	 * The webhook writes the Amazon Pay Fee details note: the platform forwards it after the fee refund.
+	 */
+	public function test_payment_intent_succeeded_adds_the_amazon_pay_fee_details_note() {
+		$order = $this->create_order_settled_with_another_payment( OrderStatus::PENDING, IntentStatus::SUCCEEDED, '' );
+		$order->set_payment_method( Gateway::GATEWAY_ID . '_' . PaymentMethod::AMAZON_PAY );
+		$order->save();
+		$this->set_up_late_payment_intent_succeeded( $order, time() );
+		$scheduled = time();
+
+		$this->webhook_processing_service->process( $this->event_body );
+
+		$note_job = as_next_scheduled_action(
+			'wcpay_add_fee_breakdown_to_order_notes',
+			[
+				'order_id'     => $order->get_id(),
+				'intent_id'    => self::LATE_INTENT_ID,
+				'is_test_mode' => WooPayments::mode()->is_test(),
+			],
+			'woocommerce_payments'
+		);
+		$this->assertNotFalse( $note_job );
+		$this->assertLessThan( $scheduled + 3600, $note_job );
 	}
 
 	/**
