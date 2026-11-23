@@ -684,7 +684,8 @@ class Admin {
 			'all'
 		);
 
-		WooPayments::register_script_with_dependencies( 'WCPAY_ADMIN_SETTINGS', 'dist/settings' );
+		// wp-api-request defines wpApiSettings, whose REST nonce the store logo previews need.
+		WooPayments::register_script_with_dependencies( 'WCPAY_ADMIN_SETTINGS', 'dist/settings', [ 'wp-api-request' ] );
 		wp_add_inline_script(
 			'WCPAY_ADMIN_SETTINGS',
 			new WooPaymentsPaymentMethodDefinitions(),
