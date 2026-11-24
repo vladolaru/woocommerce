@@ -5,6 +5,7 @@
  * @package WooCommerce\Payments\Tests
  */
 
+use Automattic\WooCommerce\Blocks\Payments\PaymentMethodRegistry;
 use Automattic\WooCommerce\Internal\WooPayments\BlocksPaymentMethod;
 use Automattic\WooCommerce\Internal\WooPayments\Features;
 
@@ -32,6 +33,15 @@ class WC_Payments_Blocks_Payment_Method_Test extends WCPAY_UnitTestCase {
 		delete_option( Features::STRIPE_JS_DAHLIA_FLAG_NAME );
 
 		parent::tear_down();
+	}
+
+	public function test_registers_under_gateway_id_before_initialize() {
+		$registry = new PaymentMethodRegistry();
+
+		$registry->register( new BlocksPaymentMethod() );
+
+		$this->assertTrue( $registry->is_registered( 'woocommerce_payments' ) );
+		$this->assertFalse( $registry->is_registered( '' ) );
 	}
 
 	/**
