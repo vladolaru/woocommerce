@@ -17,6 +17,13 @@ use Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPayUtilities;
  */
 class BlocksPaymentMethod extends AbstractPaymentMethodType {
 	/**
+	 * Set here, not in initialize(): the registry reads the name before calling initialize().
+	 *
+	 * @var string
+	 */
+	protected $name = Gateway::GATEWAY_ID;
+
+	/**
 	 * The gateway instance.
 	 *
 	 * @var Gateway
@@ -34,7 +41,6 @@ class BlocksPaymentMethod extends AbstractPaymentMethodType {
 	 * Initializes the class.
 	 */
 	public function initialize() {
-		$this->name                 = Gateway::GATEWAY_ID;
 		$this->gateway              = WooPayments::get_gateway();
 		$this->wc_payments_checkout = WooPayments::get_wc_payments_checkout();
 	}
