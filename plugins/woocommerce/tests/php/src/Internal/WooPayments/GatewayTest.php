@@ -5928,7 +5928,7 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 
 		$this->mock_rate_limiter
 			->expects( $this->once() )
-			->method( 'is_limited' )
+			->method( 'is_limited_or_reserve' )
 			->willReturn( false );
 
 		$mock_order_service = $this->getMockBuilder( \Automattic\WooCommerce\Internal\WooPayments\OrderService::class )
@@ -5999,7 +5999,7 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 
 		$this->mock_rate_limiter
 			->expects( $this->once() )
-			->method( 'is_limited' )
+			->method( 'is_limited_or_reserve' )
 			->willReturn( false );
 
 		$mock_order_service = $this->getMockBuilder( \Automattic\WooCommerce\Internal\WooPayments\OrderService::class )
@@ -6072,7 +6072,7 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 
 		$this->mock_rate_limiter
 			->expects( $this->once() )
-			->method( 'is_limited' )
+			->method( 'is_limited_or_reserve' )
 			->willReturn( false );
 
 		$mock_order_service = $this->getMockBuilder( \Automattic\WooCommerce\Internal\WooPayments\OrderService::class )
@@ -6327,7 +6327,7 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 
 		$this->mock_rate_limiter
 			->expects( $this->once() )
-			->method( 'is_limited' )
+			->method( 'is_limited_or_reserve' )
 			->willReturn( false );
 
 		$mock_wcpay_gateway = $this->get_partial_mock_for_gateway( [ 'prepare_payment_information', 'process_payment_for_order' ] );
@@ -6358,7 +6358,7 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 
 		$this->mock_rate_limiter
 			->expects( $this->once() )
-			->method( 'is_limited' )
+			->method( 'is_limited_or_reserve' )
 			->willReturn( false );
 
 		$mock_wcpay_gateway = $this->get_partial_mock_for_gateway( [ 'prepare_payment_information', 'process_payment_for_order' ] );
@@ -6390,7 +6390,7 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 
 		$this->mock_rate_limiter
 			->expects( $this->once() )
-			->method( 'is_limited' )
+			->method( 'is_limited_or_reserve' )
 			->willReturn( false );
 
 		$mock_wcpay_gateway = $this->get_partial_mock_for_gateway( [ 'prepare_payment_information', 'process_payment_for_order' ] );
@@ -6954,7 +6954,7 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 
 		$this->mock_rate_limiter
 			->expects( $this->once() )
-			->method( 'is_limited' )
+			->method( 'is_limited_or_reserve' )
 			->willReturn( true );
 
 		wc_clear_notices();
@@ -6979,8 +6979,14 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 
 		$this->mock_rate_limiter
 			->expects( $this->once() )
-			->method( 'is_limited' )
+			->method( 'is_limited_or_reserve' )
 			->willReturn( true );
+		$this->mock_rate_limiter
+			->expects( $this->never() )
+			->method( 'bump' );
+		$this->mock_rate_limiter
+			->expects( $this->once() )
+			->method( 'release' );
 
 		try {
 			$this->card_gateway->process_payment( $order->get_id() );
@@ -6989,6 +6995,65 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 			$this->assertEquals( 'Your payment was not processed.', $e->getMessage() );
 			$this->assertEquals( 'Automattic\WooCommerce\Internal\WooPayments\Exceptions\RateLimiterEnabledException', get_class( $e->getPrevious() ) );
 		}
+	}
+
+	public function test_process_payment_releases_the_reserved_attempt_when_the_payment_is_not_declined() {
+		$order = OrderHelper::create_order();
+
+		$this->get_fraud_prevention_service_mock()
+			->method( 'is_enabled' )
+			->willReturn( false );
+
+		$this->mock_rate_limiter
+			->method( 'is_limited_or_reserve' )
+			->willReturn( false );
+		$this->mock_rate_limiter
+			->expects( $this->never() )
+			->method( 'bump' );
+		$this->mock_rate_limiter
+			->expects( $this->once() )
+			->method( 'release' );
+
+		$mock_wcpay_gateway = $this->get_partial_mock_for_gateway( [ 'prepare_payment_information', 'process_payment_for_order' ] );
+		$mock_wcpay_gateway
+			->method( 'process_payment_for_order' )
+			->willReturn(
+				[
+					'result'   => 'success',
+					'redirect' => 'https://example.com/order-received',
+				]
+			);
+
+		$result = $mock_wcpay_gateway->process_payment( $order->get_id() );
+
+		$this->assertSame( 'success', $result['result'] );
+	}
+
+	public function test_process_payment_releases_the_reserved_attempt_when_the_payment_fails_without_a_decline() {
+		$order = OrderHelper::create_order();
+
+		$this->get_fraud_prevention_service_mock()
+			->method( 'is_enabled' )
+			->willReturn( false );
+
+		$this->mock_rate_limiter
+			->method( 'is_limited_or_reserve' )
+			->willReturn( false );
+		$this->mock_rate_limiter
+			->expects( $this->never() )
+			->method( 'bump' );
+		$this->mock_rate_limiter
+			->expects( $this->once() )
+			->method( 'release' );
+
+		$mock_wcpay_gateway = $this->get_partial_mock_for_gateway( [ 'prepare_payment_information', 'process_payment_for_order' ] );
+		$mock_wcpay_gateway
+			->method( 'process_payment_for_order' )
+			->willThrowException( new ApiException( 'Error: something went wrong on our end.', 'processing_error', 500 ) );
+
+		$result = $mock_wcpay_gateway->process_payment( $order->get_id() );
+
+		$this->assertSame( 'fail', $result['result'] );
 	}
 
 	public function test_process_payment_returns_correct_redirect() {

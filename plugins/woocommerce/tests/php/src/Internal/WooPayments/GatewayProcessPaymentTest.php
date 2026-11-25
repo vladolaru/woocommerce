@@ -762,10 +762,25 @@ class GatewayProcessPaymentTest extends WooPaymentsUnitTestCase {
 	public function test_failed_transaction_rate_limiter_bumped( $expected_notice, $error_code, $raw_message ) {
 		$order = OrderHelper::create_order();
 
+		// The decline keeps the reserved attempt, so bump() must run before the attempt is released.
+		$calls = [];
 		$this->mock_rate_limiter
 			->expects( $this->once() )
 			->method( 'bump' )
-			->with( $this->callback( $this->is_order( $order->get_id() ) ) );
+			->with( $this->callback( $this->is_order( $order->get_id() ) ) )
+			->willReturnCallback(
+				function () use ( &$calls ) {
+					$calls[] = 'bump';
+				}
+			);
+		$this->mock_rate_limiter
+			->expects( $this->once() )
+			->method( 'release' )
+			->willReturnCallback(
+				function () use ( &$calls ) {
+					$calls[] = 'release';
+				}
+			);
 
 		$this->mock_customer_service
 			->expects( $this->once() )
@@ -794,6 +809,7 @@ class GatewayProcessPaymentTest extends WooPaymentsUnitTestCase {
 		$error_notices = WC()->session->get( 'wc_notices' );
 		$this->assertNotEmpty( $error_notices );
 		$this->assertEquals( $expected_notice, $error_notices['error'][0]['notice'] );
+		$this->assertSame( [ 'bump', 'release' ], $calls );
 	}
 
 	public function rate_limiter_error_code_provider() {
@@ -858,7 +874,7 @@ class GatewayProcessPaymentTest extends WooPaymentsUnitTestCase {
 		// Arrange: Rate limiter is limited.
 		$this->mock_rate_limiter
 			->expects( $this->once() )
-			->method( 'is_limited' )
+			->method( 'is_limited_or_reserve' )
 			->with( $this->callback( $this->is_order( $order->get_id() ) ) )
 			->willReturn( true );
 

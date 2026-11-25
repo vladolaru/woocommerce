@@ -643,7 +643,7 @@ class GatewaySubscriptionsProcessPaymentTest extends WooPaymentsUnitTestCase {
 
 		$this->mock_rate_limiter
 			->expects( $this->once() )
-			->method( 'is_limited' )
+			->method( 'is_limited_or_reserve' )
 			->with( null );
 		$this->mock_rate_limiter
 			->expects( $this->once() )
