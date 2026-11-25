@@ -373,7 +373,7 @@ class Gateway extends WC_Payment_Gateway_CC {
 	/**
 	 * Session_Rate_Limiter instance for limiting failed transactions.
 	 *
-	 * @var SessionRateLimiter
+	 * @var SessionRateLimiter|null
 	 */
 	protected $failed_transaction_rate_limiter;
 
@@ -1551,7 +1551,9 @@ class Gateway extends WC_Payment_Gateway_CC {
 				}
 			}
 
-			if ( $this->failed_transaction_rate_limiter->is_limited( $rate_limited_order ) ) {
+			// Reserves an attempt: bump() keeps it for a decline, and the `finally` below releases it otherwise. If the
+			// request exits first, as a card change that needs 3DS does, the limiter releases it at shutdown.
+			if ( $this->failed_transaction_rate_limiter->is_limited_or_reserve( $rate_limited_order ) ) {
 				throw new RateLimiterEnabledException(
 					__( 'Your payment was not processed.', 'woocommerce' ),
 					'rate_limiter_enabled'
@@ -1789,6 +1791,10 @@ class Gateway extends WC_Payment_Gateway_CC {
 				'result'   => 'fail',
 				'redirect' => '',
 			];
+		} finally {
+			if ( $this->failed_transaction_rate_limiter ) {
+				$this->failed_transaction_rate_limiter->release();
+			}
 		}
 	}
 
