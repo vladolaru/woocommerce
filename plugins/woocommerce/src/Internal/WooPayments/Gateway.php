@@ -32,7 +32,6 @@ use Automattic\WooCommerce\Internal\WooPayments\Exceptions\{AddPaymentMethodExce
 	ApiException,
 	InvalidAddressException,
 	FraudPreventionEnabledException,
-	InvalidPhoneNumberException,
 	RateLimiterEnabledException,
 	OrderIdMismatchException,
 	OrderNotFoundException};
@@ -1533,12 +1532,6 @@ class Gateway extends WC_Payment_Gateway_CC {
 				);
 			}
 
-			if ( 20 < strlen( $order->get_billing_phone() ) ) {
-				throw new InvalidPhoneNumberException(
-					__( 'Invalid phone number.', 'woocommerce' ),
-					'invalid_phone_number'
-				);
-			}
 			// Check if session exists and we're currently not processing a WooPay request before
 			// instantiating `Fraud_Prevention_Service`.
 			//
