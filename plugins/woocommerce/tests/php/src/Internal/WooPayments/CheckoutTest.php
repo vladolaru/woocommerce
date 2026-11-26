@@ -9,11 +9,13 @@ namespace Automattic\WooCommerce\Tests\Internal\WooPayments;
 
 use Automattic\WooCommerce\Internal\WooPayments\Checkout;
 use PHPUnit\Framework\MockObject\MockObject;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CountryCode;
 use Automattic\WooCommerce\Internal\WooPayments\Constants\CurrencyCode;
 use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentMethod;
 use Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPayUtilities;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\UpePaymentMethod;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\CardDefinition;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\KlarnaDefinition;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\BancontactDefinition;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\EpsDefinition;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\IdealDefinition;
@@ -127,6 +129,7 @@ class CheckoutTest extends WC_Unit_Test_Case {
 					'get_icon_url',
 					'get_payment_method_ids_enabled_at_checkout',
 					'get_payment_method_ids_enabled_at_checkout_filtered_by_fees',
+					'get_payment_method_ids_enabled_at_checkout_ignoring_amount_limits',
 					'is_subscription_item_in_cart',
 					'wc_payments_get_payment_method_by_id',
 					'display_gateway_html',
@@ -333,7 +336,7 @@ class CheckoutTest extends WC_Unit_Test_Case {
 	private function stub_enabled_payment_methods() {
 		$this->mock_wcpay_gateway
 			->expects( $this->any() )
-			->method( 'get_payment_method_ids_enabled_at_checkout' )
+			->method( 'get_payment_method_ids_enabled_at_checkout_ignoring_amount_limits' )
 			->willReturn( [] );
 	}
 
@@ -539,7 +542,7 @@ class CheckoutTest extends WC_Unit_Test_Case {
 
 		$this->mock_wcpay_gateway
 			->expects( $this->any() )
-			->method( 'get_payment_method_ids_enabled_at_checkout' )
+			->method( 'get_payment_method_ids_enabled_at_checkout_ignoring_amount_limits' )
 			->willReturn( [] );
 
 		$this->mock_wcpay_gateway
@@ -564,7 +567,7 @@ class CheckoutTest extends WC_Unit_Test_Case {
 
 		$this->mock_wcpay_gateway
 			->expects( $this->any() )
-			->method( 'get_payment_method_ids_enabled_at_checkout' )
+			->method( 'get_payment_method_ids_enabled_at_checkout_ignoring_amount_limits' )
 			->willReturn( [] );
 
 		$this->mock_wcpay_gateway
@@ -590,7 +593,7 @@ class CheckoutTest extends WC_Unit_Test_Case {
 
 		$this->mock_wcpay_gateway
 			->expects( $this->any() )
-			->method( 'get_payment_method_ids_enabled_at_checkout' )
+			->method( 'get_payment_method_ids_enabled_at_checkout_ignoring_amount_limits' )
 			->willReturn( [] );
 
 		$this->mock_wcpay_gateway
@@ -613,7 +616,7 @@ class CheckoutTest extends WC_Unit_Test_Case {
 	public function test_display_gateway_html_called() {
 			$this->mock_wcpay_gateway
 				->expects( $this->any() )
-				->method( 'get_payment_method_ids_enabled_at_checkout' )
+				->method( 'get_payment_method_ids_enabled_at_checkout_ignoring_amount_limits' )
 				->willReturn( [] );
 
 		$this->mock_wcpay_gateway
@@ -626,7 +629,7 @@ class CheckoutTest extends WC_Unit_Test_Case {
 	public function test_is_woopay_enabled_when_should_enable_woopay_and_enable_it_on_cart_or_checkout() {
 		$this->mock_wcpay_gateway
 			->expects( $this->any() )
-			->method( 'get_payment_method_ids_enabled_at_checkout' )
+			->method( 'get_payment_method_ids_enabled_at_checkout_ignoring_amount_limits' )
 			->willReturn( [] );
 
 		$this->mock_woopay_utilities->method( 'should_enable_woopay' )->willReturn( true );
@@ -639,7 +642,7 @@ class CheckoutTest extends WC_Unit_Test_Case {
 	public function test_is_woopay_enabled_false_when_should_not_enable_woopay() {
 		$this->mock_wcpay_gateway
 			->expects( $this->any() )
-			->method( 'get_payment_method_ids_enabled_at_checkout' )
+			->method( 'get_payment_method_ids_enabled_at_checkout_ignoring_amount_limits' )
 			->willReturn( [] );
 
 		$this->mock_woopay_utilities->method( 'should_enable_woopay' )->willReturn( false );
@@ -652,7 +655,7 @@ class CheckoutTest extends WC_Unit_Test_Case {
 	public function test_is_woopay_enabled_false_when_should_enable_woopay_but_not_enable_it_on_cart_or_checkout() {
 		$this->mock_wcpay_gateway
 			->expects( $this->any() )
-			->method( 'get_payment_method_ids_enabled_at_checkout' )
+			->method( 'get_payment_method_ids_enabled_at_checkout_ignoring_amount_limits' )
 			->willReturn( [] );
 
 		$this->mock_woopay_utilities->method( 'should_enable_woopay' )->willReturn( true );
@@ -665,7 +668,7 @@ class CheckoutTest extends WC_Unit_Test_Case {
 	public function test_return_icon_url() {
 		$this->mock_wcpay_gateway
 			->expects( $this->any() )
-			->method( 'get_payment_method_ids_enabled_at_checkout' )
+			->method( 'get_payment_method_ids_enabled_at_checkout_ignoring_amount_limits' )
 			->willReturn( [] );
 
 		$this->mock_wcpay_gateway
@@ -681,7 +684,7 @@ class CheckoutTest extends WC_Unit_Test_Case {
 	public function test_force_network_saved_cards_enabled_when_should_use_stripe_platform() {
 		$this->mock_wcpay_gateway
 			->expects( $this->any() )
-			->method( 'get_payment_method_ids_enabled_at_checkout' )
+			->method( 'get_payment_method_ids_enabled_at_checkout_ignoring_amount_limits' )
 			->willReturn( [] );
 
 		$this->mock_wcpay_gateway
@@ -695,7 +698,7 @@ class CheckoutTest extends WC_Unit_Test_Case {
 	public function test_force_network_saved_cards_disabled_when_should_not_use_stripe_platform() {
 		$this->mock_wcpay_gateway
 			->expects( $this->any() )
-			->method( 'get_payment_method_ids_enabled_at_checkout' )
+			->method( 'get_payment_method_ids_enabled_at_checkout_ignoring_amount_limits' )
 			->willReturn( [] );
 
 		$this->mock_wcpay_gateway
@@ -714,7 +717,7 @@ class CheckoutTest extends WC_Unit_Test_Case {
 		$dark_icon_url = 'test-dark-icon-url';
 		$this->mock_wcpay_gateway
 			->expects( $this->any() )
-			->method( 'get_payment_method_ids_enabled_at_checkout' )
+			->method( 'get_payment_method_ids_enabled_at_checkout_ignoring_amount_limits' )
 			->willReturn( [ 'card', 'link' ] );
 
 		$this->mock_wcpay_gateway
@@ -821,7 +824,7 @@ class CheckoutTest extends WC_Unit_Test_Case {
 
 		$this->mock_wcpay_gateway
 			->expects( $this->any() )
-			->method( 'get_payment_method_ids_enabled_at_checkout' )
+			->method( 'get_payment_method_ids_enabled_at_checkout_ignoring_amount_limits' )
 			->willReturn(
 				[
 					$payment_method_id,
@@ -860,7 +863,7 @@ class CheckoutTest extends WC_Unit_Test_Case {
 
 		$this->mock_wcpay_gateway
 			->expects( $this->any() )
-			->method( 'get_payment_method_ids_enabled_at_checkout' )
+			->method( 'get_payment_method_ids_enabled_at_checkout_ignoring_amount_limits' )
 			->willReturn(
 				[
 					PaymentMethod::CARD,
@@ -889,7 +892,7 @@ class CheckoutTest extends WC_Unit_Test_Case {
 
 			$this->mock_wcpay_gateway
 				->expects( $this->any() )
-				->method( 'get_payment_method_ids_enabled_at_checkout' )
+				->method( 'get_payment_method_ids_enabled_at_checkout_ignoring_amount_limits' )
 				->willReturn(
 					[
 						PaymentMethod::CARD,
@@ -918,7 +921,7 @@ class CheckoutTest extends WC_Unit_Test_Case {
 
 			$this->mock_wcpay_gateway
 				->expects( $this->any() )
-				->method( 'get_payment_method_ids_enabled_at_checkout' )
+				->method( 'get_payment_method_ids_enabled_at_checkout_ignoring_amount_limits' )
 				->willReturn(
 					[
 						PaymentMethod::CARD,
@@ -969,7 +972,7 @@ class CheckoutTest extends WC_Unit_Test_Case {
 			->willReturn( $country );
 
 		$this->mock_wcpay_gateway
-			->method( 'get_payment_method_ids_enabled_at_checkout' )
+			->method( 'get_payment_method_ids_enabled_at_checkout_ignoring_amount_limits' )
 			->willReturn( [ 'card' ] );
 
 		$this->mock_wcpay_gateway
@@ -990,19 +993,19 @@ class CheckoutTest extends WC_Unit_Test_Case {
 	}
 
 	/**
-	 * Tests that get_enabled_payment_method_config uses get_payment_method_ids_enabled_at_checkout
-	 * which filters payment methods by currency. This ensures Link is only available for USD and GBP.
+	 * Tests that get_enabled_payment_method_config uses get_payment_method_ids_enabled_at_checkout_ignoring_amount_limits,
+	 * which still filters payment methods by currency. This ensures Link is only available for USD and GBP.
 	 */
 	public function test_get_enabled_payment_method_config_uses_currency_filtered_payment_methods() {
 		$this->mock_wcpay_account
 			->method( 'get_account_country' )
 			->willReturn( 'US' );
 
-		// Simulate that get_payment_method_ids_enabled_at_checkout returns only 'card'
+		// Simulate that get_payment_method_ids_enabled_at_checkout_ignoring_amount_limits returns only 'card'
 		// (because Link would be filtered out for currencies other than USD and GBP).
 		$this->mock_wcpay_gateway
 			->expects( $this->once() )
-			->method( 'get_payment_method_ids_enabled_at_checkout' )
+			->method( 'get_payment_method_ids_enabled_at_checkout_ignoring_amount_limits' )
 			->willReturn( [ 'card' ] );
 
 		$card_pm = new UpePaymentMethod( $this->mock_token_service, CardDefinition::class );
@@ -1014,10 +1017,41 @@ class CheckoutTest extends WC_Unit_Test_Case {
 
 		$config = $this->system_under_test->get_enabled_payment_method_config();
 
-		// Link should not be in the config because get_payment_method_ids_enabled_at_checkout
+		// Link should not be in the config because get_payment_method_ids_enabled_at_checkout_ignoring_amount_limits
 		// filters it out based on currency.
 		$this->assertArrayHasKey( 'card', $config );
 		$this->assertArrayNotHasKey( 'link', $config );
+	}
+
+	public function test_get_enabled_payment_method_config_includes_methods_outside_their_amount_limits() {
+		$this->mock_wcpay_account
+			->method( 'get_account_country' )
+			->willReturn( CountryCode::GERMANY );
+
+		// Klarna is over its limit for this cart, so only the list that ignores amount limits has it.
+		$this->mock_wcpay_gateway
+			->expects( $this->never() )
+			->method( 'get_payment_method_ids_enabled_at_checkout' );
+		$this->mock_wcpay_gateway
+			->method( 'get_payment_method_ids_enabled_at_checkout_ignoring_amount_limits' )
+			->willReturn( [ PaymentMethod::CARD, PaymentMethod::KLARNA ] );
+
+		$payment_methods = [
+			PaymentMethod::CARD   => new UpePaymentMethod( $this->mock_token_service, CardDefinition::class ),
+			PaymentMethod::KLARNA => new UpePaymentMethod( $this->mock_token_service, KlarnaDefinition::class ),
+		];
+		$this->mock_wcpay_gateway
+			->method( 'wc_payments_get_payment_method_by_id' )
+			->willReturnCallback(
+				static function ( $payment_method_id ) use ( $payment_methods ) {
+					return $payment_methods[ $payment_method_id ] ?? false;
+				}
+			);
+
+		$config = $this->system_under_test->get_enabled_payment_method_config();
+
+		$this->assertSame( [ 'card', 'klarna' ], array_keys( $config ) );
+		$this->assertSame( 'woocommerce_payments_klarna', $config['klarna']['gatewayId'] );
 	}
 
 	public function test_add_payment_methods_config_to_fragments_returns_unchanged_when_payment_fragment_missing() {
@@ -1037,7 +1071,7 @@ class CheckoutTest extends WC_Unit_Test_Case {
 
 		$this->mock_wcpay_gateway
 			->expects( $this->any() )
-			->method( 'get_payment_method_ids_enabled_at_checkout' )
+			->method( 'get_payment_method_ids_enabled_at_checkout_ignoring_amount_limits' )
 			->willReturn( [ 'card' ] );
 
 		$card_pm = new UpePaymentMethod( $this->mock_token_service, CardDefinition::class );
@@ -1074,7 +1108,7 @@ class CheckoutTest extends WC_Unit_Test_Case {
 
 		$this->mock_wcpay_gateway
 			->expects( $this->any() )
-			->method( 'get_payment_method_ids_enabled_at_checkout' )
+			->method( 'get_payment_method_ids_enabled_at_checkout_ignoring_amount_limits' )
 			->willReturn( [] );
 
 		$this->mock_wcpay_gateway->update_option( 'express_checkout_in_payment_methods', 'yes' );
@@ -1090,7 +1124,7 @@ class CheckoutTest extends WC_Unit_Test_Case {
 	public function test_payment_fields_js_config_includes_is_express_checkout_in_payment_methods_enabled_false_when_option_is_no() {
 		$this->mock_wcpay_gateway
 			->expects( $this->any() )
-			->method( 'get_payment_method_ids_enabled_at_checkout' )
+			->method( 'get_payment_method_ids_enabled_at_checkout_ignoring_amount_limits' )
 			->willReturn( [] );
 
 		$this->mock_wcpay_gateway->update_option( 'express_checkout_in_payment_methods', 'no' );
@@ -1106,7 +1140,7 @@ class CheckoutTest extends WC_Unit_Test_Case {
 
 		$this->mock_wcpay_gateway
 			->expects( $this->any() )
-			->method( 'get_payment_method_ids_enabled_at_checkout' )
+			->method( 'get_payment_method_ids_enabled_at_checkout_ignoring_amount_limits' )
 			->willReturn( [] );
 
 		$this->mock_wcpay_gateway->update_option( 'express_checkout_in_payment_methods', 'yes' );
@@ -1128,7 +1162,7 @@ class CheckoutTest extends WC_Unit_Test_Case {
 
 		$this->mock_wcpay_gateway
 			->expects( $this->any() )
-			->method( 'get_payment_method_ids_enabled_at_checkout' )
+			->method( 'get_payment_method_ids_enabled_at_checkout_ignoring_amount_limits' )
 			->willReturn( [ 'card' ] );
 
 		// Set up payment gateway map so is_payment_request_enabled() returns true.
@@ -1219,7 +1253,7 @@ class CheckoutTest extends WC_Unit_Test_Case {
 
 		$this->mock_wcpay_gateway
 			->expects( $this->any() )
-			->method( 'get_payment_method_ids_enabled_at_checkout' )
+			->method( 'get_payment_method_ids_enabled_at_checkout_ignoring_amount_limits' )
 			->willReturn( [ 'card' ] );
 
 		$card_pm = new UpePaymentMethod( $this->mock_token_service, CardDefinition::class );
@@ -1241,7 +1275,7 @@ class CheckoutTest extends WC_Unit_Test_Case {
 
 		$this->mock_wcpay_gateway
 			->expects( $this->any() )
-			->method( 'get_payment_method_ids_enabled_at_checkout' )
+			->method( 'get_payment_method_ids_enabled_at_checkout_ignoring_amount_limits' )
 			->willReturn( [ 'nonexistent_method' ] );
 
 		// Return a valid payment method object so we pass the first null guard.
@@ -1278,7 +1312,7 @@ class CheckoutTest extends WC_Unit_Test_Case {
 
 		$this->mock_wcpay_gateway
 			->expects( $this->any() )
-			->method( 'get_payment_method_ids_enabled_at_checkout' )
+			->method( 'get_payment_method_ids_enabled_at_checkout_ignoring_amount_limits' )
 			->willReturn( [ 'card' ] );
 
 		// Set up payment gateway map so is_payment_request_enabled() returns true.
@@ -1358,7 +1392,7 @@ class CheckoutTest extends WC_Unit_Test_Case {
 
 		$this->mock_wcpay_gateway
 			->expects( $this->any() )
-			->method( 'get_payment_method_ids_enabled_at_checkout' )
+			->method( 'get_payment_method_ids_enabled_at_checkout_ignoring_amount_limits' )
 			->willReturn( [ 'card' ] );
 
 		$card_pm = new UpePaymentMethod( $this->mock_token_service, CardDefinition::class );
@@ -1392,7 +1426,7 @@ class CheckoutTest extends WC_Unit_Test_Case {
 	public function test_payment_fields_js_config_includes_stripe_js_url_for_flag( string $flag_value, string $expected_src ) {
 		update_option( Features::STRIPE_JS_DAHLIA_FLAG_NAME, $flag_value );
 		$this->mock_wcpay_gateway
-			->method( 'get_payment_method_ids_enabled_at_checkout' )
+			->method( 'get_payment_method_ids_enabled_at_checkout_ignoring_amount_limits' )
 			->willReturn( [] );
 
 		$js_config = $this->system_under_test->get_payment_fields_js_config();
