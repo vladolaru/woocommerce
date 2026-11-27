@@ -230,6 +230,7 @@ class OrdersRestController extends BaseRestController {
 			// An earlier online attempt can leave the other mode on the order. The intent was just fetched
 			// in the store's mode, and attaching it saves the order.
 			$order->update_meta_data( OrderService::WCPAY_MODE_META_KEY, WooPayments::mode()->is_test() ? OrderMode::TEST : OrderMode::PRODUCTION );
+			$this->order_service->set_payment_mode_for_order( $order );
 			$this->order_service->attach_intent_info_to_order( $order, $intent );
 
 			$this->order_service->update_order_status_from_intent( $order, $intent );

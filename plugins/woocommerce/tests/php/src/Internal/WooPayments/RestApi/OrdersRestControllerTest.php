@@ -191,7 +191,7 @@ class OrdersRestControllerTest extends WooPaymentsUnitTestCase {
 	 *
 	 * @dataProvider provide_terminal_capture_store_modes
 	 */
-	public function test_capture_terminal_payment_stores_mode_before_payment_complete( bool $store_is_live, string $stale_mode, string $expected_mode ): void {
+	public function test_capture_terminal_payment_stores_mode_before_payment_complete( bool $store_is_live, string $stale_mode, string $stale_payment_mode, string $expected_mode, string $expected_payment_mode ): void {
 		$mode     = WooPayments::mode();
 		$was_dev  = $mode->is_dev();
 		$was_test = $mode->is_test();
@@ -200,6 +200,11 @@ class OrdersRestControllerTest extends WooPaymentsUnitTestCase {
 		$order = $this->create_mock_order();
 		$order->set_total( 50 );
 		$order->update_meta_data( OrderService::WCPAY_MODE_META_KEY, $stale_mode );
+		// WooCommerce's payment mode, read by the WC Tracker, exists from WooCommerce 11.5.
+		$records_payment_mode = method_exists( $order, 'set_payment_mode' );
+		if ( $records_payment_mode ) {
+			$order->set_payment_mode( $stale_payment_mode );
+		}
 		$order->save();
 		$intent = IntentionHelper::create_intention( [ 'metadata' => [ 'order_id' => $order->get_id() ] ] );
 		$this->mock_wcpay_request( GetIntention::class, 1, 'pi_mock' )->method( 'format_response' )->willReturn( $intent );
@@ -228,6 +233,9 @@ class OrdersRestControllerTest extends WooPaymentsUnitTestCase {
 
 			$this->assertSame( 200, $response->get_status() );
 			$this->assertSame( [ $expected_mode ], $observed );
+			if ( $records_payment_mode ) {
+				$this->assertSame( $expected_payment_mode, wc_get_order( $order->get_id() )->get_payment_mode() );
+			}
 		} finally {
 			remove_action( 'woocommerce_payment_complete', $observe );
 			if ( $was_dev ) {
@@ -242,8 +250,8 @@ class OrdersRestControllerTest extends WooPaymentsUnitTestCase {
 
 	public function provide_terminal_capture_store_modes(): array {
 		return [
-			'live reader payment after a test attempt' => [ true, OrderMode::TEST, 'prod' ],
-			'test reader payment after a live attempt' => [ false, OrderMode::PRODUCTION, 'test' ],
+			'live reader payment after a test attempt' => [ true, OrderMode::TEST, 'test', 'prod', 'live' ],
+			'test reader payment after a live attempt' => [ false, OrderMode::PRODUCTION, 'live', 'test', 'test' ],
 		];
 	}
 
