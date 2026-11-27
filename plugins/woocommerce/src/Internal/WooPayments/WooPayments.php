@@ -629,6 +629,7 @@ class WooPayments {
 		add_action( 'woocommerce_woocommerce_payments_updated', [ new \Automattic\WooCommerce\Internal\WooPayments\Migrations\AdditionalPaymentMethodsAdminNotesRemoval(), 'maybe_migrate' ] );
 		add_action( 'woocommerce_woocommerce_payments_updated', [ new \Automattic\WooCommerce\Internal\WooPayments\Migrations\QualitativeFeedbackAdminNoteRemoval(), 'maybe_migrate' ] );
 		add_action( 'woocommerce_woocommerce_payments_updated', [ new \Automattic\WooCommerce\Internal\WooPayments\Migrations\LinkWooPayMutualExclusionHandler( self::get_gateway() ), 'maybe_migrate' ] );
+		add_action( 'woocommerce_woocommerce_payments_updated', [ new \Automattic\WooCommerce\Internal\WooPayments\Migrations\LinkWooPayMutualExclusionCleanup( self::get_gateway(), self::get_payment_gateway_map() ), 'maybe_migrate' ] );
 		add_action( 'woocommerce_woocommerce_payments_updated', [ new \Automattic\WooCommerce\Internal\WooPayments\Migrations\GatewaySettingsSync( self::get_gateway(), self::get_payment_gateway_map() ), 'maybe_sync' ] );
 		add_action( 'woocommerce_woocommerce_payments_updated', [ '\WCPay\Migrations\Delete_Active_WooPay_Webhook', 'maybe_delete' ] );
 		/**
