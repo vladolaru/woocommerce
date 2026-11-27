@@ -7,6 +7,7 @@
 
 namespace Automattic\WooCommerce\Internal\WooPayments\RestApi;
 
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
 use Automattic\WooCommerce\Internal\WooPayments\FileService;
 use WP_Error;
 use WP_Http;
@@ -94,7 +95,14 @@ class FilesRestController extends BaseRestController {
 	 * @param WP_REST_Request $request Full data about the request.
 	 */
 	public function upload_file( $request ) {
-		return $this->forward_request( 'upload_file', [ $request ] );
+		try {
+			return rest_ensure_response( $this->api_client->upload_file( $request ) );
+		} catch ( ApiException $e ) {
+			// forward_request() would drop the status and send every error as a 500. A failed
+			// network request has no HTTP status (0), so it stays a 500.
+			$status = 0 !== $e->get_http_code() ? $e->get_http_code() : 500;
+			return rest_ensure_response( new WP_Error( $e->get_error_code(), $e->getMessage(), [ 'status' => $status ] ) );
+		}
 	}
 
 	/**
