@@ -95,13 +95,16 @@ class RefundsRestController extends BaseRestController {
 	 * @return WC_Order_Refund|WP_Error|false
 	 */
 	private function process_order_refund( WC_Order $order, $amount, $reason ) {
+		$refund_amount = Utils::interpret_stripe_amount( $amount, $order->get_currency() );
+
 		return wc_create_refund(
 			[
-				'amount'         => Utils::interpret_stripe_amount( $amount, $order->get_currency() ),
+				'amount'         => $refund_amount,
 				'reason'         => $reason,
 				'order_id'       => $order->get_id(),
+				'line_items'     => WooPayments::get_order_service()->get_remaining_refund_line_items( $order, (float) $refund_amount ),
 				'refund_payment' => true,
-				'restock_items'  => true,
+				'restock_items'  => false,
 			]
 		);
 	}
