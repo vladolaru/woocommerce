@@ -234,6 +234,15 @@ class OrderService {
 	const WCPAY_TRANSACTION_FEE_META_KEY = '_wcpay_transaction_fee';
 
 	/**
+	 * Meta key used to store the currency of the WCPay transaction fee, as an uppercase code.
+	 *
+	 * The fee can be in the account's settlement currency rather than the order's.
+	 *
+	 * @const string
+	 */
+	const WCPAY_TRANSACTION_FEE_CURRENCY_META_KEY = '_wcpay_transaction_fee_currency';
+
+	/**
 	 * Meta key used to store the mode, either 'test', or 'prod' of order.
 	 *
 	 * @see OrderMode
@@ -2613,6 +2622,7 @@ class OrderService {
 
 		// Remove transaction fee since the authorization was canceled and no payment was processed.
 		$order->delete_meta_data( self::WCPAY_TRANSACTION_FEE_META_KEY );
+		$order->delete_meta_data( self::WCPAY_TRANSACTION_FEE_CURRENCY_META_KEY );
 		$order->delete_meta_data( '_wcpay_net' );
 
 		$this->update_order_status( $order, OrderStatus::CANCELLED );
@@ -2961,6 +2971,7 @@ class OrderService {
 						$fee_breakdown_v1['totals']['fee']['currency']
 					)
 				);
+				$order->update_meta_data( self::WCPAY_TRANSACTION_FEE_CURRENCY_META_KEY, strtoupper( $fee_breakdown_v1['totals']['fee']['currency'] ) );
 				if ( isset( $fee_breakdown_v1['totals']['net']['amount'], $fee_breakdown_v1['totals']['net']['currency'] ) ) {
 					$order->update_meta_data(
 						'_wcpay_net',
@@ -2979,6 +2990,7 @@ class OrderService {
 					self::WCPAY_TRANSACTION_FEE_META_KEY,
 					Utils::interpret_stripe_amount( $charge->get_application_fee_amount(), $charge->get_currency() )
 				);
+				$order->update_meta_data( self::WCPAY_TRANSACTION_FEE_CURRENCY_META_KEY, strtoupper( $charge->get_currency() ) );
 				$order->save_meta_data();
 			}
 		} catch ( Exception $e ) {
@@ -3020,6 +3032,7 @@ class OrderService {
 
 							// Remove transaction fee since the authorization was canceled and no payment was processed.
 							$order->delete_meta_data( self::WCPAY_TRANSACTION_FEE_META_KEY );
+							$order->delete_meta_data( self::WCPAY_TRANSACTION_FEE_CURRENCY_META_KEY );
 							$order->delete_meta_data( '_wcpay_net' );
 					}
 
