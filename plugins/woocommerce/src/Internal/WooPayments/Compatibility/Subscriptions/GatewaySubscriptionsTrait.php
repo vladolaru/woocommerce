@@ -1272,6 +1272,7 @@ trait GatewaySubscriptionsTrait {
 			OrderService::WCPAY_PAYMENT_TRANSACTION_ID_META_KEY,
 			OrderService::PAYMENT_METHOD_DETAILS_META_KEY,
 			OrderService::WCPAY_TRANSACTION_FEE_META_KEY,
+			OrderService::WCPAY_TRANSACTION_FEE_CURRENCY_META_KEY,
 			'_wcpay_net',
 			// These describe one takeover of this order by another gateway, not a payment to carry to a
 			// subscription or its renewals.

@@ -126,6 +126,11 @@ class OrderServiceTest extends WooPaymentsUnitTestCase {
 	const AUTHORIZATION_FEE = '0.74';
 
 	/**
+	 * Currency of the fee stored with an authorization.
+	 */
+	const AUTHORIZATION_FEE_CURRENCY = 'USD';
+
+	/**
 	 * A gateway other than WooPayments, such as one that takes over an order from an earlier attempt.
 	 */
 	const OTHER_GATEWAY_ID = 'cod';
@@ -5742,6 +5747,41 @@ class OrderServiceTest extends WooPaymentsUnitTestCase {
 		$this->order_service->attach_transaction_fee_to_order( $mock_order, $charge );
 	}
 
+	public function test_attach_transaction_fee_to_order_saves_the_legacy_fee_currency() {
+		$order  = OrderHelper::create_order();
+		$charge = new ApiCharge( 'ch_mock', 1500, new DateTime(), null, null, null, null, 113, [], [], 'eur' );
+		$charge->set_captured( true );
+
+		$this->order_service->attach_transaction_fee_to_order( $order, $charge );
+
+		$this->assertSame( 'EUR', $order->get_meta( '_wcpay_transaction_fee_currency', true ) );
+	}
+
+	public function test_attach_transaction_fee_to_order_saves_the_fee_breakdown_currency() {
+		$order  = OrderHelper::create_order();
+		$charge = new ApiCharge( 'ch_mock', 1700, new DateTime(), null, null, null, null, 119, [], [], 'eur' );
+		$charge->set_captured( true );
+		$charge->set_fee_breakdown_v1(
+			[
+				'totals' => [
+					'fee' => [
+						'amount'   => 130,
+						'currency' => 'usd',
+					],
+					'net' => [
+						'amount'   => 1725,
+						'currency' => 'usd',
+					],
+				],
+			]
+		);
+
+		$this->order_service->attach_transaction_fee_to_order( $order, $charge );
+
+		$this->assertEquals( 1.30, $order->get_meta( '_wcpay_transaction_fee', true ) );
+		$this->assertSame( 'USD', $order->get_meta( '_wcpay_transaction_fee_currency', true ) );
+	}
+
 	public function test_add_note_and_metadata_for_created_refund_successful_fully_refunded(): void {
 		$order = OrderHelper::create_order();
 		$order->save();
@@ -7135,6 +7175,19 @@ class OrderServiceTest extends WooPaymentsUnitTestCase {
 		];
 	}
 
+	public function test_an_expired_authorization_removes_the_fee_currency_with_the_fee() {
+		$this->order->update_meta_data( '_wcpay_transaction_fee', self::AUTHORIZATION_FEE );
+		$this->order->update_meta_data( '_wcpay_transaction_fee_currency', self::AUTHORIZATION_FEE_CURRENCY );
+		$this->order->save();
+		$intent = IntentionHelper::create_intention( [ 'status' => IntentStatus::CANCELED ] );
+
+		$this->order_service->update_order_status_from_intent( $this->order, $intent );
+
+		$order = wc_get_order( $this->order->get_id() );
+		$this->assertSame( '', $order->get_meta( '_wcpay_transaction_fee' ) );
+		$this->assertSame( '', $order->get_meta( '_wcpay_transaction_fee_currency' ) );
+	}
+
 	/**
 	 * A payment that is still open could be completed after its order was cancelled, so it is cancelled too.
 	 *
@@ -7306,6 +7359,7 @@ class OrderServiceTest extends WooPaymentsUnitTestCase {
 		$order = $this->create_order_with_payment_details( Gateway::GATEWAY_ID );
 		$this->order_service->set_intention_status_for_order( $order, IntentStatus::REQUIRES_CAPTURE );
 		$order->update_meta_data( '_wcpay_transaction_fee', self::AUTHORIZATION_FEE );
+		$order->update_meta_data( '_wcpay_transaction_fee_currency', self::AUTHORIZATION_FEE_CURRENCY );
 		$order->save();
 		$this->mock_intent_of_a_cancelled_order( IntentStatus::REQUIRES_CAPTURE, [ 'order_id' => (string) $order->get_id() ], [ 'charge' => [ 'captured' => false ] ] );
 		$this->expect_cancel_of_earlier_attempt();
@@ -7315,6 +7369,7 @@ class OrderServiceTest extends WooPaymentsUnitTestCase {
 		$order = wc_get_order( $order->get_id() );
 		$this->assertSame( 'canceled', $order->get_meta( '_intention_status' ) );
 		$this->assertSame( '', $order->get_meta( '_wcpay_transaction_fee' ) );
+		$this->assertSame( '', $order->get_meta( '_wcpay_transaction_fee_currency' ) );
 		$this->assertStringNotContainsString( 'was still open', $this->order_note_contents( $order ) );
 	}
 

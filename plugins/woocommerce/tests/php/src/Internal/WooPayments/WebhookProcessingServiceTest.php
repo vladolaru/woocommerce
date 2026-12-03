@@ -2087,25 +2087,35 @@ class WebhookProcessingServiceTest extends WooPaymentsUnitTestCase {
 
 	/**
 	 * Tests that a payment_intent.succeeded event will add relevant metadata.
+	 *
+	 * @dataProvider provider_payment_intent_successful_fee_data
+	 *
+	 * @param int    $amount               The charge amount, in cents.
+	 * @param array  $fee_data             The charge's fee fields.
+	 * @param float  $expected_fee         The fee saved on the order.
+	 * @param string $expected_fee_currency The fee currency saved on the order.
+	 * @param float  $expected_net         The net saved on the order.
 	 */
-	public function test_payment_intent_successful_adds_relevant_metadata() {
+	public function test_payment_intent_successful_adds_relevant_metadata( int $amount, array $fee_data, float $expected_fee, string $expected_fee_currency, float $expected_net ) {
 		$this->event_body['type']           = 'payment_intent.succeeded';
 		$this->event_body['livemode']       = true;
 		$this->event_body['data']['object'] = [
 			'id'       => $id            = 'pi_123123123123123', // payment_intent's ID.
 			'object'   => 'payment_intent',
-			'amount'   => 1500,
+			'amount'   => $amount,
 			'charges'  => [
 				'data' => [
-					[
-						'id'                     => $charge_id         = 'py_123123123123123',
-						'payment_method'         => $payment_method_id = 'pm_foo',
-						'payment_method_details' => [
-							'type' => 'card',
+					array_merge(
+						[
+							'id'                     => $charge_id         = 'py_123123123123123',
+							'payment_method'         => $payment_method_id = 'pm_foo',
+							'payment_method_details' => [
+								'type' => 'card',
+							],
+							'captured'               => true,
 						],
-						'application_fee_amount' => 100,
-						'captured'               => true,
-					],
+						$fee_data
+					),
 				],
 			],
 			'currency' => $currency      = 'eur',
@@ -2120,7 +2130,7 @@ class WebhookProcessingServiceTest extends WooPaymentsUnitTestCase {
 			->willReturn(
 				IntentionHelper::create_intention(
 					[
-						'amount'                 => 1500,
+						'amount'                 => $amount,
 						'currency'               => 'eur',
 						'status'                 => $intent_status,
 						'payment_method_options' => [ 'card' => [ 'request_three_d_secure' => 'automatic' ] ],
@@ -2129,15 +2139,16 @@ class WebhookProcessingServiceTest extends WooPaymentsUnitTestCase {
 			);
 
 		$this->mock_order
-			->expects( $this->exactly( 7 ) )
+			->expects( $this->exactly( 8 ) )
 			->method( 'update_meta_data' )
 			->withConsecutive(
 				[ '_intent_id', $id ],
 				[ '_charge_id', $charge_id ],
 				[ '_payment_method_id', $payment_method_id ],
 				[ Utils::ORDER_INTENT_CURRENCY_META_KEY, $currency ],
-				[ '_wcpay_transaction_fee', 1.0 ],
-				[ '_wcpay_net', 14.00 ],
+				[ '_wcpay_transaction_fee', $expected_fee ],
+				[ '_wcpay_transaction_fee_currency', $expected_fee_currency ],
+				[ '_wcpay_net', $expected_net ],
 				[ '_intention_status', $intent_status ],
 			);
 
@@ -2145,13 +2156,13 @@ class WebhookProcessingServiceTest extends WooPaymentsUnitTestCase {
 			->expects( $this->exactly( 2 ) )
 			->method( 'save' );
 
-			$this->mock_order
-				->method( 'get_total' )
-				->willReturn( 15.00 );
+		$this->mock_order
+			->method( 'get_total' )
+			->willReturn( $amount / 100 );
 
-			$this->mock_order
-				->method( 'get_currency' )
-				->willReturn( CurrencyCode::EURO );
+		$this->mock_order
+			->method( 'get_currency' )
+			->willReturn( CurrencyCode::EURO );
 
 		$this->mock_order
 			->expects( $this->exactly( 2 ) )
@@ -2192,6 +2203,33 @@ class WebhookProcessingServiceTest extends WooPaymentsUnitTestCase {
 
 		// Run the test.
 		$this->webhook_processing_service->process( $this->event_body );
+	}
+
+	public function provider_payment_intent_successful_fee_data(): array {
+		return [
+			'Application fee, in the charge currency'   => [ 1500, [ 'application_fee_amount' => 100 ], 1.0, 'EUR', 14.00 ],
+			'Fee breakdown, in the settlement currency' => [
+				1700,
+				[
+					'application_fee_amount' => 119,
+					'fee_breakdown_v1'       => [
+						'totals' => [
+							'fee' => [
+								'amount'   => 130,
+								'currency' => 'usd',
+							],
+							'net' => [
+								'amount'   => 1725,
+								'currency' => 'usd',
+							],
+						],
+					],
+				],
+				1.3,
+				'USD',
+				17.25,
+			],
+		];
 	}
 
 	/**
@@ -5074,6 +5112,7 @@ class WebhookProcessingServiceTest extends WooPaymentsUnitTestCase {
 	public function test_charge_expired_removes_fee_from_order_paid_with_another_gateway() {
 		$order = $this->create_order_for_charge_expired( OrderStatus::ON_HOLD, 'bacs', self::EXPIRED_CHARGE_ID );
 		$order->update_meta_data( '_wcpay_transaction_fee', 0.59 );
+		$order->update_meta_data( '_wcpay_transaction_fee_currency', 'USD' );
 		$order->update_meta_data( '_wcpay_net', 9.41 );
 		$order->save();
 		$this->set_up_charge_expired_event( $order, true );
@@ -5082,6 +5121,7 @@ class WebhookProcessingServiceTest extends WooPaymentsUnitTestCase {
 
 		$order = wc_get_order( $order->get_id() );
 		$this->assertSame( '', $order->get_meta( '_wcpay_transaction_fee' ) );
+		$this->assertSame( '', $order->get_meta( '_wcpay_transaction_fee_currency' ) );
 		$this->assertSame( '', $order->get_meta( '_wcpay_net' ) );
 	}
 
