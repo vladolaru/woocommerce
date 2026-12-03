@@ -11,11 +11,13 @@ use Automattic\Jetpack\Identity_Crisis as Jetpack_Identity_Crisis;
 use Automattic\Jetpack\Constants;
 use Automattic\WooCommerce\Admin\Features\Features;
 use Automattic\WooCommerce\Internal\WooPayments\Constants\IntentStatus;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentMethod;
 use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
 use Automattic\WooCommerce\Internal\WooPayments\DatabaseCache;
 use Automattic\WooCommerce\Internal\WooPayments\InlineScriptPayloads\WooPaymentsPaymentMethodDefinitions;
 use Automattic\WooCommerce\Internal\WooPayments\InlineScriptPayloads\WooPaymentsPaymentMethodsConfig;
 use Automattic\WooCommerce\Internal\WooPayments\Logger;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\LinkDefinition;
 use Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPayUtilities;
 use Automattic\WooCommerce\Internal\WooPayments\Account;
 use Automattic\WooCommerce\Internal\WooPayments\ExplicitPriceFormatter;
@@ -26,10 +28,13 @@ use Automattic\WooCommerce\Internal\WooPayments\OnboardingService;
 use Automattic\WooCommerce\Internal\WooPayments\OrderService;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentMethodPromotionsService;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentTokens\LinkToken;
 use Automattic\WooCommerce\Internal\WooPayments\StylesCache;
 use Automattic\WooCommerce\Internal\WooPayments\Utils;
 use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 use Exception;
+use WC_Order;
+use WC_Payment_Tokens;
 use WC_Subscriptions;
 
 defined( 'ABSPATH' ) || exit;
@@ -177,6 +182,7 @@ class Admin {
 		add_action( 'admin_notices', [ $this, 'display_isk_decimal_notice' ] );
 
 		add_action( 'woocommerce_admin_order_data_after_payment_info', [ $this, 'render_order_edit_payment_details_container' ] );
+		add_filter( 'woocommerce_gateway_title', [ $this, 'show_link_in_order_edit_payment_via' ], 10, 2 );
 
 		// Add menu items.
 		add_action( 'admin_menu', [ $this, 'add_payments_menu' ], 0 );
@@ -283,6 +289,62 @@ class Admin {
 		?>
 		<div id="wcpay-order-payment-details-container"></div>
 		<?php
+	}
+
+	/**
+	 * Shows Link instead of the card gateway's title in the order edit screen's "Payment via" line.
+	 * WooCommerce builds that line from the gateway title, and Link payments go through the card gateway.
+	 *
+	 * @param string $title      The gateway title.
+	 * @param string $gateway_id The gateway ID.
+	 *
+	 * @return string
+	 */
+	public function show_link_in_order_edit_payment_via( $title, $gateway_id ) {
+		if ( Gateway::GATEWAY_ID !== $gateway_id ) {
+			return $title;
+		}
+
+		// the payment method dropdown, rendered after the order details, keeps the gateway's own title.
+		if ( did_action( 'woocommerce_admin_order_data_after_order_details' ) ) {
+			return $title;
+		}
+
+		global $theorder;
+		if ( ! $theorder instanceof WC_Order ) {
+			return $title;
+		}
+
+		// Subscriptions writes this title into notes when a subscription is saved.
+		if ( 'shop_order' !== $theorder->get_type() ) {
+			return $title;
+		}
+
+		// saves can call get_title() for other objects while $theorder is still the old order.
+		if ( did_action( 'woocommerce_process_shop_order_meta' ) ) {
+			return $title;
+		}
+
+		if ( Gateway::GATEWAY_ID !== $theorder->get_payment_method() ) {
+			return $title;
+		}
+
+		$payment_method_details = $this->order_service->get_payment_method_details( $theorder );
+		if ( null === $payment_method_details ) {
+			// $0 orders paid with a saved Link token have no charge details.
+			$token_ids = $theorder->get_payment_tokens();
+			$is_link   = ! empty( $token_ids ) && WC_Payment_Tokens::get( end( $token_ids ) ) instanceof LinkToken;
+		} else {
+			$payment_method_type = $payment_method_details['type'] ?? null;
+			$is_link             = PaymentMethod::LINK === $payment_method_type
+				|| Gateway::is_link_card_wallet( $payment_method_type, $payment_method_details );
+		}
+
+		if ( ! $is_link ) {
+			return $title;
+		}
+
+		return LinkDefinition::get_title( $this->wcpay_gateway->get_account_country() );
 	}
 
 	/**
