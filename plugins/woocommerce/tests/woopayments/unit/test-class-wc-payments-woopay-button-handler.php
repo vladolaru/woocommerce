@@ -5,22 +5,11 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use Automattic\WooCommerce\Internal\WooPayments\DuplicatePaymentPreventionService;
-use Automattic\WooCommerce\Internal\WooPayments\DuplicatesDetectionService;
-use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\CardDefinition;
-use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\UpePaymentMethod;
-use Automattic\WooCommerce\Internal\WooPayments\SessionRateLimiter;
+use PHPUnit\Framework\MockObject\MockObject;
 use Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPayUtilities;
 use Automattic\WooCommerce\Internal\WooPayments\Account;
-use Automattic\WooCommerce\Internal\WooPayments\ActionSchedulerService;
-use Automattic\WooCommerce\Internal\WooPayments\CustomerService;
 use Automattic\WooCommerce\Internal\WooPayments\ExpressCheckout\ExpressCheckoutButtonHelper;
-use Automattic\WooCommerce\Internal\WooPayments\FraudService;
 use Automattic\WooCommerce\Internal\WooPayments\Gateway;
-use Automattic\WooCommerce\Internal\WooPayments\LocalizationService;
-use Automattic\WooCommerce\Internal\WooPayments\OrderService;
-use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
-use Automattic\WooCommerce\Internal\WooPayments\TokenService;
 use Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPayButtonHandler;
 use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 
@@ -29,16 +18,9 @@ use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
  */
 class WC_Payments_WooPay_Button_Handler_Test extends WCPAY_UnitTestCase {
 	/**
-	 * Mock WC_Payments_API_Client.
-	 *
-	 * @var ApiClient
-	 */
-	private $mock_api_client;
-
-	/**
 	 * Payment request mock instance.
 	 *
-	 * @var Mock_WC_Payments_WooPay_Button_Handler
+	 * @var WooPayButtonHandler&MockObject
 	 */
 	private $mock_pr;
 
@@ -54,19 +36,19 @@ class WC_Payments_WooPay_Button_Handler_Test extends WCPAY_UnitTestCase {
 	 *
 	 * @var Gateway
 	 */
-	private $mock_wcpay_gateway;
+	private $gateway;
 
 	/**
 	 * WooPay_Utilities instance.
 	 *
-	 * @var WooPayUtilities
+	 * @var WooPayUtilities&MockObject
 	 */
 	private $mock_woopay_utilities;
 
 	/**
 	 * Express Checkout Helper instance.
 	 *
-	 * @var ExpressCheckoutButtonHelper
+	 * @var ExpressCheckoutButtonHelper&MockObject
 	 */
 	private $mock_express_checkout_helper;
 
@@ -76,30 +58,10 @@ class WC_Payments_WooPay_Button_Handler_Test extends WCPAY_UnitTestCase {
 	public function set_up() {
 		parent::set_up();
 
-		// Clean up orphaned product meta lookup entries from previous tests.
-		// WooCommerce's product deletion doesn't always clean up the lookup table properly in test environments,
-		// which can cause duplicate primary key errors when product IDs get reused.
-		global $wpdb;
-		$wpdb->query( "DELETE FROM {$wpdb->prefix}wc_product_meta_lookup WHERE product_id NOT IN (SELECT ID FROM {$wpdb->posts} WHERE post_type = 'product')" );
-
-		$this->mock_api_client = $this->getMockBuilder( 'Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient' )
-			->disableOriginalConstructor()
-			->setMethods(
-				[
-					'get_account_data',
-					'is_server_connected',
-					'capture_intention',
-					'cancel_intention',
-					'get_intent',
-					'create_and_confirm_setup_intent',
-					'get_payment_method',
-				]
-			)
-			->getMock();
-		$this->mock_api_client->expects( $this->any() )->method( 'is_server_connected' )->willReturn( true );
+		$gateway = WooPayments::get_gateway();
+		$this->preserve_gateway_settings( $gateway );
+		$this->gateway            = clone $gateway;
 		$this->mock_wcpay_account = $this->createMock( Account::class );
-
-		$this->mock_wcpay_gateway = $this->make_wcpay_gateway();
 
 		$this->mock_woopay_utilities = $this->getMockBuilder( WooPayUtilities::class )
 			->disableOriginalConstructor()
@@ -109,7 +71,7 @@ class WC_Payments_WooPay_Button_Handler_Test extends WCPAY_UnitTestCase {
 		$this->mock_express_checkout_helper = $this->getMockBuilder( ExpressCheckoutButtonHelper::class )
 			->setConstructorArgs(
 				[
-					$this->mock_wcpay_gateway,
+					$this->gateway,
 					$this->mock_wcpay_account,
 				]
 			)
@@ -130,7 +92,7 @@ class WC_Payments_WooPay_Button_Handler_Test extends WCPAY_UnitTestCase {
 			->setConstructorArgs(
 				[
 					$this->mock_wcpay_account,
-					$this->mock_wcpay_gateway,
+					$this->gateway,
 					$this->mock_woopay_utilities,
 					$this->mock_express_checkout_helper,
 				]
@@ -142,56 +104,12 @@ class WC_Payments_WooPay_Button_Handler_Test extends WCPAY_UnitTestCase {
 			)
 			->getMock();
 
-		$simple_product = WC_Helper_Product::create_simple_product();
-
-		WC()->session->init();
-		WC()->cart->add_to_cart( $simple_product->get_id(), 1 );
-		WC()->cart->calculate_totals();
-
 		add_filter(
 			'woocommerce_available_payment_gateways',
-			function () {
-				return [ 'woocommerce_payments' => $this->mock_wcpay_gateway ];
+			function ( $gateways ) {
+				$gateways[ Gateway::GATEWAY_ID ] = $this->gateway;
+				return $gateways;
 			}
-		);
-	}
-
-	public function tear_down() {
-		WC()->cart->empty_cart();
-		WC()->session->cleanup_sessions();
-
-		remove_all_filters( 'woocommerce_available_payment_gateways' );
-
-		parent::tear_down();
-	}
-
-	/**
-	 * @return Gateway
-	 */
-	private function make_wcpay_gateway() {
-		$mock_customer_service         = $this->createMock( CustomerService::class );
-		$mock_token_service            = $this->createMock( TokenService::class );
-		$mock_action_scheduler_service = $this->createMock( ActionSchedulerService::class );
-		$mock_rate_limiter             = $this->createMock( SessionRateLimiter::class );
-		$mock_order_service            = $this->createMock( OrderService::class );
-		$mock_dpps                     = $this->createMock( DuplicatePaymentPreventionService::class );
-		$mock_payment_method           = $this->createMock( UpePaymentMethod::class );
-		$mock_payment_method->method( 'get_id' )->willReturn( CardDefinition::get_id() );
-
-		return new Gateway(
-			$this->mock_api_client,
-			$this->mock_wcpay_account,
-			$mock_customer_service,
-			$mock_token_service,
-			$mock_action_scheduler_service,
-			$mock_payment_method,
-			[ 'card' => $mock_payment_method ],
-			$mock_order_service,
-			$mock_dpps,
-			$this->createMock( LocalizationService::class ),
-			$this->createMock( FraudService::class ),
-			$this->createMock( DuplicatesDetectionService::class ),
-			$mock_rate_limiter
 		);
 	}
 
@@ -215,7 +133,7 @@ class WC_Payments_WooPay_Button_Handler_Test extends WCPAY_UnitTestCase {
 			->with( 'cart', 'woopay' )
 			->willReturn( true );
 
-		$this->assertTrue( $this->mock_pr->should_show_woopay_button() );
+		$this->assertTrue( $this->with_shippable_cart( fn() => $this->mock_pr->should_show_woopay_button() ) );
 	}
 
 	public function test_should_show_woopay_button_not_available_at_cart() {
@@ -238,7 +156,7 @@ class WC_Payments_WooPay_Button_Handler_Test extends WCPAY_UnitTestCase {
 			->with( 'cart', 'woopay' )
 			->willReturn( false );
 
-		$this->assertFalse( $this->mock_pr->should_show_woopay_button() );
+		$this->assertFalse( $this->with_shippable_cart( fn() => $this->mock_pr->should_show_woopay_button() ) );
 	}
 
 	/**
@@ -284,14 +202,12 @@ class WC_Payments_WooPay_Button_Handler_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_should_show_woopay_button_all_good_at_checkout() {
-		add_filter( 'wcpay_platform_checkout_button_are_cart_items_supported', '__return_true' );
-
 		$this->mock_pr
 			->method( 'is_woopay_enabled' )
 			->willReturn( true );
 
 		$this->mock_woopay_utilities
-			->expects( $this->once() )
+			->expects( $this->atLeastOnce() )
 			->method( 'is_country_available' )
 			->willReturn( true );
 
@@ -300,17 +216,26 @@ class WC_Payments_WooPay_Button_Handler_Test extends WCPAY_UnitTestCase {
 			->willReturn( true );
 
 		$this->mock_express_checkout_helper
-			->expects( $this->once() )
+			->expects( $this->atLeastOnce() )
 			->method( 'is_express_checkout_method_enabled_at' )
 			->with( 'checkout', 'woopay' )
 			->willReturn( true );
 
-		$this->assertTrue( $this->mock_pr->should_show_woopay_button() );
+		$scripts = $this->with_shippable_cart(
+			function () {
+				$this->assertTrue( $this->mock_pr->should_show_woopay_button() );
 
-		remove_filter( 'wcpay_platform_checkout_button_are_cart_items_supported', '__return_true' );
+				return $this->with_fresh_script_registries( [ $this->mock_pr, 'scripts' ] );
+			}
+		);
+
+		$this->assertTrue( $scripts->query( 'WCPAY_WOOPAY_EXPRESS_BUTTON', 'enqueued' ) );
 	}
 
 	public function test_should_only_load_common_config_script() {
+		$this->mock_pr->method( 'is_woopay_enabled' )->willReturn( true );
+		$this->mock_woopay_utilities->method( 'is_country_available' )->willReturn( true );
+
 		// Ensure we are on the cart page.
 		$this->mock_express_checkout_helper
 			->method( 'is_cart' )
@@ -322,24 +247,10 @@ class WC_Payments_WooPay_Button_Handler_Test extends WCPAY_UnitTestCase {
 			->with( 'cart', 'woopay' )
 			->willReturn( false );
 
-		WooPayments::set_express_checkout_helper( $this->mock_express_checkout_helper );
+		$scripts = $this->with_shippable_cart( fn() => $this->load_woopay_scripts() );
 
-		// Since the express button is not available in the cart page, the
-		// WCPAY_WOOPAY_EXPRESS_BUTTON handle should not be enqueued.
-		$this->mock_pr->scripts();
-
-		// Since the express button is not available in the cart page, the
-		// WCPAY_WOOPAY_COMMON_CONFIG handle should be enqueued.
-		$is_direct_checkout_enabled = true;
-		WooPayments::maybe_enqueue_woopay_common_config_script( $is_direct_checkout_enabled );
-		wp_enqueue_scripts();
-
-		$this->assertFalse( wp_script_is( 'WCPAY_WOOPAY_EXPRESS_BUTTON', 'enqueued' ) );
-		$this->assertTrue( wp_script_is( 'WCPAY_WOOPAY_COMMON_CONFIG', 'enqueued' ) );
-
-		// Cleanup.
-		wp_dequeue_script( 'WCPAY_WOOPAY_COMMON_CONFIG' );
-		wp_deregister_script( 'WCPAY_WOOPAY_COMMON_CONFIG' );
+		$this->assertFalse( $scripts->query( 'WCPAY_WOOPAY_EXPRESS_BUTTON', 'enqueued' ) );
+		$this->assertTrue( $scripts->query( 'WCPAY_WOOPAY_COMMON_CONFIG', 'enqueued' ) );
 	}
 
 	public function test_should_not_load_common_config_script() {
@@ -365,20 +276,111 @@ class WC_Payments_WooPay_Button_Handler_Test extends WCPAY_UnitTestCase {
 			->with( 'cart', 'woopay' )
 			->willReturn( true );
 
-		WooPayments::set_express_checkout_helper( $this->mock_express_checkout_helper );
+		$scripts = $this->with_shippable_cart( fn() => $this->load_woopay_scripts() );
 
-		// Since the express button is available in the cart page, the
-		// WCPAY_WOOPAY_EXPRESS_BUTTON handle should be enqueued.
-		$this->mock_pr->scripts();
+		$this->assertTrue( $scripts->query( 'WCPAY_WOOPAY_EXPRESS_BUTTON', 'enqueued' ) );
+		$this->assertFalse( $scripts->query( 'WCPAY_WOOPAY_COMMON_CONFIG', 'enqueued' ) );
+	}
 
-		// Since the express button is available in the cart page, the
-		// WCPAY_WOOPAY_COMMON_CONFIG handle should not be enqueued.
-		$is_direct_checkout_enabled = true;
-		WooPayments::maybe_enqueue_woopay_common_config_script( $is_direct_checkout_enabled );
-		wp_enqueue_scripts();
+	/**
+	 * Runs a shopper action with an ordinary paid cart without changing the caller's cart or session.
+	 *
+	 * @template T
+	 * @param callable(): T $action The action to run with the physical product in the cart.
+	 * @return T The action's result.
+	 * @throws RuntimeException If WooCommerce cannot load the saved product.
+	 */
+	private function with_shippable_cart( callable $action ) {
+		$product = WC_Helper_Product::create_simple_product( false );
+		$product->set_sku( '' );
+		$product_id = $product->save();
+		$product    = wc_get_product( $product_id );
+		if ( ! $product ) {
+			throw new RuntimeException( 'Cannot load the WooPay shopper product.' );
+		}
 
-		$this->assertTrue( wp_script_is( 'WCPAY_WOOPAY_EXPRESS_BUTTON', 'enqueued' ) );
-		$this->assertFalse( wp_script_is( 'WCPAY_WOOPAY_COMMON_CONFIG', 'enqueued' ) );
+		$price         = $product->get_price();
+		$original_cart = WC()->cart;
+		$cart          = clone $original_cart;
+		$item_key      = $cart->generate_cart_id( $product_id );
+		$cart->set_cart_contents(
+			[
+				$item_key => [
+					'key'          => $item_key,
+					'product_id'   => $product_id,
+					'variation_id' => 0,
+					'variation'    => [],
+					'quantity'     => 1,
+					'data'         => $product,
+					'data_hash'    => wc_get_cart_item_data_hash( $product ),
+				],
+			]
+		);
+		$cart->set_totals();
+		$cart->set_subtotal( $price );
+		$cart->set_cart_contents_total( $price );
+		$cart->set_total( $price );
+
+		WC()->cart = $cart;
+		try {
+			return $action();
+		} finally {
+			WC()->cart = $original_cart;
+		}
+	}
+
+	/**
+	 * Loads the express button and lets WordPress run the cart's common-config hook.
+	 *
+	 * @return WP_Scripts The script registry for the simulated request.
+	 */
+	private function load_woopay_scripts(): WP_Scripts {
+		return $this->with_fresh_script_registries(
+			function () {
+				WooPayments::set_express_checkout_helper( $this->mock_express_checkout_helper );
+				$this->mock_pr->scripts();
+				WooPayments::maybe_enqueue_woopay_common_config_script( true );
+				wp_enqueue_scripts();
+			}
+		);
+	}
+
+	/**
+	 * Observes only the assets enqueued by the supplied action, in fresh registries.
+	 *
+	 * @param callable(): void $enqueue The enqueue action to run.
+	 * @return WP_Scripts The script registry for the simulated request.
+	 */
+	private function with_fresh_script_registries( callable $enqueue ): WP_Scripts {
+		$registry_names      = [
+			'wp_scripts',
+			'wp_styles',
+			'wp_script_modules',
+			'wp_interactivity',
+		];
+		$previous_registries = array_intersect_key( $GLOBALS, array_flip( $registry_names ) );
+
+		try {
+			foreach ( $registry_names as $name ) {
+				unset( $GLOBALS[ $name ] );
+			}
+
+			// WordPress can register default modules and their navigation support while initializing scripts.
+			wp_scripts();
+			wp_styles();
+
+			$enqueue();
+
+			return wp_scripts();
+		} finally {
+			foreach ( $registry_names as $name ) {
+				if ( array_key_exists( $name, $previous_registries ) ) {
+					$GLOBALS[ $name ] = $previous_registries[ $name ];
+				} else {
+					unset( $GLOBALS[ $name ] );
+				}
+			}
+		}
 	}
 
 	/**
@@ -394,7 +396,7 @@ class WC_Payments_WooPay_Button_Handler_Test extends WCPAY_UnitTestCase {
 		$this->mock_express_checkout_helper->method( 'is_pay_for_order_supported_by_woopay' )->willReturn( $is_supported );
 
 		try {
-			$this->assertSame( $is_supported, $this->mock_pr->should_show_woopay_button() );
+			$this->assertSame( $is_supported, $this->with_shippable_cart( fn() => $this->mock_pr->should_show_woopay_button() ) );
 		} finally {
 			remove_filter( 'wcpay_platform_checkout_button_are_cart_items_supported', '__return_true' );
 		}
@@ -408,14 +410,12 @@ class WC_Payments_WooPay_Button_Handler_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_should_show_woopay_button_unsupported_product_at_checkout() {
-		add_filter( 'wcpay_platform_checkout_button_are_cart_items_supported', '__return_false' );
-
 		$this->mock_pr
 			->method( 'is_woopay_enabled' )
 			->willReturn( true );
 
 		$this->mock_woopay_utilities
-			->expects( $this->once() )
+			->expects( $this->atLeastOnce() )
 			->method( 'is_country_available' )
 			->willReturn( true );
 
@@ -424,14 +424,27 @@ class WC_Payments_WooPay_Button_Handler_Test extends WCPAY_UnitTestCase {
 			->willReturn( true );
 
 		$this->mock_express_checkout_helper
-			->expects( $this->once() )
+			->expects( $this->atLeastOnce() )
 			->method( 'is_express_checkout_method_enabled_at' )
 			->with( 'checkout', 'woopay' )
 			->willReturn( true );
 
-		$this->assertFalse( $this->mock_pr->should_show_woopay_button() );
+		$deny_cart_items = static fn() => false;
+		add_filter( 'wcpay_platform_checkout_button_are_cart_items_supported', $deny_cart_items );
 
-		remove_filter( 'wcpay_platform_checkout_button_are_cart_items_supported', '__return_false' );
+		try {
+			$scripts = $this->with_shippable_cart(
+				function () {
+					$this->assertFalse( $this->mock_pr->should_show_woopay_button() );
+
+					return $this->with_fresh_script_registries( [ $this->mock_pr, 'scripts' ] );
+				}
+			);
+		} finally {
+			remove_filter( 'wcpay_platform_checkout_button_are_cart_items_supported', $deny_cart_items );
+		}
+
+		$this->assertFalse( $scripts->query( 'WCPAY_WOOPAY_EXPRESS_BUTTON', 'enqueued' ) );
 	}
 
 	public function test_should_show_woopay_button_all_good_at_product() {
@@ -485,6 +498,10 @@ class WC_Payments_WooPay_Button_Handler_Test extends WCPAY_UnitTestCase {
 			->expects( $this->once() )
 			->method( 'is_express_checkout_method_enabled_at' )
 			->with( 'product', 'woopay' )
+			->willReturn( true );
+
+		$this->mock_express_checkout_helper
+			->method( 'is_product_purchasable' )
 			->willReturn( true );
 
 		$this->assertFalse( $this->mock_pr->should_show_woopay_button() );
@@ -577,7 +594,15 @@ class WC_Payments_WooPay_Button_Handler_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_should_show_woopay_button_unavailable_wcpay() {
-		add_filter( 'woocommerce_available_payment_gateways', '__return_empty_array' );
+		$remove_woopay_gateway = static function ( $gateways ) {
+			unset( $gateways[ Gateway::GATEWAY_ID ] );
+			return $gateways;
+		};
+		add_filter( 'woocommerce_available_payment_gateways', $remove_woopay_gateway, 20 );
+
+		$this->mock_pr
+			->method( 'is_woopay_enabled' )
+			->willReturn( true );
 
 		$this->mock_woopay_utilities
 			->expects( $this->never() )
@@ -588,8 +613,6 @@ class WC_Payments_WooPay_Button_Handler_Test extends WCPAY_UnitTestCase {
 			->method( 'is_product' );
 
 		$this->assertFalse( $this->mock_pr->should_show_woopay_button() );
-
-		remove_filter( 'woocommerce_available_payment_gateways', '__return_empty_array' );
 	}
 
 	public function test_should_show_woopay_button_woopay_not_enabled() {
@@ -614,6 +637,9 @@ class WC_Payments_WooPay_Button_Handler_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_get_button_settings() {
+		// Omit button values so WooCommerce resolves the real form-field defaults.
+		$this->gateway->settings = [ Gateway::METHOD_ENABLED_KEY => 'yes' ];
+
 		$this->mock_express_checkout_helper
 			->method( 'is_product' )
 			->willReturn( true );
@@ -667,7 +693,7 @@ class WC_Payments_WooPay_Button_Handler_Test extends WCPAY_UnitTestCase {
 			->setConstructorArgs(
 				[
 					$this->mock_wcpay_account,
-					$this->mock_wcpay_gateway,
+					$this->gateway,
 					$this->mock_woopay_utilities,
 					$this->mock_express_checkout_helper,
 				]
