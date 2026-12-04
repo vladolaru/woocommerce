@@ -9,6 +9,7 @@ namespace Automattic\WooCommerce\Tests\Internal\WooPayments;
 
 use Automattic\WooCommerce\Internal\WooPayments\Gateway;
 use Automattic\WooCommerce\Internal\WooPayments\LocalizationService;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 
 /**
  * WC_Payments_Currency_Manager unit tests.
@@ -84,7 +85,7 @@ class CurrencyManagerTest extends WooPaymentsUnitTestCase {
 
 		$this->currency_manager->init_hooks();
 
-		$this->localization_service = new LocalizationService();
+		$this->localization_service = WooPayments::get_localization_service();
 	}
 
 	public function test_it_should_not_update_available_currencies_when_enabled_payment_methods_do_not_need_it() {

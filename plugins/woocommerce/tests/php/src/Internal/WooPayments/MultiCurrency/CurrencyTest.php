@@ -9,6 +9,7 @@ namespace Automattic\WooCommerce\Tests\Internal\WooPayments\MultiCurrency;
 
 use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Currency;
 use Automattic\WooCommerce\Internal\WooPayments\LocalizationService;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
 
 /**
@@ -41,7 +42,7 @@ class CurrencyTest extends WooPaymentsUnitTestCase {
 		parent::set_up();
 
 		$this->timestamp_for_testing = strtotime( '1 January 2021' );
-		$this->localization_service  = new LocalizationService();
+		$this->localization_service  = WooPayments::get_localization_service();
 		$this->currency              = new Currency( $this->localization_service, 'USD', 1.0, $this->timestamp_for_testing );
 	}
 
