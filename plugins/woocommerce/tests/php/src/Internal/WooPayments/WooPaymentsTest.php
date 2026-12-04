@@ -28,6 +28,11 @@ class WooPaymentsTest extends WooPaymentsUnitTestCase {
 	];
 
 	public function set_up() {
+		$option_keys = [ 'woocommerce_woocommerce_payments_version' ];
+		foreach ( WooPayments::get_payment_gateway_map() as $gateway ) {
+			$option_keys[] = $gateway->get_option_key();
+		}
+		$this->capture_option_cache( ...$option_keys );
 		parent::set_up();
 
 		// Mock the main class's cache service.
@@ -59,11 +64,32 @@ class WooPaymentsTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_it_calls_upgrade_hook_during_upgrade() {
+		$gateways = WooPayments::get_payment_gateway_map();
+		$this->restore_captured_option_cache_on_tear_down();
+		$this->preserve_gateway_settings( ...array_values( $gateways ) );
+
+		$selected_gateway   = $gateways[ PaymentMethod::BANCONTACT ];
+		$unselected_gateway = $gateways[ PaymentMethod::EPS ];
+		foreach ( [ $selected_gateway, $unselected_gateway ] as $gateway ) {
+			$gateway->disable();
+			$gateway->update_option( 'upe_enabled_payment_method_ids', [] );
+		}
+
+		$card_gateway = $gateways[ PaymentMethod::CARD ];
+		$card_gateway->update_option( 'manual_capture', 'no' );
+		$card_gateway->update_option( 'upe_enabled_payment_method_ids', [ PaymentMethod::CARD, PaymentMethod::BANCONTACT ] );
 		update_option( 'woocommerce_woocommerce_payments_version', '1.0.0' );
 
 		$upgrade_run_count = did_action( 'woocommerce_woocommerce_payments_updated' );
 		WooPayments::install_actions();
-		$this->assertEquals( $upgrade_run_count + 1, did_action( 'woocommerce_woocommerce_payments_updated' ) );
+
+		$selected_settings   = get_option( $selected_gateway->get_option_key(), [] );
+		$unselected_settings = get_option( $unselected_gateway->get_option_key(), [] );
+		$this->assertSame( 1, did_action( 'woocommerce_woocommerce_payments_updated' ) - $upgrade_run_count );
+		$this->assertSame( 'yes', $selected_settings['enabled'] ?? null );
+		$this->assertSame( 'no', $unselected_settings['enabled'] ?? null );
+		$this->assertSame( [ 'card', 'bancontact' ], $selected_settings['upe_enabled_payment_method_ids'] ?? null );
+		$this->assertSame( [ 'card', 'bancontact' ], $unselected_settings['upe_enabled_payment_method_ids'] ?? null );
 	}
 
 	/**
