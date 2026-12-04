@@ -21,14 +21,8 @@ class Intention_Fraud_Metadata_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_fingerprint_uses_order_quantity( $request_class, $order_quantity, $cart_quantity ) {
 		$original_cart = WC()->cart;
-		$order         = WC_Helper_Order::create_order( 0 );
+		$order         = $this->create_saved_order_with_quantity( $order_quantity );
 		try {
-			$order->remove_order_items();
-			$item = new WC_Order_Item_Product();
-			$item->set_quantity( $order_quantity );
-			$order->add_item( $item );
-			$order->save();
-
 			$cart = $this->createMock( WC_Cart::class );
 			$cart->method( 'get_cart_contents_count' )->willReturn( $cart_quantity );
 			WC()->cart = $cart;
@@ -47,7 +41,6 @@ class Intention_Fraud_Metadata_Test extends WCPAY_UnitTestCase {
 			$this->assertTrue( $metadata['fraud_prevention_data_available'] );
 		} finally {
 			WC()->cart = $original_cart;
-			$order->delete( true );
 		}
 	}
 
@@ -62,19 +55,15 @@ class Intention_Fraud_Metadata_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_update_metadata_uses_order_quantity() {
-		$order = WC_Helper_Order::create_order( 0 );
-		try {
-			$request = new UpdateIntention(
-				$this->createMock( ApiClient::class ),
-				$this->createMock( HttpInterface::class ),
-				'pi_test'
-			);
-			$request->set_metadata( [ 'order_id' => $order->get_id() ], $order );
-			$metadata = $request->get_param( 'metadata' );
-			$this->assertSame( 4, $metadata['fraud_prevention_data_cart_contents'] );
-		} finally {
-			$order->delete( true );
-		}
+		$order   = $this->create_saved_order_with_quantity( 4 );
+		$request = new UpdateIntention(
+			$this->createMock( ApiClient::class ),
+			$this->createMock( HttpInterface::class ),
+			'pi_test'
+		);
+		$request->set_metadata( [ 'order_id' => $order->get_id() ], $order );
+		$metadata = $request->get_param( 'metadata' );
+		$this->assertSame( 4, $metadata['fraud_prevention_data_cart_contents'] );
 	}
 
 	public function test_fingerprint_without_order_omits_item_count() {
@@ -97,5 +86,14 @@ class Intention_Fraud_Metadata_Test extends WCPAY_UnitTestCase {
 		} finally {
 			WC()->cart = $original_cart;
 		}
+	}
+
+	private function create_saved_order_with_quantity( int $quantity ): WC_Order {
+		$order = new WC_Order();
+		$item  = new WC_Order_Item_Product();
+		$item->set_quantity( $quantity );
+		$order->add_item( $item );
+		$order->save();
+		return $order;
 	}
 }

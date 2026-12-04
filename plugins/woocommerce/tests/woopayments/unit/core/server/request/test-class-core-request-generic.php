@@ -10,6 +10,7 @@ use Automattic\WooCommerce\Internal\WooPayments\Core\Exceptions\Server\Request\S
 use Automattic\WooCommerce\Internal\WooPayments\Core\Exceptions\Server\Response\ServerResponseException;
 use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\Generic;
 use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Response;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
 
 /**
  * WCPay\Core\Server\Core_Request_Generic_Test unit tests.
@@ -19,7 +20,8 @@ class Core_Request_Generic_Test extends WCPAY_UnitTestCase {
 
 	public function test_constructor_will_throw_exception_if_method_is_not_defined() {
 		$this->expectException( InvalidRequestParameterException::class );
-		new Generic( '', 'foo' );
+		$this->expectExceptionMessage( 'Invalid generic request method' );
+		new Generic( ApiClient::DEPOSITS_API, 'foo' );
 	}
 
 	public function test_static_create_function_will_throw_exception_if_its_called_directly() {
@@ -28,15 +30,13 @@ class Core_Request_Generic_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_class_creation_using_constructor_will_create_instance_of_class() {
-		$api     = 'API';
 		$params  = [
-			$key = 'foo' => $value = 'bar',
+			'foo' => 'bar',
 		];
-		$request = new Generic( $api, 'POST', $params );
-		$this->assertSame( $api, $request->get_api() );
+		$request = new Generic( ApiClient::DEPOSITS_API, 'POST', $params );
+		$this->assertSame( 'deposits', $request->get_api() );
 		$this->assertSame( 'POST', $request->get_method() );
-		$this->assertArrayHasKey( $key, $params );
-		$this->assertSame( $value, $request->get_param( $key ) );
+		$this->assertSame( 'bar', $request->get_param( 'foo' ) );
 		$this->assertFalse( $request->should_use_user_token() );
 	}
 

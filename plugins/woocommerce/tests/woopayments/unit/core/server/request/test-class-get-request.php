@@ -30,7 +30,6 @@ class Get_Request_Test extends WCPAY_UnitTestCase {
 	 */
 	private $mock_wc_payments_http_client;
 
-
 	/**
 	 * Set up the unit tests objects.
 	 *
@@ -45,33 +44,42 @@ class Get_Request_Test extends WCPAY_UnitTestCase {
 
 	public function test_exception_will_throw_if_api_route_not_set() {
 		$request = new GetRequest( $this->mock_api_client, $this->mock_wc_payments_http_client );
+		$request->assign_hook( 'wcpay_test_get_request_missing_route' );
+		$this->mock_api_client->expects( $this->never() )->method( 'send_request' );
+
 		$this->expectException( InvalidRequestParameterException::class );
-		$request->send( '' );
+		$this->expectExceptionMessage( 'Invalid request api route' );
+		$request->send();
 	}
-	/**
-	 * @dataProvider invalid_api_routes_provider
-	 */
-	public function test_exception_will_throw_if_api_route_is_invalid( $route, $id ) {
-		$request = new GetRequest( $this->mock_api_client, $this->mock_wc_payments_http_client, $id );
+	public function test_exception_will_throw_if_api_route_is_invalid() {
+		$request = new GetRequest( $this->mock_api_client, $this->mock_wc_payments_http_client, '1' );
 		$this->expectException( InvalidRequestParameterException::class );
-		$request->set_api( $route );
+		$this->expectExceptionMessage( 'Invalid request api route' );
+		$request->set_api( 'foo' );
 	}
 
-	public function test_exception_will_throw_if_api_route_is_invalid_when_request_filter_is_applied() {
+	public function test_send_stops_before_transport_when_a_filter_sets_an_invalid_route() {
+		$this->mock_api_client->expects( $this->never() )->method( 'send_request' );
+
+		$hook    = 'wcpay_test_get_request_invalid_filtered_route';
 		$request = new GetRequest( $this->mock_api_client, $this->mock_wc_payments_http_client );
 		$request->set_api( ApiClient::DEPOSITS_API );
-		add_filter(
-			'test_exception_will_throw_if_invalid_api_route_is_set_when_filter_is_applied',
-			function () {
-				$new_class = new class( $this->mock_api_client, $this->mock_wc_payments_http_client) extends GetRequest {
+		$request->assign_hook( $hook );
 
-				};
-				$new_class->set_api( 'foo' );
-				return $new_class;
-			}
-		);
-		$this->expectException( InvalidRequestParameterException::class );
-		$request->apply_filters( 'test_exception_will_throw_if_invalid_api_route_is_set_when_filter_is_applied' ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
+		$invalid_route = static function ( GetRequest $request ) {
+			$replacement = clone $request;
+			$replacement->set_api( 'foo' );
+			return $replacement;
+		};
+		add_filter( $hook, $invalid_route );
+
+		try {
+			$this->expectException( InvalidRequestParameterException::class );
+			$this->expectExceptionMessage( 'Invalid request api route' );
+			$request->send();
+		} finally {
+			remove_filter( $hook, $invalid_route );
+		}
 	}
 
 	/**
@@ -91,13 +99,6 @@ class Get_Request_Test extends WCPAY_UnitTestCase {
 		$request = Request::get( $route, $id );
 		$this->assertInstanceOf( GetRequest::class, $request );
 		$this->assertSame( $id ? $route . '/' . $id : $route, $request->get_api() );
-	}
-
-	public function invalid_api_routes_provider(): array {
-		return [
-			'invalid_api_route_without_id_param' => [ 'foo', null ],
-			'invalid_api_route_with_id_param'    => [ 'foo', '1' ],
-		];
 	}
 
 	public function valid_api_routes_provider(): array {

@@ -53,9 +53,9 @@ class Get_Charge_Test extends WCPAY_UnitTestCase {
 		new GetCharge( $this->mock_api_client, $this->mock_wc_payments_http_client, '1' );
 	}
 
-	public function test_py_prefix_will_not_throw_exception() {
-		new GetCharge( $this->mock_api_client, $this->mock_wc_payments_http_client, 'py_xyz' );
-		$this->addToAssertionCount( 1 ); // We're not asserting anything, just not expecting an exception.
+	public function test_request_uses_alternate_charge_id() {
+		$request = new GetCharge( $this->mock_api_client, $this->mock_wc_payments_http_client, 'py_xyz' );
+		$this->assertSame( 'charges/py_xyz', $request->get_api() );
 	}
 
 	public function test_charge_request_class_is_created() {
