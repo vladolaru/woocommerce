@@ -22,11 +22,11 @@ use Automattic\WooCommerce\Internal\WooPayments\LocalizationService;
 use Automattic\WooCommerce\Internal\WooPayments\OrderService;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
 use Automattic\WooCommerce\Internal\WooPayments\TokenService;
-use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\OrderHelper;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\TokenHelper;
 use PHPUnit_Framework_MockObject_MockObject;
 use WC_Order;
 use WC_Payment_Gateway_WCPay_Subscriptions_Compat;
+use WC_Payment_Token_CC;
 use WC_Subscription;
 use WC_Subscriptions;
 
@@ -93,19 +93,16 @@ class GatewaySubscriptionsPaymentMethodOrderNoteTest extends WooPaymentsUnitTest
 	/**
 	 * Mock WC_Payments_Account.
 	 *
-	 * @var Account|PHPUnit_Framework_MockObject_MockObject
+	 * @var Account&\PHPUnit\Framework\MockObject\MockObject
 	 */
 	private $mock_wcpay_account;
 
-	public function tear_down() {
-		parent::tear_down();
-
-		// So that the gateway hooks are re-attached for the next test, we need to reset the flag that prevents the integration hooks from being attached.
-		$reflection = new \ReflectionClass( $this->wcpay_gateway );
-		$property   = $reflection->getProperty( 'has_attached_integration_hooks' );
-		$property->setAccessible( true );
-		$property->setValue( $this->wcpay_gateway, false );
-	}
+	/**
+	 * Last saved renewal linked to the subscription.
+	 *
+	 * @var WC_Order
+	 */
+	private $renewal_order;
 
 	public function set_up() {
 		parent::set_up();
@@ -163,44 +160,42 @@ class GatewaySubscriptionsPaymentMethodOrderNoteTest extends WooPaymentsUnitTest
 			$this->createMock( DuplicatesDetectionService::class ),
 			$this->mock_session_rate_limiter
 		);
-		$this->wcpay_gateway->init_hooks();
 
-		$this->renewal_order = OrderHelper::create_order( self::USER_ID );
+		$this->renewal_order = new WC_Order();
+		$this->renewal_order->set_customer_id( self::USER_ID );
+		$this->renewal_order->save();
 
-		// subscription order.
 		$this->subscription = new WC_Subscription();
 		$this->subscription->set_last_order( $this->renewal_order->get_id() );
 
-		$this->last4digits = [
-			1 => '1122',
-			2 => '3344',
-			3 => '5566',
-		];
-
-		// first payment token as the failed / old payment.
-		$this->token1 = TokenHelper::create_token( self::PAYMENT_METHOD_ID, self::USER_ID );
-		$this->token1->set_last4( $this->last4digits[1] );
-		$this->token1->save();
-
-		// second payment token as the new payment.
-		$this->token2 = TokenHelper::create_token( self::PAYMENT_METHOD_ID, self::USER_ID );
-		$this->token2->set_last4( $this->last4digits[2] );
-		$this->token2->save();
-
-		// third payment token as the new payment. not saved to the order.
-		$this->token3 = TokenHelper::create_token( self::PAYMENT_METHOD_ID, self::USER_ID );
-		$this->token3->set_last4( $this->last4digits[3] );
-		$this->token3->save();
-
 		$this->post_payment_token_parameter  = 'wc-' . Gateway::GATEWAY_ID . '-payment-token';
 		$this->post_payment_method_parameter = 'wcpay-payment-method';
+	}
 
-		// add token to renewal order.
-		$this->renewal_order->add_payment_token( $this->token1 );
-		$this->renewal_order->add_payment_token( $this->token2 );
+	/**
+	 * Save a card with the last four digits the title case needs.
+	 *
+	 * @param string $payment_method Payment method reference.
+	 * @param string $last4 Last four digits of the card number.
+	 * @param string $card_type Card brand.
+	 */
+	private function save_card( string $payment_method, string $last4, string $card_type = 'visa' ): WC_Payment_Token_CC {
+		$card = new WC_Payment_Token_CC();
+		$card->set_token( $payment_method );
+		$card->set_gateway_id( Gateway::GATEWAY_ID );
+		$card->set_user_id( self::USER_ID );
+		$card->set_card_type( $card_type );
+		$card->set_last4( $last4 );
+		$card->set_expiry_month( '6' );
+		$card->set_expiry_year( '2099' );
+		$card->save();
+		return $card;
 	}
 
 	public function test_non_wcpay_old_and_new_payment_methods() {
+		$this->renewal_order->add_payment_token( $this->save_card( 'pm_previous', '1122' ) );
+		$this->renewal_order->add_payment_token( $this->save_card( 'pm_latest', '3344' ) );
+
 		$old_payment_method_title = 'old_payment_method_title';
 		$old_payment_method       = 'non-wc-pay';
 		$new_payment_method_title = 'new_payment_method_title';
@@ -218,6 +213,16 @@ class GatewaySubscriptionsPaymentMethodOrderNoteTest extends WooPaymentsUnitTest
 	 * expect old and new title to be modified. Subscription order is updated.
 	 */
 	public function test_subscriptions_order_using_saved_payment() {
+		$earliest_card = $this->save_card( 'pm_earliest', '9999' );
+		$previous_card = $this->save_card( 'pm_previous', '1122' );
+		$selected_card = $this->save_card( 'pm_selected', '3344' );
+
+		// This card belongs to the customer but is outside the renewal's history.
+		$this->save_card( 'pm_unrelated', '5566' );
+		$this->renewal_order->add_payment_token( $earliest_card );
+		$this->renewal_order->add_payment_token( $previous_card );
+		$this->renewal_order->add_payment_token( $selected_card );
+
 		$old_payment_method       = Gateway::GATEWAY_ID;
 		$new_payment_method       = Gateway::GATEWAY_ID;
 		$old_payment_method_title = 'cc';
@@ -229,12 +234,12 @@ class GatewaySubscriptionsPaymentMethodOrderNoteTest extends WooPaymentsUnitTest
 		$this->subscription->set_payment_method_title( $new_payment_method_title );
 
 		$_POST['payment_method']                      = Gateway::GATEWAY_ID;
-		$_POST[ $this->post_payment_token_parameter ] = $this->token2->get_id();
+		$_POST[ $this->post_payment_token_parameter ] = $selected_card->get_id();
 
 		$old_payment_method_title_modified = (string) apply_filters( 'woocommerce_subscription_note_old_payment_method_title', $old_payment_method_title, $old_payment_method, $this->subscription ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
 		$new_payment_method_title_modified = (string) apply_filters( 'woocommerce_subscription_note_new_payment_method_title', $new_payment_method_title, $new_payment_method, $this->subscription ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
-		$this->assertStringContainsString( $this->last4digits[1], $old_payment_method_title_modified );
-		$this->assertStringContainsString( $this->last4digits[2], $new_payment_method_title_modified );
+		$this->assertStringContainsString( '1122', $old_payment_method_title_modified );
+		$this->assertStringContainsString( '3344', $new_payment_method_title_modified );
 	}
 
 	/**
@@ -243,6 +248,11 @@ class GatewaySubscriptionsPaymentMethodOrderNoteTest extends WooPaymentsUnitTest
 	 * modified. Subscription order is updated.
 	 */
 	public function test_subscriptions_order_using_new_payment_method() {
+		$previous_card = $this->save_card( 'pm_previous', '1122' );
+		$selected_card = $this->save_card( 'pm_selected', '3344' );
+		$this->renewal_order->add_payment_token( $previous_card );
+		$this->renewal_order->add_payment_token( $selected_card );
+
 		$old_payment_method       = Gateway::GATEWAY_ID;
 		$new_payment_method       = Gateway::GATEWAY_ID;
 		$old_payment_method_title = 'cc';
@@ -258,14 +268,20 @@ class GatewaySubscriptionsPaymentMethodOrderNoteTest extends WooPaymentsUnitTest
 			->willReturn(
 				[
 					'card' => [
-						'last4' => $this->last4digits[3],
+						'last4' => '5566',
 					],
 				]
 			);
 		$old_payment_method_title_modified = (string) apply_filters( 'woocommerce_subscription_note_old_payment_method_title', $old_payment_method_title, $old_payment_method, $this->subscription ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
-		$new_payment_method_title_modified = (string) apply_filters( 'woocommerce_subscription_note_new_payment_method_title', $new_payment_method_title, $new_payment_method, $this->subscription ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
-		$this->assertStringContainsString( $this->last4digits[1], $old_payment_method_title_modified );
-		$this->assertStringContainsString( $this->last4digits[3], $new_payment_method_title_modified );
+		$new_payment_method_title_modified = $this->apply_note_filter_on_test_gateway(
+			'woocommerce_subscription_note_new_payment_method_title',
+			'get_specific_new_payment_method_title',
+			$new_payment_method_title,
+			$new_payment_method,
+			$this->subscription
+		);
+		$this->assertStringContainsString( '1122', $old_payment_method_title_modified );
+		$this->assertStringContainsString( '5566', $new_payment_method_title_modified );
 	}
 
 	/**
@@ -275,6 +291,9 @@ class GatewaySubscriptionsPaymentMethodOrderNoteTest extends WooPaymentsUnitTest
 	 * be changed.
 	 */
 	public function test_subscriptions_order_using_new_payment_method_flagged_as_change() {
+		$previous_card = $this->save_card( 'pm_previous', '1122' );
+		$selected_card = $this->save_card( 'pm_selected', '3344' );
+
 		$old_payment_method       = Gateway::GATEWAY_ID;
 		$new_payment_method       = Gateway::GATEWAY_ID;
 		$old_payment_method_title = 'cc';
@@ -299,7 +318,7 @@ class GatewaySubscriptionsPaymentMethodOrderNoteTest extends WooPaymentsUnitTest
 		$mock_subscription = $this->createMock( WC_Order::class );
 		$mock_subscription->expects( $this->once() )
 			->method( 'get_payment_tokens' )
-			->will( $this->returnValue( [ $this->token1->get_id(), $this->token2->get_id() ] ) );
+			->will( $this->returnValue( [ $previous_card->get_id(), $selected_card->get_id() ] ) );
 
 		$this->mock_api_client
 			->expects( $this->once() )
@@ -308,22 +327,22 @@ class GatewaySubscriptionsPaymentMethodOrderNoteTest extends WooPaymentsUnitTest
 			->willReturn(
 				[
 					'card' => [
-						'last4' => $this->last4digits[3],
+						'last4' => '5566',
 					],
 				]
 			);
 
 		$old_payment_method_title_modified = $this->wcpay_gateway->get_specific_old_payment_method_title( $old_payment_method_title, $old_payment_method, $mock_subscription );
 		$new_payment_method_title_modified = $this->wcpay_gateway->get_specific_new_payment_method_title( $new_payment_method_title, $new_payment_method, $mock_subscription );
-		$this->assertStringContainsString( $this->last4digits[1], $old_payment_method_title_modified );
-		$this->assertStringContainsString( $this->last4digits[3], $new_payment_method_title_modified );
+		$this->assertStringContainsString( '1122', $old_payment_method_title_modified );
+		$this->assertStringContainsString( '5566', $new_payment_method_title_modified );
 
 		// If previous method tokens are unavailable, payment method title
 		// should not change.
 		$mock_subscription = $this->createMock( WC_Order::class );
 		$mock_subscription->expects( $this->once() )
 			->method( 'get_payment_tokens' )
-			->will( $this->returnValue( [ $this->token1->get_id() ] ) );
+			->will( $this->returnValue( [ $previous_card->get_id() ] ) );
 
 		$old_payment_method_title_modified = $this->wcpay_gateway->get_specific_old_payment_method_title( $old_payment_method_title, $old_payment_method, $mock_subscription );
 		$this->assertEquals( $old_payment_method_title, $old_payment_method_title_modified );
@@ -334,6 +353,11 @@ class GatewaySubscriptionsPaymentMethodOrderNoteTest extends WooPaymentsUnitTest
 	 * modified.
 	 */
 	public function test_new_payment_method_non_wc_pay() {
+		$previous_card = $this->save_card( 'pm_previous', '1122' );
+		$selected_card = $this->save_card( 'pm_selected', '3344' );
+		$this->renewal_order->add_payment_token( $previous_card );
+		$this->renewal_order->add_payment_token( $selected_card );
+
 		$old_payment_method_title = 'cc';
 		$new_payment_method_title = 'cc';
 
@@ -343,16 +367,14 @@ class GatewaySubscriptionsPaymentMethodOrderNoteTest extends WooPaymentsUnitTest
 		$this->subscription->set_payment_method( $new_payment_method );
 		$old_payment_method_title_modified = (string) apply_filters( 'woocommerce_subscription_note_old_payment_method_title', $old_payment_method_title, $old_payment_method, $this->subscription ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
 		$new_payment_method_title_modified = (string) apply_filters( 'woocommerce_subscription_note_new_payment_method_title', $new_payment_method_title, $new_payment_method, $this->subscription ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
-		$this->assertStringContainsString( $this->last4digits[1], $old_payment_method_title_modified );
+		$this->assertStringContainsString( '1122', $old_payment_method_title_modified );
 		$this->assertEquals( $new_payment_method_title, $new_payment_method_title_modified );
 	}
 
 	public function test_amazon_pay_old_payment_method_displays_email() {
 		$old_token = TokenHelper::create_amazon_pay_token( 'pm_amazon_1', self::USER_ID, 'customer@example.com' );
 
-		$newer_token = TokenHelper::create_token( 'pm_card_new', self::USER_ID );
-		$newer_token->set_last4( '9999' );
-		$newer_token->save();
+		$newer_token = $this->save_card( 'pm_card_new', '9999' );
 
 		$this->renewal_order->add_payment_token( $old_token );
 		$this->renewal_order->add_payment_token( $newer_token );
@@ -371,8 +393,9 @@ class GatewaySubscriptionsPaymentMethodOrderNoteTest extends WooPaymentsUnitTest
 	public function test_amazon_pay_new_saved_payment_method_displays_email() {
 		$amazon_pay_gateway_id = 'woocommerce_payments_amazon_pay';
 
-		$new_token = TokenHelper::create_amazon_pay_token( 'pm_amazon_1', self::USER_ID, 'buyer@amazon.com' );
+		$this->renewal_order->add_payment_token( $this->save_card( 'pm_previous', '3344' ) );
 
+		$new_token = TokenHelper::create_amazon_pay_token( 'pm_amazon_1', self::USER_ID, 'buyer@amazon.com' );
 		$this->renewal_order->set_payment_method( $amazon_pay_gateway_id );
 		$this->renewal_order->set_payment_method_title( 'Amazon Pay' );
 
@@ -396,7 +419,8 @@ class GatewaySubscriptionsPaymentMethodOrderNoteTest extends WooPaymentsUnitTest
 		$old_payment_method_title = 'Credit card';
 		$new_payment_method_title = 'Amazon Pay';
 
-		// Old payment is a card (already set up in setUp with token1 and token2).
+		$previous_card = $this->save_card( 'pm_previous', '3344' );
+		$this->renewal_order->add_payment_token( $previous_card );
 		$new_token = TokenHelper::create_amazon_pay_token( 'pm_amazon_1', self::USER_ID, 'switcher@test.com' );
 		$this->renewal_order->add_payment_token( $new_token );
 
@@ -417,7 +441,7 @@ class GatewaySubscriptionsPaymentMethodOrderNoteTest extends WooPaymentsUnitTest
 		);
 
 		// Old should show card last4.
-		$this->assertStringContainsString( $this->last4digits[2], $old_payment_method_title_modified );
+		$this->assertStringContainsString( '3344', $old_payment_method_title_modified );
 		// New should show Amazon Pay email.
 		$this->assertStringContainsString( '***cher@test.com', $new_payment_method_title_modified );
 	}
@@ -425,9 +449,7 @@ class GatewaySubscriptionsPaymentMethodOrderNoteTest extends WooPaymentsUnitTest
 	public function test_link_old_payment_method_displays_email() {
 		$old_token = TokenHelper::create_link_token( 'pm_link_1', self::USER_ID, 'customer@example.com' );
 
-		$newer_token = TokenHelper::create_token( 'pm_card_new', self::USER_ID );
-		$newer_token->set_last4( '9999' );
-		$newer_token->save();
+		$newer_token = $this->save_card( 'pm_card_new', '9999' );
 
 		$this->renewal_order->add_payment_token( $old_token );
 		$this->renewal_order->add_payment_token( $newer_token );
@@ -444,8 +466,9 @@ class GatewaySubscriptionsPaymentMethodOrderNoteTest extends WooPaymentsUnitTest
 	}
 
 	public function test_link_new_saved_payment_method_displays_email() {
-		$new_token = TokenHelper::create_link_token( 'pm_link_1', self::USER_ID, 'buyer@link.com' );
+		$this->renewal_order->add_payment_token( $this->save_card( 'pm_previous', '3344' ) );
 
+		$new_token = TokenHelper::create_link_token( 'pm_link_1', self::USER_ID, 'buyer@link.com' );
 		$this->renewal_order->set_payment_method( Gateway::GATEWAY_ID );
 		$this->renewal_order->set_payment_method_title( 'Link' );
 
@@ -468,7 +491,8 @@ class GatewaySubscriptionsPaymentMethodOrderNoteTest extends WooPaymentsUnitTest
 		$old_payment_method_title = 'Credit card';
 		$new_payment_method_title = 'Link';
 
-		// Old payment is a card (already set up in setUp with token1 and token2).
+		$previous_card = $this->save_card( 'pm_previous', '3344' );
+		$this->renewal_order->add_payment_token( $previous_card );
 		$new_token = TokenHelper::create_link_token( 'pm_link_1', self::USER_ID, 'switcher@test.com' );
 		$this->renewal_order->add_payment_token( $new_token );
 
@@ -489,7 +513,7 @@ class GatewaySubscriptionsPaymentMethodOrderNoteTest extends WooPaymentsUnitTest
 		);
 
 		// Old should show card last4.
-		$this->assertStringContainsString( $this->last4digits[2], $old_payment_method_title_modified );
+		$this->assertStringContainsString( '3344', $old_payment_method_title_modified );
 		// New should show Link email.
 		$this->assertStringContainsString( '***cher@test.com', $new_payment_method_title_modified );
 	}
@@ -501,9 +525,7 @@ class GatewaySubscriptionsPaymentMethodOrderNoteTest extends WooPaymentsUnitTest
 		$old_payment_method_title = 'Card';
 
 		$link_token = TokenHelper::create_link_token( 'pm_link_1', self::USER_ID, 'linker@test.com' );
-		$card_token = TokenHelper::create_token( 'pm_card_new', self::USER_ID );
-		$card_token->set_last4( '7777' );
-		$card_token->save();
+		$card_token = $this->save_card( 'pm_card_new', '7777' );
 
 		$this->renewal_order->add_payment_token( $link_token );
 		$this->renewal_order->add_payment_token( $card_token );
@@ -529,11 +551,9 @@ class GatewaySubscriptionsPaymentMethodOrderNoteTest extends WooPaymentsUnitTest
 		$old_payment_method_title = 'Link';
 		$new_payment_method_title = 'Credit card';
 
-		// Replace setup's CC tokens with Link + CC tokens on the renewal order.
+		// Record the Link payment followed by the new card.
 		$link_token = TokenHelper::create_link_token( 'pm_link_1', self::USER_ID, 'linker@test.com' );
-		$card_token = TokenHelper::create_token( 'pm_card_new', self::USER_ID );
-		$card_token->set_last4( '7777' );
-		$card_token->save();
+		$card_token = $this->save_card( 'pm_card_new', '7777' );
 
 		$this->renewal_order->add_payment_token( $link_token );
 		$this->renewal_order->add_payment_token( $card_token );
@@ -571,15 +591,8 @@ class GatewaySubscriptionsPaymentMethodOrderNoteTest extends WooPaymentsUnitTest
 
 		// Simulate: subscription had Link, but the second-to-last token is a CC
 		// (e.g., from a prior card payment before the Link payment was set up).
-		$card_token_old = TokenHelper::create_token( 'pm_card_old', self::USER_ID );
-		$card_token_old->set_last4( '4242' );
-		$card_token_old->set_card_type( 'visa' );
-		$card_token_old->save();
-
-		$card_token_new = TokenHelper::create_token( 'pm_card_new', self::USER_ID );
-		$card_token_new->set_last4( '8888' );
-		$card_token_new->set_card_type( 'mastercard' );
-		$card_token_new->save();
+		$card_token_old = $this->save_card( 'pm_card_old', '4242' );
+		$card_token_new = $this->save_card( 'pm_card_new', '8888', 'mastercard' );
 
 		$this->renewal_order->add_payment_token( $card_token_old );
 		$this->renewal_order->add_payment_token( $card_token_new );
@@ -601,19 +614,19 @@ class GatewaySubscriptionsPaymentMethodOrderNoteTest extends WooPaymentsUnitTest
 	}
 
 	public function test_link_old_payment_method_uses_onelink_for_gb_account() {
-		$this->rebind_subscription_note_filters_to_test_gateway( \Automattic\WooCommerce\Internal\WooPayments\Constants\CountryCode::UNITED_KINGDOM );
+		$this->mock_wcpay_account->method( 'is_stripe_connected' )->willReturn( true );
+		$this->mock_wcpay_account->method( 'get_account_country' )->willReturn( \Automattic\WooCommerce\Internal\WooPayments\Constants\CountryCode::UNITED_KINGDOM );
 
 		$old_token = TokenHelper::create_link_token( 'pm_link_1', self::USER_ID, 'customer@example.com' );
 
-		$newer_token = TokenHelper::create_token( 'pm_card_new', self::USER_ID );
-		$newer_token->set_last4( '9999' );
-		$newer_token->save();
+		$newer_token = $this->save_card( 'pm_card_new', '9999' );
 
 		$this->renewal_order->add_payment_token( $old_token );
 		$this->renewal_order->add_payment_token( $newer_token );
 
-		$old_payment_method_title_modified = (string) apply_filters( // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
+		$old_payment_method_title_modified = $this->apply_note_filter_on_test_gateway(
 			'woocommerce_subscription_note_old_payment_method_title',
+			'get_specific_old_payment_method_title',
 			'Link',
 			Gateway::GATEWAY_ID,
 			$this->subscription
@@ -624,18 +637,21 @@ class GatewaySubscriptionsPaymentMethodOrderNoteTest extends WooPaymentsUnitTest
 	}
 
 	public function test_link_new_saved_payment_method_uses_onelink_for_gb_account() {
-		$this->rebind_subscription_note_filters_to_test_gateway( \Automattic\WooCommerce\Internal\WooPayments\Constants\CountryCode::UNITED_KINGDOM );
+		$this->mock_wcpay_account->method( 'is_stripe_connected' )->willReturn( true );
+		$this->mock_wcpay_account->method( 'get_account_country' )->willReturn( \Automattic\WooCommerce\Internal\WooPayments\Constants\CountryCode::UNITED_KINGDOM );
+
+		$this->renewal_order->add_payment_token( $this->save_card( 'pm_previous', '3344' ) );
 
 		$new_token = TokenHelper::create_link_token( 'pm_link_1', self::USER_ID, 'buyer@link.com' );
-
 		$this->renewal_order->set_payment_method( Gateway::GATEWAY_ID );
 		$this->renewal_order->set_payment_method_title( 'Link' );
 
 		$_POST['payment_method']                      = Gateway::GATEWAY_ID;
 		$_POST[ $this->post_payment_token_parameter ] = $new_token->get_id();
 
-		$new_payment_method_title_modified = (string) apply_filters( // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
+		$new_payment_method_title_modified = $this->apply_note_filter_on_test_gateway(
 			'woocommerce_subscription_note_new_payment_method_title',
+			'get_specific_new_payment_method_title',
 			'Link',
 			Gateway::GATEWAY_ID,
 			$this->subscription
@@ -646,17 +662,26 @@ class GatewaySubscriptionsPaymentMethodOrderNoteTest extends WooPaymentsUnitTest
 	}
 
 	/**
-	 * The subscription-note filters are registered once per PHP process via a static guard, so a
-	 * plugin-bootstrap gateway (constructed before set_up) owns them. Point them at this test's
-	 * gateway so our mocked account country drives the branch under test.
+	 * Run the registered note filter against the gateway with the test account or API response.
+	 *
+	 * @param string $hook Note filter.
+	 * @param string $method Gateway callback.
+	 * @param mixed  ...$args Arguments sent by Subscriptions.
+	 * @return string The updated note title.
 	 */
-	private function rebind_subscription_note_filters_to_test_gateway( string $account_country ): void {
-		$this->mock_wcpay_account->method( 'is_stripe_connected' )->willReturn( true );
-		$this->mock_wcpay_account->method( 'get_account_country' )->willReturn( $account_country );
+	private function apply_note_filter_on_test_gateway( string $hook, string $method, ...$args ): string {
+		$slot = WC_Subscriptions::find_gateway_hook_slot( $hook, $method );
+		$this->assertNotNull( $slot );
 
-		remove_all_filters( 'woocommerce_subscription_note_old_payment_method_title' );
-		remove_all_filters( 'woocommerce_subscription_note_new_payment_method_title' );
-		add_filter( 'woocommerce_subscription_note_old_payment_method_title', [ $this->wcpay_gateway, 'get_specific_old_payment_method_title' ], 10, 3 );
-		add_filter( 'woocommerce_subscription_note_new_payment_method_title', [ $this->wcpay_gateway, 'get_specific_new_payment_method_title' ], 10, 3 );
+		$original     = $GLOBALS['wp_filter'][ $hook ];
+		$fixture_hook = clone $original;
+		$fixture_hook->callbacks[10][ $slot ]['function'] = [ $this->wcpay_gateway, $method ];
+		$GLOBALS['wp_filter'][ $hook ]                    = $fixture_hook; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Keep the registered hook intact.
+
+		try {
+			return (string) apply_filters( $hook, ...$args ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
+		} finally {
+			$GLOBALS['wp_filter'][ $hook ] = $original; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Restore the original hook.
+		}
 	}
 }

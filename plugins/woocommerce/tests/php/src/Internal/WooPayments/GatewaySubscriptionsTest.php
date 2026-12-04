@@ -26,20 +26,23 @@ use Automattic\WooCommerce\Internal\WooPayments\ActionSchedulerService;
 use Automattic\WooCommerce\Internal\WooPayments\Compatibility\Subscriptions\GatewaySubscriptionsTrait;
 use Automattic\WooCommerce\Internal\WooPayments\Compatibility\Subscriptions\SubscriptionsUtilities;
 use Automattic\WooCommerce\Internal\WooPayments\CustomerService;
+use Automattic\WooCommerce\Internal\WooPayments\Db;
 use Automattic\WooCommerce\Internal\WooPayments\Features;
 use Automattic\WooCommerce\Internal\WooPayments\FraudService;
 use Automattic\WooCommerce\Internal\WooPayments\Gateway;
 use Automattic\WooCommerce\Internal\WooPayments\LocalizationService;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\Http;
 use Automattic\WooCommerce\Internal\WooPayments\TokenService;
 use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\IntentionHelper;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\OrderHelper;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\PhpunitUtils;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\TokenHelper;
+use DOMDocument;
+use DOMXPath;
 use Exception;
 use ReflectionClass;
-use ReflectionProperty;
 use WC_Order;
 use WC_Payment_Gateway;
 use WC_Payment_Gateway_CC;
@@ -145,8 +148,19 @@ class GatewaySubscriptionsTest extends WooPaymentsUnitTestCase {
 	 */
 	private $mock_duplicates_detection_service;
 
+	/**
+	 * @var Gateway
+	 */
+	private $original_gateway;
+
+	/**
+	 * @var bool|null
+	 */
+	private $original_cart_contains_subscription;
+
 	public function set_up() {
 		parent::set_up();
+		$this->original_cart_contains_subscription = WC_Subscriptions_Cart::cart_contains_subscription();
 
 		wp_set_current_user( self::USER_ID );
 
@@ -204,6 +218,7 @@ class GatewaySubscriptionsTest extends WooPaymentsUnitTestCase {
 			$this->mock_session_rate_limiter
 		);
 		$this->wcpay_gateway->init_hooks();
+		$this->original_gateway = WooPayments::get_gateway();
 		WooPayments::set_gateway( $this->wcpay_gateway );
 
 		// Mock the level3 service to always return an empty array.
@@ -221,12 +236,14 @@ class GatewaySubscriptionsTest extends WooPaymentsUnitTestCase {
 		wcpay_get_test_container()->replace( OrderService::class, $mock_order_service );
 	}
 
+	public function tear_down() {
+		WooPayments::set_gateway( $this->original_gateway );
+		WC_Subscriptions_Cart::set_cart_contains_subscription( $this->original_cart_contains_subscription );
+
+		parent::tear_down();
+	}
+
 	public static function tear_down_after_class() {
-		WC_Subscriptions::set_wcs_get_subscriptions_for_order( null );
-		WC_Subscriptions::set_wcs_is_subscription( null );
-		WC_Subscriptions::set_wcs_get_subscriptions_for_renewal_order( null );
-		WC_Subscriptions::set_wcs_order_contains_subscription( null );
-		WC_Subscriptions::wcs_order_contains_renewal( null );
 		wcpay_get_test_container()->reset_all_replacements();
 		parent::tear_down_after_class();
 	}
@@ -397,72 +414,31 @@ class GatewaySubscriptionsTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_scheduled_subscription_payment() {
-		$renewal_order = OrderHelper::create_order( self::USER_ID );
+		$order = OrderHelper::create_order( self::USER_ID );
+		$order->add_payment_token( TokenHelper::create_token( self::PAYMENT_METHOD_ID, self::USER_ID ) );
+		$this->mock_wcs_get_subscriptions_for_renewal_order( [ new WC_Subscription() ] );
 
-		$token = TokenHelper::create_token( self::PAYMENT_METHOD_ID, self::USER_ID );
-		$renewal_order->add_payment_token( $token );
+		$payment = $this->send_scheduled_renewal( $order );
 
-		$mock_subscription = new WC_Subscription();
+		$this->assertArrayNotHasKey( 'setup_future_usage', $payment );
+		$order_id = $payment['metadata']['order_id'] ?? null;
+		if ( is_int( $order_id ) || is_string( $order_id ) ) {
+			$order_id = ltrim( (string) $order_id, '0' );
+		}
+		$this->assertSame( (string) $order->get_id(), $order_id );
+		$this->assertSame( 'recurring', $payment['metadata']['payment_type'] );
 
-		$this->mock_wcs_get_subscriptions_for_renewal_order( [ '1' => $mock_subscription ] );
-
-		$this->mock_customer_service
-			->expects( $this->once() )
-			->method( 'get_customer_id_by_user_id' )
-			->with( self::USER_ID )
-			->willReturn( self::CUSTOMER_ID );
-
-		$request = $this->mock_wcpay_request( CreateAndConfirmIntention::class );
-
-		$request->expects( $this->once() )
-			->method( 'set_customer' )
-			->with( self::CUSTOMER_ID );
-
-		$request->expects( $this->once() )
-			->method( 'set_payment_method' )
-			->with( self::PAYMENT_METHOD_ID );
-
-		$request->expects( $this->once() )
-			->method( 'set_cvc_confirmation' )
-			->with( null );
-
-		$request->expects( $this->once() )
-			->method( 'set_amount' )
-			->with( 5000 )
-			->willReturn( $request );
-
-		$request->expects( $this->once() )
-			->method( 'set_currency_code' )
-			->with( 'usd' )
-			->willReturn( $request );
-
-		$request->expects( $this->never() )
-			->method( 'setup_future_usage' );
-
-		$request->expects( $this->once() )
-			->method( 'set_capture_method' )
-			->with( false );
-
-		$request->expects( $this->once() )
-			->method( 'set_off_session' )
-			->with( true );
-
-		$request->expects( $this->once() )
-			->method( 'format_response' )
-			->willReturn( IntentionHelper::create_intention() );
-
-		$this->mock_customer_service
-			->expects( $this->any() )
-			->method( 'update_customer_for_user' )
-			->willReturn( self::CUSTOMER_ID );
-
-		$this->wcpay_gateway->scheduled_subscription_payment( $renewal_order->get_total(), $renewal_order );
-
-		$this->assertEquals( 'processing', $renewal_order->get_status() );
+		$stored_order = wc_get_order( $order->get_id() );
+		$this->assertSame( 'processing', $stored_order->get_status() );
+		$this->assertTrue( $stored_order->is_paid() );
+		$this->assertSame( 'pi_mock', $stored_order->get_transaction_id() );
+		$this->assertSame( 'pi_mock', $stored_order->get_meta( '_intent_id', true ) );
+		$this->assertSame( 'ch_mock', $stored_order->get_meta( '_charge_id', true ) );
+		$this->assertSame( 'txn_mock', $stored_order->get_meta( '_wcpay_payment_transaction_id', true ) );
 	}
 
 	public function test_scheduled_subscription_payment_repairs_missing_renewal_token_from_parent_order() {
-		$parent_order  = OrderHelper::create_order( self::USER_ID );
+		$parent_order  = $this->create_order_without_items();
 		$renewal_order = OrderHelper::create_order( self::USER_ID );
 		$token         = TokenHelper::create_token( self::PAYMENT_METHOD_ID, self::USER_ID );
 		$user          = get_user_by( 'id', self::USER_ID );
@@ -529,7 +505,7 @@ class GatewaySubscriptionsTest extends WooPaymentsUnitTestCase {
 		$this->wcpay_gateway->scheduled_subscription_payment( $renewal_order->get_total(), $renewal_order );
 
 		$this->assertContains( $token->get_id(), $renewal_order->get_payment_tokens() );
-		$this->assertEquals( 'processing', $renewal_order->get_status() );
+		$this->assertEquals( 'processing', wc_get_order( $renewal_order->get_id() )->get_status() );
 	}
 
 	/**
@@ -539,8 +515,8 @@ class GatewaySubscriptionsTest extends WooPaymentsUnitTestCase {
 	 * order's payment method for one of them must not silently re-point the others.
 	 */
 	public function test_scheduled_subscription_payment_repair_does_not_retoken_sibling_subscriptions() {
-		$parent_order  = OrderHelper::create_order( self::USER_ID );
-		$renewal_order = OrderHelper::create_order( self::USER_ID );
+		$parent_order  = $this->create_order_without_items();
+		$renewal_order = $this->create_order_without_items();
 		$token         = TokenHelper::create_token( self::PAYMENT_METHOD_ID, self::USER_ID );
 		$sibling_token = TokenHelper::create_token( 'pm_sibling_choice', self::USER_ID );
 		$user          = get_user_by( 'id', self::USER_ID );
@@ -830,7 +806,7 @@ class GatewaySubscriptionsTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_scheduled_subscription_payment_fails_when_token_is_missing() {
-		$renewal_order = OrderHelper::create_order( self::USER_ID );
+		$renewal_order = $this->create_order_without_items();
 
 		$this->mock_customer_service
 			->expects( $this->never() )
@@ -842,7 +818,7 @@ class GatewaySubscriptionsTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_scheduled_subscription_payment_fails_when_token_is_invalid() {
-		$renewal_order = OrderHelper::create_order( self::USER_ID );
+		$renewal_order = $this->create_order_without_items();
 
 		$token = TokenHelper::create_token( 'new_payment_method', self::USER_ID );
 		$renewal_order->add_payment_token( $token );
@@ -858,7 +834,7 @@ class GatewaySubscriptionsTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_scheduled_subscription_payment_fails_when_payment_processing_fails() {
-		$renewal_order = OrderHelper::create_order( self::USER_ID );
+		$renewal_order = $this->create_order_without_items();
 
 		$token = TokenHelper::create_token( 'new_payment_method', self::USER_ID );
 		$renewal_order->add_payment_token( $token );
@@ -882,7 +858,7 @@ class GatewaySubscriptionsTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_scheduled_subscription_payment_fails_when_payment_processing_fails_non_usd() {
-		$renewal_order = OrderHelper::create_order( self::USER_ID );
+		$renewal_order = $this->create_order_without_items();
 
 		$token = TokenHelper::create_token( 'new_payment_method', self::USER_ID );
 		$renewal_order->add_payment_token( $token );
@@ -958,7 +934,7 @@ class GatewaySubscriptionsTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_scheduled_subscription_payment_unusable_pm_note_names_the_payment_method() {
-		$renewal_order = OrderHelper::create_order( self::USER_ID );
+		$renewal_order = $this->create_order_without_items();
 		$token         = TokenHelper::create_token( 'new_payment_method', self::USER_ID );
 		$renewal_order->add_payment_token( $token );
 
@@ -984,70 +960,116 @@ class GatewaySubscriptionsTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_scheduled_subscription_payment_adds_mandate() {
-		$renewal_order = OrderHelper::create_order( self::USER_ID );
-		$token         = TokenHelper::create_token( self::PAYMENT_METHOD_ID, self::USER_ID );
-		$renewal_order->add_payment_token( $token );
+		$order = OrderHelper::create_order( self::USER_ID );
+		$order->add_payment_token( TokenHelper::create_token( self::PAYMENT_METHOD_ID, self::USER_ID ) );
 
-		$subscription_order = OrderHelper::create_order();
-		$subscription_order->add_meta_data( '_stripe_mandate_id', 'mandate_id' );
-		$subscription_order->save_meta_data();
+		$parent_order = new WC_Order();
+		$parent_order->update_meta_data( '_stripe_mandate_id', 'mandate_india' );
+		$parent_order->save();
+		$subscription = new WC_Subscription();
+		$subscription->set_parent( $parent_order );
+		$this->mock_wcs_get_subscriptions_for_renewal_order( [ $subscription ] );
 
-		$mock_subscription = new WC_Subscription();
-		$mock_subscription->set_parent( $subscription_order );
+		$payment = $this->send_scheduled_renewal( $order );
 
-		$this->mock_wcs_get_subscriptions_for_renewal_order( [ '1' => $mock_subscription ] );
+		$this->assertSame( 'mandate_india', $payment['mandate'] ?? null );
+	}
 
-		$this->mock_customer_service
-			->expects( $this->once() )
+	/**
+	 * Run the real request and decode the local processor reply for one renewal.
+	 *
+	 * @param WC_Order $order Renewal order.
+	 * @return array Payment parameters sent to the processor.
+	 */
+	private function send_scheduled_renewal( WC_Order $order ): array {
+		$this->mock_customer_service->expects( $this->once() )
 			->method( 'get_customer_id_by_user_id' )
-			->with( self::USER_ID )
+			->with( 1 )
 			->willReturn( self::CUSTOMER_ID );
+		$this->mock_customer_service->method( 'update_customer_for_user' )->willReturn( self::CUSTOMER_ID );
 
-		$request = $this->mock_wcpay_request( CreateAndConfirmIntention::class );
+		$intent = [
+			'id'             => self::PAYMENT_INTENT_ID,
+			'customer'       => self::CUSTOMER_ID,
+			'payment_method' => self::PAYMENT_METHOD_ID,
+			'amount'         => 5000,
+			'currency'       => 'usd',
+			'created'        => 1653073538,
+			'status'         => IntentStatus::SUCCEEDED,
+			'client_secret'  => 'cs_mock',
+			'metadata'       => [ 'order_key' => $order->get_order_key() ],
+			'charges'        => [
+				'total_count' => 1,
+				'data'        => [
+					[
+						'id'                     => self::CHARGE_ID,
+						'amount'                 => 5000,
+						'amount_captured'        => 5000,
+						'application_fee_amount' => 0,
+						'currency'               => 'usd',
+						'created'                => 1653073538,
+						'status'                 => IntentStatus::SUCCEEDED,
+						'captured'               => true,
+						'paid'                   => true,
+						'payment_intent'         => self::PAYMENT_INTENT_ID,
+						'payment_method_details' => [
+							'type' => PaymentMethod::CARD,
+							'card' => [
+								'brand' => 'visa',
+								'last4' => '4242',
+							],
+						],
+						'balance_transaction'    => [ 'id' => 'txn_mock' ],
+					],
+				],
+			],
+		];
 
-		$request->expects( $this->once() )
-			->method( 'set_customer' )
-			->with( self::CUSTOMER_ID );
+		$sent = [];
+		/** @var Http&\PHPUnit\Framework\MockObject\MockObject $http */
+		$http = $this->createMock( Http::class );
+		$http->expects( $this->once() )->method( 'remote_request' )->willReturnCallback(
+			static function ( $request, $body ) use ( &$sent, $intent ) {
+				$sent[] = [ $request['method'], wp_parse_url( $request['url'], PHP_URL_PATH ), json_decode( $body, true ) ];
+				return [
+					'response' => [ 'code' => 200 ],
+					'body'     => wp_json_encode( $intent ),
+				];
+			}
+		);
+		$api_client = new ApiClient( 'test', $http, new Db() );
+		add_filter(
+			'wcpay_create_request',
+			static function ( $request, $class_name ) use ( $api_client, $http ) {
+				return CreateAndConfirmIntention::class === $class_name ? new CreateAndConfirmIntention( $api_client, $http ) : $request;
+			},
+			10,
+			2
+		);
 
-		$request->expects( $this->once() )
-			->method( 'set_payment_method' )
-			->with( self::PAYMENT_METHOD_ID );
+		$container              = wcpay_get_test_container();
+		$original_order_service = $container->get( OrderService::class );
+		$container->reset_replacement( OrderService::class );
+		try {
+			$this->wcpay_gateway->scheduled_subscription_payment( $order->get_total(), $order );
+		} finally {
+			$container->replace( OrderService::class, $original_order_service );
+		}
 
-		$request->expects( $this->once() )
-			->method( 'set_cvc_confirmation' )
-			->with( null );
+		$this->assertCount( 1, $sent );
+		[ $method, $path, $payment ] = $sent[0];
+		$this->assertSame( 'POST', $method );
+		$this->assertStringEndsWith( '/wcpay/intentions', $path );
+		$this->assertSame( 5000, $payment['amount'] );
+		$this->assertSame( 'usd', $payment['currency'] );
+		$this->assertSame( 'pm_mock', $payment['payment_method'] );
+		$this->assertSame( 'cus_mock', $payment['customer'] );
+		$this->assertSame( 'automatic', $payment['capture_method'] );
+		$this->assertSame( 'true', $payment['confirm'] ?? null );
+		$this->assertSame( 'true', $payment['off_session'] ?? null );
+		$this->assertContains( $payment['cvc_confirmation'] ?? null, [ null, '' ] );
 
-		$request->expects( $this->once() )
-			->method( 'set_amount' )
-			->with( 5000 )
-			->willReturn( $request );
-
-		$request->expects( $this->once() )
-			->method( 'set_currency_code' )
-			->with( 'usd' )
-			->willReturn( $request );
-
-		$request->expects( $this->once() )
-			->method( 'set_capture_method' )
-			->with( false );
-
-		$request->expects( $this->once() )
-			->method( 'set_off_session' )
-			->with( true );
-
-		$request->expects( $this->once() )
-			->method( 'set_capture_method' )
-			->with( false );
-
-		$request->expects( $this->once() )
-			->method( 'format_response' )
-			->willReturn( IntentionHelper::create_intention() );
-
-		$request->expects( $this->once() )
-			->method( 'set_mandate' )
-			->with( 'mandate_id' );
-
-		$this->wcpay_gateway->scheduled_subscription_payment( $renewal_order->get_total(), $renewal_order );
+		return $payment;
 	}
 
 	public function test_subscription_payment_method_filter_bypass_other_payment_methods() {
@@ -1125,19 +1147,27 @@ class GatewaySubscriptionsTest extends WooPaymentsUnitTestCase {
 		// A renewal order is not matched by wcs_order_contains_subscription()'s default order
 		// types ('parent', 'resubscribe', 'switch'), but a customer manually paying it through
 		// the checkout must still be treated as recurring so the card is saved. See WOOPMNT-2882.
-		$_GET = [];
+		$renewal_order = new WC_Order();
+		$renewal_id    = $renewal_order->save();
 		WC_Subscriptions::set_wcs_order_contains_subscription(
 			function () {
 				return false;
 			}
 		);
 		WC_Subscriptions::wcs_order_contains_renewal(
-			function () {
-				return true;
+			static function ( $related_order = null ) use ( $renewal_id ) {
+				$id = $related_order instanceof WC_Order ? $related_order->get_id() : $related_order;
+				return ( is_int( $id ) || is_string( $id ) ) && ltrim( (string) $id, '0' ) === (string) $renewal_id;
 			}
 		);
 
-		$this->assertTrue( $this->wcpay_gateway->is_payment_recurring( 123 ) );
+		$incoming_get = $_GET;
+		try {
+			$_GET = [];
+			$this->assertTrue( $this->wcpay_gateway->is_payment_recurring( $renewal_id ) );
+		} finally {
+			$_GET = $incoming_get;
+		}
 	}
 
 	public function test_is_payment_recurring_returns_true_for_subscription_order() {
@@ -1319,10 +1349,14 @@ class GatewaySubscriptionsTest extends WooPaymentsUnitTestCase {
 		];
 		$subscription->add_payment_token( $tokens[0] );
 		$subscription->add_payment_token( $tokens[1] );
+		WC_Payment_Tokens::set_users_default( self::USER_ID, $tokens[1]->get_id() );
 
 		ob_start();
-		$this->wcpay_gateway->render_custom_payment_meta_input( $subscription, 'field_id', strval( $tokens[0]->get_id() ) );
-		$output = ob_get_clean();
+		try {
+			$this->wcpay_gateway->render_custom_payment_meta_input( $subscription, 'field_id', strval( $tokens[0]->get_id() ) );
+		} finally {
+			$output = ob_get_clean();
+		}
 
 		// Check that the output contains the wrapper span with class.
 		$this->assertStringContainsString( 'class="wcpay-subscription-payment-method"', $output );
@@ -1332,8 +1366,11 @@ class GatewaySubscriptionsTest extends WooPaymentsUnitTestCase {
 		// Check that both tokens are present as options.
 		$this->assertStringContainsString( 'value="' . $tokens[0]->get_id() . '"', $output );
 		$this->assertStringContainsString( 'value="' . $tokens[1]->get_id() . '"', $output );
-		// Check that the first token is selected.
-		$this->assertStringContainsString( 'selected', $output );
+		$document = new DOMDocument();
+		$document->loadHTML( $output, LIBXML_NONET );
+		$options = new DOMXPath( $document );
+		$this->assertSame( 1.0, $options->evaluate( 'count(//select[@id="field_id"]/option[@selected])' ) );
+		$this->assertSame( (string) $tokens[0]->get_id(), $options->evaluate( 'string(//select[@id="field_id"]/option[@selected]/@value)' ) );
 	}
 
 	public function test_render_custom_payment_meta_input_invalid_value() {
@@ -1447,47 +1484,13 @@ class GatewaySubscriptionsTest extends WooPaymentsUnitTestCase {
 		$this->assertTrue( has_action( 'woocommerce_subscription_payment_meta_input_' . Gateway::GATEWAY_ID . '_wc_order_tokens_token' ) );
 	}
 
-	public function test_adds_custom_payment_meta_input_for_all_versions() {
-		remove_all_actions( 'woocommerce_admin_order_data_after_billing_address' );
-
-		$mock_payment_method = $this->getMockBuilder( UpePaymentMethod::class )
-			->setConstructorArgs( [ $this->mock_token_service, CardDefinition::class ] )
-			->onlyMethods( [ 'is_subscription_item_in_cart' ] )
-			->getMock();
-
-		$payment_gateway = new \Automattic\WooCommerce\Internal\WooPayments\Gateway(
-			$this->mock_api_client,
-			$this->mock_wcpay_account,
-			$this->mock_customer_service,
-			$this->mock_token_service,
-			$this->mock_action_scheduler_service,
-			$mock_payment_method,
-			[ 'card' => $mock_payment_method ],
-			$this->order_service,
-			$this->mock_dpps,
-			$this->mock_localization_service,
-			$this->mock_fraud_service,
-			$this->mock_duplicates_detection_service,
-			$this->mock_session_rate_limiter
-		);
-
-		// Ensure the has_attached_integration_hooks property is set to false so callbacks can be attached in maybe_init_subscriptions().
-		$ref = new ReflectionProperty( $payment_gateway, 'has_attached_integration_hooks' );
-		$ref->setAccessible( true );
-		$ref->setValue( null, false );
-
-		$payment_gateway->init_hooks();
-
-		$this->assertTrue( has_action( 'woocommerce_admin_order_data_after_billing_address' ) );
-	}
-
 	public function test_add_payment_method_select_to_subscription_edit_when_subscription() {
 		$subscription = OrderHelper::create_order( self::USER_ID );
 		$this->mock_wcs_is_subscription( true );
 		wp_deregister_script( 'WCPAY_SUBSCRIPTION_EDIT_PAGE' );
 		wp_dequeue_script( 'WCPAY_SUBSCRIPTION_EDIT_PAGE' );
 
-		$this->wcpay_gateway->add_payment_method_select_to_subscription_edit( $subscription );
+		do_action( 'woocommerce_admin_order_data_after_billing_address', $subscription ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
 
 		$this->assertTrue( wp_script_is( 'WCPAY_SUBSCRIPTION_EDIT_PAGE', 'registered' ) );
 		$this->assertTrue( wp_script_is( 'WCPAY_SUBSCRIPTION_EDIT_PAGE', 'enqueued' ) );
@@ -1561,15 +1564,19 @@ class GatewaySubscriptionsTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_append_payment_meta_invalid_payment_meta() {
-		$subscription = OrderHelper::create_order( self::USER_ID );
-		$order        = OrderHelper::create_order( self::USER_ID );
+		$subscription = new WC_Order();
+		$subscription->set_customer_id( self::USER_ID );
+		$subscription->set_payment_method( Gateway::GATEWAY_ID );
+		$subscription->save();
+
+		$order = new WC_Order();
+		$order->set_customer_id( self::USER_ID );
+		$order->set_payment_method( Gateway::GATEWAY_ID );
+		$order->save();
 
 		$payment_meta = $this->wcpay_gateway->append_payment_meta( 'non-array', $order, $subscription );
 
-		$this->assertEquals(
-			'non-array',
-			$payment_meta
-		);
+		$this->assertSame( 'non-array', $payment_meta );
 	}
 
 	public function test_update_subscription_token_from_wcpay_to_wcpay() {
@@ -1614,36 +1621,79 @@ class GatewaySubscriptionsTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_ajax_get_user_payment_tokens_success() {
-		TokenHelper::create_token( self::PAYMENT_METHOD_ID . '_1', self::USER_ID );
-		TokenHelper::create_token( self::PAYMENT_METHOD_ID . '_2', self::USER_ID );
+		$manager_id  = self::factory()->user->create( [ 'role' => 'shop_manager' ] );
+		$customer_id = self::factory()->user->create( [ 'role' => 'customer' ] );
+		$visa        = TokenHelper::create_token( 'pm_subscription_visa', $customer_id );
+		$visa->set_expiry_year( '2032' );
+		$visa->save();
+		$discover = TokenHelper::create_token( 'pm_subscription_discover', $customer_id );
+		$discover->set_card_type( 'discover' );
+		$discover->set_last4( '4444' );
+		$discover->set_expiry_year( '2033' );
+		$discover->save();
+		WC_Payment_Tokens::set_users_default( $customer_id, $discover->get_id() );
+		TokenHelper::create_amazon_pay_token( 'pm_subscription_amazon_pay', $customer_id );
 
-		// Set up the AJAX request.
-		$_POST['user_id']  = self::USER_ID;
-		$_POST['nonce']    = wp_create_nonce( 'wcpay-subscription-edit' );
-		$_REQUEST['nonce'] = $_POST['nonce'];
+		$incoming_post    = $_POST;
+		$incoming_request = $_REQUEST;
+		$incoming_user_id = get_current_user_id();
+		$doing_ajax       = static function () {
+			return true;
+		};
+		$die_handler      = function () {
+			return $this->get_ajax_wp_die_handler();
+		};
 
-		// Mock the current user as admin.
-		wp_set_current_user( self::USER_ID );
-		$user = wp_get_current_user();
-		$user->add_cap( 'manage_woocommerce' );
-
-		// Prevent wp_die() from terminating the test.
-		add_filter( 'wp_doing_ajax', '__return_true' );
-		add_filter( 'wp_die_ajax_handler', [ $this, 'get_ajax_wp_die_handler' ] );
-
-		// Capture the JSON output.
 		ob_start();
-		$this->wcpay_gateway->ajax_get_user_payment_tokens();
-		$output = ob_get_clean();
+		try {
+			wp_set_current_user( $manager_id );
+			$_POST    = [
+				'user_id' => $customer_id,
+				'nonce'   => wp_create_nonce( 'wcpay-subscription-edit' ),
+			];
+			$_REQUEST = $_POST;
+			add_filter( 'wp_doing_ajax', $doing_ajax );
+			add_filter( 'wp_die_ajax_handler', $die_handler );
 
-		remove_filter( 'wp_doing_ajax', '__return_true' );
-		remove_filter( 'wp_die_ajax_handler', [ $this, 'get_ajax_wp_die_handler' ] );
+			$this->wcpay_gateway->ajax_get_user_payment_tokens();
+			$output = ob_get_contents();
+		} finally {
+			ob_end_clean();
+			remove_filter( 'wp_doing_ajax', $doing_ajax );
+			remove_filter( 'wp_die_ajax_handler', $die_handler );
+			wp_set_current_user( $incoming_user_id );
+			$_POST    = $incoming_post;
+			$_REQUEST = $incoming_request;
+		}
 
 		$response = json_decode( $output, true );
-
 		$this->assertTrue( $response['success'] );
-		$this->assertIsArray( $response['data']['tokens'] );
+		$tokens = array_map(
+			static function ( array $token ): array {
+				ksort( $token );
+				return $token;
+			},
+			array_column( $response['data']['tokens'], null, 'tokenId' )
+		);
 		$this->assertCount( 2, $response['data']['tokens'] );
+		$this->assertSame(
+			[
+				'displayName'     => 'Visa ending in 4242 (expires 06/32)',
+				'isDefault'       => false,
+				'paymentMethodId' => 'pm_subscription_visa',
+				'tokenId'         => $visa->get_id(),
+			],
+			$tokens[ $visa->get_id() ] ?? null
+		);
+		$this->assertSame(
+			[
+				'displayName'     => 'Discover ending in 4444 (expires 06/33)',
+				'isDefault'       => true,
+				'paymentMethodId' => 'pm_subscription_discover',
+				'tokenId'         => $discover->get_id(),
+			],
+			$tokens[ $discover->get_id() ] ?? null
+		);
 	}
 
 	public function test_ajax_get_user_payment_tokens_no_user() {
@@ -1927,6 +1977,18 @@ class GatewaySubscriptionsTest extends WooPaymentsUnitTestCase {
 	}
 
 	/**
+	 * Save a WooCommerce order for cases that only read totals or payment metadata.
+	 */
+	private function create_order_without_items(): WC_Order {
+		$order = new WC_Order();
+		$order->set_customer_id( self::USER_ID );
+		$order->set_currency( CurrencyCode::UNITED_STATES_DOLLAR );
+		$order->set_total( '50' );
+		$order->save();
+		return $order;
+	}
+
+	/**
 	 * Creates a saved-card renewal whose subscription has a missing Stripe customer.
 	 *
 	 * @return array The renewal order and its subscription.
@@ -1961,7 +2023,7 @@ class GatewaySubscriptionsTest extends WooPaymentsUnitTestCase {
 	 * @return string The content of the latest order note on the renewal order.
 	 */
 	private function get_failed_renewal_note_for_exception( ApiException $exception ): string {
-		$renewal_order = OrderHelper::create_order( self::USER_ID );
+		$renewal_order = $this->create_order_without_items();
 		$token         = TokenHelper::create_token( 'new_payment_method', self::USER_ID );
 		$renewal_order->add_payment_token( $token );
 

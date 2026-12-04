@@ -7,37 +7,14 @@
 
 namespace Automattic\WooCommerce\Tests\Internal\WooPayments;
 
-use Automattic\WooCommerce\Internal\WooPayments\Compatibility\Subscriptions\GatewaySubscriptionsTrait;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\OrderHelper;
-use PHPUnit_Framework_MockObject_MockObject;
 use WC_Subscription;
 
 /**
- * Unit tests for non-reusable payment method handling in WCPay subscriptions trait.
+ * Tests for non-reusable payment methods in WooPayments subscriptions.
  */
 class GatewaySubscriptionsNonReusableMethodsTest extends WooPaymentsUnitTestCase {
-
-	/**
-	 * Mock gateway using the subscriptions trait.
-	 *
-	 * @var GatewaySubscriptionsTrait&PHPUnit_Framework_MockObject_MockObject
-	 */
-	private $mock_gateway;
-
-	public function set_up() {
-		parent::set_up();
-
-		// Create a mock that uses the WC_Payment_Gateway_WCPay_Subscriptions_Trait.
-		$this->mock_gateway = $this->getMockForTrait(
-			GatewaySubscriptionsTrait::class,
-			[],
-			'',
-			true,
-			true,
-			true,
-			[]
-		);
-	}
 
 	/**
 	 * Test that subscriptions created with split UPE gateways (non-reusable) are forced to manual.
@@ -50,7 +27,7 @@ class GatewaySubscriptionsNonReusableMethodsTest extends WooPaymentsUnitTestCase
 		$subscription->save();
 
 		// Act: Call the method.
-		$this->mock_gateway->maybe_force_subscription_to_manual( $subscription );
+		WooPayments::get_gateway()->maybe_force_subscription_to_manual( $subscription );
 
 		// Assert: Subscription should be forced to manual.
 		$this->assertTrue( $subscription->is_manual(), 'Subscription should be manual for non-reusable payment method' );
@@ -69,7 +46,7 @@ class GatewaySubscriptionsNonReusableMethodsTest extends WooPaymentsUnitTestCase
 		$subscription->save();
 
 		// Act: Call the method.
-		$this->mock_gateway->maybe_force_subscription_to_manual( $subscription );
+		WooPayments::get_gateway()->maybe_force_subscription_to_manual( $subscription );
 
 		// Assert: Subscription should remain automatic (not forced to manual).
 		$this->assertFalse( $subscription->is_manual(), 'Subscription should remain automatic for reusable payment method (card)' );
@@ -87,7 +64,7 @@ class GatewaySubscriptionsNonReusableMethodsTest extends WooPaymentsUnitTestCase
 		$subscription->save();
 
 		// Act: Call the method.
-		$this->mock_gateway->maybe_force_subscription_to_manual( $subscription );
+		WooPayments::get_gateway()->maybe_force_subscription_to_manual( $subscription );
 
 		// Assert: Subscription should not be affected.
 		$this->assertFalse( $subscription->is_manual(), 'Non-WCPay subscription should not be affected' );
@@ -105,7 +82,7 @@ class GatewaySubscriptionsNonReusableMethodsTest extends WooPaymentsUnitTestCase
 		$subscription->save();
 
 		// Act: Call the method.
-		$this->mock_gateway->maybe_force_subscription_to_manual( $subscription );
+		WooPayments::get_gateway()->maybe_force_subscription_to_manual( $subscription );
 
 		// Assert: Verify the subscription was properly configured.
 		$this->assertTrue( $subscription->is_manual(), 'Subscription should be set to manual' );
@@ -135,7 +112,7 @@ class GatewaySubscriptionsNonReusableMethodsTest extends WooPaymentsUnitTestCase
 		];
 
 		// Act: Call the method.
-		$result = $this->mock_gateway->maybe_hide_change_payment_for_manual_subscriptions( $actions, $subscription );
+		$result = WooPayments::get_gateway()->maybe_hide_change_payment_for_manual_subscriptions( $actions, $subscription );
 
 		// Assert: "Change payment" button should be removed.
 		$this->assertArrayNotHasKey( 'change_payment_method', $result, '"Change payment" action should be removed' );
@@ -159,7 +136,7 @@ class GatewaySubscriptionsNonReusableMethodsTest extends WooPaymentsUnitTestCase
 		];
 
 		// Act: Call the method.
-		$result = $this->mock_gateway->maybe_hide_change_payment_for_manual_subscriptions( $actions, $subscription );
+		$result = WooPayments::get_gateway()->maybe_hide_change_payment_for_manual_subscriptions( $actions, $subscription );
 
 		// Assert: "Change payment" button should remain.
 		$this->assertArrayHasKey( 'change_payment_method', $result, '"Change payment" action should remain without non-reusable payment method meta' );
@@ -183,7 +160,7 @@ class GatewaySubscriptionsNonReusableMethodsTest extends WooPaymentsUnitTestCase
 		];
 
 		// Act: Call the method.
-		$result = $this->mock_gateway->maybe_hide_change_payment_for_manual_subscriptions( $actions, $subscription );
+		$result = WooPayments::get_gateway()->maybe_hide_change_payment_for_manual_subscriptions( $actions, $subscription );
 
 		// Assert: "Change payment" button should remain for automatic subscriptions.
 		$this->assertArrayHasKey( 'change_payment_method', $result, '"Change payment" action should remain for automatic subscriptions' );
@@ -207,7 +184,7 @@ class GatewaySubscriptionsNonReusableMethodsTest extends WooPaymentsUnitTestCase
 		$subscription->save();
 
 		// Act: Call the method.
-		$this->mock_gateway->maybe_force_subscription_to_manual( $subscription );
+		WooPayments::get_gateway()->maybe_force_subscription_to_manual( $subscription );
 
 		// Assert: Subscription should remain on base gateway (Google Pay uses card) and NOT forced to manual.
 		$this->assertEquals( 'woocommerce_payments', $subscription->get_payment_method(), 'Payment method should remain as base gateway for Google Pay' );
