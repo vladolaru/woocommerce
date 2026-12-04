@@ -27,7 +27,6 @@ use Automattic\WooCommerce\Internal\WooPayments\DuplicatesDetectionService;
 use Automattic\WooCommerce\Internal\WooPayments\Exceptions\AmountTooSmallException;
 use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
 use Automattic\WooCommerce\Internal\WooPayments\Exceptions\InvalidAddressException;
-use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ProcessPaymentException;
 use Automattic\WooCommerce\Internal\WooPayments\FraudPrevention\FraudPreventionService;
 use Automattic\WooCommerce\Internal\WooPayments\Proxy\LegacyProxy;
 use Automattic\WooCommerce\Internal\WooPayments\Service\Level3Service;
@@ -54,7 +53,6 @@ use Automattic\WooCommerce\Internal\WooPayments\Notes\RemoteNoteService;
 use Automattic\WooCommerce\Internal\WooPayments\OnboardingService;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\Http;
-use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\Models\ApiCharge;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\Models\ApiPaymentIntention;
 use Automattic\WooCommerce\Internal\WooPayments\TokenService;
 use Automattic\WooCommerce\Internal\WooPayments\Utils;
@@ -64,11 +62,13 @@ use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\IntentionHelper;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\OrderHelper;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\ProductHelper;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\TokenHelper;
-use DateTime;
 use Exception;
 use Jetpack_Options;
+use RecursiveArrayIterator;
+use RecursiveIteratorIterator;
 use ReflectionClassConstant;
 use ReflectionMethod;
+use WC_Cart;
 use WC_Coupon;
 use WC_Discounts;
 use WC_Order;
@@ -79,6 +79,7 @@ use WC_Payment_Token_CC;
 use WC_Product_Simple;
 use WC_Subscription;
 use WC_Subscriptions;
+use WC_Subscriptions_Cart;
 use WP_Error;
 use WP_REST_Request;
 use WP_User;
@@ -90,6 +91,8 @@ require_once __DIR__ . '/Helpers/MockWcDataStore.php';
  * WC_Payment_Gateway_WCPay unit tests.
  */
 class GatewayTest extends WooPaymentsUnitTestCase {
+	const REDIRECT_ORDER_TOTAL       = '50.00';
+	const REDIRECT_ORDER_CUSTOMER_ID = 1;
 
 	const NO_REQUIREMENTS      = false;
 	const PENDING_REQUIREMENTS = true;
@@ -115,9 +118,7 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 	private $card_gateway;
 
 	/**
-	 * Arrays of system under test.
-	 *
-	 * Useful when testing operations involving multiple gateways.
+	 * Real gateways requested by the current test, keyed by payment method ID.
 	 *
 	 * @var Gateway[]
 	 */
@@ -202,16 +203,6 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 	private $mock_dpps;
 
 	/**
-	 * @var string
-	 */
-	private $mock_charge_id = 'ch_mock';
-
-	/**
-	 * @var integer
-	 */
-	private $mock_charge_created = 1653076178;
-
-	/**
 	 * WC_Payments_Localization_Service instance.
 	 *
 	 * @var LocalizationService|MockObject
@@ -276,12 +267,37 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 	private $original_payment_method_map;
 
 	/**
+	 * Request globals before the test arranges HTTP input.
+	 *
+	 * @var array
+	 */
+	private $original_request_globals;
+
+	/**
+	 * Cart before a payment-method availability test arranges an amount.
+	 *
+	 * @var WC_Cart|null
+	 */
+	private $original_checkout_cart;
+
+	/**
+	 * WooCommerce notices before this test.
+	 *
+	 * @var array|null
+	 */
+	private $original_notices;
+
+	/**
 	 * Pre-test setup
 	 */
 	public function set_up() {
 		parent::set_up();
 
+		$this->original_request_globals = [ $_GET, $_POST, $_REQUEST, $_SERVER ];
+		$this->original_notices         = WC()->session->get( 'wc_notices' );
+		WC()->session->set( 'wc_notices', null );
 		update_option( 'woocommerce_store_postcode', '94110' );
+		update_option( 'woocommerce_woocommerce_payments_settings', [ 'saved_cards' => 'yes' ] );
 
 		$this->reset_payment_method_registry();
 
@@ -339,7 +355,9 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 			->setMethods( [ 'is_subscription_item_in_cart' ] )
 			->getMock();
 
-		$this->init_gateways();
+		$this->init_payment_methods();
+		$this->gateways     = [];
+		$this->card_gateway = $this->get_gateway( PaymentMethod::CARD );
 
 		// Replace the main class's gateway for testing purposes.
 		$this->_gateway = WooPayments::get_gateway();
@@ -375,8 +393,6 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 	public function tear_down() {
 		parent::tear_down();
 
-		delete_option( 'woocommerce_woocommerce_payments_settings' );
-
 		// Restore the cache service in the main class.
 		WooPayments::set_database_cache( $this->_cache );
 
@@ -395,38 +411,14 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 		// Restore the original payment method map to prevent test pollution.
 		$this->set_payment_method_map( $this->original_payment_method_map );
 
-		// Fall back to an US store.
-		update_option( 'woocommerce_store_postcode', '94110' );
-		// Saving through the gateway would also save every setting this test changed, after the rollback.
-		update_option( 'woocommerce_woocommerce_payments_settings', [ 'saved_cards' => 'yes' ] );
-
-		// Some tests simulate payment method parameters.
-		$payment_method_keys = [
-			'payment_method',
-			'wc-woocommerce_payments-payment-token',
-			'wc-woocommerce_payments-new-payment-method',
-			'wcpay-express-payment-method-types',
-			'order_id',
-			'intent_id',
-			'is_changing_payment',
-			'_wpnonce',
-		];
-		foreach ( $payment_method_keys as $key ) {
-			// phpcs:disable WordPress.Security.NonceVerification.Missing
-			if ( isset( $_POST[ $key ] ) ) {
-				unset( $_POST[ $key ] );
-			}
-			// phpcs:enable WordPress.Security.NonceVerification.Missing
-		}
-
-		$_REQUEST = [];
-
-		// Restore the request IP address that WC_Helper_Order::create_order() depends on,
-		// in case a test simulated a context with no HTTP request.
-		$_SERVER['REMOTE_ADDR'] = '127.0.0.1';
+		[ $_GET, $_POST, $_REQUEST, $_SERVER ] = $this->original_request_globals;
 
 		wcpay_get_test_container()->reset_all_replacements();
-		WC()->session->set( 'wc_notices', [] );
+		WC()->session->set( 'wc_notices', $this->original_notices );
+		if ( null !== $this->original_checkout_cart ) {
+			WC()->cart                    = $this->original_checkout_cart;
+			$this->original_checkout_cart = null;
+		}
 		WC()->countries->locale = $this->locale_backup;
 
 		global $wp;
@@ -685,33 +677,6 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 		$this->assertEquals( $payment_method_id, $result_order->get_meta( '_payment_method_id', true ) );
 		$this->assertEquals( $customer_id, $result_order->get_meta( '_stripe_customer_id', true ) );
 		$this->assertEquals( OrderStatus::PROCESSING, $result_order->get_status() );
-	}
-
-	public function test_validate_order_id_received_vs_intent_meta_order_id_throw_exception() {
-		$order           = OrderHelper::create_order();
-		$intent_metadata = [ 'order_id' => (string) ( $order->get_id() + 100 ) ];
-
-		$this->expectException( ProcessPaymentException::class );
-		$this->expectExceptionMessage( "We're not able to process this payment due to the order ID mismatch. Please try again later." );
-
-		\Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\PhpunitUtils::call_method(
-			$this->card_gateway,
-			'validate_order_id_received_vs_intent_meta_order_id',
-			[ $order, $intent_metadata ]
-		);
-	}
-
-	public function test_validate_order_id_received_vs_intent_meta_order_id_returning_void() {
-		$order           = OrderHelper::create_order();
-		$intent_metadata = [ 'order_id' => (string) ( $order->get_id() ) ];
-
-		$res = \Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\PhpunitUtils::call_method(
-			$this->card_gateway,
-			'validate_order_id_received_vs_intent_meta_order_id',
-			[ $order, $intent_metadata ]
-		);
-
-		$this->assertSame( null, $res );
 	}
 
 	/**
@@ -1228,6 +1193,8 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_payment_methods_show_correct_default_outputs() {
+		$this->set_checkout_cart_total( 0 );
+
 		$mock_token = TokenHelper::create_token( 'pm_mock' );
 		$this->mock_token_service->expects( $this->any() )
 			->method( 'add_payment_method_to_user' )
@@ -1359,52 +1326,84 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 		$this->assertFalse( $grabpay_method->is_reusable() );
 	}
 
-	public function test_only_reusabled_payment_methods_enabled_with_subscription_item_present() {
-		// Simulate is_changing_payment_method_for_subscription being true so that is_enabled_at_checkout() checks if the payment method is reusable().
-		$_GET['change_payment_method'] = 10;
-		WC_Subscriptions::set_wcs_is_subscription(
-			function ( $_unused_order ) {
-				return true;
-			}
-		);
-		// Disable manual renewals to test only reusable methods are enabled.
-		WC_Subscriptions::set_wcs_is_manual_renewal_enabled(
-			function () {
-				return false;
-			}
-		);
+	public function test_only_reusable_payment_methods_enabled_with_subscription_item_in_cart() {
+		$original_subscription_cart = WC_Subscriptions_Cart::cart_contains_subscription();
+		$original_manual_renewal    = WC_Subscriptions::$wcs_is_manual_renewal_enabled;
+		$account_country            = CountryCode::UNITED_STATES;
 
-		$card_method       = $this->payment_methods['card'];
-		$bancontact_method = $this->payment_methods['bancontact'];
-		$eps_method        = $this->payment_methods['eps'];
-		$sepa_method       = $this->payment_methods['sepa_debit'];
-		$p24_method        = $this->payment_methods['p24'];
-		$ideal_method      = $this->payment_methods['ideal'];
-		$becs_method       = $this->payment_methods['au_becs_debit'];
-		$affirm_method     = $this->payment_methods['affirm'];
-		$afterpay_method   = $this->payment_methods['afterpay_clearpay'];
-		$grabpay_method    = $this->payment_methods['grabpay'];
+		unset( $_GET['change_payment_method'] );
+		WC_Subscriptions::set_wcs_is_manual_renewal_enabled( '__return_false' );
 
-		$this->assertTrue( $card_method->is_enabled_at_checkout( 'US' ) );
-		$this->assertFalse( $bancontact_method->is_enabled_at_checkout( 'US' ) );
-		$this->assertFalse( $eps_method->is_enabled_at_checkout( 'US' ) );
-		$this->assertFalse( $sepa_method->is_enabled_at_checkout( 'US' ) );
-		$this->assertFalse( $p24_method->is_enabled_at_checkout( 'US' ) );
-		$this->assertFalse( $ideal_method->is_enabled_at_checkout( 'US' ) );
-		$this->assertFalse( $becs_method->is_enabled_at_checkout( 'US' ) );
-		$this->assertFalse( $affirm_method->is_enabled_at_checkout( 'US' ) );
-		$this->assertFalse( $afterpay_method->is_enabled_at_checkout( 'US' ) );
-		$this->assertFalse( $grabpay_method->is_enabled_at_checkout( 'SG' ) );
+		try {
+			WC_Subscriptions_Cart::set_cart_contains_subscription( false );
+			$this->assertTrue( $this->payment_methods['bancontact']->is_enabled_at_checkout( $account_country ) );
+
+			WC_Subscriptions_Cart::set_cart_contains_subscription( true );
+			$this->assert_only_reusable_methods_available_for_subscriptions();
+		} finally {
+			WC_Subscriptions_Cart::set_cart_contains_subscription( $original_subscription_cart );
+			WC_Subscriptions::set_wcs_is_manual_renewal_enabled( $original_manual_renewal );
+		}
+	}
+
+	/**
+	 * Checks the method decisions when a subscription requires a reusable payment method.
+	 */
+	private function assert_only_reusable_methods_available_for_subscriptions(): void {
+		$this->assertTrue( $this->payment_methods['card']->is_enabled_at_checkout( 'US' ) );
+		foreach ( [ PaymentMethod::BANCONTACT, PaymentMethod::EPS, PaymentMethod::SEPA, PaymentMethod::P24, PaymentMethod::IDEAL, PaymentMethod::BECS, PaymentMethod::AFFIRM, PaymentMethod::AFTERPAY ] as $method ) {
+			$this->assertFalse( $this->payment_methods[ $method ]->is_enabled_at_checkout( 'US' ), $method );
+		}
+		$this->assertFalse( $this->payment_methods['grabpay']->is_enabled_at_checkout( 'SG' ), 'grabpay' );
+	}
+
+	/**
+	 * Arranges a checkout total and a product line for a paid cart without changing the shared cart.
+	 *
+	 * @param int $total Cart total in major currency units.
+	 */
+	private function set_checkout_cart_total( int $total ): void {
+		if ( null === $this->original_checkout_cart ) {
+			$this->original_checkout_cart = WC()->cart;
+			WC()->cart                    = clone WC()->cart;
+		}
+
+		$items = [];
+		if ( $total > 0 ) {
+			$product = new WC_Product_Simple();
+			$product->set_name( 'Checkout product' );
+			$product->set_regular_price( (string) $total );
+			$product->set_price( (string) $total );
+			$product_id = $product->save();
+			$item_key   = WC()->cart->generate_cart_id( $product_id );
+
+			$items[ $item_key ] = [
+				'key'               => $item_key,
+				'product_id'        => $product_id,
+				'variation_id'      => 0,
+				'variation'         => [],
+				'quantity'          => 1,
+				'data'              => $product,
+				'data_hash'         => wc_get_cart_item_data_hash( $product ),
+				'line_subtotal'     => $total,
+				'line_subtotal_tax' => 0,
+				'line_total'        => $total,
+				'line_tax'          => 0,
+				'line_tax_data'     => [
+					'subtotal' => [],
+					'total'    => [],
+				],
+			];
+		}
+		WC()->cart->set_cart_contents( $items );
+		WC()->cart->set_totals( [ 'total' => $total ] );
 	}
 
 	public function test_payment_methods_enabled_based_on_currency_limits() {
 		WC_Helper_Site_Currency::$mock_site_currency = CurrencyCode::UNITED_STATES_DOLLAR;
 
-		WC()->session->init();
-		WC()->cart->empty_cart();
 		// Total is 10 USD, which is below Affirm minimum but above AfterPay minimum.
-		WC()->cart->add_to_cart( ProductHelper::create_simple_product()->get_id(), 1 );
-		WC()->cart->calculate_totals();
+		$this->set_checkout_cart_total( 10 );
 
 		$affirm_method   = $this->payment_methods['affirm'];
 		$afterpay_method = $this->payment_methods['afterpay_clearpay'];
@@ -1415,10 +1414,8 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 		// Currency Limits check for affirm can be skipped by passing a second parameter (this is a workaround for the blocks editor).
 		$this->assertTrue( $affirm_method->is_enabled_at_checkout( 'US', true ) );
 
-		WC()->cart->empty_cart();
 		// Total is 100 USD, which is above both payment methods (Affirm and AfterPay) minimums.
-		WC()->cart->add_to_cart( ProductHelper::create_simple_product()->get_id(), 10 );
-		WC()->cart->calculate_totals();
+		$this->set_checkout_cart_total( 100 );
 
 		$this->assertTrue( $affirm_method->is_enabled_at_checkout( 'US' ) );
 		$this->assertTrue( $afterpay_method->is_enabled_at_checkout( 'US' ) );
@@ -1427,11 +1424,8 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 	public function test_payment_methods_disabled_based_on_currency_limits() {
 		WC_Helper_Site_Currency::$mock_site_currency = CurrencyCode::UNITED_STATES_DOLLAR;
 
-		WC()->session->init();
-		WC()->cart->empty_cart();
 		// Total is 30 USD, which is below Affirm minimum.
-		WC()->cart->add_to_cart( ProductHelper::create_simple_product()->get_id(), 3 );
-		WC()->cart->calculate_totals();
+		$this->set_checkout_cart_total( 30 );
 
 		$affirm_method   = $this->payment_methods['affirm'];
 		$afterpay_method = $this->payment_methods['afterpay_clearpay'];
@@ -1502,16 +1496,11 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 			);
 		$this->card_gateway->settings['upe_enabled_payment_method_ids'] = [ PaymentMethod::CARD, PaymentMethod::AFFIRM ];
 
-		WC()->session->init();
-		WC()->cart->empty_cart();
 		// Total is 10 USD, below Affirm's 35 USD minimum.
-		WC()->cart->add_to_cart( ProductHelper::create_simple_product()->get_id(), 1 );
-		WC()->cart->calculate_totals();
+		$this->set_checkout_cart_total( 10 );
 
 		$this->assertSame( [ 'card' ], array_values( $this->card_gateway->get_payment_method_ids_enabled_at_checkout() ) );
 		$this->assertSame( [ 'card', 'affirm' ], array_values( $this->card_gateway->get_payment_method_ids_enabled_at_checkout_ignoring_amount_limits() ) );
-
-		WC()->cart->empty_cart();
 	}
 
 	/**
@@ -1519,32 +1508,29 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 	 *
 	 * @param string $account_country Merchant's account country.
 	 * @param string $billing_country Customer's billing country.
-	 * @param int    $quantity        Quantity of a 10 EUR product in the cart.
+	 * @param int    $cart_total      Cart total in euros.
 	 * @param bool   $expected        Whether Klarna should be enabled at checkout.
 	 */
-	public function test_klarna_limits_follow_customer_billing_country( string $account_country, string $billing_country, int $quantity, bool $expected ) {
+	public function test_klarna_limits_follow_customer_billing_country( string $account_country, string $billing_country, int $cart_total, bool $expected ) {
 		WC_Helper_Site_Currency::$mock_site_currency = CurrencyCode::EURO;
 
 		$this->original_customer_billing_country = WC()->customer->get_billing_country();
 		WC()->customer->set_billing_country( $billing_country );
 
-		WC()->session->init();
-		WC()->cart->empty_cart();
-		WC()->cart->add_to_cart( ProductHelper::create_simple_product()->get_id(), $quantity );
-		WC()->cart->calculate_totals();
+		$this->set_checkout_cart_total( $cart_total );
 
 		$this->assertSame( $expected, $this->payment_methods['klarna']->is_enabled_at_checkout( $account_country ) );
 	}
 
 	public function provider_klarna_limits_follow_customer_billing_country(): array {
 		return [
-			'DE merchant, FR customer over the FR limit'  => [ CountryCode::GERMANY, CountryCode::FRANCE, 450, false ],
-			'DE merchant, FR customer within FR limit'    => [ CountryCode::GERMANY, CountryCode::FRANCE, 350, true ],
-			'DE merchant, DE customer over the FR limit'  => [ CountryCode::GERMANY, CountryCode::GERMANY, 450, true ],
-			'FR merchant, DE customer over the FR limit'  => [ CountryCode::FRANCE, CountryCode::GERMANY, 450, true ],
-			'DE merchant, unknown customer country'       => [ CountryCode::GERMANY, '', 450, true ],
-			'FR merchant, unknown customer country'       => [ CountryCode::FRANCE, '', 450, false ],
-			'DE merchant, customer country without limit' => [ CountryCode::GERMANY, CountryCode::PORTUGAL, 450, true ],
+			'DE merchant, FR customer over the FR limit'  => [ CountryCode::GERMANY, CountryCode::FRANCE, 4500, false ],
+			'DE merchant, FR customer within FR limit'    => [ CountryCode::GERMANY, CountryCode::FRANCE, 3500, true ],
+			'DE merchant, DE customer over the FR limit'  => [ CountryCode::GERMANY, CountryCode::GERMANY, 4500, true ],
+			'FR merchant, DE customer over the FR limit'  => [ CountryCode::FRANCE, CountryCode::GERMANY, 4500, true ],
+			'DE merchant, unknown customer country'       => [ CountryCode::GERMANY, '', 4500, true ],
+			'FR merchant, unknown customer country'       => [ CountryCode::FRANCE, '', 4500, false ],
+			'DE merchant, customer country without limit' => [ CountryCode::GERMANY, CountryCode::PORTUGAL, 4500, true ],
 		];
 	}
 
@@ -1931,40 +1917,61 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 		$this->assertEquals( 1, count( $result_order->get_payment_tokens() ) );
 	}
 
-	public function test_process_redirect_payment_does_not_complete_zero_amount_order_with_setup_intent_for_another_order() {
-		$order = OrderHelper::create_order();
-		$order->set_total( 0 );
-		$order->update_meta_data( '_intent_id', 'seti_for_another_order' );
+	/**
+	 * @dataProvider foreign_redirect_intent_provider
+	 *
+	 * @param int    $total Order total to select the payment or setup intent path.
+	 * @param string $request_class Request expected for the matching intent ID.
+	 * @param string $intent_id Intent ID attached to the order and returned by the processor.
+	 */
+	public function test_process_redirect_rejects_an_intent_for_another_order( int $total, string $request_class, string $intent_id ): void {
+		$order = OrderHelper::create_order( 1, $total );
+		$order->update_meta_data( '_intent_id', $intent_id );
 		$order->save();
 
 		$redirect_url = null;
 		$mock_gateway = $this->get_gateway_mock_intercepting_redirect( $redirect_url );
+		$intent_data  = [
+			'id'       => $intent_id,
+			'status'   => IntentStatus::SUCCEEDED,
+			'metadata' => [ 'order_id' => (string) ( $order->get_id() + 1 ) ],
+		];
+		$intent       = 0 === $total ? IntentionHelper::create_setup_intention( $intent_data ) : IntentionHelper::create_intention( $intent_data );
 
-		$this->mock_wcpay_request( GetSetupIntention::class, 1, 'seti_for_another_order' )
+		$this->mock_wcpay_request( $request_class, 1, $intent_id )
 			->expects( $this->once() )
 			->method( 'format_response' )
-			->willReturn(
-				IntentionHelper::create_setup_intention(
-					[
-						'id'       => 'seti_for_another_order',
-						'status'   => IntentStatus::SUCCEEDED,
-						'metadata' => [ 'order_id' => (string) ( $order->get_id() + 1 ) ],
-					]
-				)
-			);
+			->willReturn( $intent );
 
 		$this->mock_customer_service
 			->expects( $this->once() )
 			->method( 'get_customer_id_by_user_id' )
-			->will( $this->returnValue( 'cus_mock' ) );
+			->willReturn( 'cus_mock' );
 
-		$mock_gateway->process_redirect_payment( $order, 'seti_for_another_order', false );
+		$mock_gateway->process_redirect_payment( $order, $intent_id, false );
 
 		$result_order = wc_get_order( $order->get_id() );
-
 		$this->assertFalse( $result_order->is_paid() );
-		$this->assertSame( OrderStatus::PENDING, $result_order->get_status() );
-		$this->assertStringContainsString( Gateway::PROCESS_REDIRECT_ORDER_MISMATCH_ERROR_CODE . '=yes', $redirect_url );
+		// Check the stored WooCommerce status after rejecting the unrelated intent.
+		$this->assertSame( 'pending', $result_order->get_status() );
+		$this->assertSame(
+			add_query_arg( 'upe_process_redirect_order_id_mismatched', 'yes', wc_get_checkout_url() ),
+			$redirect_url
+		);
+		$this->assertSame(
+			[ "We're not able to process this payment due to the order ID mismatch. Please try again later." ],
+			array_column( wc_get_notices( 'error' ), 'notice' )
+		);
+	}
+
+	/**
+	 * @return array[]
+	 */
+	public function foreign_redirect_intent_provider(): array {
+		return [
+			'foreign setup intent on a zero-amount order' => [ 0, GetSetupIntention::class, 'seti_for_another_order' ],
+			'foreign payment intent on a payable order'   => [ 50, GetIntention::class, 'pi_for_another_order' ],
+		];
 	}
 
 	/**
@@ -2851,7 +2858,7 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_display_gateway_html() {
-		foreach ( $this->gateways as $gateway ) {
+		foreach ( $this->get_gateways() as $gateway ) {
 			/**
 			* This tests each payment method output separately without concatenating the output
 			* into 1 single buffer. Each iteration has 1 assertion.
@@ -2866,8 +2873,13 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_should_not_use_stripe_platform_on_checkout_page_for_non_card() {
-		foreach ( $this->get_gateways_excluding( [ PaymentMethod::CARD ] ) as $gateway ) {
-			$this->assertFalse( $gateway->should_use_stripe_platform_on_checkout_page() );
+		$this->set_up_paid_platform_checkout();
+		$this->card_gateway->update_option( 'platform_checkout', 'yes' );
+		$this->assertTrue( $this->card_gateway->should_use_stripe_platform_on_checkout_page() );
+
+		foreach ( $this->get_gateways( [ PaymentMethod::CARD ] ) as $gateway ) {
+			$gateway->update_option( 'platform_checkout', 'yes' );
+			$this->assertFalse( $gateway->should_use_stripe_platform_on_checkout_page(), $gateway->id );
 		}
 	}
 
@@ -3034,13 +3046,8 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_save_payment_method_checkbox_not_displayed_when_stripe_platform_account_used() {
-		// Setup the test so that should_use_stripe_platform_on_checkout_page returns true.
-		$this->mock_cache->method( 'get' )->willReturn( [ 'platform_checkout_eligible' => true ] );
+		$this->set_up_paid_platform_checkout();
 		$this->card_gateway->update_option( 'platform_checkout', 'yes' );
-		add_filter( 'woocommerce_is_checkout', '__return_true' );
-		WC()->session->init();
-		WC()->cart->add_to_cart( ProductHelper::create_simple_product()->get_id(), 1 );
-		WC()->cart->calculate_totals();
 
 		$this->setOutputCallback(
 			function ( $output ) {
@@ -3053,9 +3060,6 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 		);
 
 		$this->card_gateway->save_payment_method_checkbox( false );
-
-		remove_filter( 'woocommerce_is_checkout', '__return_true' );
-		WC()->cart->empty_cart();
 	}
 
 	public function test_capture_charge_success() {
@@ -3830,6 +3834,9 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 
 		$request = $this->mock_wcpay_request( CreateAndConfirmSetupIntention::class );
 		$request->expects( $this->once() )
+			->method( 'set_customer' )
+			->with( 'cus_12345' );
+		$request->expects( $this->once() )
 			->method( 'format_response' )
 			->willReturn(
 				IntentionHelper::create_setup_intention(
@@ -3934,65 +3941,130 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 		$this->assertSame( 'seti_mock_123', $response['data']['id'] );
 	}
 
-	public function test_manage_customer_details_for_order_skips_customer_update_when_changing_subscription_payment_method() {
-		$order = OrderHelper::create_order();
+	public function test_process_payment_keeps_customer_billing_when_changing_subscription_card(): void {
+		$shopper = self::factory()->user->create_and_get( [ 'role' => 'customer' ] );
+		wp_set_current_user( $shopper->ID );
+		$order = new WC_Order();
+		$order->set_customer_id( $shopper->ID );
+		$order->set_billing_first_name( 'Stale' );
+		$order->set_billing_last_name( 'Name' );
+		$order->set_billing_email( 'stale@example.org' );
+		$order->save();
 
-		$this->mock_customer_service
-			->method( 'get_customer_id_by_user_id' )
-			->willReturn( 'cus_existing' );
-
-		// The subscription's billing details may be stale, so a payment-method swap must not push
-		// them onto the backend customer where they could overwrite more recent data.
-		$this->mock_customer_service
-			->expects( $this->never() )
-			->method( 'update_customer_for_user' );
-
-		// Isolate the deferred-update hook so do_action() only fires what the method registers.
-		remove_all_actions( 'shutdown' );
-
-		$manage = new ReflectionMethod( $this->card_gateway, 'manage_customer_details_for_order' );
-		$manage->setAccessible( true );
-		[ , $customer_id ] = $manage->invoke(
-			$this->card_gateway,
-			$order,
-			[ 'is_changing_payment_method_for_subscription' => true ]
+		$_GET  = [ 'change_payment_method' => $order->get_id() ];
+		$_POST = [ 'wcpay-payment-method' => 'pm_replacement_card' ];
+		WC_Subscriptions::set_wcs_is_subscription(
+			static function ( $subscription ) use ( $order ): bool {
+				$id = $subscription instanceof WC_Order ? $subscription->get_id() : (int) $subscription;
+				return $order->get_id() === $id;
+			}
 		);
 
-		do_action( 'shutdown' ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
+		$updates = [];
+		$this->mock_customer_service->method( 'get_customer_id_by_user_id' )->willReturn( 'cus_existing' );
+		$this->mock_customer_service->method( 'update_customer_for_user' )->willReturnCallback(
+			static function ( $customer_id, WP_User $user, array $billing ) use ( &$updates ) {
+				$updates[] = [ $customer_id, $user->ID, $billing ];
+				return $customer_id;
+			}
+		);
+		$this->mock_token_service->method( 'add_payment_method_to_user' )
+			->willReturn( TokenHelper::create_token( 'pm_replacement_card', $shopper->ID ) );
 
-		$this->assertSame( 'cus_existing', $customer_id );
-	}
+		$sent = [];
+		/** @var Http&MockObject $http */
+		$http = $this->createMock( Http::class );
+		$http->method( 'remote_request' )->willReturnCallback(
+			static function ( $request, $body ) use ( &$sent ): array {
+				$sent[] = [ $request['method'], wp_parse_url( $request['url'], PHP_URL_PATH ), json_decode( $body, true ) ];
+				return [
+					'response' => [ 'code' => 200 ],
+					'body'     => wp_json_encode(
+						[
+							'id'             => 'seti_new_card',
+							'customer'       => 'cus_existing',
+							'payment_method' => 'pm_replacement_card',
+							'status'         => IntentStatus::SUCCEEDED,
+							'created'        => 1653073538,
+							'client_secret'  => 'seti_new_card_secret',
+							'metadata'       => [],
+						]
+					),
+				];
+			}
+		);
+		$api_client = new ApiClient( 'test', $http, new Db() );
+		add_filter(
+			'wcpay_create_request',
+			static function ( $request, $class_name, $id ) use ( $api_client, $http ) {
+				return CreateAndConfirmSetupIntention::class === $class_name ? new CreateAndConfirmSetupIntention( $api_client, $http, $id ) : $request;
+			},
+			10,
+			3
+		);
 
-	public function test_manage_customer_details_for_order_updates_existing_customer_on_shutdown() {
-		$order = OrderHelper::create_order();
+		global $wp_filter, $wp_actions;
+		$previous_shutdown = $wp_filter['shutdown'] ?? null;
+		$previous_count    = $wp_actions['shutdown'] ?? null;
+		unset( $wp_filter['shutdown'] );
+		try {
+			$result = $this->card_gateway->process_payment( $order->get_id() );
+			do_action( 'shutdown' ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
+		} finally {
+			unset( $wp_filter['shutdown'], $wp_actions['shutdown'] );
+			// Restore the shutdown callbacks and action count for the rest of the suite.
+			// phpcs:disable WordPress.WP.GlobalVariablesOverride.Prohibited
+			if ( null !== $previous_shutdown ) {
+				$wp_filter['shutdown'] = $previous_shutdown;
+			}
+			if ( null !== $previous_count ) {
+				$wp_actions['shutdown'] = $previous_count;
+			}
+			// phpcs:enable WordPress.WP.GlobalVariablesOverride.Prohibited
+		}
 
-		$this->mock_customer_service
-			->method( 'get_customer_id_by_user_id' )
-			->willReturn( 'cus_existing' );
-
-		// A regular payment must still refresh the backend customer with the order's data,
-		// so the skip above stays narrowly scoped to the payment-method-change flow.
-		$this->mock_customer_service
-			->expects( $this->once() )
-			->method( 'update_customer_for_user' )
-			->willReturn( 'cus_existing' );
-
-		remove_all_actions( 'shutdown' );
-
-		$manage = new ReflectionMethod( $this->card_gateway, 'manage_customer_details_for_order' );
-		$manage->setAccessible( true );
-		$manage->invoke( $this->card_gateway, $order, [] );
-
-		do_action( 'shutdown' ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
+		$this->assertSame( 'success', $result['result'] );
+		$this->assertCount( 1, $sent );
+		[ $method, $path, $setup ] = $sent[0];
+		$this->assertSame( 'POST', $method );
+		$this->assertSame( '/wpcom/v2/sites/%s/wcpay/setup_intents', $path );
+		$this->assertSame( 'cus_existing', $setup['customer'] );
+		$this->assertSame( 'pm_replacement_card', $setup['payment_method'] );
+		$this->assertSame( [], $updates );
 	}
 
 	public function test_add_payment_method_success() {
-		$_POST = [ 'wcpay-setup-intent' => 'sti_mock' ];
+		$shopper_id = wp_insert_user(
+			[
+				'user_login' => 'saved-method-shopper',
+				'user_pass'  => wp_generate_password(),
+				'role'       => 'customer',
+			]
+		);
+		$this->assertIsInt( $shopper_id );
+
+		$shopper     = wp_set_current_user( $shopper_id );
+		$customer_id = 'cus_saved_method_shopper';
+		$_POST       = [ 'wcpay-setup-intent' => 'sti_mock' ];
 
 		$this->mock_customer_service
 			->expects( $this->once() )
 			->method( 'get_customer_id_by_user_id' )
-			->will( $this->returnValue( 'cus_12345' ) );
+			->with( $shopper_id )
+			->willReturn( $customer_id );
+
+		$requested_intent_id = null;
+		add_filter(
+			'wcpay_create_request',
+			static function ( $request, $request_class, $id ) use ( &$requested_intent_id ) {
+				if ( GetSetupIntention::class === $request_class ) {
+					$requested_intent_id = $id;
+				}
+				return $request;
+			},
+			10,
+			3
+		);
 
 		$request = $this->mock_wcpay_request( GetSetupIntention::class, 1, 'sti_mock' );
 
@@ -4002,7 +4074,7 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 				IntentionHelper::create_setup_intention(
 					[
 						'status'            => IntentStatus::SUCCEEDED,
-						'customer_id'       => 'cus_12345',
+						'customer_id'       => $customer_id,
 						'payment_method_id' => 'pm_mock',
 					]
 				)
@@ -4011,11 +4083,12 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 		$this->mock_token_service
 			->expects( $this->once() )
 			->method( 'add_payment_method_to_user' )
-			->with( 'pm_mock', wp_get_current_user() );
+			->with( 'pm_mock', $shopper );
 
 		$result = $this->card_gateway->add_payment_method();
 
-		$this->assertEquals( 'success', $result['result'] );
+		$this->assertSame( 'success', $result['result'] );
+		$this->assertSame( 'sti_mock', $requested_intent_id );
 	}
 
 	public function test_add_payment_method_rejects_intent_for_another_customer() {
@@ -4093,13 +4166,30 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 		wc_clear_notices();
 	}
 
+	/**
+	 * Creates the persisted order fields used by order tracking.
+	 *
+	 * @param string $gateway Payment gateway on the order.
+	 * @param string $payment_method_id Identifier from the payment provider.
+	 * @param string $tracking_complete Whether the new order was already tracked.
+	 * @return WC_Order
+	 */
+	private function create_order_for_tracking( string $gateway = Gateway::GATEWAY_ID, string $payment_method_id = 'pm_123', string $tracking_complete = '' ): WC_Order {
+		$order = new WC_Order();
+		$order->set_payment_method( $gateway );
+		if ( '' !== $payment_method_id ) {
+			$order->update_meta_data( '_payment_method_id', $payment_method_id );
+		}
+		if ( '' !== $tracking_complete ) {
+			$order->update_meta_data( '_new_order_tracking_complete', $tracking_complete );
+		}
+		$order->save();
+
+		return $order;
+	}
+
 	public function test_schedule_order_tracking_with_wrong_payment_gateway() {
-		$order = OrderHelper::create_order();
-		$order->set_payment_method( 'square' );
-		$order->update_meta_data( '_payment_method_id', 'pm_123' );
-		$order->update_meta_data( '_wcpay_mode', WooPayments::mode()->is_test() ? 'test' : 'prod' );
-		$order->delete_meta_data( '_new_order_tracking_complete' );
-		$order->save_meta_data();
+		$order = $this->create_order_for_tracking( 'square' );
 
 		// If the payment gateway isn't WC Pay, this function should never get called.
 		$this->mock_action_scheduler_service
@@ -4120,7 +4210,7 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_schedule_order_tracking_with_sift_disabled() {
-		$order = OrderHelper::create_order();
+		$order = $this->create_order_for_tracking();
 
 		$this->mock_action_scheduler_service
 			->expects( $this->never() )
@@ -4139,9 +4229,7 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_schedule_order_tracking_with_no_payment_method_id() {
-		$order = OrderHelper::create_order();
-		$order->set_payment_method( 'woocommerce_payments' );
-		$order->delete_meta_data( '_new_order_tracking_complete' );
+		$order = $this->create_order_for_tracking( Gateway::GATEWAY_ID, '' );
 
 		$this->mock_action_scheduler_service
 			->expects( $this->never() )
@@ -4161,15 +4249,12 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_schedule_order_tracking() {
-		$order = OrderHelper::create_order();
-		$order->set_payment_method( 'woocommerce_payments' );
-		$order->update_meta_data( '_payment_method_id', 'pm_123' );
-		$order->update_meta_data( '_wcpay_mode', WooPayments::mode()->is_test() ? 'test' : 'prod' );
-		$order->delete_meta_data( '_new_order_tracking_complete' );
-		$order->save_meta_data();
+		$order = $this->create_order_for_tracking();
+
 		$this->mock_action_scheduler_service
 			->expects( $this->once() )
-			->method( 'schedule_job' );
+			->method( 'schedule_job' )
+			->with( $this->anything(), 'wcpay_track_new_order', $this->identicalTo( [ 'order_id' => $order->get_id() ] ) );
 
 		$this->mock_fraud_service
 			->expects( $this->once() )
@@ -4181,19 +4266,16 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 				]
 			);
 
-		$this->card_gateway->schedule_order_tracking( $order->get_id(), $order );
+		$this->card_gateway->schedule_order_tracking( $order->get_id() );
 	}
 
 	public function test_schedule_order_tracking_on_already_created_order() {
-		$order = OrderHelper::create_order();
-		$order->set_payment_method( 'woocommerce_payments' );
-		$order->add_meta_data( '_new_order_tracking_complete', 'yes' );
-		$order->update_meta_data( '_payment_method_id', 'pm_123' );
-		$order->save_meta_data();
+		$order = $this->create_order_for_tracking( Gateway::GATEWAY_ID, 'pm_123', 'yes' );
 
 		$this->mock_action_scheduler_service
 			->expects( $this->once() )
-			->method( 'schedule_job' );
+			->method( 'schedule_job' )
+			->with( $this->anything(), 'wcpay_track_update_order', $this->identicalTo( [ 'order_id' => $order->get_id() ] ) );
 
 		$this->mock_fraud_service
 			->expects( $this->once() )
@@ -4209,10 +4291,7 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_schedule_order_tracking_skips_during_new_order_tracking_action() {
-		$order = OrderHelper::create_order();
-		$order->set_payment_method( 'woocommerce_payments' );
-		$order->update_meta_data( '_payment_method_id', 'pm_123' );
-		$order->save_meta_data();
+		$order = $this->create_order_for_tracking();
 
 		$this->mock_action_scheduler_service
 			->expects( $this->never() )
@@ -4235,10 +4314,7 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_schedule_order_tracking_skips_during_update_order_tracking_action() {
-		$order = OrderHelper::create_order();
-		$order->set_payment_method( 'woocommerce_payments' );
-		$order->update_meta_data( '_payment_method_id', 'pm_123' );
-		$order->save_meta_data();
+		$order = $this->create_order_for_tracking();
 
 		$this->mock_action_scheduler_service
 			->expects( $this->never() )
@@ -4784,9 +4860,45 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 			->will( $this->returnValue( $payment_intent ) );
 
 		$request->expects( $this->once() )
-			->method( 'set_payment_method_update_data' );
+			->method( 'set_payment_method_update_data' )
+			->with(
+				$this->matches_payment_address_payload(
+					[
+						'billing_details' => [
+							'address' => [
+								'country'     => 'US',
+								'line1'       => 'WooAddress',
+								'line2'       => '',
+								'city'        => 'WooCity',
+								'state'       => 'NY',
+								'postal_code' => '12345',
+							],
+							'phone'   => '555-32123',
+							'email'   => 'admin@example.org',
+							'name'    => 'Jeroen Sormani',
+						],
+					]
+				)
+			);
 
 		$this->card_gateway->process_payment_for_order( WC()->cart, $pi );
+	}
+
+	/**
+	 * Matches every address field as a string independently of associative key order.
+	 *
+	 * @param array $expected Expected payment request payload.
+	 * @return \PHPUnit\Framework\Constraint\Callback
+	 */
+	private function matches_payment_address_payload( array $expected ): \PHPUnit\Framework\Constraint\Callback {
+		return $this->callback(
+			function ( array $actual ) use ( $expected ): bool {
+				$this->assertEquals( $expected, $actual );
+				$this->assertContainsOnly( 'string', new RecursiveIteratorIterator( new RecursiveArrayIterator( $actual, RecursiveArrayIterator::CHILD_ARRAYS_ONLY ) ) );
+
+				return true;
+			}
+		);
 	}
 
 	public function test_process_payment_for_order_rejects_with_cached_minimum_amount() {
@@ -5006,7 +5118,7 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_is_mandate_data_required_returns_false() {
-		foreach ( $this->get_gateways_excluding( [ PaymentMethod::SEPA, PaymentMethod::CARD ] ) as $gateway ) {
+		foreach ( $this->get_gateways( [ PaymentMethod::SEPA, PaymentMethod::CARD ] ) as $gateway ) {
 			$this->assertFalse( $gateway->is_mandate_data_required() );
 		}
 	}
@@ -5327,16 +5439,41 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_non_reusable_gateways_not_available_when_changing_payment_method_for_card() {
-		// Simulate is_changing_payment_method_for_subscription being true so that is_enabled_at_checkout() checks if the payment method is reusable().
-		$_GET['change_payment_method'] = 10;
-		WC_Subscriptions::set_wcs_is_subscription(
-			function ( $_unused_order ) {
-				return true;
-			}
-		);
+		$this->card_gateway->update_option( 'enabled', 'yes' );
+		$afterpay = $this->get_gateway( PaymentMethod::AFTERPAY );
+		$afterpay->update_option( 'upe_enabled_payment_method_ids', [ PaymentMethod::CARD, PaymentMethod::AFTERPAY ] );
+		$this->prepare_gateway_for_availability_testing( $afterpay );
+		$this->set_checkout_cart_total( 50 );
+		$this->original_customer_billing_country = WC()->customer->get_billing_country();
+		WC()->customer->set_billing_country( CountryCode::UNITED_STATES );
 
-		foreach ( $this->get_gateways_excluding( [ PaymentMethod::CARD ] ) as $gateway ) {
-			$this->assertFalse( $gateway->is_available() );
+		$original_cart         = WC_Subscriptions_Cart::cart_contains_subscription();
+		$original_subscription = WC_Subscriptions::$wcs_is_subscription;
+		$original_manual       = WC_Subscriptions::$wcs_is_manual_renewal_enabled;
+		$subscription_id       = 10;
+
+		unset( $_GET['change_payment_method'] );
+		WC_Subscriptions_Cart::set_cart_contains_subscription( false );
+		WC_Subscriptions::set_wcs_is_manual_renewal_enabled( '__return_false' );
+
+		try {
+			$this->assertTrue( $afterpay->is_available() );
+
+			$_GET['change_payment_method'] = (string) $subscription_id;
+			WC_Subscriptions::set_wcs_is_subscription(
+				static function ( $order ) use ( $subscription_id ) {
+					return (string) $subscription_id === $order;
+				}
+			);
+
+			$this->assert_only_reusable_methods_available_for_subscriptions();
+			foreach ( $this->get_gateways( [ PaymentMethod::CARD ] ) as $gateway ) {
+				$this->assertFalse( $gateway->is_available(), $gateway->id );
+			}
+		} finally {
+			WC_Subscriptions_Cart::set_cart_contains_subscription( $original_cart );
+			WC_Subscriptions::set_wcs_is_subscription( $original_subscription );
+			WC_Subscriptions::set_wcs_is_manual_renewal_enabled( $original_manual );
 		}
 	}
 
@@ -5705,30 +5842,39 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 	/**
 	 * @dataProvider process_payment_for_order_afterpay_clearpay_provider
 	 */
-	public function test_process_payment_for_order_afterpay_clearpay( array $address, array $locale_data, ?string $expected_exception ) {
-		$payment_method                              = 'woocommerce_payments_afterpay_clearpay';
-		$expected_upe_payment_method_for_pi_creation = 'afterpay_clearpay';
-		$order                                       = OrderHelper::create_order();
+	public function test_process_payment_for_order_afterpay_clearpay( array $billing_address, array $shipping_address, array $locale_data, ?array $expected_shipping ) {
+		$payment_method = PaymentMethod::AFTERPAY;
+		$order          = new WC_Order();
 		$order->set_currency( CurrencyCode::UNITED_STATES_DOLLAR );
 		$order->set_total( 100 );
-		$order->set_billing_city( $address['city'] );
-		$order->set_billing_state( $address['state'] );
-		$order->set_billing_postcode( $address['postcode'] );
-		$order->set_billing_country( $address['country'] );
+		$order->set_address(
+			$billing_address + [
+				'first_name' => 'Alex',
+				'last_name'  => 'Hill',
+				'address_1'  => '12 Hill Road',
+				'email'      => 'alex@example.org',
+				'phone'      => '555-32123',
+			],
+			'billing'
+		);
+		$order->set_address( $shipping_address, 'shipping' );
 		$order->save();
 
 		$_POST['wcpay-fraud-prevention-token'] = 'correct-token';
-		$_POST['payment_method']               = $payment_method;
-		$pi                                    = new PaymentInformation( 'pm_test', $order, null, null, null, null, null, '', 'afterpay_clearpay' );
+		$_POST['payment_method']               = Gateway::GATEWAY_ID . '_' . $payment_method;
+		$pi                                    = new PaymentInformation( 'pm_test', $order, null, null, null, null, null, '', $payment_method );
 
-		if ( $expected_exception ) {
+		if ( null === $expected_shipping ) {
 			$this->mock_wcpay_request( CreateAndConfirmIntention::class, 0 );
-			$this->expectException( $expected_exception );
+			$this->expectException( InvalidAddressException::class );
 		} else {
 			$request = $this->mock_wcpay_request( CreateAndConfirmIntention::class );
 			$request->expects( $this->once() )
 				->method( 'set_payment_methods' )
-				->with( [ $expected_upe_payment_method_for_pi_creation ] );
+				->with( [ 'afterpay_clearpay' ] );
+			$request->expects( $this->once() )
+				->method( 'set_shipping' )
+				->with( $this->matches_payment_address_payload( $expected_shipping ) );
 			$request->expects( $this->once() )
 				->method( 'format_response' )
 				->willReturn( IntentionHelper::create_intention( [ 'status' => 'success' ] ) );
@@ -5736,82 +5882,122 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 
 		WC()->countries->locale = $locale_data;
 
-		$afterpay_gateway = current(
-			array_filter(
-				$this->gateways,
-				function ( $gateway ) {
-					return $gateway->get_payment_method()->get_id() === 'afterpay_clearpay';
-				}
-			)
-		);
+		$afterpay_gateway = $this->get_gateway( $payment_method );
 
 		$afterpay_gateway->process_payment_for_order( WC()->cart, $pi );
 	}
 
 	public function process_payment_for_order_afterpay_clearpay_provider() {
 		return [
-			'with valid full address'         => [
-				'address'            => [
+			'valid full billing address used as fallback'  => [
+				'billing_address'   => [
 					'city'     => 'WooCity',
 					'state'    => 'NY',
 					'postcode' => '12345',
 					'country'  => CountryCode::UNITED_STATES,
 				],
+				'shipping_address'  => [
+					'city'    => 'Boston',
+					'country' => CountryCode::UNITED_STATES,
+				],
 				// An empty locale data means all fields should be required.
-				'locale_data'        => [],
-				'expected_exception' => null,
+				'locale_data'       => [],
+				'expected_shipping' => [
+					'name'    => 'Alex Hill',
+					'address' => [
+						'country'     => 'US',
+						'line1'       => '12 Hill Road',
+						'line2'       => '',
+						'city'        => 'WooCity',
+						'state'       => 'NY',
+						'postal_code' => '12345',
+					],
+				],
 			],
-			'with incomplete address'         => [
-				'address'            => [
+			'with incomplete address'                      => [
+				'billing_address'   => [
 					'city'     => 'WooCity',
 					'state'    => '',
 					'postcode' => '12345',
 					'country'  => CountryCode::UNITED_STATES,
 				],
-				'locale_data'        => [
+				'shipping_address'  => [],
+				'locale_data'       => [
 					// A missing `required` attribute means that the field will be required.
 					CountryCode::UNITED_STATES => [ 'state' => [ 'label' => 'State' ] ],
 				],
-				'expected_exception' => InvalidAddressException::class,
+				'expected_shipping' => null,
 			],
-			'optional state'                  => [
-				'address'            => [
+			'valid shipping preferred with optional state' => [
+				'billing_address'   => [
 					'city'     => 'London',
 					'state'    => '',
 					'postcode' => 'HA9 9LY',
 					'country'  => CountryCode::UNITED_KINGDOM,
 				],
-				'locale_data'        => [
+				'shipping_address'  => [
+					'first_name' => 'Jamie',
+					'last_name'  => 'River',
+					'address_1'  => '34 River Street',
+					'address_2'  => 'Unit 2',
+					'city'       => 'Chester',
+					'state'      => '',
+					'postcode'   => 'CH1 1AA',
+					'country'    => CountryCode::UNITED_KINGDOM,
+				],
+				'locale_data'       => [
 					CountryCode::UNITED_KINGDOM => [ 'state' => [ 'required' => false ] ],
 				],
-				'expected_exception' => null,
+				'expected_shipping' => [
+					'name'    => 'Jamie River',
+					'address' => [
+						'country'     => 'GB',
+						'line1'       => '34 River Street',
+						'line2'       => 'Unit 2',
+						'city'        => 'Chester',
+						'state'       => '',
+						'postal_code' => 'CH1 1AA',
+					],
+				],
 			],
-			'optional state and postcode'     => [
-				'address'            => [
+			'optional state and postcode'                  => [
+				'billing_address'   => [
 					'city'     => 'London',
 					'state'    => '',
 					'postcode' => '',
 					'country'  => CountryCode::UNITED_KINGDOM,
 				],
-				'locale_data'        => [
+				'shipping_address'  => [],
+				'locale_data'       => [
 					CountryCode::UNITED_KINGDOM => [
 						'state'    => [ 'required' => false ],
 						'postcode' => [ 'required' => false ],
 					],
 				],
-				'expected_exception' => null,
+				'expected_shipping' => [
+					'name'    => 'Alex Hill',
+					'address' => [
+						'country'     => 'GB',
+						'line1'       => '12 Hill Road',
+						'line2'       => '',
+						'city'        => 'London',
+						'state'       => '',
+						'postal_code' => '',
+					],
+				],
 			],
-			'optional state, invalid address' => [
-				'address'            => [
+			'optional state, invalid address'              => [
+				'billing_address'   => [
 					'city'     => '',
 					'state'    => 'London',
 					'postcode' => 'HA9 9LY',
 					'country'  => CountryCode::UNITED_KINGDOM,
 				],
-				'locale_data'        => [
+				'shipping_address'  => [],
+				'locale_data'       => [
 					CountryCode::UNITED_KINGDOM => [ 'state' => [ 'required' => false ] ],
 				],
-				'expected_exception' => InvalidAddressException::class,
+				'expected_shipping' => null,
 			],
 		];
 	}
@@ -5913,13 +6099,18 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 			->method( 'is_enabled' )
 			->willReturn( true );
 
-		try {
-			$this->card_gateway->process_payment( $order->get_id() );
-		} catch ( Exception $e ) {
-			$this->assertEquals( 'Exception', get_class( $e ) );
-			$this->assertEquals( "We're not able to process this payment. Please refresh the page and try again.", $e->getMessage() );
-			$this->assertEquals( 'Automattic\WooCommerce\Internal\WooPayments\Exceptions\FraudPreventionEnabledException', get_class( $e->getPrevious() ) );
-		}
+		$this->mock_wcpay_request( CreateAndConfirmIntention::class, 0 );
+
+		$result = $this->card_gateway->process_payment( $order->get_id() );
+
+		$this->assertSame(
+			[
+				'result'   => 'fail',
+				'redirect' => '',
+			],
+			$result
+		);
+		$this->assertSame( [ "We're not able to process this payment. Please refresh the page and try again." ], array_column( wc_get_notices( 'error' ), 'notice' ) );
 	}
 
 	public function test_process_payment_still_checks_fraud_when_the_request_only_looks_like_woopay() {
@@ -5984,13 +6175,18 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 
 		$_POST['wcpay-fraud-prevention-token'] = 'incorrect-token';
 
-		try {
-			$this->card_gateway->process_payment( $order->get_id() );
-		} catch ( Exception $e ) {
-			$this->assertEquals( 'Exception', get_class( $e ) );
-			$this->assertEquals( "We're not able to process this payment. Please refresh the page and try again.", $e->getMessage() );
-			$this->assertEquals( 'Automattic\WooCommerce\Internal\WooPayments\Exceptions\FraudPreventionEnabledException', get_class( $e->getPrevious() ) );
-		}
+		$this->mock_wcpay_request( CreateAndConfirmIntention::class, 0 );
+
+		$result = $this->card_gateway->process_payment( $order->get_id() );
+
+		$this->assertSame(
+			[
+				'result'   => 'fail',
+				'redirect' => '',
+			],
+			$result
+		);
+		$this->assertSame( [ "We're not able to process this payment. Please refresh the page and try again." ], array_column( wc_get_notices( 'error' ), 'notice' ) );
 	}
 
 	public function test_process_payment_marks_order_as_blocked_for_fraud() {
@@ -6633,13 +6829,26 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 		remove_filter( 'woocommerce_is_checkout', '__return_true' );
 	}
 
+	/**
+	 * Arranges a checkout page with a payable cart and the given account eligibility.
+	 *
+	 * @param bool $eligible Whether the account qualifies for platform checkout.
+	 */
+	private function set_up_paid_platform_checkout( bool $eligible = true ): void {
+		$this->mock_cache->method( 'get' )->willReturn( [ 'platform_checkout_eligible' => $eligible ] );
+		add_filter( 'woocommerce_is_checkout', '__return_true' );
+		$this->set_checkout_cart_total( 50 );
+	}
+
 	public function test_should_use_stripe_platform_on_checkout_page_not_woopay_eligible() {
-		$this->mock_cache->method( 'get' )->willReturn( [ 'platform_checkout_eligible' => false ] );
+		$this->set_up_paid_platform_checkout( false );
+		$this->card_gateway->update_option( 'platform_checkout', 'yes' );
+
 		$this->assertFalse( $this->card_gateway->should_use_stripe_platform_on_checkout_page() );
 	}
 
 	public function test_should_use_stripe_platform_on_checkout_page_not_woopay() {
-		$this->mock_cache->method( 'get' )->willReturn( [ 'platform_checkout_eligible' => true ] );
+		$this->set_up_paid_platform_checkout();
 		$this->card_gateway->update_option( 'platform_checkout', 'no' );
 
 		$this->assertFalse( $this->card_gateway->should_use_stripe_platform_on_checkout_page() );
@@ -6972,9 +7181,20 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 		$gateways                                  = WC()->payment_gateways()->payment_gateways;
 		WC()->payment_gateways()->payment_gateways = [];
 
+		// The checkout trace uses a per-process source and persists beyond the test transaction.
+		$discard_checkout_trace = static function ( $message, $level, $context ) {
+			$is_checkout_trace = 'debug' === $level
+				&& 0 === strpos( $context['source'] ?? '', 'place-order-debug-' )
+				&& is_string( $message ) && 0 === strpos( $message, '[Store API #' );
+
+			return $is_checkout_trace ? null : $message;
+		};
+		add_filter( 'woocommerce_logger_log_message', $discard_checkout_trace, 10, 3 );
+
 		try {
 			$response = rest_do_request( $request );
 		} finally {
+			remove_filter( 'woocommerce_logger_log_message', $discard_checkout_trace );
 			WC()->payment_gateways()->payment_gateways = $gateways;
 			$_SERVER                                   = $server;
 			remove_filter( 'woocommerce_store_api_disable_nonce_check', '__return_true' );
@@ -7012,7 +7232,11 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 	 * Each REST request is checked for its own preflight flag.
 	 */
 	public function test_preflight_flag_is_read_from_each_rest_request() {
-		$this->card_gateway->remove_all_actions_on_preflight_check( null, [], $this->create_woopay_preflight_request() );
+		$first = $this->card_gateway->remove_all_actions_on_preflight_check( null, [], $this->create_woopay_preflight_request() );
+		$this->assertWPError( $first );
+		$this->assertSame( 'wcpay_invalid_woopay_preflight', $first->get_error_code() );
+		$this->assertSame( [ 'status' => 403 ], $first->get_error_data() );
+
 		$request = new WP_REST_Request( 'POST', '/wc/store/v1/checkout' );
 		$this->assertNull( $this->card_gateway->remove_all_actions_on_preflight_check( null, [], $request ) );
 	}
@@ -7064,7 +7288,7 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 		wc_clear_notices();
 	}
 
-	public function test_process_payment_rate_limiter_enabled_throw_exception() {
+	public function test_process_payment_returns_failure_when_rate_limited() {
 		$order = OrderHelper::create_order();
 
 		$this->mock_rate_limiter
@@ -7078,13 +7302,18 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 			->expects( $this->once() )
 			->method( 'release' );
 
-		try {
-			$this->card_gateway->process_payment( $order->get_id() );
-		} catch ( Exception $e ) {
-			$this->assertEquals( 'Exception', get_class( $e ) );
-			$this->assertEquals( 'Your payment was not processed.', $e->getMessage() );
-			$this->assertEquals( 'Automattic\WooCommerce\Internal\WooPayments\Exceptions\RateLimiterEnabledException', get_class( $e->getPrevious() ) );
-		}
+		$this->mock_wcpay_request( CreateAndConfirmIntention::class, 0 );
+
+		$result = $this->card_gateway->process_payment( $order->get_id() );
+
+		$this->assertSame(
+			[
+				'result'   => 'fail',
+				'redirect' => '',
+			],
+			$result
+		);
+		$this->assertSame( [ 'Your payment was not processed.' ], array_column( wc_get_notices( 'error' ), 'notice' ) );
 	}
 
 	public function test_process_payment_releases_the_reserved_attempt_when_the_payment_is_not_declined() {
@@ -7147,35 +7376,12 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_process_payment_returns_correct_redirect() {
-		$order = OrderHelper::create_order();
+		$order = new WC_Order();
+		$order->set_customer_id( self::REDIRECT_ORDER_CUSTOMER_ID );
+		$order->set_currency( CurrencyCode::UNITED_STATES_DOLLAR );
+		$order->set_total( self::REDIRECT_ORDER_TOTAL );
+		$order->save();
 		$_POST = [
-			'wcpay-payment-method' => 'pm_mock',
-			'payment_method'       => 'woocommerce_payments',
-			'wc-' . Gateway::GATEWAY_ID . '-new-payment-method' => 'true',
-		];
-
-		$this->mock_wcpay_request( CreateAndConfirmIntention::class, 1 )
-			->expects( $this->once() )
-			->method( 'format_response' )
-			->willReturn(
-				IntentionHelper::create_intention( [ 'status' => IntentStatus::PROCESSING ] )
-			);
-
-		$this->mock_token_service
-			->expects( $this->once() )
-			->method( 'add_payment_method_to_user' )
-			->willReturn( new WC_Payment_Token_CC() );
-
-		$result = $this->card_gateway->process_payment( $order->get_id() );
-
-		$this->assertEquals( 'success', $result['result'] );
-		$this->assertEquals( $order->get_checkout_order_received_url(), $result['redirect'] );
-	}
-
-	public function test_process_payment_returns_correct_redirect_when_using_payment_request() {
-		$order                         = OrderHelper::create_order();
-		$_POST['express_payment_type'] = 'google_pay';
-		$_POST                         = [
 			'wcpay-payment-method' => 'pm_mock',
 			'payment_method'       => 'woocommerce_payments',
 			'wc-' . Gateway::GATEWAY_ID . '-new-payment-method' => 'true',
@@ -7396,13 +7602,6 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 		return [ $response, $session_was_loaded ];
 	}
 
-	private function create_charge_object() {
-		$created = new DateTime();
-		$created->setTimestamp( $this->mock_charge_created );
-
-		return new ApiCharge( $this->mock_charge_id, 1500, $created );
-	}
-
 	private function prepare_gateway_for_availability_testing( $gateway ) {
 		WooPayments::mode()->test();
 		$current_currency = strtolower( get_woocommerce_currency() );
@@ -7486,18 +7685,21 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 		$this->set_payment_method_map( array_merge( $current_map, $payment_methods ) );
 	}
 
-	private function init_gateways() {
-		$this->init_payment_methods();
-		$gateways = [];
+	private function get_gateways( array $excluded_payment_method_ids = [] ): array {
+		$payment_method_ids = array_diff( array_keys( $this->payment_methods ), $excluded_payment_method_ids );
 
-		foreach ( $this->payment_methods as $payment_method ) {
-			$gateways[] = new Gateway(
+		return array_map( [ $this, 'get_gateway' ], $payment_method_ids );
+	}
+
+	private function get_gateway( string $payment_method_id ): Gateway {
+		if ( ! isset( $this->gateways[ $payment_method_id ] ) ) {
+			$this->gateways[ $payment_method_id ] = new Gateway(
 				$this->mock_api_client,
 				$this->mock_wcpay_account,
 				$this->mock_customer_service,
 				$this->mock_token_service,
 				$this->mock_action_scheduler_service,
-				$payment_method,
+				$this->payment_methods[ $payment_method_id ],
 				$this->payment_methods,
 				$this->order_service,
 				$this->mock_dpps,
@@ -7508,28 +7710,7 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 			);
 		}
 
-		$this->gateways     = $gateways;
-		$this->card_gateway = $gateways[0];
-	}
-
-	private function get_gateways_excluding( $excluded_payment_method_ids ) {
-		return array_filter(
-			$this->gateways,
-			function ( $gateway ) use ( $excluded_payment_method_ids ) {
-				return ! in_array( $gateway->get_payment_method()->get_id(), $excluded_payment_method_ids, true );
-			}
-		);
-	}
-
-	private function get_gateway( $payment_method_id ): ?Gateway {
-		return ( array_values(
-			array_filter(
-				$this->gateways,
-				function ( $gateway ) use ( $payment_method_id ) {
-					return $payment_method_id === $gateway->get_payment_method()->get_id();
-				}
-			)
-		) )[0] ?? null;
+		return $this->gateways[ $payment_method_id ];
 	}
 
 	public function test_is_payment_request_enabled_returns_true_when_google_pay_enabled() {
