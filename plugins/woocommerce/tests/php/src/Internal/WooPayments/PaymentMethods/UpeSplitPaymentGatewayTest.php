@@ -44,6 +44,8 @@ use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\WC_Helper_Site_Cu
  */
 class UpeSplitPaymentGatewayTest extends WooPaymentsUnitTestCase {
 
+	const SAVED_METHOD_ORDER_TOTAL = '50.00';
+
 	/**
 	 * Mock WC_Payments_Customer_Service.
 	 *
@@ -120,15 +122,6 @@ class UpeSplitPaymentGatewayTest extends WooPaymentsUnitTestCase {
 	 * @var DuplicatePaymentPreventionService|MockObject
 	 */
 	private $mock_dpps;
-
-	/**
-	 * Mocked value of return_url.
-	 * The value is used in the set up and tests, so it's set as a private
-	 * variable for easy reference.
-	 *
-	 * @var string
-	 */
-	private $return_url = 'test_url';
 
 	/**
 	 * @var string Mocked value of return_url.
@@ -304,7 +297,6 @@ class UpeSplitPaymentGatewayTest extends WooPaymentsUnitTestCase {
 				)
 				->setMethods(
 					[
-						'get_return_url',
 						'manage_customer_details_for_order',
 						'parent_process_payment',
 						'get_upe_enabled_payment_method_statuses',
@@ -316,13 +308,6 @@ class UpeSplitPaymentGatewayTest extends WooPaymentsUnitTestCase {
 				)
 				->getMock();
 
-			// Arrange: Set the return value of get_return_url() so it can be used in a test later.
-			$mock_gateway
-				->expects( $this->any() )
-				->method( 'get_return_url' )
-				->will(
-					$this->returnValue( $this->return_url )
-				);
 			$mock_gateway
 				->expects( $this->any() )
 				->method( 'parent_process_payment' )
@@ -425,16 +410,17 @@ class UpeSplitPaymentGatewayTest extends WooPaymentsUnitTestCase {
 
 	public function test_process_payment_returns_correct_redirect_when_using_saved_payment() {
 		$mock_card_payment_gateway = $this->mock_payment_gateways[ PaymentMethod::CARD ];
+		$_POST                     = $this->setup_saved_payment_method();
 		$user                      = wp_get_current_user();
-		$customer_id               = 'cus_mock';
+		$order                     = new \WC_Order();
+		$order->set_customer_id( $user->ID );
+		$order->set_currency( CurrencyCode::UNITED_STATES_DOLLAR );
+		$order->set_total( self::SAVED_METHOD_ORDER_TOTAL );
+		$order->save();
 
-		$order = OrderHelper::create_order();
-		$_POST = $this->setup_saved_payment_method();
 		$mock_card_payment_gateway->expects( $this->once() )
 			->method( 'manage_customer_details_for_order' )
-			->will(
-				$this->returnValue( [ $user, $customer_id ] )
-			);
+			->willReturn( [ $user, 'cus_mock' ] );
 		$mock_card_payment_gateway->update_option( 'upe_enabled_payment_method_ids', [ PaymentMethod::CARD ] );
 		$this->mock_wcpay_request( CreateAndConfirmIntention::class, 1 )
 			->expects( $this->once() )
@@ -448,7 +434,8 @@ class UpeSplitPaymentGatewayTest extends WooPaymentsUnitTestCase {
 		$result = $mock_card_payment_gateway->process_payment( $order->get_id() );
 
 		$this->assertEquals( 'success', $result['result'] );
-		$this->assertEquals( $this->return_url, $result['redirect'] );
+		$this->assertSame( $order->get_checkout_order_received_url(), $result['redirect'] );
+		$this->assertSame( 'on-hold', wc_get_order( $order->get_id() )->get_status() );
 	}
 
 	public function test_upe_process_payment_check_session_order_redirect_to_previous_order() {
@@ -930,28 +917,30 @@ class UpeSplitPaymentGatewayTest extends WooPaymentsUnitTestCase {
 
 		$gateway = WooPayments::get_gateway();
 		WooPayments::set_gateway( $mock_upe_gateway );
+		try {
+			$mock_upe_gateway->update_option( 'upe_enabled_payment_method_ids', [ PaymentMethod::CARD, PaymentMethod::LINK ] );
 
-		$mock_upe_gateway->update_option( 'upe_enabled_payment_method_ids', [ PaymentMethod::CARD, PaymentMethod::LINK ] );
+			$payment_methods = $mock_upe_gateway->get_payment_methods_from_gateway_id( Gateway::GATEWAY_ID . '_' . PaymentMethod::BANCONTACT );
+			// Pin the method IDs that checkout exposes to the shopper.
+			$this->assertSame( [ 'bancontact' ], $payment_methods );
 
-		$payment_methods = $mock_upe_gateway->get_payment_methods_from_gateway_id( Gateway::GATEWAY_ID . '_' . PaymentMethod::BANCONTACT );
-		$this->assertSame( [ PaymentMethod::BANCONTACT ], $payment_methods );
+			$mock_upe_gateway->expects( $this->any() )
+				->method( 'get_payment_method_ids_enabled_at_checkout' )
+				->will(
+					$this->onConsecutiveCalls(
+						[ PaymentMethod::CARD, PaymentMethod::LINK ],
+						[ PaymentMethod::CARD ]
+					)
+				);
 
-		$mock_upe_gateway->expects( $this->any() )
-			->method( 'get_payment_method_ids_enabled_at_checkout' )
-			->will(
-				$this->onConsecutiveCalls(
-					[ PaymentMethod::CARD, PaymentMethod::LINK ],
-					[ PaymentMethod::CARD ]
-				)
-			);
+			$payment_methods = $mock_upe_gateway->get_payment_methods_from_gateway_id( Gateway::GATEWAY_ID );
+			$this->assertSame( [ 'card', 'link' ], $payment_methods );
 
-		$payment_methods = $mock_upe_gateway->get_payment_methods_from_gateway_id( Gateway::GATEWAY_ID );
-		$this->assertSame( [ PaymentMethod::CARD, PaymentMethod::LINK ], $payment_methods );
-
-		$payment_methods = $mock_upe_gateway->get_payment_methods_from_gateway_id( Gateway::GATEWAY_ID );
-		$this->assertSame( [ PaymentMethod::CARD ], $payment_methods );
-
-		WooPayments::set_gateway( $gateway );
+			$payment_methods = $mock_upe_gateway->get_payment_methods_from_gateway_id( Gateway::GATEWAY_ID );
+			$this->assertSame( [ 'card' ], $payment_methods );
+		} finally {
+			WooPayments::set_gateway( $gateway );
+		}
 	}
 
 	/**
