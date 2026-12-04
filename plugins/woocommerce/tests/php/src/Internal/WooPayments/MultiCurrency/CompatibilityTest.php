@@ -8,6 +8,15 @@
 namespace Automattic\WooCommerce\Tests\Internal\WooPayments\MultiCurrency;
 
 use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Compatibility;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Compatibility\WooCommerceBookings;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Compatibility\WooCommerceDeposits;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Compatibility\WooCommerceFedEx;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Compatibility\WooCommerceNameYourPrice;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Compatibility\WooCommercePointsAndRewards;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Compatibility\WooCommercePreOrders;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Compatibility\WooCommerceProductAddOns;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Compatibility\WooCommerceSubscriptions;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Compatibility\WooCommerceUPS;
 use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Currency;
 use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Interfaces\MultiCurrencyLocalizationInterface;
 use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency;
@@ -72,7 +81,7 @@ class CompatibilityTest extends WooPaymentsUnitTestCase {
 			->willReturn( [ 'USD' ] );
 
 		$this->compatibility->init_compatibility_classes();
-		$this->assertEquals( 0, count( $this->compatibility->get_compatibility_classes() ) );
+		$this->assertSame( [], $this->compatibility->get_compatibility_classes() );
 	}
 
 	public function test_init_compatibility_classes_adds_classes_if_enabled_currencies() {
@@ -81,7 +90,22 @@ class CompatibilityTest extends WooPaymentsUnitTestCase {
 			->willReturn( [ 'USD', 'EUR' ] );
 
 		$this->compatibility->init_compatibility_classes();
-		$this->assertGreaterThan( 0, count( $this->compatibility->get_compatibility_classes() ) );
+		$classes = array_map( 'get_class', $this->compatibility->get_compatibility_classes() );
+
+		$this->assertEqualsCanonicalizing(
+			[
+				WooCommerceBookings::class,
+				WooCommerceDeposits::class,
+				WooCommerceFedEx::class,
+				WooCommerceNameYourPrice::class,
+				WooCommercePointsAndRewards::class,
+				WooCommercePreOrders::class,
+				WooCommerceProductAddOns::class,
+				WooCommerceSubscriptions::class,
+				WooCommerceUPS::class,
+			],
+			$classes
+		);
 	}
 
 	public function test_should_convert_coupon_amount_return_true_on_null_coupon() {
