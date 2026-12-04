@@ -10,8 +10,12 @@ use Automattic\WooCommerce\Internal\WooPayments\Constants\CountryCode;
 use Automattic\WooCommerce\Internal\WooPayments\Constants\CurrencyCode;
 use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\GetAccount;
 use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Response;
+use Automattic\WooCommerce\Internal\WooPayments\DatabaseCache;
 use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
+use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\OnboardingService;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\RedirectService;
 use Automattic\WooCommerce\Internal\WooPayments\RestApi\AccountsRestController;
 use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 
@@ -27,47 +31,33 @@ class WC_REST_Payments_Accounts_Controller_Test extends WCPAY_UnitTestCase {
 	private $controller;
 
 	/**
-	 * @var ApiClient|MockObject
+	 * @var ApiClient&MockObject
 	 */
 	private $mock_api_client;
-
-	/**
-	 * @var ApiClient
-	 */
-	private $original_api_client;
 
 	public function set_up() {
 		parent::set_up();
 
-		// Set the user so that we can pass the authentication.
 		wp_set_current_user( 1 );
 		WooPayments::mode()->test();
+		update_option( 'woocommerce_default_country', CountryCode::CANADA );
+		update_option( 'woocommerce_currency', CurrencyCode::CANADIAN_DOLLAR );
 
-		$this->mock_api_client = $this->createMock( ApiClient::class );
+		$this->mock_api_client = $this->getMockBuilder( ApiClient::class )
+			->disableOriginalConstructor()
+			->getMock();
 		$this->controller      = new AccountsRestController( $this->mock_api_client );
 
-		// Inject the mocked client into service (happens in WCPay int, so reflection here).
-		$account_service     = WooPayments::get_account_service();
-		$property_reflection = ( new ReflectionClass( $account_service ) )->getProperty( 'payments_api_client' );
-		$property_reflection->setAccessible( true );
-		$this->original_api_client = $property_reflection->getValue( $account_service );
-		$property_reflection->setValue( $account_service, $this->mock_api_client );
-
-		// Clear the account cache before each test.
+		$cache           = new DatabaseCache();
+		$account_service = new Account(
+			$this->mock_api_client,
+			$cache,
+			WooPayments::get_action_scheduler_service(),
+			new OnboardingService( $this->mock_api_client, $cache, WooPayments::get_session_service() ),
+			new RedirectService( $this->mock_api_client )
+		);
 		$account_service->clear_cache();
-	}
-
-	public function tear_down() {
-		parent::tear_down();
-
-		WooPayments::mode()->live();
-		WooPayments::get_gateway()->update_option( 'test_mode', 'no' );
-
-		// Restore the original client.
-		$account_service     = WooPayments::get_account_service();
-		$property_reflection = ( new ReflectionClass( $account_service ) )->getProperty( 'payments_api_client' );
-		$property_reflection->setAccessible( true );
-		$property_reflection->setValue( $account_service, $this->original_api_client );
+		WooPayments::set_account_service( $account_service );
 	}
 
 	public function test_get_account_data_with_connected_account() {
@@ -91,13 +81,14 @@ class WC_REST_Payments_Accounts_Controller_Test extends WCPAY_UnitTestCase {
 				)
 			);
 
-		$response      = $this->controller->get_account_data( new WP_REST_Request( 'GET' ) );
+		$response      = $this->controller->get_account_data();
 		$response_data = $response->get_data();
 
 		$this->assertSame( 200, $response->status );
 		$this->assertTrue( $response_data['test_mode'] );
 		$this->assertSame( 'complete', $response_data['status'] );
-		$this->assertSame( CountryCode::GERMANY, $response_data['country'] );
+		// Pin the country code returned to REST clients independently of the account fixture.
+		$this->assertSame( 'DE', $response_data['country'] );
 		$this->assertSame( 'EUR', $response_data['store_currencies']['default'] );
 	}
 
@@ -115,15 +106,14 @@ class WC_REST_Payments_Accounts_Controller_Test extends WCPAY_UnitTestCase {
 				new Response( [] )
 			);
 
-		$response      = $this->controller->get_account_data( new WP_REST_Request( 'GET' ) );
+		$response      = $this->controller->get_account_data();
 		$response_data = $response->get_data();
 
 		$this->assertSame( 200, $response->status );
 		$this->assertTrue( $response_data['test_mode'] );
 		$this->assertSame( 'NOACCOUNT', $response_data['status'] );
-		// The default country and currency have changed in WC 5.3, hence multiple options in assertions.
-		$this->assertContains( $response_data['country'], [ CountryCode::UNITED_STATES, CountryCode::UNITED_KINGDOM ] );
-		$this->assertContains( $response_data['store_currencies']['default'], [ 'USD', 'GBP' ] );
+		$this->assertSame( 'CA', $response_data['country'] );
+		$this->assertSame( 'CAD', $response_data['store_currencies']['default'] );
 	}
 
 	public function test_get_account_data_without_connected_account_and_disabled_onboarding() {
@@ -139,15 +129,14 @@ class WC_REST_Payments_Accounts_Controller_Test extends WCPAY_UnitTestCase {
 				new ApiException( 'On-boarding unavailable.', 'wcpay_on_boarding_disabled', 401 )
 			);
 
-		$response      = $this->controller->get_account_data( new WP_REST_Request( 'GET' ) );
+		$response      = $this->controller->get_account_data();
 		$response_data = $response->get_data();
 
 		$this->assertSame( 200, $response->status );
 		$this->assertTrue( $response_data['test_mode'] );
 		$this->assertSame( 'ONBOARDING_DISABLED', $response_data['status'] );
-		// The default country and currency have changed in WC 5.3, hence multiple options in assertions.
-		$this->assertContains( $response_data['country'], [ CountryCode::UNITED_STATES, CountryCode::UNITED_KINGDOM ] );
-		$this->assertContains( $response_data['store_currencies']['default'], [ 'USD', 'GBP' ] );
+		$this->assertSame( 'CA', $response_data['country'] );
+		$this->assertSame( 'CAD', $response_data['store_currencies']['default'] );
 	}
 
 	public function test_get_account_data_with_card_eligible_present_true() {
@@ -168,7 +157,7 @@ class WC_REST_Payments_Accounts_Controller_Test extends WCPAY_UnitTestCase {
 				)
 			);
 
-		$response      = $this->controller->get_account_data( new WP_REST_Request( 'GET' ) );
+		$response      = $this->controller->get_account_data();
 		$response_data = $response->get_data();
 
 		$this->assertSame( 200, $response->status );

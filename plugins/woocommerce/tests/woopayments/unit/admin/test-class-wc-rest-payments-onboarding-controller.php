@@ -7,10 +7,13 @@
 
 use PHPUnit\Framework\MockObject\MockObject;
 use Automattic\WooCommerce\Internal\WooPayments\Constants\CountryCode;
+use Automattic\WooCommerce\Internal\WooPayments\DatabaseCache;
 use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
+use Automattic\WooCommerce\Internal\WooPayments\Account;
 use Automattic\WooCommerce\Internal\WooPayments\OnboardingService;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
 use Automattic\WooCommerce\Internal\WooPayments\RestApi\OnboardingRestController;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 
 /**
  * WC_REST_Payments_Onboarding_Controller unit tests.
@@ -34,6 +37,17 @@ class WC_REST_Payments_Onboarding_Controller_Test extends WCPAY_UnitTestCase {
 	private $mock_onboarding_service;
 
 	public function set_up() {
+		$test_drive_key = Account::ONBOARDING_TEST_DRIVE_SETTINGS_FOR_LIVE_ACCOUNT;
+		$this->capture_option_cache(
+			WooPayments::get_gateway()->get_option_key(),
+			'_transient_' . $test_drive_key,
+			'_transient_timeout_' . $test_drive_key,
+			DatabaseCache::ACCOUNT_KEY,
+			DatabaseCache::ONBOARDING_FIELDS_DATA_KEY,
+			DatabaseCache::BUSINESS_TYPES_KEY,
+			DatabaseCache::RECOMMENDED_PAYMENT_METHODS,
+			'_wcpay_onboarding_stripe_connected'
+		);
 		parent::set_up();
 
 		// Set the user so that we can pass the authentication.
@@ -207,9 +221,15 @@ class WC_REST_Payments_Onboarding_Controller_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_finalize_embedded_kyc() {
+		$this->restore_captured_option_cache_on_tear_down();
+		$gateway = WooPayments::get_gateway();
+		$this->preserve_gateway_settings( $gateway );
+		$gateway->disable();
+		$gateway->update_option( 'test_mode', 'no' );
+
 		$response_data = [
 			'success'           => true,
-			'account_id'        => 'acct_1PvxJQQujq4nxoo6',
+			'account_id'        => 'acct_test_embedded_onboarding',
 			'details_submitted' => true,
 			'mode'              => 'test',
 			'promotion_id'      => null,
@@ -229,6 +249,8 @@ class WC_REST_Payments_Onboarding_Controller_Test extends WCPAY_UnitTestCase {
 			]
 		);
 
+		// Exercise a fresh connection without carrying wallet settings over from a prior test drive.
+		delete_transient( Account::ONBOARDING_TEST_DRIVE_SETTINGS_FOR_LIVE_ACCOUNT );
 		$response = $this->controller->finalize_embedded_kyc( $request );
 		$this->assertSame( 200, $response->status );
 		$this->assertSame(
@@ -245,5 +267,10 @@ class WC_REST_Payments_Onboarding_Controller_Test extends WCPAY_UnitTestCase {
 			),
 			$response->get_data()
 		);
+
+		$stored_settings = get_option( $gateway->get_option_key() );
+		$this->assertSame( 'yes', $stored_settings['enabled'] ?? null );
+		$this->assertSame( 'yes', $stored_settings['test_mode'] ?? null );
+		$this->assertTrue( $gateway->is_enabled() );
 	}
 }

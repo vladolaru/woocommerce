@@ -5,7 +5,6 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
 use Automattic\WooCommerce\Internal\WooPayments\DatabaseCache;
 use PHPUnit\Framework\MockObject\MockObject;
 use Automattic\WooCommerce\Internal\WooPayments\Account;
@@ -46,6 +45,27 @@ class WC_Payments_Account_Server_Links_Test extends WCPAY_UnitTestCase {
 	private $previous_user_id;
 
 	/**
+	 * Request fields in effect before this fixture.
+	 *
+	 * @var array|null
+	 */
+	private $previous_get;
+
+	/**
+	 * Whether the caller had a GET slot, including a present null value.
+	 *
+	 * @var bool
+	 */
+	private $had_get;
+
+	/**
+	 * Test-owned request mode filter.
+	 *
+	 * @var Closure
+	 */
+	private $non_ajax;
+
+	/**
 	 * Mock WC_Payments_Action_Scheduler_Service
 	 *
 	 * @var ActionSchedulerService|MockObject
@@ -70,15 +90,22 @@ class WC_Payments_Account_Server_Links_Test extends WCPAY_UnitTestCase {
 	 * Pre-test setup
 	 */
 	public function set_up() {
-		parent::set_up();
-
+		$this->had_get          = array_key_exists( '_GET', $GLOBALS );
+		$this->previous_get     = $GLOBALS['_GET'] ?? null;
 		$this->previous_user_id = get_current_user_id();
+		parent::set_up();
 		// Set admin as the current user.
 		wp_set_current_user( 1 );
 
 		// Set the request as if the user is requesting to access a server link.
-		add_filter( 'wp_doing_ajax', '__return_false' );
-		$_GET['wcpay-link-handler'] = '';
+		$this->non_ajax = static fn () => false;
+		add_filter( 'wp_doing_ajax', $this->non_ajax, PHP_INT_MAX );
+
+		$_GET = [
+			'wcpay-link-handler' => '',
+			'type'               => 'login_link',
+			'id'                 => 'link_id',
+		];
 
 		$this->mock_api_client               = $this->createMock( ApiClient::class );
 		$this->mock_database_cache           = $this->createMock( DatabaseCache::class );
@@ -96,22 +123,30 @@ class WC_Payments_Account_Server_Links_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function tear_down() {
-		wp_set_current_user( $this->previous_user_id );
+		remove_filter( 'wp_doing_ajax', $this->non_ajax, PHP_INT_MAX );
 
-		unset( $_GET['wcpay-link-handler'] );
-
-		remove_filter( 'wp_doing_ajax', '__return_true' );
-		remove_filter( 'wp_doing_ajax', '__return_false' );
-
-		parent::tear_down();
+		try {
+			parent::tear_down();
+		} finally {
+			wp_set_current_user( $this->previous_user_id );
+			if ( $this->had_get ) {
+				$_GET = $this->previous_get;
+			} else {
+				unset( $_GET );
+			}
+		}
 	}
 
 	public function test_maybe_redirect_to_server_link_skips_ajax_requests() {
-		add_filter( 'wp_doing_ajax', '__return_true' );
-
+		$ajax = static fn () => true;
+		add_filter( 'wp_doing_ajax', $ajax, PHP_INT_MAX );
 		$this->mock_redirect_service->expects( $this->never() )->method( 'redirect_to_account_link' );
 
-		$this->wcpay_account->maybe_redirect_by_get_param();
+		try {
+			$this->wcpay_account->maybe_redirect_by_get_param();
+		} finally {
+			remove_filter( 'wp_doing_ajax', $ajax, PHP_INT_MAX );
+		}
 	}
 
 	public function test_maybe_redirect_to_server_link_skips_non_admin_users() {
@@ -131,8 +166,6 @@ class WC_Payments_Account_Server_Links_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_maybe_redirect_to_server_link_forwards_all_arguments() {
-		$_GET['type']       = 'login_link';
-		$_GET['id']         = 'link_id';
 		$_GET['random_arg'] = 'random_arg';
 
 		$this->mock_redirect_service
