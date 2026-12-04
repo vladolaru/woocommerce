@@ -304,6 +304,7 @@ final class OldNames {
 		'WCPay\\Internal\\Service\\OrderService' => 'Automattic\\WooCommerce\\Internal\\WooPayments\\Service\\OrderService',
 		'WCPay\\Internal\\Service\\RefundService' => 'Automattic\\WooCommerce\\Internal\\WooPayments\\Service\\RefundService',
 		'WCPay\\Internal\\Service\\SessionService' => 'Automattic\\WooCommerce\\Internal\\WooPayments\\Service\\SessionService',
+		'WCPay\\Internal\\Service\\SettingsRedirectService' => 'Automattic\\WooCommerce\\Internal\\WooPayments\\Service\\SettingsRedirectService',
 		'WCPay\\Logger' => 'Automattic\\WooCommerce\\Internal\\WooPayments\\Logger',
 		'WCPay\\Logger_Context' => 'Automattic\\WooCommerce\\Internal\\WooPayments\\LoggerContext',
 		'WCPay\\Migrations\\Add_Amazon_Pay_To_Express_Checkout_Locations' => 'Automattic\\WooCommerce\\Internal\\WooPayments\\Migrations\\AddAmazonPayToExpressCheckoutLocations',

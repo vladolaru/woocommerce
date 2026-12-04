@@ -18,6 +18,7 @@ use Automattic\WooCommerce\Internal\WooPayments\Service\DisputeReadinessService;
 use Automattic\WooCommerce\Internal\WooPayments\Service\Level3Service;
 use Automattic\WooCommerce\Internal\WooPayments\Service\OrderService;
 use Automattic\WooCommerce\Internal\WooPayments\Service\SessionService;
+use Automattic\WooCommerce\Internal\WooPayments\Service\SettingsRedirectService;
 use Automattic\WooCommerce\Internal\WooPayments\PluginManagement\TranslationsLoader;
 
 /**
@@ -35,6 +36,7 @@ class GenericServiceProvider extends AbstractServiceProvider {
 		OrderService::class,
 		Level3Service::class,
 		DisputeReadinessService::class,
+		SettingsRedirectService::class,
 		TranslationsLoader::class,
 	];
 
@@ -63,6 +65,10 @@ class GenericServiceProvider extends AbstractServiceProvider {
 
 		$container->addShared( DisputeReadinessService::class )
 			->addArgument( Account::class );
+
+		$container->addShared( SettingsRedirectService::class )
+			->addArgument( LegacyProxy::class )
+			->addArgument( HooksProxy::class );
 
 		$container->addShared( SessionService::class )
 			->addArgument( LegacyProxy::class );
