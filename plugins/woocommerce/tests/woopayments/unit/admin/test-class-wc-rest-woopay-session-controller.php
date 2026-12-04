@@ -37,8 +37,25 @@ class WC_REST_WooPay_Session_Controller_Test extends WCPAY_UnitTestCase {
 	 */
 	private $original_account_service;
 
+	/**
+	 * The caller's cache when the signed-request fixture replaces it.
+	 * @var \Automattic\WooCommerce\Internal\WooPayments\DatabaseCache|null
+	 */
+	private $original_cache;
+
+	/**
+	 * Attestations resolved before this test's simulated request.
+	 *
+	 * @var array<string, array|null>
+	 */
+	private $original_resolved_attestations;
+
 	public function set_up() {
 		parent::set_up();
+
+		$attestations                         = $this->resolved_attestations_property();
+		$this->original_resolved_attestations = $attestations->getValue();
+		$attestations->setValue( null, [] );
 
 		$this->controller               = new WooPaySessionRestController();
 		$this->original_account_service = WooPayments::get_account_service();
@@ -60,13 +77,19 @@ class WC_REST_WooPay_Session_Controller_Test extends WCPAY_UnitTestCase {
 		$cache = $this->createMock( \Automattic\WooCommerce\Internal\WooPayments\DatabaseCache::class );
 		$cache->method( 'get' )->willReturn( [ 'platform_woopay_force_signed_requests' => $forced ] );
 
+		$this->original_cache = $this->original_cache ?? WooPayments::get_database_cache();
 		WooPayments::set_database_cache( $cache );
 	}
 
 	public function tear_down() {
-		remove_filter( 'wcpay_woopay_is_signed_with_blog_token', '__return_true' );
+		if ( null !== $this->original_cache ) {
+			WooPayments::set_database_cache( $this->original_cache );
+			$this->original_cache = null;
+		}
 
-		WooPayments::set_database_cache( new \Automattic\WooCommerce\Internal\WooPayments\DatabaseCache() );
+		$this->resolved_attestations_property()->setValue( null, $this->original_resolved_attestations );
+
+		remove_filter( 'wcpay_woopay_is_signed_with_blog_token', '__return_true' );
 
 		unset(
 			$_SERVER['HTTP_USER_AGENT'],
@@ -273,9 +296,17 @@ class WC_REST_WooPay_Session_Controller_Test extends WCPAY_UnitTestCase {
 	 * to be asserted across requests rather than within one.
 	 */
 	private function reset_resolved_attestations() {
+		$this->resolved_attestations_property()->setValue( null, [] );
+	}
+
+	/**
+	 * Accesses the request memo so the fixture can start a fresh simulated request.
+	 */
+	private function resolved_attestations_property(): ReflectionProperty {
 		$property = new ReflectionProperty( WooPaySession::class, 'resolved_attestations' );
 		$property->setAccessible( true );
-		$property->setValue( null, [] );
+
+		return $property;
 	}
 
 	/**

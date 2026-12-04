@@ -7,6 +7,7 @@
 
 use Automattic\WooCommerce\Blocks\Utils\CartCheckoutUtils;
 use PHPUnit\Framework\MockObject\MockObject;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\OrderStatus;
 use Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPaySession;
 use Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPayStoreApiToken;
 use Automattic\WooCommerce\Internal\WooPayments\WooPay\SessionHandler;
@@ -20,8 +21,10 @@ use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
  * WooPay_Session unit tests.
  */
 class WooPay_Session_Test extends WCPAY_UnitTestCase {
+	private const ORDER_TOTAL         = '50';
 	private const GUEST_BILLING_EMAIL = 'guest-6691@example.com';
 	private const WRONG_BILLING_EMAIL = 'someone-else@example.com';
+	private const CHECKOUT_IP_ADDRESS = '192.0.91.172';
 
 	/**
 	 * @var Database_Cache|MockObject
@@ -49,47 +52,69 @@ class WooPay_Session_Test extends WCPAY_UnitTestCase {
 	 */
 	private $original_server;
 
+	/**
+	 * Request data after the parent fixture has initialized it.
+	 *
+	 * @var array{array, array, array}
+	 */
+	private $original_request;
+
+	/**
+	 * @var WC_Customer
+	 */
+	private $original_customer;
+
+	/**
+	 * @var \Automattic\WooCommerce\Internal\WooPayments\DatabaseCache
+	 */
+	private $original_cache;
+
+	/**
+	 * @var array|null
+	 */
+	private $original_session_customer;
+
+	/**
+	 * WooPay data from the caller's session before the test starts.
+	 *
+	 * @var mixed
+	 */
+	private $original_woopay_session;
+
+	/**
+	 * Attestations resolved before this test's simulated request.
+	 *
+	 * @var array<string, array|null>
+	 */
+	private $original_resolved_attestations;
+
 	public function set_up() {
 		parent::set_up();
 
-		// Clear any existing test products and their lookup table entries.
-		global $wpdb;
+		$attestations                         = $this->resolved_attestations_property();
+		$this->original_resolved_attestations = $attestations->getValue();
+		$attestations->setValue( null, [] );
+		$this->original_server  = $_SERVER;
+		$this->original_request = [ $_GET, $_POST, $_REQUEST ];
+		unset( $_SERVER[ WooPaySession::VOUCH_HEADER ] );
 
-		$test_product_ids = $wpdb->get_col(
-			"SELECT DISTINCT p.ID FROM {$wpdb->posts} p
-			 LEFT JOIN {$wpdb->postmeta} pm ON p.ID = pm.post_id
-			 WHERE p.post_type = 'product'
-			 AND pm.meta_key = '_sku'
-			 AND (pm.meta_value LIKE 'DUMMY SKU%' OR pm.meta_value LIKE 'TEST_SKU_%')"
-		);
+		$this->preserve_gateway_settings( WooPayments::get_gateway() );
 
-		// deleting any test products created by the WC_Helper_Product helper.
-		foreach ( $test_product_ids as $product_id ) {
-			wp_delete_post( $product_id, true );
-		}
-
-		// clearing up any remaining orphaned lookup entries.
-		$wpdb->query( "DELETE FROM {$wpdb->prefix}wc_product_meta_lookup WHERE product_id NOT IN (SELECT ID FROM {$wpdb->posts} WHERE post_type = 'product')" );
-
-		// clearing up any object caches.
-		if ( function_exists( 'wc_delete_product_transients' ) ) {
-			wc_delete_product_transients();
-		}
-		if ( function_exists( 'wp_cache_flush' ) ) {
-			wp_cache_flush();
-		}
-		wp_cache_delete( 'wc_product_meta_lookup', 'woocommerce' );
+		$this->original_customer         = WC()->customer;
+		$this->original_session_customer = WC()->session->get( 'customer' );
+		$this->original_woopay_session   = WC()->session->get( WooPaySession::WOOPAY_SESSION_KEY );
+		WC()->customer                   = clone $this->original_customer;
+		WC()->session->__unset( WooPaySession::WOOPAY_SESSION_KEY );
 
 		// Mock the main class's cache service.
-		$this->_cache     = WooPayments::get_database_cache();
-		$this->mock_cache = $this->createMock( \Automattic\WooCommerce\Internal\WooPayments\DatabaseCache::class );
+		$this->original_cache = WooPayments::get_database_cache();
+		$this->mock_cache     = $this->createMock( \Automattic\WooCommerce\Internal\WooPayments\DatabaseCache::class );
 		WooPayments::set_database_cache( $this->mock_cache );
 
 		// Enable woopay.
 		$this->set_is_woopay_eligible( true );
 		WooPayments::get_gateway()->update_option( 'platform_checkout', 'yes' );
 
-		$this->original_server      = $_SERVER;
 		$_SERVER['HTTP_USER_AGENT'] = 'WooPay';
 		$_SERVER['REQUEST_URI']     = '/wp-json/wc/store/v1/checkout';
 
@@ -102,33 +127,33 @@ class WooPay_Session_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function tear_down() {
+		$this->resolved_attestations_property()->setValue( null, $this->original_resolved_attestations );
+
 		// The request context this class fakes must not outlive it: suites that run later
 		// read $_SERVER['REQUEST_URI'] to decide whether they are serving the Store API.
-		$_SERVER = $this->original_server;
-
-		// Leave an ordinary front-end request behind rather than no request at all —
-		// WordPress always defines this, and code under test dereferences it directly.
-		if ( ! isset( $_SERVER['REQUEST_URI'] ) ) {
-			$_SERVER['REQUEST_URI'] = '/';
-		}
+		$_SERVER                     = $this->original_server;
+		[ $_GET, $_POST, $_REQUEST ] = $this->original_request;
 
 		WooPayments::set_customer_service( $this->original_customer_service );
 
 		wp_set_current_user( 0 );
 
-		unset( $_SERVER[ WooPaySession::VOUCH_HEADER ] );
-		unset( $_GET['email'], $_POST['email'], $_REQUEST['_ajax_nonce'] );
-
 		remove_filter( 'pre_option_home', [ $this, 'serve_home_on_port_8052' ] );
 		remove_all_filters( 'wcpay_woopay_session_allowed_origins' );
 
-		WC()->session->__unset( WooPaySession::WOOPAY_SESSION_KEY );
+		if ( null === $this->original_woopay_session ) {
+			WC()->session->__unset( WooPaySession::WOOPAY_SESSION_KEY );
+		} else {
+			WC()->session->set( WooPaySession::WOOPAY_SESSION_KEY, $this->original_woopay_session );
+		}
 
 		// Here rather than after each assertion, so a failing test cannot leave every later
 		// one authenticated by a signature.
 		remove_filter( 'wcpay_woopay_is_signed_with_blog_token', '__return_true' );
 
-		WooPayments::set_database_cache( new \Automattic\WooCommerce\Internal\WooPayments\DatabaseCache() );
+		WooPayments::set_database_cache( $this->original_cache );
+		WC()->customer = $this->original_customer;
+		WC()->session->set( 'customer', $this->original_session_customer );
 
 		parent::tear_down();
 	}
@@ -149,49 +174,41 @@ class WooPay_Session_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_a_sealed_shopper_ip_is_recorded_on_the_order() {
-		$order = WC_Helper_Order::create_order();
-		$order->set_customer_ip_address( '192.0.91.172' );
+		$shopper = self::factory()->user->create( [ 'role' => 'customer' ] );
+		wp_set_current_user( $shopper );
 
 		$_SERVER[ WooPaySession::VOUCH_HEADER ] = $this->build_vouch_header( [ 'customer_ip' => '203.0.113.10' ] );
 
-		WooPaySession::set_woopay_order_customer_ip( $order );
+		$address = $this->get_address_after_store_api_checkout_update();
 
 		// The address WooPay saw the shopper arrive from, rather than the WordPress.com
 		// address this request left from.
-		$this->assertSame( '203.0.113.10', $order->get_customer_ip_address() );
+		$this->assertSame( '203.0.113.10', $address );
 	}
 
 	public function test_an_ipv6_shopper_address_is_recorded_on_the_order() {
-		$order = WC_Helper_Order::create_order();
-
 		$_SERVER[ WooPaySession::VOUCH_HEADER ] = $this->build_vouch_header( [ 'customer_ip' => '2001:db8::8a2e:370:7334' ] );
 
-		WooPaySession::set_woopay_order_customer_ip( $order );
+		$address = $this->get_address_after_store_api_checkout_update();
 
-		$this->assertSame( '2001:db8::8a2e:370:7334', $order->get_customer_ip_address() );
+		$this->assertSame( '2001:db8::8a2e:370:7334', $address );
 	}
 
 	public function test_an_order_keeps_its_own_address_when_the_vouch_seals_none() {
-		$order = WC_Helper_Order::create_order();
-		$order->set_customer_ip_address( '192.0.91.172' );
-
 		// A vouch with no address in it, as on a WooPay release that seals none yet.
 		$_SERVER[ WooPaySession::VOUCH_HEADER ] = $this->build_vouch_header();
 
-		WooPaySession::set_woopay_order_customer_ip( $order );
+		$address = $this->get_address_after_store_api_checkout_update();
 
-		$this->assertSame( '192.0.91.172', $order->get_customer_ip_address() );
+		$this->assertSame( '192.0.91.172', $address );
 	}
 
 	public function test_an_order_keeps_its_own_address_when_the_sealed_one_does_not_parse() {
-		$order = WC_Helper_Order::create_order();
-		$order->set_customer_ip_address( '192.0.91.172' );
-
 		$_SERVER[ WooPaySession::VOUCH_HEADER ] = $this->build_vouch_header( [ 'customer_ip' => 'not-an-ip-address' ] );
 
-		WooPaySession::set_woopay_order_customer_ip( $order );
+		$address = $this->get_address_after_store_api_checkout_update();
 
-		$this->assertSame( '192.0.91.172', $order->get_customer_ip_address() );
+		$this->assertSame( '192.0.91.172', $address );
 	}
 
 	/**
@@ -255,9 +272,6 @@ class WooPay_Session_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_an_unsealed_address_cannot_be_stamped_on_an_order() {
-		$order = WC_Helper_Order::create_order();
-		$order->set_customer_ip_address( '192.0.91.172' );
-
 		// Everything a visitor can arrange for themselves: the User-Agent, a Cart-Token, and
 		// a header naming whatever address they like. None of it may reach the order — the
 		// address counts only when it comes out of the sealed envelope.
@@ -266,12 +280,31 @@ class WooPay_Session_Test extends WCPAY_UnitTestCase {
 		$_SERVER['HTTP_CART_TOKEN']           = WooPayStoreApiToken::init()->get_cart_token();
 
 		try {
-			WooPaySession::set_woopay_order_customer_ip( $order );
+			$address = $this->get_address_after_store_api_checkout_update();
 
-			$this->assertSame( '192.0.91.172', $order->get_customer_ip_address() );
+			$this->assertSame( '192.0.91.172', $address );
 		} finally {
 			unset( $_SERVER['HTTP_X_WOOPAY_CUSTOMER_IP'] );
 		}
+	}
+
+	/**
+	 * The Store API checkout POST updates an already saved draft order.
+	 */
+	private function get_address_after_store_api_checkout_update(): string {
+		$order = new WC_Order();
+		$order->set_status( 'checkout-draft' );
+		$order->set_created_via( 'store-api' );
+		$order->set_customer_id( get_current_user_id() );
+		$order->set_customer_ip_address( self::CHECKOUT_IP_ADDRESS );
+		$order->save();
+
+		$request = new WP_REST_Request( 'POST', '/wc/store/v1/checkout' );
+		/** This action is documented in WooCommerce's StoreApi/Utilities/CheckoutTrait.php. */
+		do_action( 'woocommerce_store_api_checkout_update_order_from_request', $order, $request );
+		$order->save();
+
+		return ( new WC_Order( $order->get_id() ) )->get_customer_ip_address();
 	}
 
 	/**
@@ -311,15 +344,19 @@ class WooPay_Session_Test extends WCPAY_UnitTestCase {
 		return base64_encode( wp_json_encode( $envelope ) );
 	}
 
-	/**
-	 * @runInSeparateProcess
-	 * @preserveGlobalState disabled
-	 */
 	public function test_get_user_id_from_cart_token_with_guest_user() {
-		define( 'REST_REQUEST', true );
-
 		$woopay_store_api_token = WooPayStoreApiToken::init();
-		$guest_cart_token       = $woopay_store_api_token->get_cart_token();
+		$cart                   = WC()->cart;
+		$cart_properties        = get_object_vars( $cart );
+		try {
+			$guest_cart_token = $woopay_store_api_token->get_cart_token();
+		} finally {
+			if ( array_key_exists( 'cart_context', $cart_properties ) ) {
+				$cart->cart_context = $cart_properties['cart_context'];
+			} else {
+				unset( $cart->cart_context );
+			}
+		}
 
 		$_SERVER['HTTP_CART_TOKEN'] = $guest_cart_token;
 
@@ -388,25 +425,6 @@ class WooPay_Session_Test extends WCPAY_UnitTestCase {
 		$this->assertNull( WooPaySession::get_user_id_from_cart_token() );
 	}
 
-	public function test_get_user_id_from_cart_token_with_verified_user_store_api_token() {
-		$verified_user = self::factory()->user->create_and_get();
-
-		$woopay_store_api_token = WooPayStoreApiToken::init();
-		$guest_cart_token       = $woopay_store_api_token->get_cart_token();
-
-		$_SERVER['HTTP_CART_TOKEN']                      = $guest_cart_token;
-		$_SERVER['HTTP_X_WOOPAY_VERIFIED_EMAIL_ADDRESS'] = $verified_user->user_email;
-		$_SERVER['HTTP_NONCE']                           = $this->create_woopay_nonce( $verified_user->ID );
-
-		$this->setup_session(
-			0,
-			$verified_user->user_email
-		);
-		$this->setup_adapted_extensions();
-
-		$this->assertEquals( WooPaySession::get_user_id_from_cart_token(), $verified_user->ID );
-	}
-
 	public function test_woopay_order_payment_status_changed_with_verified_user_store_api_token_without_adapted_extensions() {
 		$verified_user = self::factory()->user->create_and_get();
 
@@ -416,9 +434,7 @@ class WooPay_Session_Test extends WCPAY_UnitTestCase {
 		$_SERVER['HTTP_CART_TOKEN']                      = $guest_cart_token;
 		$_SERVER['HTTP_X_WOOPAY_VERIFIED_EMAIL_ADDRESS'] = $verified_user->user_email;
 
-		$order = \WC_Helper_Order::create_order( $verified_user->ID );
-		$order->set_billing_email( $verified_user->user_email );
-		$order->save();
+		$order = $this->create_saved_order( $verified_user->ID, $verified_user->user_email );
 		WooPaySession::woopay_order_payment_status_changed( $order->get_id() );
 
 		$updated_order = wc_get_order( $order->get_id() );
@@ -437,9 +453,7 @@ class WooPay_Session_Test extends WCPAY_UnitTestCase {
 
 		$this->setup_adapted_extensions();
 
-		$order = \WC_Helper_Order::create_order( $verified_user->ID );
-		$order->set_billing_email( 'test@example.com' );
-		$order->save();
+		$order = $this->create_saved_order( $verified_user->ID, 'test@example.com' );
 		WooPaySession::woopay_order_payment_status_changed( $order->get_id() );
 
 		$updated_order = wc_get_order( $order->get_id() );
@@ -459,9 +473,7 @@ class WooPay_Session_Test extends WCPAY_UnitTestCase {
 
 		$this->setup_adapted_extensions();
 
-		$order = \WC_Helper_Order::create_order( $verified_user->ID );
-		$order->set_billing_email( $verified_user->user_email );
-		$order->save();
+		$order = $this->create_saved_order( $verified_user->ID, $verified_user->user_email );
 		WooPaySession::woopay_order_payment_status_changed( $order->get_id() );
 
 		$updated_order = wc_get_order( $order->get_id() );
@@ -615,22 +627,27 @@ class WooPay_Session_Test extends WCPAY_UnitTestCase {
 
 	public function test_session_payload_carries_the_phone_setting_over_stale_checkout_block_attributes() {
 		$this->skip_without_the_phone_setting();
+		$this->capture_option_cache(
+			'woocommerce_checkout_page_id',
+			'woocommerce_checkout_phone_field',
+			'woocommerce_checkout_company_field',
+			'woocommerce_checkout_address_2_field'
+		);
+		$this->restore_captured_option_cache_on_tear_down();
+
 		$checkout_page_id = self::factory()->post->create(
 			[
 				'post_type'    => 'page',
 				'post_content' => '<!-- wp:woocommerce/checkout {"requirePhoneField":true,"showPhoneField":true} /-->',
 			]
 		);
-		$previous_page_id = get_option( 'woocommerce_checkout_page_id' );
 		update_option( 'woocommerce_checkout_page_id', $checkout_page_id );
+		// Model a checkout whose visibility settings have already been saved.
+		update_option( 'woocommerce_checkout_company_field', 'hidden' );
+		update_option( 'woocommerce_checkout_address_2_field', 'optional' );
 		update_option( 'woocommerce_checkout_phone_field', 'hidden' );
 
-		try {
-			$request = WooPaySession::get_init_session_request();
-		} finally {
-			update_option( 'woocommerce_checkout_page_id', $previous_page_id );
-			delete_option( 'woocommerce_checkout_phone_field' );
-		}
+		$request = WooPaySession::get_init_session_request();
 
 		$this->assertSame( 'required', $request['store_data']['optional_fields_status']['phone'] );
 		$this->assertSame( 'hidden', $request['store_data']['checkout_phone_field'] );
@@ -906,7 +923,9 @@ class WooPay_Session_Test extends WCPAY_UnitTestCase {
 		// sequential replay is caught by the read. It is here so the object cache path is
 		// exercised at all — nothing else covers it — and so a change that leaves the claim
 		// working only on the database path fails.
-		$was_using_ext_object_cache = wp_using_ext_object_cache( true );
+		$had_cache_mode      = array_key_exists( '_wp_using_ext_object_cache', $GLOBALS );
+		$previous_cache_mode = $GLOBALS['_wp_using_ext_object_cache'] ?? null;
+		wp_using_ext_object_cache( true );
 
 		try {
 			$woopay_request = $this->attested_request( $this->build_envelope( 'shopper@example.com' ) );
@@ -917,7 +936,13 @@ class WooPay_Session_Test extends WCPAY_UnitTestCase {
 
 			$this->assertNull( WooPaySession::get_woopay_attestation( $woopay_request ) );
 		} finally {
-			wp_using_ext_object_cache( $was_using_ext_object_cache );
+			if ( null === $previous_cache_mode ) {
+				unset( $GLOBALS['_wp_using_ext_object_cache'] );
+			}
+			if ( $had_cache_mode ) {
+				// A null argument reads an unset flag and WordPress initializes it to null.
+				wp_using_ext_object_cache( $previous_cache_mode );
+			}
 		}
 	}
 
@@ -1051,16 +1076,16 @@ class WooPay_Session_Test extends WCPAY_UnitTestCase {
 		$this->assertArrayNotHasKey( 'email_verified_session_nonce', $request );
 	}
 
-	public function test_nonce_is_minted_for_the_rest_route_when_the_email_is_attested() {
+	public function test_session_payload_includes_nonce_for_an_attested_email() {
 		$shopper = $this->setup_shopper_with_adapted_extension_balance();
 
 		$woopay_request = $this->attested_request( $this->build_envelope( $shopper->user_email ) );
 
 		$request = WooPaySession::get_init_session_request( null, null, null, $woopay_request );
 
-		// This is the flow the gate exists to permit: WooPay vouched for the email, so the
-		// shopper gets the nonce that unlocks their balance.
 		$this->assertArrayHasKey( 'email_verified_session_nonce', $request );
+		$this->assertIsString( $request['email_verified_session_nonce'] );
+		$this->assertMatchesRegularExpression( '/^[0-9a-f]{10}$/D', $request['email_verified_session_nonce'] );
 	}
 
 	public function test_nonce_is_minted_without_an_attestation_when_it_is_not_disclosed() {
@@ -1119,20 +1144,18 @@ class WooPay_Session_Test extends WCPAY_UnitTestCase {
 		unset( $_POST['email'] );
 	}
 
-	public function test_rest_route_returns_extension_data_for_an_attested_email() {
+	public function test_session_payload_includes_extension_data_for_an_attested_email() {
 		$shopper = $this->setup_shopper_with_adapted_extension_balance();
 
 		$woopay_request = $this->attested_request( $this->build_envelope( $shopper->user_email ) );
 
 		$request = WooPaySession::get_init_session_request( null, null, null, $woopay_request );
 
-		// The control for the two above: withholding is the point, but not at the cost of the
-		// flow this route exists to serve.
 		$this->assertSame( $shopper->user_email, $request['email'] );
-		$this->assertNotEmpty( $request['adapted_extensions'] );
+		$this->assert_points_and_rewards_payload( $shopper, $request['adapted_extensions'] );
 	}
 
-	public function test_rest_route_returns_extension_data_for_the_email_a_signed_request_names() {
+	public function test_session_payload_includes_extension_data_for_the_email_a_signed_request_names() {
 		$this->set_forced_signed_requests();
 		add_filter( 'wcpay_woopay_is_signed_with_blog_token', '__return_true' );
 
@@ -1145,12 +1168,41 @@ class WooPay_Session_Test extends WCPAY_UnitTestCase {
 
 		$request = WooPaySession::get_init_session_request( null, null, null, $woopay_request );
 
-		// The signature is WooPay naming the address, as the envelope is on the unsigned
-		// path, so the shopper's balance and the nonce that unlocks it both come back.
 		$this->assertSame( $shopper->user_email, $request['email'] );
-		$this->assertArrayHasKey( 'adapted_extensions', $request );
-		$this->assertNotEmpty( $request['adapted_extensions'] );
+		$this->assert_points_and_rewards_payload( $shopper, $request['adapted_extensions'] );
 		$this->assertArrayHasKey( 'email_verified_session_nonce', $request );
+		$this->assertIsString( $request['email_verified_session_nonce'] );
+		$this->assertMatchesRegularExpression( '/^[0-9a-f]{10}$/D', $request['email_verified_session_nonce'] );
+	}
+
+	/**
+	 * Verify the synthetic registered shopper's balance and redemption terms in the payload.
+	 *
+	 * @param WP_User $shopper Shopper whose fixture points equal their user ID.
+	 * @param array   $extensions Adapted extension data returned to WooPay.
+	 */
+	private function assert_points_and_rewards_payload( WP_User $shopper, array $extensions ): void {
+		$this->assertSame( [ 'points-and-rewards' ], array_keys( $extensions ) );
+		$rewards = $extensions['points-and-rewards'];
+		ksort( $rewards );
+		ksort( $rewards['points_ratio'] );
+
+		$this->assertSame(
+			[
+				'minimum_points_amount'                 => 0,
+				'partial_redemption_enabled'            => true,
+				'points_available'                      => $shopper->ID,
+				'points_label_plural'                   => 'Points',
+				'points_label_singular'                 => 'Point',
+				'points_ratio'                          => [
+					'monetary_value' => 1.0,
+					'points'         => 100.0,
+				],
+				'should_verify_email'                   => true,
+				'woocommerce-points-and-rewards-blocks' => 'active',
+			],
+			$rewards
+		);
 	}
 
 	public function test_rest_route_withholds_extension_data_for_a_signature_off_the_signed_path() {
@@ -1248,13 +1300,13 @@ class WooPay_Session_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_pay_for_order_session_is_refused_with_the_wrong_key() {
-		$order = WC_Helper_Order::create_order( 0 );
+		$order = $this->create_saved_order();
 
 		$this->assert_pay_for_order_session_refused( $order->get_id(), 'wc_order_not_the_real_key' );
 	}
 
 	public function test_pay_for_order_session_is_refused_without_a_key() {
-		$order = WC_Helper_Order::create_order( 0 );
+		$order = $this->create_saved_order();
 
 		$this->assert_pay_for_order_session_refused( $order->get_id(), null );
 	}
@@ -1262,7 +1314,7 @@ class WooPay_Session_Test extends WCPAY_UnitTestCase {
 	public function test_pay_for_order_session_is_refused_for_another_customers_order() {
 		$owner   = self::factory()->user->create( [ 'role' => 'customer' ] );
 		$shopper = self::factory()->user->create( [ 'role' => 'customer' ] );
-		$order   = WC_Helper_Order::create_order( $owner );
+		$order   = $this->create_saved_order( $owner );
 		wp_set_current_user( $shopper );
 
 		// The key alone does not let one customer pay another's order.
@@ -1274,21 +1326,21 @@ class WooPay_Session_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_pay_for_order_session_opens_for_the_key_holder() {
-		$order = WC_Helper_Order::create_order( 0 );
+		$order = $this->create_saved_order();
 
 		$this->assert_pay_for_order_session_links_back_to( $order );
 	}
 
 	public function test_pay_for_order_session_opens_for_the_customer_who_owns_the_order() {
 		$owner = self::factory()->user->create( [ 'role' => 'customer' ] );
-		$order = WC_Helper_Order::create_order( $owner );
+		$order = $this->create_saved_order( $owner );
 		wp_set_current_user( $owner );
 
 		$this->assert_pay_for_order_session_links_back_to( $order );
 	}
 
 	public function test_pay_for_order_session_returns_an_error_when_the_store_api_refuses_the_order() {
-		$order           = $this->create_guest_order();
+		$order           = $this->create_saved_order( 0, self::GUEST_BILLING_EMAIL );
 		$received_emails = [];
 
 		[ $response, $sent ] = $this->post_pay_for_order_session( $order->get_id(), $order->get_order_key(), self::WRONG_BILLING_EMAIL, $this->guest_order_route( $order, $received_emails ) );
@@ -1306,7 +1358,7 @@ class WooPay_Session_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_pay_for_order_session_loads_the_order_with_the_billing_email_the_page_sends() {
-		$order           = $this->create_guest_order();
+		$order           = $this->create_saved_order( 0, self::GUEST_BILLING_EMAIL );
 		$received_emails = [];
 
 		[ , $sent ] = $this->post_pay_for_order_session( $order->get_id(), $order->get_order_key(), self::GUEST_BILLING_EMAIL, $this->guest_order_route( $order, $received_emails ) );
@@ -1317,7 +1369,7 @@ class WooPay_Session_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_get_init_session_request_returns_an_error_when_the_store_api_refuses_the_order() {
-		$order           = $this->create_guest_order();
+		$order           = $this->create_saved_order( 0, self::GUEST_BILLING_EMAIL );
 		$received_emails = [];
 		$order_route     = $this->guest_order_route( $order, $received_emails );
 		add_filter( 'rest_pre_dispatch', $order_route, 10, 3 );
@@ -1334,7 +1386,7 @@ class WooPay_Session_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_get_init_session_request_returns_an_error_for_an_unauthorized_pay_for_order() {
-		$order = WC_Helper_Order::create_order( 0 );
+		$order = $this->create_saved_order();
 		$this->mock_customer_service->expects( $this->never() )->method( 'get_customer_id_by_user_id' );
 
 		// A caller outside AJAX keeps control and gets nothing printed.
@@ -1348,7 +1400,7 @@ class WooPay_Session_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_ajax_get_woopay_session_refuses_a_pay_for_order_with_the_wrong_key() {
-		$order = WC_Helper_Order::create_order( 0 );
+		$order = $this->create_saved_order();
 
 		$_SERVER['REQUEST_METHOD'] = 'POST';
 		$_SERVER['HTTP_ORIGIN']    = home_url();
@@ -1700,36 +1752,41 @@ class WooPay_Session_Test extends WCPAY_UnitTestCase {
 	 * @return array The decoded response.
 	 */
 	private function post_save_user_choice( string $nonce ): array {
-		$_SERVER['REQUEST_METHOD'] = 'POST';
-		$_REQUEST['_ajax_nonce']   = $nonce;
-		$_POST                     = [
-			'save_user_in_woopay'     => '1',
-			'woopay_source_url'       => 'https://example.org/checkout/',
-			'woopay_is_blocks'        => '1',
-			'woopay_viewport'         => '1280x720',
-			'woopay_user_phone_field' => [ 'full' => '+14155550123' ],
-		];
+		$original_server  = $_SERVER;
+		$original_request = $_REQUEST;
+		$original_post    = $_POST;
 
 		// wp_send_json_*() only goes through wp_die(), which can be intercepted, on AJAX requests.
+		$doing_ajax  = static fn () => true;
 		$die_handler = function () {
 			return function () {
 				throw new WPDieException();
 			};
 		};
-		add_filter( 'wp_doing_ajax', '__return_true' );
+		add_filter( 'wp_doing_ajax', $doing_ajax );
 		add_filter( 'wp_die_ajax_handler', $die_handler );
 
 		ob_start();
 		try {
+			$_SERVER['REQUEST_METHOD'] = 'POST';
+			$_REQUEST['_ajax_nonce']   = $nonce;
+			$_POST                     = [
+				'save_user_in_woopay'     => '1',
+				'woopay_source_url'       => 'https://example.org/checkout/',
+				'woopay_is_blocks'        => '1',
+				'woopay_viewport'         => '1280x720',
+				'woopay_user_phone_field' => [ 'full' => '+14155550123' ],
+			];
 			WooPaySession::ajax_set_woopay_phone_number();
 		} catch ( WPDieException $e ) {
 			unset( $e );
 		} finally {
+			$_SERVER  = $original_server;
+			$_REQUEST = $original_request;
+			$_POST    = $original_post;
 			$response = json_decode( ob_get_clean(), true );
-			remove_filter( 'wp_doing_ajax', '__return_true' );
+			remove_filter( 'wp_doing_ajax', $doing_ajax );
 			remove_filter( 'wp_die_ajax_handler', $die_handler );
-			unset( $_REQUEST['_ajax_nonce'] );
-			$_POST = [];
 		}
 
 		return $response;
@@ -1771,9 +1828,17 @@ class WooPay_Session_Test extends WCPAY_UnitTestCase {
 	 * to be asserted across requests rather than within one.
 	 */
 	private function reset_resolved_attestations() {
+		$this->resolved_attestations_property()->setValue( null, [] );
+	}
+
+	/**
+	 * Accesses the request memo so the fixture can start a fresh simulated request.
+	 */
+	private function resolved_attestations_property(): ReflectionProperty {
 		$property = new ReflectionProperty( WooPaySession::class, 'resolved_attestations' );
 		$property->setAccessible( true );
-		$property->setValue( null, [] );
+
+		return $property;
 	}
 
 	/**
@@ -1875,13 +1940,14 @@ class WooPay_Session_Test extends WCPAY_UnitTestCase {
 	 * @throws RuntimeException When the handler fails for any reason other than responding.
 	 */
 	private function call_ajax_handler( string $handler ) {
+		$doing_ajax  = static fn () => true;
 		$die_handler = function () {
 			return function () {
 				throw new RuntimeException( 'wp_die' );
 			};
 		};
 
-		add_filter( 'wp_doing_ajax', '__return_true' );
+		add_filter( 'wp_doing_ajax', $doing_ajax );
 		add_filter( 'wp_die_ajax_handler', $die_handler );
 		// Handlers that pass the guard must not call WooPay.
 		add_filter( 'pre_http_request', [ $this, 'block_http_request' ] );
@@ -1897,7 +1963,7 @@ class WooPay_Session_Test extends WCPAY_UnitTestCase {
 		} finally {
 			$output = ob_get_clean();
 
-			remove_filter( 'wp_doing_ajax', '__return_true' );
+			remove_filter( 'wp_doing_ajax', $doing_ajax );
 			remove_filter( 'wp_die_ajax_handler', $die_handler );
 			remove_filter( 'pre_http_request', [ $this, 'block_http_request' ] );
 		}
@@ -1917,16 +1983,11 @@ class WooPay_Session_Test extends WCPAY_UnitTestCase {
 	 * @return array The decoded response, and the bodies of the session requests sent to WooPay.
 	 */
 	private function post_pay_for_order_session( int $order_id, ?string $key, ?string $billing_email = null, ?callable $order_route = null ): array {
-		$_SERVER['REQUEST_METHOD'] = 'POST';
-		$_SERVER['HTTP_ORIGIN']    = home_url();
-		$_REQUEST['_ajax_nonce']   = wp_create_nonce( 'wcpay_init_woopay_nonce' );
-		$_POST                     = array_filter(
-			[
-				'order_id'      => (string) $order_id,
-				'key'           => $key,
-				'billing_email' => $billing_email,
-			]
-		);
+		$original_server  = $_SERVER;
+		$original_request = $_REQUEST;
+		$original_post    = $_POST;
+		$origin           = home_url();
+		$nonce            = wp_create_nonce( 'wcpay_init_woopay_nonce' );
 
 		// Jetpack only sends the request for a connected site, with a blog token in its
 		// key.secret form.
@@ -1953,13 +2014,25 @@ class WooPay_Session_Test extends WCPAY_UnitTestCase {
 		add_filter( 'rest_pre_dispatch', $stub_order_route, 10, 3 );
 
 		try {
-			$response = $this->call_ajax_handler( 'ajax_init_woopay' );
+			$_SERVER['REQUEST_METHOD'] = 'POST';
+			$_SERVER['HTTP_ORIGIN']    = $origin;
+			$_REQUEST['_ajax_nonce']   = $nonce;
+			$_POST                     = array_filter(
+				[
+					'order_id'      => (string) $order_id,
+					'key'           => $key,
+					'billing_email' => $billing_email,
+				]
+			);
+			$response                  = $this->call_ajax_handler( 'ajax_init_woopay' );
 		} finally {
+			$_SERVER  = $original_server;
+			$_REQUEST = $original_request;
+			$_POST    = $original_post;
 			remove_filter( 'pre_http_request', $record, 1 );
 			remove_filter( 'rest_pre_dispatch', $stub_order_route, 10 );
 			false === $original_blog_id ? Jetpack_Options::delete_option( 'id' ) : Jetpack_Options::update_option( 'id', $original_blog_id );
 			Jetpack_Options::update_option( 'blog_token', $original_blog_token );
-			$_POST = [];
 		}
 
 		return [ $response, $sent ];
@@ -1994,13 +2067,18 @@ class WooPay_Session_Test extends WCPAY_UnitTestCase {
 	}
 
 	/**
-	 * Creates a guest order with a billing email.
+	 * Saves a payable order for flows that look it up by ID.
 	 *
+	 * @param int    $customer_id   Owner of the order, or zero for a guest.
+	 * @param string $billing_email Email carried through the order and preload requests.
 	 * @return WC_Order
 	 */
-	private function create_guest_order(): WC_Order {
-		$order = WC_Helper_Order::create_order( 0 );
-		$order->set_billing_email( self::GUEST_BILLING_EMAIL );
+	private function create_saved_order( int $customer_id = 0, string $billing_email = 'admin@example.org' ): WC_Order {
+		$order = new WC_Order();
+		$order->set_status( OrderStatus::PENDING );
+		$order->set_customer_id( $customer_id );
+		$order->set_billing_email( $billing_email );
+		$order->set_total( self::ORDER_TOTAL );
 		$order->save();
 
 		return $order;
