@@ -9,6 +9,7 @@ namespace Automattic\WooCommerce\Tests\Internal\WooPayments\RestApi;
 
 use PHPUnit\Framework\MockObject\MockObject;
 use Automattic\WooCommerce\Internal\WooPayments\RestApi\TerminalLocationsRestController as Controller;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CountryCode;
 use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\GetRequest;
 use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
@@ -37,10 +38,22 @@ class TerminalLocationsRestControllerTest extends WooPaymentsUnitTestCase {
 	private $mock_api_client;
 
 	/**
+	 * The existing store terminal location.
+	 *
+	 * @var array
+	 */
+	private $location;
+
+	/**
 	 * Pre-test setup
 	 */
 	public function set_up() {
+		$this->capture_option_cache(
+			'_transient_' . Controller::STORE_LOCATIONS_TRANSIENT_KEY,
+			'_transient_timeout_' . Controller::STORE_LOCATIONS_TRANSIENT_KEY
+		);
 		parent::set_up();
+		delete_transient( Controller::STORE_LOCATIONS_TRANSIENT_KEY );
 
 		// Set the user so that we can pass the authentication.
 		wp_set_current_user( 1 );
@@ -70,16 +83,7 @@ class TerminalLocationsRestControllerTest extends WooPaymentsUnitTestCase {
 		];
 	}
 
-	/**
-	 * Post test cleanup
-	 */
-	public function tear_down() {
-		parent::tear_down();
-		delete_transient( Controller::STORE_LOCATIONS_TRANSIENT_KEY );
-	}
-
 	public function test_emits_error_when_address_not_populated() {
-		delete_transient( Controller::STORE_LOCATIONS_TRANSIENT_KEY );
 
 		// Set the store location settings for running the test case as intended.
 		delete_option( 'woocommerce_store_city' );
@@ -104,7 +108,6 @@ class TerminalLocationsRestControllerTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_emits_error_when_country_is_empty() {
-		delete_transient( Controller::STORE_LOCATIONS_TRANSIENT_KEY );
 
 		// Remove the country setting so array_filter() strips the key.
 		update_option( 'woocommerce_default_country', '' );
@@ -125,7 +128,6 @@ class TerminalLocationsRestControllerTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_emits_error_when_address_is_incorrect() {
-		delete_transient( Controller::STORE_LOCATIONS_TRANSIENT_KEY );
 
 		// Set the store location settings for running the test case as intended.
 		update_option( 'woocommerce_default_country', 'US:InvalidState' );
@@ -235,7 +237,6 @@ class TerminalLocationsRestControllerTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_uses_existing_location_without_cache() {
-		delete_transient( Controller::STORE_LOCATIONS_TRANSIENT_KEY );
 		$request = $this->mock_wcpay_request( GetRequest::class );
 
 		$request->expects( $this->once() )
@@ -282,20 +283,22 @@ class TerminalLocationsRestControllerTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_repopulates_cache_on_successful_delete_request() {
-		set_transient( Controller::STORE_LOCATIONS_TRANSIENT_KEY, [] );
+		$this->restore_captured_option_cache_on_tear_down();
+		$remaining_location = array_replace( $this->location, [ 'id' => 'tml_remaining' ] );
+		set_transient( Controller::STORE_LOCATIONS_TRANSIENT_KEY, [ $this->location, $remaining_location ] );
 
-		// Repopulate cache after deletion.
-		$request = $this->mock_wcpay_request( GetRequest::class );
-
-		$request->expects( $this->once() )
+		$list_request = $this->mock_wcpay_request( GetRequest::class );
+		// Pin the server route used to refresh the terminal locations list.
+		$list_request->expects( $this->once() )
 			->method( 'set_api' )
-			->with( ApiClient::TERMINAL_LOCATIONS_API );
-		$request->expects( $this->once() )
+			->with( 'terminal/locations' );
+		$list_request->expects( $this->once() )
 			->method( 'format_response' )
-			->willReturn( [ $this->location ] );
+			->willReturn( [ $remaining_location ] );
 		$this->mock_api_client
 			->expects( $this->once() )
 			->method( 'delete_terminal_location' )
+			->with( 'tml_XXXXXX' )
 			->willReturn(
 				[
 					'id'      => $this->location['id'],
@@ -304,47 +307,92 @@ class TerminalLocationsRestControllerTest extends WooPaymentsUnitTestCase {
 				]
 			);
 
-		// Setup the request.
-		$request = new WP_REST_Request(
-			'DELETE',
-			'/wc/v3/payments/terminal/locations/'
-		);
-		$request->set_param( 'location_id', $this->location['id'] );
-		$request->set_header( 'Content-Type', 'application/json' );
+		$request = new WP_REST_Request( 'DELETE', '/wc/v3/payments/terminal/locations/' . $this->location['id'] );
+		$request->set_url_params( [ 'location_id' => $this->location['id'] ] );
 
-		$this->controller->delete_location( $request );
-		$this->assertEquals( [ $this->location ], get_transient( Controller::STORE_LOCATIONS_TRANSIENT_KEY ) );
+		$response = $this->controller->delete_location( $request );
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame(
+			[
+				'deleted' => true,
+				'id'      => 'tml_XXXXXX',
+				'object'  => 'terminal.location',
+			],
+			$this->get_sorted_location_response( $response )
+		);
+		$this->assertSame( [ $remaining_location ], get_transient( Controller::STORE_LOCATIONS_TRANSIENT_KEY ) );
 	}
 
 	public function test_repopulates_cache_on_successful_update_request() {
-		set_transient( Controller::STORE_LOCATIONS_TRANSIENT_KEY, [] );
+		$this->restore_captured_option_cache_on_tear_down();
+		set_transient( Controller::STORE_LOCATIONS_TRANSIENT_KEY, [ $this->location ] );
+		$address          = [
+			'city'        => 'Oakland',
+			'country'     => CountryCode::UNITED_STATES,
+			'line1'       => '15 Market Street',
+			'postal_code' => '94607',
+			'state'       => 'CA',
+		];
+		$updated_location = array_replace(
+			$this->location,
+			[
+				'display_name' => 'Market counter',
+				'address'      => $address,
+			]
+		);
 
-		// Repopulate cache after update.
-		$request = $this->mock_wcpay_request( GetRequest::class );
-
-		$request->expects( $this->once() )
+		$list_request = $this->mock_wcpay_request( GetRequest::class );
+		$list_request->expects( $this->once() )
 			->method( 'set_api' )
-			->with( ApiClient::TERMINAL_LOCATIONS_API );
-		$request->expects( $this->once() )
+			->with( 'terminal/locations' );
+		$list_request->expects( $this->once() )
 			->method( 'format_response' )
-			->willReturn( [ $this->location ] );
-
+			->willReturn( [ $updated_location ] );
 		$this->mock_api_client
 			->expects( $this->once() )
 			->method( 'update_terminal_location' )
-			->willReturn( array_merge( $this->location, [ 'display_name' => 'New display name!' ] ) );
+			->with(
+				'tml_XXXXXX',
+				'Market counter',
+				[
+					'city'        => 'Oakland',
+					'country'     => 'US',
+					'line1'       => '15 Market Street',
+					'postal_code' => '94607',
+					'state'       => 'CA',
+				]
+			)
+			->willReturn( $updated_location );
 
-		// Setup the request.
-		$request = new WP_REST_Request(
-			'POST',
-			'/wc/v3/payments/terminal/locations/',
-			[ 'display_name' => 'New display name!' ]
+		$request = new WP_REST_Request( 'POST', '/wc/v3/payments/terminal/locations/' . $this->location['id'] );
+		$request->set_url_params( [ 'location_id' => $this->location['id'] ] );
+		$request->set_body_params(
+			[
+				'display_name' => 'Market counter',
+				'address'      => $address,
+			]
 		);
-		$request->set_param( 'location_id', $this->location['id'] );
-		$request->set_header( 'Content-Type', 'application/json' );
 
-		$this->controller->update_location( $request );
-		$this->assertEquals( [ $this->location ], get_transient( Controller::STORE_LOCATIONS_TRANSIENT_KEY ) );
+		$response = $this->controller->update_location( $request );
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame(
+			[
+				'address'      => [
+					'city'        => 'Oakland',
+					'country'     => 'US',
+					'line1'       => '15 Market Street',
+					'postal_code' => '94607',
+					'state'       => 'CA',
+				],
+				'display_name' => 'Market counter',
+				'id'           => 'tml_XXXXXX',
+				'livemode'     => true,
+			],
+			$this->get_sorted_location_response( $response )
+		);
+		$this->assertSame( [ $updated_location ], get_transient( Controller::STORE_LOCATIONS_TRANSIENT_KEY ) );
 	}
 
 	public function test_retreive_non_cached_location_repopulates_cache() {
@@ -408,36 +456,87 @@ class TerminalLocationsRestControllerTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_creating_new_location_repopulates_cache() {
-		set_transient( Controller::STORE_LOCATIONS_TRANSIENT_KEY, [] );
+		$this->restore_captured_option_cache_on_tear_down();
+		set_transient( Controller::STORE_LOCATIONS_TRANSIENT_KEY, [ $this->location ] );
+		$address      = [
+			'city'        => 'Berkeley',
+			'country'     => CountryCode::UNITED_STATES,
+			'line1'       => '40 Market Street',
+			'postal_code' => '94702',
+			'state'       => 'CA',
+		];
+		$new_location = [
+			'id'           => 'tml_new',
+			'address'      => $address,
+			'display_name' => 'Second counter',
+			'livemode'     => false,
+		];
 
-		// Ensures the transient will be re-populated upon creation.
-		$request = $this->mock_wcpay_request( GetRequest::class );
-
-		$request->expects( $this->once() )
+		$list_request = $this->mock_wcpay_request( GetRequest::class );
+		$list_request->expects( $this->once() )
 			->method( 'set_api' )
-			->with( ApiClient::TERMINAL_LOCATIONS_API );
-		$request->expects( $this->once() )
+			->with( 'terminal/locations' );
+		$list_request->expects( $this->once() )
 			->method( 'format_response' )
-			->willReturn( [ $this->location ] );
-
+			->willReturn( [ $this->location, $new_location ] );
 		$this->mock_api_client
 			->expects( $this->once() )
 			->method( 'create_terminal_location' )
-			->willReturn( $this->location );
+			->with(
+				'Second counter',
+				[
+					'city'        => 'Berkeley',
+					'country'     => 'US',
+					'line1'       => '40 Market Street',
+					'postal_code' => '94702',
+					'state'       => 'CA',
+				]
+			)
+			->willReturn( $new_location );
 
-		// Setup the request.
-		$request = new WP_REST_Request(
-			'POST',
-			'/wc/v3/payments/terminal/locations/',
+		$request = new WP_REST_Request( 'POST', '/wc/v3/payments/terminal/locations' );
+		$request->set_body_params(
 			[
-				'display_name' => $this->location['display_name'],
-				'address'      => $this->location['address'],
+				'display_name' => 'Second counter',
+				'address'      => $address,
 			]
 		);
-		$request->set_header( 'Content-Type', 'application/json' );
 
-		$this->controller->create_location( $request );
-		$this->assertSame( [ $this->location ], get_transient( Controller::STORE_LOCATIONS_TRANSIENT_KEY ) );
+		$response = $this->controller->create_location( $request );
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame(
+			[
+				'address'      => [
+					'city'        => 'Berkeley',
+					'country'     => 'US',
+					'line1'       => '40 Market Street',
+					'postal_code' => '94702',
+					'state'       => 'CA',
+				],
+				'display_name' => 'Second counter',
+				'id'           => 'tml_new',
+				'livemode'     => false,
+			],
+			$this->get_sorted_location_response( $response )
+		);
+		$this->assertSame( [ $this->location, $new_location ], get_transient( Controller::STORE_LOCATIONS_TRANSIENT_KEY ) );
+	}
+
+	/**
+	 * Orders the response's JSON object members for a strict value comparison.
+	 *
+	 * @param WP_REST_Response $response Terminal REST response.
+	 * @return array
+	 */
+	private function get_sorted_location_response( WP_REST_Response $response ): array {
+		$data = $response->get_data();
+		$this->assertIsArray( $data );
+		ksort( $data );
+		if ( isset( $data['address'] ) && is_array( $data['address'] ) ) {
+			ksort( $data['address'] );
+		}
+		return $data;
 	}
 
 	public function test_fetching_all_uses_cache_for_existing_locations() {
@@ -457,7 +556,6 @@ class TerminalLocationsRestControllerTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_handles_puerto_rico_as_us_state() {
-		delete_transient( Controller::STORE_LOCATIONS_TRANSIENT_KEY );
 
 		// Set the store location for Puerto Rico.
 		update_option( 'woocommerce_store_city', 'San Juan' );

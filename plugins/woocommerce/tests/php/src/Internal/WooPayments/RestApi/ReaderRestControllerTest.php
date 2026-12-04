@@ -27,6 +27,7 @@ use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
 use Exception;
 use WC_Order;
 use WP_REST_Request;
+use WP_REST_Response;
 
 require_once WCPAY_ABSPATH . '../src/Internal/WooPayments/InPersonPayments/PrintedReceiptSampleOrder.php';
 
@@ -61,19 +62,14 @@ class ReaderRestControllerTest extends WooPaymentsUnitTestCase {
 	 */
 	private $mock_account_service;
 
-	/**
-	 * @var Account
-	 */
-	private $original_account_service;
-
 	public function set_up() {
 		parent::set_up();
+		delete_transient( Controller::STORE_READERS_TRANSIENT_KEY );
 
-		$this->mock_api_client          = $this->createMock( ApiClient::class );
-		$this->mock_wcpay_gateway       = $this->createMock( Gateway::class );
-		$this->mock_receipts_service    = $this->createMock( InPersonPaymentsReceiptsService::class );
-		$this->mock_account_service     = $this->createMock( Account::class );
-		$this->original_account_service = WooPayments::get_account_service();
+		$this->mock_api_client       = $this->createMock( ApiClient::class );
+		$this->mock_wcpay_gateway    = $this->createMock( Gateway::class );
+		$this->mock_receipts_service = $this->createMock( InPersonPaymentsReceiptsService::class );
+		$this->mock_account_service  = $this->createMock( Account::class );
 		WooPayments::set_account_service( $this->mock_account_service );
 		$this->controller = new ReaderRestController( $this->mock_api_client, $this->mock_wcpay_gateway, $this->mock_receipts_service );
 
@@ -87,15 +83,6 @@ class ReaderRestControllerTest extends WooPaymentsUnitTestCase {
 			'status'      => 'online',
 			'is_active'   => true,
 		];
-	}
-
-	/**
-	 * Post test cleanup
-	 */
-	public function tear_down() {
-		parent::tear_down();
-		WooPayments::set_account_service( $this->original_account_service );
-		delete_transient( Controller::STORE_READERS_TRANSIENT_KEY );
 	}
 
 	public function test_get_summary_no_transaction() {
@@ -304,7 +291,11 @@ class ReaderRestControllerTest extends WooPaymentsUnitTestCase {
 
 		$charge = $this->mock_charge( $order->get_id() );
 
-		$settings = $this->mock_settings();
+		$settings                  = $this->mock_settings();
+		$settings['branding_logo'] = [
+			'content_type' => 'image/png',
+			'file_content' => 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNQUPgPAAGjAUAM0U2zAAAAAElFTkSuQmCC',
+		];
 
 		$receipt = 'receipt';
 
@@ -320,15 +311,15 @@ class ReaderRestControllerTest extends WooPaymentsUnitTestCase {
 			->method( 'format_response' )
 			->willReturn( $charge );
 
-		$this->mock_wcpay_gateway
-			->expects( $this->exactly( 5 ) )
-			->method( 'get_option' )
-			->willReturnOnConsecutiveCalls( $settings['branding_logo'], $settings['business_name'], $settings['support_info']['address'], $settings['support_info']['phone'], $settings['support_info']['email'] );
+		$this->mock_receipt_gateway_options( $settings, 'file_fixture_logo' );
+		$this->mock_api_client
+			->method( 'get_file_contents' )
+			->willReturnMap( [ [ 'file_fixture_logo', false, $settings['branding_logo'] ] ] );
 
 		$this->mock_receipts_service
 			->expects( $this->once() )
 			->method( 'get_receipt_markup' )
-			->with( $settings, $this->isInstanceOf( WC_Order::class ), $charge )
+			->with( $settings, $this->callback( static fn ( $receipt_order ) => $receipt_order instanceof WC_Order && $order->get_id() === $receipt_order->get_id() ), $charge )
 			->willReturn( $receipt );
 
 		$request = new WP_REST_Request( 'GET' );
@@ -336,6 +327,7 @@ class ReaderRestControllerTest extends WooPaymentsUnitTestCase {
 
 		$response = $this->controller->generate_print_receipt( $request );
 
+		$this->assertInstanceOf( WP_REST_Response::class, $response );
 		$this->assertArrayHasKey( 'html_content', $response->get_data() );
 		$this->assertSame( $receipt, $response->get_data()['html_content'] );
 		$this->assertSame( 200, $response->status );
@@ -616,10 +608,7 @@ class ReaderRestControllerTest extends WooPaymentsUnitTestCase {
 			->method( 'format_response' )
 			->willReturn( $charge );
 
-		$this->mock_wcpay_gateway
-			->expects( $this->exactly( 5 ) )
-			->method( 'get_option' )
-			->willReturnOnConsecutiveCalls( $settings['branding_logo'], $settings['business_name'], $settings['support_info']['address'], $settings['support_info']['phone'], $settings['support_info']['email'] );
+		$this->mock_receipt_gateway_options( $settings );
 
 		$this->mock_receipts_service
 			->expects( $this->once() )
@@ -656,6 +645,25 @@ class ReaderRestControllerTest extends WooPaymentsUnitTestCase {
 				],
 			],
 		];
+	}
+
+	/**
+	 * Populate the gateway settings used to print a receipt.
+	 *
+	 * @param array  $settings The merchant settings expected on the receipt.
+	 * @param string $logo_file_id The stored branding logo file ID.
+	 */
+	private function mock_receipt_gateway_options( array $settings, string $logo_file_id = '' ): void {
+		$options = [
+			'account_branding_logo'            => $logo_file_id,
+			'account_business_name'            => $settings['business_name'],
+			'account_business_support_address' => $settings['support_info']['address'],
+			'account_business_support_phone'   => $settings['support_info']['phone'],
+			'account_business_support_email'   => $settings['support_info']['email'],
+		];
+		$this->mock_wcpay_gateway
+			->method( 'get_option' )
+			->willReturnCallback( static fn ( $key ) => $options[ $key ] ?? null );
 	}
 
 	private function mock_settings(): array {
