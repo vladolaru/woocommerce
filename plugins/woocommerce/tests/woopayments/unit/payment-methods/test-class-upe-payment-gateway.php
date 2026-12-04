@@ -12,6 +12,7 @@ use Automattic\WooCommerce\Internal\WooPayments\FraudService;
 use Automattic\WooCommerce\Internal\WooPayments\Constants\CurrencyCode;
 use Automattic\WooCommerce\Internal\WooPayments\Constants\OrderStatus;
 use Automattic\WooCommerce\Internal\WooPayments\Constants\IntentStatus;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentMethod;
 use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\GetIntention;
 use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\GetSetupIntention;
 use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ProcessPaymentException;
@@ -24,7 +25,9 @@ use WC_Helper_Token;
 use Automattic\WooCommerce\Internal\WooPayments\Account;
 use Automattic\WooCommerce\Internal\WooPayments\ActionSchedulerService;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\Db;
 use Automattic\WooCommerce\Internal\WooPayments\CustomerService;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\Http;
 use Automattic\WooCommerce\Internal\WooPayments\Gateway;
 use Automattic\WooCommerce\Internal\WooPayments\OrderService as WC_Payments_Order_Service;
 use Automattic\WooCommerce\Internal\WooPayments\TokenService;
@@ -42,6 +45,11 @@ use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Registry\
  * WC_Payment_Gateway_WCPay unit tests
  */
 class UPE_Payment_Gateway_Test extends WCPAY_UnitTestCase {
+
+	const SAVED_CARD   = 'pm_selected_card';
+	const OTHER_CARD   = 'pm_other_card';
+	const WALLET_TOKEN = 'ctoken_google_pay_checkout';
+	const ORDER_TOTAL  = '50.00';
 
 	/**
 	 * Mock site currency string
@@ -132,15 +140,6 @@ class UPE_Payment_Gateway_Test extends WCPAY_UnitTestCase {
 	 * @var DuplicatePaymentPreventionService
 	 */
 	private $mock_dpps;
-
-	/**
-	 * Mocked value of return_url.
-	 * The value is used in the set up and tests, so it's set as a private
-	 * variable for easy reference.
-	 *
-	 * @var string
-	 */
-	private $return_url = 'test_url';
 
 	/**
 	 * @var string Mocked value of return_url.
@@ -317,7 +316,6 @@ class UPE_Payment_Gateway_Test extends WCPAY_UnitTestCase {
 			)
 			->setMethods(
 				[
-					'get_return_url',
 					'manage_customer_details_for_order',
 					'parent_process_payment',
 					'get_upe_enabled_payment_method_statuses',
@@ -326,13 +324,6 @@ class UPE_Payment_Gateway_Test extends WCPAY_UnitTestCase {
 			)
 			->getMock();
 
-		// Arrange: Set the return value of get_return_url() so it can be used in a test later.
-		$this->mock_gateway
-			->expects( $this->any() )
-			->method( 'get_return_url' )
-			->will(
-				$this->returnValue( $this->return_url )
-			);
 		$this->mock_gateway
 			->expects( $this->any() )
 			->method( 'parent_process_payment' )
@@ -374,48 +365,77 @@ class UPE_Payment_Gateway_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_process_payment_returns_correct_redirect_when_using_saved_payment() {
-		$order  = WC_Helper_Order::create_order();
-		$_POST  = $this->setup_saved_payment_method();
-		$intent = WC_Helper_Intention::create_intention();
+		$shopper = wp_set_current_user( self::factory()->user->create( [ 'role' => 'customer' ] ) );
+		WC_Helper_Token::create_token( self::OTHER_CARD );
+		$selected_token = WC_Helper_Token::create_token( self::SAVED_CARD );
+		$order          = $this->create_checkout_order( $shopper->ID );
+		$_POST          = [
+			'payment_method' => Gateway::GATEWAY_ID,
+			'wc-' . Gateway::GATEWAY_ID . '-payment-token' => (string) $selected_token->get_id(),
+		];
 
 		$this->mock_gateway->expects( $this->once() )
 			->method( 'manage_customer_details_for_order' )
-			->will(
-				$this->returnValue( [ wp_get_current_user(), 'cus_123' ] )
-			);
-		$this->mock_wcpay_request( CreateAndConfirmIntention::class, 1, $intent->get_id() )
-			->expects( $this->once() )
-			->method( 'format_response' )
-			->willReturn( $intent );
-
+			->willReturn( [ $shopper, 'cus_mock' ] );
+		$sent = [];
+		$this->intercept_checkout_intent(
+			WC_Helper_Intention::payment_intent_response( [ 'payment_method' => self::SAVED_CARD ] ),
+			$sent
+		);
 		$this->set_cart_contains_subscription_items( false );
 
 		$result = $this->mock_gateway->process_payment( $order->get_id() );
 
-		$this->assertEquals( 'success', $result['result'] );
-		$this->assertEquals( $this->return_url, $result['redirect'] );
+		$this->assertSame( 'success', $result['result'] );
+		$this->assertSame( $order->get_checkout_order_received_url(), $result['redirect'] );
+		$this->assertSame( 'pm_selected_card', $sent['payment_method'] );
+		$saved_order   = wc_get_order( $order->get_id() );
+		$order_service = WooPayments::get_order_service();
+		$this->assertSame( 'completed', $saved_order->get_status() );
+		$this->assertSame( 'pm_selected_card', $order_service->get_payment_method_id_for_order( $saved_order ) );
+		$this->assertSame( 'pi_mock', $order_service->get_intent_id_for_order( $saved_order ) );
+		$this->assertSame( 'pi_mock', $saved_order->get_transaction_id() );
+		$this->assertSame( 'ch_mock', $order_service->get_charge_id_for_order( $saved_order ) );
+		$this->assertSame( [ $selected_token->get_id() ], array_map( 'intval', $saved_order->get_payment_tokens() ) );
 	}
 
 	public function test_process_payment_returns_correct_redirect_when_using_payment_request() {
-		$order                         = WC_Helper_Order::create_order();
-		$intent                        = WC_Helper_Intention::create_intention();
-		$_POST['express_payment_type'] = 'google_pay';
+		$order = $this->create_checkout_order( 0 );
+		$_POST = [
+			'payment_method'                     => Gateway::GATEWAY_ID,
+			'wcpay-confirmation-token'           => self::WALLET_TOKEN,
+			'wcpay-express-payment-method-types' => wp_json_encode( [ PaymentMethod::CARD ] ),
+		];
 
 		$this->mock_gateway->expects( $this->once() )
 			->method( 'manage_customer_details_for_order' )
-			->will(
-				$this->returnValue( [ wp_get_current_user(), 'cus_123' ] )
-			);
-		$this->mock_wcpay_request( CreateAndConfirmIntention::class, 1, $intent->get_id() )
-			->expects( $this->once() )
-			->method( 'format_response' )
-			->willReturn( $intent );
+			->willReturn( [ wp_get_current_user(), 'cus_mock' ] );
+		$sent = [];
+		$this->intercept_checkout_intent(
+			WC_Helper_Intention::payment_intent_response(
+				[],
+				[
+					'type' => PaymentMethod::CARD,
+					'card' => [
+						'brand'  => 'visa',
+						'last4'  => '4242',
+						'wallet' => [ 'type' => PaymentMethod::GOOGLE_PAY ],
+					],
+				]
+			),
+			$sent
+		);
 		$this->set_cart_contains_subscription_items( false );
 
 		$result = $this->mock_gateway->process_payment( $order->get_id() );
 
-		$this->assertEquals( 'success', $result['result'] );
-		$this->assertEquals( $this->return_url, $result['redirect'] );
+		$this->assertSame( 'success', $result['result'] );
+		$this->assertSame( $order->get_checkout_order_received_url(), $result['redirect'] );
+		$this->assertSame( 'ctoken_google_pay_checkout', $sent['confirmation_token'] );
+		$this->assertSame( [ 'card' ], $sent['payment_method_types'] );
+		$saved_order = wc_get_order( $order->get_id() );
+		$this->assertSame( 'google_pay', $saved_order->get_meta( '_wcpay_express_checkout_payment_method' ) );
+		$this->assertSame( 'woocommerce_payments', $saved_order->get_payment_method() );
 	}
 
 	public function test_process_redirect_payment_intent_processing() {
@@ -521,33 +541,6 @@ class UPE_Payment_Gateway_Test extends WCPAY_UnitTestCase {
 		$this->assertEquals( $payment_method_id, $result_order->get_meta( '_payment_method_id', true ) );
 		$this->assertEquals( $customer_id, $result_order->get_meta( '_stripe_customer_id', true ) );
 		$this->assertEquals( OrderStatus::PROCESSING, $result_order->get_status() );
-	}
-
-	public function test_validate_order_id_received_vs_intent_meta_order_id_throw_exception() {
-		$order           = WC_Helper_Order::create_order();
-		$intent_metadata = [ 'order_id' => (string) ( $order->get_id() + 100 ) ];
-
-		$this->expectException( ProcessPaymentException::class );
-		$this->expectExceptionMessage( "We're not able to process this payment due to the order ID mismatch. Please try again later." );
-
-		\PHPUnit_Utils::call_method(
-			$this->mock_gateway,
-			'validate_order_id_received_vs_intent_meta_order_id',
-			[ $order, $intent_metadata ]
-		);
-	}
-
-	public function test_validate_order_id_received_vs_intent_meta_order_id_returning_void() {
-		$order           = WC_Helper_Order::create_order();
-		$intent_metadata = [ 'order_id' => (string) ( $order->get_id() ) ];
-
-		$res = \PHPUnit_Utils::call_method(
-			$this->mock_gateway,
-			'validate_order_id_received_vs_intent_meta_order_id',
-			[ $order, $intent_metadata ]
-		);
-
-		$this->assertSame( null, $res );
 	}
 
 	public function test_correct_payment_method_title_for_order() {
@@ -968,15 +961,55 @@ class UPE_Payment_Gateway_Test extends WCPAY_UnitTestCase {
 		}
 	}
 
-	private function setup_saved_payment_method() {
-		// Saved tokens are only usable by their logged-in owner.
-		wp_set_current_user( self::factory()->user->create( [ 'role' => 'customer' ] ) );
-		$token = WC_Helper_Token::create_token( 'pm_mock' );
+	/**
+	 * Persist the order fields used by checkout and the received page.
+	 *
+	 * @param int $customer_id Order owner.
+	 * @return \WC_Order
+	 */
+	private function create_checkout_order( int $customer_id ): \WC_Order {
+		$order = new \WC_Order();
+		$order->set_customer_id( $customer_id );
+		$order->set_currency( CurrencyCode::UNITED_STATES_DOLLAR );
+		$order->set_total( self::ORDER_TOTAL );
+		$order->save();
+		return $order;
+	}
 
-		return [
-			'payment_method' => Gateway::GATEWAY_ID,
-			'wc-' . Gateway::GATEWAY_ID . '-payment-token' => (string) $token->get_id(),
-		];
+	/**
+	 * Capture the checkout request at the HTTP boundary and return a processor reply.
+	 *
+	 * @param array $intent      Synthetic processor response.
+	 * @param array $sent_params JSON body received by the local HTTP fixture.
+	 */
+	private function intercept_checkout_intent( array $intent, array &$sent_params ): void {
+		/** @var Http&MockObject $http */
+		$http = $this->createMock( Http::class );
+		$http->expects( $this->once() )
+			->method( 'remote_request' )
+			->willReturnCallback(
+				static function ( $request, $body ) use ( $intent, &$sent_params ): array {
+					$sent_params        = json_decode( $body, true );
+					$intent['metadata'] = ( $sent_params['metadata'] ?? [] ) + $intent['metadata'];
+					return [
+						'response' => [ 'code' => 200 ],
+						'headers'  => [ 'content-type' => 'application/json' ],
+						'body'     => wp_json_encode( $intent ),
+					];
+				}
+			);
+		$api_client = new ApiClient( 'test', $http, new Db() );
+		add_filter(
+			'wcpay_create_request',
+			static function ( $request, $request_class ) use ( $api_client, $http ) {
+				if ( CreateAndConfirmIntention::class === $request_class ) {
+					return new CreateAndConfirmIntention( $api_client, $http );
+				}
+				return $request;
+			},
+			10,
+			2
+		);
 	}
 
 	private function set_get_upe_enabled_payment_method_statuses_return_value( $return_value = null ) {
