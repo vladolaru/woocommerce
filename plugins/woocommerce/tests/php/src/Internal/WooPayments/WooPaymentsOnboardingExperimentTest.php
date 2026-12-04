@@ -57,16 +57,6 @@ class WooPaymentsOnboardingExperimentTest extends WooPaymentsUnitTestCase {
 		$this->assertSame( 'treatment', get_user_meta( $this->user_id, OnboardingExperiment::USER_META_VARIATION_KEY, true ) );
 	}
 
-	public function test_get_variation_returns_transient_control_without_persisting_when_abtest_returns_null() {
-		$abtest = $this->createMock( ExperimentalAbtest::class );
-		$abtest->method( 'get_variation' )->willReturn( null );
-
-		$experiment = new OnboardingExperiment( $abtest );
-
-		$this->assertSame( 'control', $experiment->get_variation() );
-		$this->assertSame( '', get_user_meta( $this->user_id, OnboardingExperiment::USER_META_VARIATION_KEY, true ) );
-	}
-
 	public function test_get_variation_returns_transient_control_without_persisting_when_abtest_returns_empty_string() {
 		$abtest = $this->createMock( ExperimentalAbtest::class );
 		$abtest->method( 'get_variation' )->willReturn( '' );
@@ -96,6 +86,7 @@ class WooPaymentsOnboardingExperimentTest extends WooPaymentsUnitTestCase {
 		$experiment = new OnboardingExperiment( $abtest );
 
 		$this->assertSame( 'control', $experiment->get_variation() );
+		$this->assertFalse( metadata_exists( 'user', $this->user_id, OnboardingExperiment::USER_META_VARIATION_KEY ) );
 		$this->assertSame( 'treatment', $experiment->get_variation() );
 		$this->assertSame( 'treatment', get_user_meta( $this->user_id, OnboardingExperiment::USER_META_VARIATION_KEY, true ) );
 	}
