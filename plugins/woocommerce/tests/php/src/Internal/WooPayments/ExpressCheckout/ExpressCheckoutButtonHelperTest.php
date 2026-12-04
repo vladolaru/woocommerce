@@ -7,35 +7,48 @@
 
 namespace Automattic\WooCommerce\Tests\Internal\WooPayments\ExpressCheckout;
 
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CountryCode;
 use Automattic\WooCommerce\Internal\WooPayments\Constants\CurrencyCode;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentMethod;
+use Automattic\WooCommerce\Internal\WooPayments\DatabaseCache;
 use Automattic\WooCommerce\Internal\WooPayments\DuplicatePaymentPreventionService;
 use Automattic\WooCommerce\Internal\WooPayments\DuplicatesDetectionService;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\UpePaymentMethod;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\AmazonPayDefinition;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\CardDefinition;
 use Automattic\WooCommerce\Internal\WooPayments\SessionRateLimiter;
 use ArrayObject;
 use Automattic\WooCommerce\Internal\WooPayments\Account;
 use Automattic\WooCommerce\Internal\WooPayments\ActionSchedulerService;
 use Automattic\WooCommerce\Internal\WooPayments\CustomerService;
+use Automattic\WooCommerce\Internal\WooPayments\Db;
 use Automattic\WooCommerce\Internal\WooPayments\ExpressCheckout\ExpressCheckoutButtonHelper;
 use Automattic\WooCommerce\Internal\WooPayments\Features;
 use Automattic\WooCommerce\Internal\WooPayments\FraudService;
 use Automattic\WooCommerce\Internal\WooPayments\Gateway;
 use Automattic\WooCommerce\Internal\WooPayments\LocalizationService;
+use Automattic\WooCommerce\Internal\WooPayments\OnboardingService;
 use Automattic\WooCommerce\Internal\WooPayments\OrderService;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\Http;
+use Automattic\WooCommerce\Internal\WooPayments\RedirectService;
 use Automattic\WooCommerce\Internal\WooPayments\TokenService;
 use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\OrderHelper;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\ProductHelper;
-use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\ShippingHelper;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
 use Error;
 use MockObject;
+use ReflectionProperty;
+use stdClass;
+use WC_Cart;
 use WC_Order;
 use WC_Order_Item_Fee;
 use WC_Product;
 use WC_Product_Simple;
+use WC_Session;
+use WC_Session_Handler;
+use WC_Shipping;
 use WC_Shipping_Zone;
 use WC_Shipping_Zones;
 use WC_Subscriptions;
@@ -43,6 +56,7 @@ use WC_Subscriptions_Cart;
 use WC_Subscriptions_Product;
 use WC_Validation;
 use WP_Error;
+use WP_Post;
 use WP_Query;
 
 /**
@@ -64,25 +78,18 @@ class ExpressCheckoutButtonHelperTest extends WooPaymentsUnitTestCase {
 	private $mock_wcpay_account;
 
 	/**
-	 * Test shipping zone.
+	 * Caller's cart and session while a case uses its own cart.
 	 *
-	 * @var WC_Shipping_Zone
+	 * @var array{WC_Cart|null, WC_Session|null}|null
 	 */
-	private $zone;
+	private $original_cart_and_session;
 
 	/**
-	 * Flat rate shipping method instance id
+	 * The caller's shipping singleton and its slot while a case uses its own shipping state.
 	 *
-	 * @var int
+	 * @var array{ReflectionProperty, WC_Shipping|null}|null
 	 */
-	private $flat_rate_id;
-
-	/**
-	 * Flat rate shipping method instance id
-	 *
-	 * @var int
-	 */
-	private $local_pickup_id;
+	private $original_shipping;
 
 	/**
 	 * Express Checkout Helper instance.
@@ -90,12 +97,6 @@ class ExpressCheckoutButtonHelperTest extends WooPaymentsUnitTestCase {
 	 * @var ExpressCheckoutButtonHelper
 	 */
 	private $system_under_test;
-
-	/**
-	 * Test product to add to the cart
-	 * @var WC_Product_Simple
-	 */
-	private $simple_product;
 
 	const COMPLETE_GB_ADDRESS = [
 		'first_name' => 'Jane',
@@ -120,11 +121,39 @@ class ExpressCheckoutButtonHelperTest extends WooPaymentsUnitTestCase {
 
 	const WRONG_ORDER_KEY = 'wc_order_notthekey';
 
+	private const AMAZON_PAY_GATEWAY_OPTION_PREFIX = 'wcpay_amazon_cart_test_';
+
 	/**
 	 * Sets up things all tests need.
 	 */
 	public function set_up() {
+		$this->capture_option_cache(
+			'woocommerce_flat_rate_settings',
+			'woocommerce_flat_rate',
+			'_transient_shipping-transient-version',
+			'_transient_timeout_shipping-transient-version',
+			'_transient_wc_shipping_method_count',
+			'_transient_timeout_wc_shipping_method_count',
+			'_transient_wc_shipping_method_count_legacy',
+			'_transient_timeout_wc_shipping_method_count_legacy'
+		);
 		parent::set_up();
+		$this->restore_captured_option_cache_on_tear_down();
+
+		// Keep the shipping registry and packages from the cart and zone fixtures local to each test.
+		$shipping_instance = new ReflectionProperty( WC_Shipping::class, '_instance' );
+		if ( PHP_VERSION_ID < 80100 ) {
+			$shipping_instance->setAccessible( true );
+		}
+		$this->original_shipping = [ $shipping_instance, $shipping_instance->getValue() ];
+		$shipping_instance->setValue( null, null );
+
+		WC_Subscriptions_Cart::set_cart_contains_subscription( false );
+		WC_Subscriptions::wcs_cart_contains_renewal( null );
+		WC_Subscriptions::wcs_cart_contains_resubscribe( null );
+		WC_Subscriptions::wcs_cart_contains_switches( null );
+		WC_Subscriptions::set_wcs_order_contains_subscription( null );
+		WC_Subscriptions::wcs_order_contains_renewal( null );
 
 		$this->mock_wcpay_account = $this->createMock( Account::class );
 		$this->mock_wcpay_gateway = $this->make_wcpay_gateway();
@@ -134,50 +163,95 @@ class ExpressCheckoutButtonHelperTest extends WooPaymentsUnitTestCase {
 		$this->mock_wcpay_gateway->update_option( 'express_checkout_checkout_methods', [ 'payment_request', 'woopay' ] );
 
 		$this->system_under_test = new ExpressCheckoutButtonHelper( $this->mock_wcpay_gateway, $this->mock_wcpay_account );
+	}
 
-		ShippingHelper::delete_simple_flat_rate();
+	/**
+	 * Starts with a real, empty cart without modifying the caller's cart or session.
+	 */
+	private function set_up_cart(): void {
+		if ( null !== $this->original_cart_and_session ) {
+			return;
+		}
+
+		$this->original_cart_and_session = [ WC()->cart, WC()->session ];
+
+		WC()->session = new WC_Session_Handler();
+		WC()->session->set( 'cart', [] );
+		WC()->cart = new WC_Cart();
+	}
+
+	/**
+	 * Provides real configured shipping for the product and cart eligibility paths.
+	 */
+	private function set_up_shipping_zone(): void {
+
 		$zone = new WC_Shipping_Zone();
 		$zone->set_zone_name( 'Worldwide' );
 		$zone->set_zone_order( 1 );
 		$zone->save();
 
-		$this->flat_rate_id = $zone->add_shipping_method( 'flat_rate' );
-		self::set_shipping_method_cost( $this->flat_rate_id, '5' );
+		self::set_shipping_method_cost( $zone->add_shipping_method( 'flat_rate' ), '5' );
+		self::set_shipping_method_cost( $zone->add_shipping_method( 'local_pickup' ), '1' );
+	}
 
-		$this->local_pickup_id = $zone->add_shipping_method( 'local_pickup' );
-		self::set_shipping_method_cost( $this->local_pickup_id, '1' );
+	/**
+	 * Sets up a nonempty cart with a purchasable, shippable product and calculated totals.
+	 */
+	private function set_up_paid_cart(): void {
+		$this->set_up_cart();
+		$this->set_up_shipping_zone();
 
-		$this->zone = $zone;
+		$this->put_product_in_cart( ProductHelper::create_simple_product() );
+	}
 
-		$this->simple_product = ProductHelper::create_simple_product();
-
-		WC()->session->init();
-		WC()->cart->add_to_cart( $this->simple_product->get_id(), 1 );
-		WC()->cart->calculate_totals();
+	/**
+	 * Seeds the cart for an eligibility check and lets WooCommerce calculate the totals.
+	 *
+	 * @param WC_Product $product The product in the cart.
+	 */
+	private function put_product_in_cart( WC_Product $product ): void {
+		$cart = WC()->cart;
+		$cart->get_cart(); // Load the empty session before populating its cart.
+		$key = $cart->generate_cart_id( $product->get_id() );
+		$cart->set_cart_contents(
+			[
+				$key => [
+					'key'          => $key,
+					'data'         => $product,
+					'product_id'   => $product->get_id(),
+					'variation_id' => 0,
+					'variation'    => [],
+					'quantity'     => 1,
+				],
+			]
+		);
+		// Run the cart totals and shipping hooks with the seeded item.
+		$cart->calculate_totals();
 	}
 
 	public function tear_down() {
-		WC_Subscriptions_Cart::set_cart_contains_subscription( false );
-		WC_Subscriptions::wcs_cart_contains_renewal( null );
-		WC_Subscriptions::wcs_cart_contains_resubscribe( null );
-		WC_Subscriptions::wcs_cart_contains_switches( null );
-		WC_Subscriptions::set_wcs_order_contains_subscription( null );
-		WC_Subscriptions::wcs_order_contains_renewal( null );
 		unset( $GLOBALS['wp']->query_vars['order-pay'] );
 		unset( $_GET['key'], $_GET['pay_for_order'] );
 		remove_filter( 'woocommerce_is_checkout', '__return_true' );
 		wp_set_current_user( 0 );
-		WC_Subscriptions_Product::$is_subscription = true;
-		WC_Subscriptions_Product::$trial_length    = 0;
-		WC()->cart->empty_cart();
-		WC()->session->cleanup_sessions();
-		$this->zone->delete();
+		if ( null !== $this->original_cart_and_session ) {
+			[ WC()->cart, WC()->session ]    = $this->original_cart_and_session;
+			$this->original_cart_and_session = null;
+		}
 		remove_filter( 'wc_tax_enabled', '__return_true' );
 		remove_filter( 'wc_tax_enabled', '__return_false' );
 		remove_filter( 'pre_option_woocommerce_tax_display_cart', [ $this, '__return_excl' ] );
 		remove_filter( 'pre_option_woocommerce_tax_display_cart', [ $this, '__return_incl' ] );
 
-		parent::tear_down();
+		try {
+			parent::tear_down();
+		} finally {
+			if ( null !== $this->original_shipping ) {
+				[ $shipping_instance, $shipping ] = $this->original_shipping;
+				$shipping_instance->setValue( null, $shipping );
+				$this->original_shipping = null;
+			}
+		}
 	}
 
 	public function __return_excl() {
@@ -841,7 +915,7 @@ class ExpressCheckoutButtonHelperTest extends WooPaymentsUnitTestCase {
 
 	public function test_should_show_express_checkout_button_for_tokenized_ece_with_billing_email() {
 		// Total is 100 USD, which is above both payment methods (Affirm and AfterPay) minimums.
-		$order = OrderHelper::create_order( 1, 100 );
+		$order = $this->create_shipped_order();
 		$this->set_order_address( $order, 'shipping', self::COMPLETE_US_ADDRESS );
 
 		$helper = $this->make_helper_for_pay_for_order_page( $order );
@@ -852,7 +926,7 @@ class ExpressCheckoutButtonHelperTest extends WooPaymentsUnitTestCase {
 	public function test_should_show_express_checkout_button_for_pay_for_order_without_billing_email() {
 		// Order created without a billing email (e.g. by the merchant). The email is captured
 		// from the wallet at payment time, so the button should still be offered.
-		$order = OrderHelper::create_order( 1, 100 );
+		$order = $this->create_shipped_order();
 		$order->set_billing_email( '' );
 		$this->set_order_address( $order, 'shipping', self::COMPLETE_US_ADDRESS );
 
@@ -928,7 +1002,7 @@ class ExpressCheckoutButtonHelperTest extends WooPaymentsUnitTestCase {
 	public function test_pay_for_order_button_is_hidden_when_a_shipped_order_has_no_shipping_address() {
 		$this->skip_before_wc_9_9();
 		// Has a product that needs shipping, a billing address and no shipping address.
-		$order = OrderHelper::create_order( 1, 100 );
+		$order = $this->create_shipped_order();
 
 		$this->assertFalse( $this->make_helper_for_pay_for_order_page( $order )->should_show_express_checkout_button() );
 		$this->assertFalse( $this->make_helper_for_pay_for_order_page( $order, true )->should_show_express_checkout_button() );
@@ -938,7 +1012,7 @@ class ExpressCheckoutButtonHelperTest extends WooPaymentsUnitTestCase {
 		$this->skip_before_wc_ships_existing_orders_to_billing();
 		update_option( 'woocommerce_ship_to_destination', 'billing_only' );
 		// Has a product that needs shipping, a billing address and no shipping address.
-		$order = OrderHelper::create_order( 1, 100 );
+		$order = $this->create_shipped_order();
 
 		try {
 			$this->assertTrue( $this->make_helper_for_pay_for_order_page( $order )->should_show_express_checkout_button() );
@@ -952,7 +1026,7 @@ class ExpressCheckoutButtonHelperTest extends WooPaymentsUnitTestCase {
 		update_option( 'woocommerce_ship_to_destination', 'billing_only' );
 		// The order already ships elsewhere, so the Store API keeps its shipping address as saved,
 		// without the express checkout's "-" for a blank last name.
-		$order = OrderHelper::create_order( 1, 100 );
+		$order = $this->create_shipped_order();
 		$this->set_order_address( $order, 'shipping', array_merge( self::COMPLETE_GB_ADDRESS, [ 'last_name' => '' ] ) );
 
 		try {
@@ -989,7 +1063,7 @@ class ExpressCheckoutButtonHelperTest extends WooPaymentsUnitTestCase {
 
 	public function test_pay_for_order_button_is_shown_when_the_shipping_last_name_is_blank() {
 		// The express checkout sends "-" for a blank shipping last name.
-		$order = OrderHelper::create_order( 1, 100 );
+		$order = $this->create_shipped_order();
 		$this->set_order_address( $order, 'shipping', array_merge( self::COMPLETE_US_ADDRESS, [ 'last_name' => '' ] ) );
 
 		$this->assertTrue( $this->make_helper_for_pay_for_order_page( $order )->should_show_express_checkout_button() );
@@ -1004,7 +1078,7 @@ class ExpressCheckoutButtonHelperTest extends WooPaymentsUnitTestCase {
 		$this->skip_before_wc_9_9();
 		update_option( 'woocommerce_ship_to_countries', 'specific' );
 		update_option( 'woocommerce_specific_ship_to_countries', [ 'US' ] );
-		$order = OrderHelper::create_order( 1, 100 );
+		$order = $this->create_shipped_order();
 		$this->set_order_address( $order, 'shipping', self::COMPLETE_GB_ADDRESS );
 
 		try {
@@ -1065,7 +1139,7 @@ class ExpressCheckoutButtonHelperTest extends WooPaymentsUnitTestCase {
 
 		update_option( 'woocommerce_checkout_phone_field', 'required' );
 		WC()->countries->locale = [];
-		$order                  = empty( $shipping_address ) ? $this->create_fee_only_order( $billing_address ) : OrderHelper::create_order( 1, 100 );
+		$order                  = empty( $shipping_address ) ? $this->create_fee_only_order( $billing_address ) : $this->create_shipped_order();
 		if ( ! empty( $shipping_address ) ) {
 			$this->set_order_address( $order, 'billing', $billing_address );
 			$this->set_order_address( $order, 'shipping', $shipping_address );
@@ -1181,6 +1255,7 @@ class ExpressCheckoutButtonHelperTest extends WooPaymentsUnitTestCase {
 	public function test_pay_for_order_button_takes_a_saved_required_address_field_into_account() {
 		$this->skip_before_wc_9_9();
 		$this->skip_without_additional_checkout_fields();
+		$original_locale = WC()->countries->locale;
 		woocommerce_register_additional_checkout_field(
 			[
 				'id'       => self::ADDITIONAL_FIELD_ID,
@@ -1191,6 +1266,9 @@ class ExpressCheckoutButtonHelperTest extends WooPaymentsUnitTestCase {
 		);
 
 		try {
+			// The country locale lists address fields and is cached for the request.
+			WC()->countries->locale = [];
+
 			$order = $this->create_fee_only_order( self::COMPLETE_GB_ADDRESS );
 
 			$this->assertFalse( $this->make_helper_for_pay_for_order_page( $order )->should_show_express_checkout_button(), 'Not saved, Store API validation' );
@@ -1205,8 +1283,7 @@ class ExpressCheckoutButtonHelperTest extends WooPaymentsUnitTestCase {
 			$this->assertTrue( $this->make_helper_for_pay_for_order_page( $order, true )->should_show_express_checkout_button(), 'Saved, fallback validation' );
 		} finally {
 			__internal_woocommerce_blocks_deregister_checkout_field( self::ADDITIONAL_FIELD_ID );
-			// The country locale lists address fields and is cached for the request.
-			WC()->countries->locale = [];
+			WC()->countries->locale = $original_locale;
 		}
 	}
 
@@ -1375,7 +1452,7 @@ class ExpressCheckoutButtonHelperTest extends WooPaymentsUnitTestCase {
 		wp_set_current_user( $order->get_customer_id() );
 		add_filter( 'woocommerce_is_checkout', '__return_true' );
 		// Like a customer opening a payment link.
-		WC()->cart->empty_cart();
+		$this->set_up_cart();
 
 		$mocked_methods = [ 'get_enabled_express_checkout_methods_for_context' ];
 		if ( $use_fallback ) {
@@ -1392,6 +1469,17 @@ class ExpressCheckoutButtonHelperTest extends WooPaymentsUnitTestCase {
 		}
 
 		return $helper;
+	}
+
+	/**
+	 * Creates a physical order for a pay-for-order shop with shipping configured.
+	 *
+	 * @return WC_Order
+	 */
+	private function create_shipped_order(): WC_Order {
+		$zone = new WC_Shipping_Zone( 0 );
+		$zone->add_shipping_method( 'flat_rate' );
+		return OrderHelper::create_order( 1, 100 );
 	}
 
 	/**
@@ -1430,6 +1518,7 @@ class ExpressCheckoutButtonHelperTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_should_show_express_checkout_button_for_non_shipping_but_price_includes_tax() {
+		$this->set_up_paid_cart();
 		$this->mock_wcpay_account
 			->method( 'is_stripe_connected' )
 			->willReturn( true );
@@ -1458,6 +1547,7 @@ class ExpressCheckoutButtonHelperTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_should_not_show_express_checkout_button_when_no_methods_enabled_at_location() {
+		$this->set_up_paid_cart();
 		$this->mock_wcpay_account
 			->method( 'is_stripe_connected' )
 			->willReturn( true );
@@ -1480,7 +1570,30 @@ class ExpressCheckoutButtonHelperTest extends WooPaymentsUnitTestCase {
 		$this->mock_wcpay_gateway->update_option( 'express_checkout_checkout_methods', [ 'payment_request', 'woopay' ] );
 	}
 
+	public function test_paid_cart_uses_the_configured_flat_rate() {
+		$customer      = WC()->customer;
+		WC()->customer = clone $customer;
+		try {
+			WC()->customer->set_shipping_country( CountryCode::UNITED_STATES );
+			WC()->customer->set_shipping_state( 'CA' );
+			WC()->customer->set_shipping_postcode( '94103' );
+			$this->set_up_paid_cart();
+
+			$package = WC()->shipping()->get_packages()[0];
+			$this->assertStringStartsWith( 'flat_rate:', wc_get_chosen_shipping_method_for_package( 0, $package ) );
+			$this->assertSame( 5.0, (float) WC()->cart->get_shipping_total() );
+			$this->assertSame( 15.0, (float) WC()->cart->get_total( 'edit' ) );
+		} finally {
+			WC()->customer = $customer;
+		}
+	}
+
 	public function test_should_show_express_checkout_button_on_cart() {
+		$this->set_up_paid_cart();
+		// A shippable paid cart still shows Express Checkout when tax is based on billing.
+		add_filter( 'wc_tax_enabled', '__return_true' );
+		update_option( 'woocommerce_tax_based_on', 'billing' );
+		update_option( 'woocommerce_prices_include_tax', 'no' );
 		$helper = $this->create_helper_on_cart_with_express_checkout_enabled();
 
 		$this->assertTrue( $helper->should_show_express_checkout_button() );
@@ -1513,6 +1626,7 @@ class ExpressCheckoutButtonHelperTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_should_show_express_checkout_button_on_product_page_without_cart() {
+		$this->set_up_shipping_zone();
 		$this->mock_wcpay_account->method( 'is_stripe_connected' )->willReturn( true );
 		WooPayments::mode()->dev();
 		$product = ProductHelper::create_simple_product();
@@ -1550,6 +1664,7 @@ class ExpressCheckoutButtonHelperTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_should_not_show_express_checkout_button_for_non_shipping_but_price_does_not_include_tax() {
+		$this->set_up_paid_cart();
 		$helper = $this->create_helper_on_cart_with_express_checkout_enabled();
 
 		add_filter( 'wc_shipping_enabled', '__return_false' );
@@ -1577,19 +1692,6 @@ class ExpressCheckoutButtonHelperTest extends WooPaymentsUnitTestCase {
 		$options         = get_option( $option_key );
 		$options['cost'] = $cost;
 		update_option( $option_key, $options );
-	}
-
-	/**
-	 * Retrieves rate id by shipping method instance id.
-	 *
-	 * @param string $instance_id Shipping method instance id.
-	 *
-	 * @return string Shipping option instance rate id.
-	 */
-	private static function get_shipping_option_rate_id( $instance_id ) {
-		$method = WC_Shipping_Zones::get_shipping_method( $instance_id );
-
-		return $method->get_rate_id();
 	}
 
 	public function test_get_enabled_express_checkout_methods_for_context_returns_payment_request_when_enabled_on_product_page() {
@@ -1622,19 +1724,6 @@ class ExpressCheckoutButtonHelperTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_get_enabled_express_checkout_methods_for_context_returns_amazon_pay_when_enabled() {
-		add_filter(
-			'pre_option__wcpay_feature_amazon_pay',
-			function () {
-				return '1';
-			}
-		);
-
-		// is_amazon_pay_enabled() internally checks is_ece_confirmation_tokens_enabled() which reads from cache.
-		$mock_cache = $this->createMock( \Automattic\WooCommerce\Internal\WooPayments\DatabaseCache::class );
-		$mock_cache->method( 'get' )->willReturn( [ 'ece_confirmation_tokens_disabled' => false ] );
-		$original_cache = WooPayments::get_database_cache();
-		WooPayments::set_database_cache( $mock_cache );
-
 		$mock_gateway = $this->createMock( Gateway::class );
 		$mock_gateway->method( 'is_payment_request_enabled' )->willReturn( false );
 		$mock_gateway->method( 'get_option' )
@@ -1661,25 +1750,9 @@ class ExpressCheckoutButtonHelperTest extends WooPaymentsUnitTestCase {
 		$enabled_methods = $helper->get_enabled_express_checkout_methods_for_context();
 
 		$this->assertContains( 'amazon_pay', $enabled_methods );
-
-		remove_all_filters( 'pre_option__wcpay_feature_amazon_pay' );
-		WooPayments::set_database_cache( $original_cache );
 	}
 
 	public function test_get_enabled_express_checkout_methods_for_context_returns_both_when_both_enabled() {
-		add_filter(
-			'pre_option__wcpay_feature_amazon_pay',
-			function () {
-				return '1';
-			}
-		);
-
-		// is_amazon_pay_enabled() internally checks is_ece_confirmation_tokens_enabled() which reads from cache.
-		$mock_cache = $this->createMock( \Automattic\WooCommerce\Internal\WooPayments\DatabaseCache::class );
-		$mock_cache->method( 'get' )->willReturn( [ 'ece_confirmation_tokens_disabled' => false ] );
-		$original_cache = WooPayments::get_database_cache();
-		WooPayments::set_database_cache( $mock_cache );
-
 		$mock_gateway = $this->createMock( Gateway::class );
 		$mock_gateway->method( 'is_payment_request_enabled' )->willReturn( true );
 		$mock_gateway->method( 'get_option' )
@@ -1707,9 +1780,6 @@ class ExpressCheckoutButtonHelperTest extends WooPaymentsUnitTestCase {
 
 		$this->assertContains( 'payment_request', $enabled_methods );
 		$this->assertContains( 'amazon_pay', $enabled_methods );
-
-		remove_all_filters( 'pre_option__wcpay_feature_amazon_pay' );
-		WooPayments::set_database_cache( $original_cache );
 	}
 
 	public function test_get_enabled_express_checkout_methods_for_context_returns_empty_when_no_valid_context() {
@@ -1784,64 +1854,182 @@ class ExpressCheckoutButtonHelperTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_get_enabled_express_checkout_methods_for_context_excludes_amazon_pay_when_currency_not_supported() {
-		add_filter(
-			'pre_option__wcpay_feature_amazon_pay',
-			function () {
-				return '1';
+		$this->set_up_paid_cart();
+		$this->with_amazon_pay_cart(
+			function ( ExpressCheckoutButtonHelper $helper ) {
+				$this->assertSame( [ 'amazon_pay' ], $helper->get_enabled_express_checkout_methods_for_context() );
+
+				update_option( 'woocommerce_currency', CurrencyCode::EURO );
+				$this->assertSame( [], $helper->get_enabled_express_checkout_methods_for_context() );
 			}
 		);
-
-		// is_amazon_pay_enabled() internally checks is_ece_confirmation_tokens_enabled() which reads from cache.
-		$mock_cache = $this->createMock( \Automattic\WooCommerce\Internal\WooPayments\DatabaseCache::class );
-		$mock_cache->method( 'get' )->willReturn( [ 'ece_confirmation_tokens_disabled' => false ] );
-		$original_cache = WooPayments::get_database_cache();
-		WooPayments::set_database_cache( $mock_cache );
-
-		// EUR is not supported for US merchants.
-		add_filter( 'woocommerce_currency', [ $this, 'return_eur_currency' ] );
-
-		$mock_account = $this->createMock( Account::class );
-		$mock_account->method( 'get_account_country' )->willReturn( 'US' );
-		$mock_account->method( 'get_cached_account_data' )->willReturn( [ 'country' => 'US' ] );
-
-		$mock_gateway = $this->createMock( Gateway::class );
-		$mock_gateway->method( 'is_payment_request_enabled' )->willReturn( false );
-		$mock_gateway->method( 'get_option' )
-			->willReturnCallback(
-				function ( $option ) {
-					if ( 'express_checkout_cart_methods' === $option ) {
-						return [ 'amazon_pay' ];
-					}
-					return null;
-				}
-			);
-
-		$helper = $this->getMockBuilder( ExpressCheckoutButtonHelper::class )
-			->setConstructorArgs( [ $mock_gateway, $mock_account ] )
-			->onlyMethods( [ 'is_product', 'is_cart', 'is_checkout', 'is_pay_for_order_page' ] )
-			->getMock();
-
-		$helper->method( 'is_product' )->willReturn( false );
-		$helper->method( 'is_cart' )->willReturn( true );
-		$helper->method( 'is_checkout' )->willReturn( false );
-		$helper->method( 'is_pay_for_order_page' )->willReturn( false );
-
-		$enabled_methods = $helper->get_enabled_express_checkout_methods_for_context();
-
-		$this->assertNotContains( 'amazon_pay', $enabled_methods );
-
-		remove_all_filters( 'pre_option__wcpay_feature_amazon_pay' );
-		remove_filter( 'woocommerce_currency', [ $this, 'return_eur_currency' ] );
-		WooPayments::set_database_cache( $original_cache );
 	}
 
 	/**
-	 * Helper function to return EUR currency.
+	 * Runs a cart assertion with a connected US test-drive merchant offering Amazon Pay.
 	 *
-	 * @return string
+	 * @param callable $assertions Receives the real express helper and card gateway.
 	 */
-	public function return_eur_currency() {
-		return CurrencyCode::EURO;
+	private function with_amazon_pay_cart( callable $assertions ): void {
+		$cache         = new DatabaseCache();
+		$account_cache = [
+			'data'    => [
+				'country'             => CountryCode::UNITED_STATES,
+				'status'              => 'complete',
+				'is_live'             => false,
+				'is_test_drive'       => true,
+				'payments_enabled'    => true,
+				'capabilities'        => [
+					'card_payments'       => 'active',
+					'amazon_pay_payments' => 'active',
+				],
+				// The account accepts both currencies. Amazon Pay still applies its own currency rules.
+				'customer_currencies' => [ 'supported' => [ strtolower( CurrencyCode::UNITED_STATES_DOLLAR ), strtolower( CurrencyCode::EURO ) ] ],
+			],
+			'fetched' => time(),
+			'errored' => false,
+		];
+		$cached_account = static function () use ( $account_cache ) {
+			return $account_cache;
+		};
+
+		/** @var Http&\PHPUnit\Framework\MockObject\MockObject $http */
+		$http = $this->createMock( Http::class );
+		$http->method( 'is_connected' )->willReturn( true );
+		$api_client = new ApiClient( 'checkout-test', $http, new Db() );
+		$account    = new Account(
+			$api_client,
+			$cache,
+			WooPayments::get_action_scheduler_service(),
+			new OnboardingService( $api_client, $cache, WooPayments::get_session_service() ),
+			new RedirectService( $api_client )
+		);
+
+		$fixture_options      = [
+			Features::AMAZON_PAY_FLAG_NAME => '1',
+			Features::WCPAY_DYNAMIC_CHECKOUT_PLACE_ORDER_BUTTON_FLAG_NAME => '1',
+			OnboardingService::TEST_MODE_OPTION => 'yes',
+			'woocommerce_currency'                     => CurrencyCode::UNITED_STATES_DOLLAR,
+			'woocommerce_tax_based_on'                 => 'shipping',
+		];
+		$original_options     = [];
+		$original_gateway     = WooPayments::get_gateway();
+		$original_gateway_map = WooPayments::get_payment_gateway_map();
+		$original_account     = WooPayments::get_account_service();
+		$original_cache       = WooPayments::get_database_cache();
+		$original_https       = array_intersect_key( $_SERVER, [ 'HTTPS' => true ] );
+		$original_post        = array_intersect_key( $GLOBALS, [ 'post' => true ] );
+
+		try {
+			add_filter( 'pre_option_' . DatabaseCache::ACCOUNT_KEY, $cached_account );
+			WooPayments::set_database_cache( $cache );
+			WooPayments::set_account_service( $account );
+			foreach ( $fixture_options as $key => $value ) {
+				$original_options[ $key ] = get_option( $key );
+				update_option( $key, $value );
+			}
+			$_SERVER['HTTPS'] = 'on';
+			// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- WordPress reads raw block content from the current post.
+			$GLOBALS['post'] = new WP_Post(
+				(object) [
+					'filter'       => 'raw',
+					'post_content' => '<!-- wp:woocommerce/cart /-->',
+				]
+			);
+
+			$token_service   = WooPayments::get_token_service();
+			$payment_methods = [
+				PaymentMethod::CARD       => new UpePaymentMethod( $token_service, CardDefinition::class ),
+				PaymentMethod::AMAZON_PAY => new UpePaymentMethod( $token_service, AmazonPayDefinition::class ),
+			];
+			$card_gateway    = $this->make_merchant_gateway(
+				$api_client,
+				$account,
+				$payment_methods[ PaymentMethod::CARD ],
+				$payment_methods,
+				[
+					'enabled'                             => 'yes',
+					'upe_enabled_payment_method_ids'      => [ PaymentMethod::CARD, PaymentMethod::AMAZON_PAY ],
+					'express_checkout_cart_methods'       => [ PaymentMethod::AMAZON_PAY ],
+					'express_checkout_in_payment_methods' => 'no',
+				]
+			);
+			WooPayments::set_gateway( $card_gateway );
+			$amazon_pay_gateway = $this->make_merchant_gateway(
+				$api_client,
+				$account,
+				$payment_methods[ PaymentMethod::AMAZON_PAY ],
+				$payment_methods,
+				[
+					'enabled'                        => 'yes',
+					'upe_enabled_payment_method_ids' => [ PaymentMethod::AMAZON_PAY ],
+				]
+			);
+			$this->set_payment_gateway_map(
+				[
+					PaymentMethod::CARD       => $card_gateway,
+					PaymentMethod::AMAZON_PAY => $amazon_pay_gateway,
+				]
+			);
+
+			$assertions( new ExpressCheckoutButtonHelper( $card_gateway, $account ), $card_gateway );
+		} finally {
+			WooPayments::set_gateway( $original_gateway );
+			$this->set_payment_gateway_map( $original_gateway_map );
+			WooPayments::set_account_service( $original_account );
+			WooPayments::set_database_cache( $original_cache );
+			remove_filter( 'pre_option_' . DatabaseCache::ACCOUNT_KEY, $cached_account );
+
+			foreach ( $original_options as $key => $value ) {
+				if ( false === $value ) {
+					delete_option( $key );
+				} else {
+					update_option( $key, $value );
+				}
+			}
+			if ( array_key_exists( 'HTTPS', $original_https ) ) {
+				$_SERVER['HTTPS'] = $original_https['HTTPS'];
+			} else {
+				unset( $_SERVER['HTTPS'] );
+			}
+			if ( array_key_exists( 'post', $original_post ) ) {
+				$GLOBALS['post'] = $original_post['post']; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Restore the prior cart context.
+			} else {
+				unset( $GLOBALS['post'] );
+			}
+		}
+	}
+
+	/**
+	 * Builds a real WooPayments gateway for an isolated merchant fixture.
+	 *
+	 * @param ApiClient $api_client      Client using the fixture's outgoing transport.
+	 * @param Account    $account         Synthetic merchant account.
+	 * @param UpePaymentMethod     $payment_method  Method for this gateway instance.
+	 * @param UpePaymentMethod[]   $payment_methods Merchant's active gateway methods.
+	 * @param array                  $settings        Initial settings for this fixture gateway.
+	 * @return Gateway
+	 */
+	private function make_merchant_gateway( ApiClient $api_client, Account $account, UpePaymentMethod $payment_method, array $payment_methods, array $settings ): Gateway {
+		$gateway = new Gateway(
+			$api_client,
+			$account,
+			WooPayments::get_customer_service(),
+			WooPayments::get_token_service(),
+			WooPayments::get_action_scheduler_service(),
+			$payment_method,
+			$payment_methods,
+			WooPayments::get_order_service(),
+			new DuplicatePaymentPreventionService(),
+			WooPayments::get_localization_service(),
+			WooPayments::get_fraud_service(),
+			new DuplicatesDetectionService()
+		);
+
+		$gateway->settings = $settings;
+		$gateway->enabled  = $settings['enabled'];
+
+		return $gateway;
 	}
 
 	/**
@@ -1898,92 +2086,106 @@ class ExpressCheckoutButtonHelperTest extends WooPaymentsUnitTestCase {
 	 * @dataProvider amazon_pay_availability_provider
 	 */
 	public function test_amazon_pay_availability( $feature_flag_enabled, $gateway_enabled, $gateway_available, $tax_on_billing, $expected_enabled_by_merchant, $expected_can_use ) {
-		$original_gateway_map     = WooPayments::get_payment_gateway_map();
-		$original_account_service = WooPayments::get_account_service();
-		$original_cache           = WooPayments::get_database_cache();
+		$original_gateway_map = WooPayments::get_payment_gateway_map();
+		$original_cache       = WooPayments::get_database_cache();
 
-		// is_amazon_pay_enabled() internally checks is_ece_confirmation_tokens_enabled() which reads from cache.
+		// The Amazon Pay flag also requires confirmation tokens to be enabled for the account.
 		$mock_cache = $this->createMock( \Automattic\WooCommerce\Internal\WooPayments\DatabaseCache::class );
 		$mock_cache->method( 'get' )->willReturn( [ 'ece_confirmation_tokens_disabled' => false ] );
-		WooPayments::set_database_cache( $mock_cache );
-
-		add_filter(
-			'pre_option__wcpay_feature_amazon_pay',
-			function () use ( $feature_flag_enabled ) {
-				return $feature_flag_enabled ? '1' : '0';
-			}
-		);
 
 		$mock_amazon_pay_gateway = $this->createMock( Gateway::class );
 		$mock_amazon_pay_gateway->method( 'is_enabled' )->willReturn( $gateway_enabled );
 		$mock_amazon_pay_gateway->method( 'is_available_for_express_checkout' )->willReturn( $gateway_available );
-		$this->set_payment_gateway_map( [ 'amazon_pay' => $mock_amazon_pay_gateway ] );
-
-		$mock_account = $this->createMock( Account::class );
-		$mock_account->method( 'get_account_country' )->willReturn( 'US' );
-		$mock_account->method( 'get_cached_account_data' )->willReturn( [ 'country' => 'US' ] );
-
-		WooPayments::set_account_service( $mock_account );
-
-		if ( $tax_on_billing ) {
-			add_filter( 'wc_tax_enabled', '__return_true' );
-			update_option( 'woocommerce_tax_based_on', 'billing' );
-		} else {
-			add_filter( 'wc_tax_enabled', '__return_false' );
-		}
 
 		$helper = $this->getMockBuilder( ExpressCheckoutButtonHelper::class )
-			->setConstructorArgs( [ $this->mock_wcpay_gateway, $mock_account ] )
+			->setConstructorArgs( [ $this->mock_wcpay_gateway, $this->mock_wcpay_account ] )
 			->onlyMethods( [ 'is_pay_for_order_page' ] )
 			->getMock();
 		$helper->method( 'is_pay_for_order_page' )->willReturn( false );
 
-		$this->assertSame( $expected_enabled_by_merchant, $helper->is_amazon_pay_enabled_by_merchant() );
-		$this->assertSame( $expected_can_use, $helper->can_use_amazon_pay() );
+		$amazon_pay_flag       = static function () use ( $feature_flag_enabled ) {
+			return $feature_flag_enabled ? '1' : '0';
+		};
+		$tax_enabled           = static function () use ( $tax_on_billing ) {
+			return $tax_on_billing;
+		};
+		$original_tax_based_on = get_option( 'woocommerce_tax_based_on' );
 
-		remove_all_filters( 'pre_option__wcpay_feature_amazon_pay' );
-		$this->set_payment_gateway_map( $original_gateway_map );
-		if ( $original_account_service ) {
-			WooPayments::set_account_service( $original_account_service );
+		try {
+			WooPayments::set_database_cache( $mock_cache );
+			$this->set_payment_gateway_map( [ 'amazon_pay' => $mock_amazon_pay_gateway ] );
+			add_filter( 'pre_option_' . Features::AMAZON_PAY_FLAG_NAME, $amazon_pay_flag );
+			add_filter( 'wc_tax_enabled', $tax_enabled );
+			if ( $tax_on_billing ) {
+				update_option( 'woocommerce_tax_based_on', 'billing' );
+			}
+
+			$this->assertSame( $expected_enabled_by_merchant, $helper->is_amazon_pay_enabled_by_merchant() );
+			$this->assertSame( $expected_can_use, $helper->can_use_amazon_pay() );
+		} finally {
+			remove_filter( 'wc_tax_enabled', $tax_enabled );
+			remove_filter( 'pre_option_' . Features::AMAZON_PAY_FLAG_NAME, $amazon_pay_flag );
+			$this->set_payment_gateway_map( $original_gateway_map );
+			WooPayments::set_database_cache( $original_cache );
+			if ( $tax_on_billing ) {
+				if ( false === $original_tax_based_on ) {
+					delete_option( 'woocommerce_tax_based_on' );
+				} else {
+					update_option( 'woocommerce_tax_based_on', $original_tax_based_on );
+				}
+			}
 		}
-		WooPayments::set_database_cache( $original_cache );
-		remove_filter( 'wc_tax_enabled', '__return_true' );
-		remove_filter( 'wc_tax_enabled', '__return_false' );
-		delete_option( 'woocommerce_tax_based_on' );
 	}
 
 	public function test_can_use_amazon_pay_returns_false_when_express_checkout_in_payment_methods_enabled() {
-		$original_gateway = WooPayments::get_gateway();
+		$this->set_up_paid_cart();
+		$this->with_amazon_pay_cart(
+			function ( ExpressCheckoutButtonHelper $helper, Gateway $card_gateway ) {
+				$this->assertTrue( $helper->can_use_amazon_pay() );
 
-		WooPayments::mode()->dev();
-		update_option( Features::WCPAY_DYNAMIC_CHECKOUT_PLACE_ORDER_BUTTON_FLAG_NAME, '1' );
-		$this->mock_wcpay_gateway->update_option( 'express_checkout_in_payment_methods', 'yes' );
-		WooPayments::set_gateway( $this->mock_wcpay_gateway );
+				// Give the native save its own option without changing the autoload policy of any existing row.
+				$missing_option = new stdClass();
+				do {
+					$card_gateway->plugin_id = self::AMAZON_PAY_GATEWAY_OPTION_PREFIX . wp_generate_uuid4() . '_';
+					$option_key              = $card_gateway->get_option_key();
+				} while ( get_option( $option_key, $missing_option ) !== $missing_option );
 
-		$result = $this->system_under_test->can_use_amazon_pay();
-
-		$this->assertFalse( $result );
-
-		WooPayments::set_gateway( $original_gateway );
-		delete_option( Features::WCPAY_DYNAMIC_CHECKOUT_PLACE_ORDER_BUTTON_FLAG_NAME );
-		WooPayments::mode()->live();
+				try {
+					$card_gateway->update_option( 'express_checkout_in_payment_methods', 'yes' );
+					if ( WooPayments::mode()->is_dev() || version_compare( WC_VERSION, '10.6.0', '>=' ) ) {
+						$this->assertFalse( $helper->can_use_amazon_pay() );
+					} else {
+						// WooCommerce versions without the custom place-order button keep Amazon Pay separate.
+						$this->assertTrue( $helper->can_use_amazon_pay() );
+					}
+				} finally {
+					delete_option( $option_key );
+					$notoptions = wp_cache_get( 'notoptions', 'options' );
+					if ( isset( $notoptions[ $option_key ] ) ) {
+						unset( $notoptions[ $option_key ] );
+						wp_cache_set( 'notoptions', $notoptions, 'options' );
+					}
+				}
+			}
+		);
 	}
 
 	public function test_should_show_express_checkout_button_returns_false_when_express_checkout_in_payment_methods_enabled() {
+		$this->set_up_paid_cart();
 		$original_gateway = WooPayments::get_gateway();
 		$helper           = $this->create_helper_on_cart_with_express_checkout_enabled();
 
 		update_option( Features::WCPAY_DYNAMIC_CHECKOUT_PLACE_ORDER_BUTTON_FLAG_NAME, '1' );
 		$this->mock_wcpay_gateway->update_option( 'express_checkout_in_payment_methods', 'yes' );
+
 		WooPayments::set_gateway( $this->mock_wcpay_gateway );
+		try {
+			$result = $helper->should_show_express_checkout_button();
 
-		$result = $helper->should_show_express_checkout_button();
-
-		$this->assertFalse( $result );
-
-		WooPayments::set_gateway( $original_gateway );
-		delete_option( Features::WCPAY_DYNAMIC_CHECKOUT_PLACE_ORDER_BUTTON_FLAG_NAME );
-		WooPayments::mode()->live();
+			$this->assertFalse( $result );
+		} finally {
+			WooPayments::set_gateway( $original_gateway );
+		}
 	}
 
 	/**
@@ -1993,7 +2195,7 @@ class ExpressCheckoutButtonHelperTest extends WooPaymentsUnitTestCase {
 		$this->mock_wcpay_account->method( 'is_stripe_connected' )->willReturn( true );
 		WooPayments::mode()->dev();
 		$this->set_current_post_content( $post_content );
-		WC()->cart->empty_cart();
+		$this->set_up_cart();
 		$helper = $this->getMockBuilder( ExpressCheckoutButtonHelper::class )
 			->setConstructorArgs( [ $this->mock_wcpay_gateway, $this->mock_wcpay_account ] )
 			->onlyMethods( [ 'get_enabled_express_checkout_methods_for_context' ] )
@@ -2031,7 +2233,7 @@ class ExpressCheckoutButtonHelperTest extends WooPaymentsUnitTestCase {
 		$this->mock_wcpay_account->method( 'is_stripe_connected' )->willReturn( false );
 		WooPayments::mode()->dev();
 		$this->set_current_post_content( '<!-- wp:woocommerce/cart /-->' );
-		WC()->cart->empty_cart();
+		$this->set_up_cart();
 		$helper = $this->getMockBuilder( ExpressCheckoutButtonHelper::class )
 			->setConstructorArgs( [ $this->mock_wcpay_gateway, $this->mock_wcpay_account ] )
 			->onlyMethods( [ 'get_enabled_express_checkout_methods_for_context' ] )
@@ -2053,7 +2255,7 @@ class ExpressCheckoutButtonHelperTest extends WooPaymentsUnitTestCase {
 		update_option( 'woocommerce_tax_based_on', 'billing' );
 		update_option( 'woocommerce_prices_include_tax', 'no' );
 		$this->set_current_post_content( '<!-- wp:woocommerce/cart /-->' );
-		WC()->cart->empty_cart();
+		$this->set_up_cart();
 		$helper = $this->getMockBuilder( ExpressCheckoutButtonHelper::class )
 			->setConstructorArgs( [ $this->mock_wcpay_gateway, $this->mock_wcpay_account ] )
 			->onlyMethods( [ 'get_enabled_express_checkout_methods_for_context' ] )
@@ -2083,9 +2285,8 @@ class ExpressCheckoutButtonHelperTest extends WooPaymentsUnitTestCase {
 			]
 		);
 		$free_product->save();
-		WC()->cart->empty_cart();
-		WC()->cart->add_to_cart( $free_product->get_id(), 1 );
-		WC()->cart->calculate_totals();
+		$this->set_up_cart();
+		$this->put_product_in_cart( $free_product );
 		$helper = $this->getMockBuilder( ExpressCheckoutButtonHelper::class )
 			->setConstructorArgs( [ $this->mock_wcpay_gateway, $this->mock_wcpay_account ] )
 			->onlyMethods( [ 'get_enabled_express_checkout_methods_for_context' ] )
@@ -2104,7 +2305,7 @@ class ExpressCheckoutButtonHelperTest extends WooPaymentsUnitTestCase {
 		$this->mock_wcpay_account->method( 'is_stripe_connected' )->willReturn( true );
 		WooPayments::mode()->dev();
 		$this->set_current_post_content( '<!-- wp:woocommerce/cart /-->' );
-		WC()->cart->empty_cart();
+		$this->set_up_cart();
 		$helper = new class( $this->mock_wcpay_gateway, $this->mock_wcpay_account ) extends ExpressCheckoutButtonHelper {
 			public function should_show_express_checkout_button() {
 				return false;
@@ -2128,7 +2329,7 @@ class ExpressCheckoutButtonHelperTest extends WooPaymentsUnitTestCase {
 		$this->mock_wcpay_gateway->update_option( 'express_checkout_cart_methods', [] );
 		WooPayments::mode()->dev();
 		$this->set_current_post_content( '<!-- wp:woocommerce/cart /-->' );
-		WC()->cart->empty_cart();
+		$this->set_up_cart();
 
 		try {
 			$this->assertFalse( $this->system_under_test->should_load_express_checkout_scripts() );
@@ -2141,7 +2342,7 @@ class ExpressCheckoutButtonHelperTest extends WooPaymentsUnitTestCase {
 	public function test_should_not_load_express_checkout_scripts_on_classic_cart_with_empty_cart() {
 		$this->mock_wcpay_account->method( 'is_stripe_connected' )->willReturn( true );
 		WooPayments::mode()->dev();
-		WC()->cart->empty_cart();
+		$this->set_up_cart();
 		$helper = $this->get_classic_cart_helper();
 
 		try {
@@ -2152,6 +2353,7 @@ class ExpressCheckoutButtonHelperTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_should_load_express_checkout_scripts_when_buttons_are_shown() {
+		$this->set_up_paid_cart();
 		$this->mock_wcpay_account->method( 'is_stripe_connected' )->willReturn( true );
 		WooPayments::mode()->dev();
 		$helper = $this->get_classic_cart_helper();
@@ -2168,6 +2370,7 @@ class ExpressCheckoutButtonHelperTest extends WooPaymentsUnitTestCase {
 	 * @dataProvider provider_block_page_content
 	 */
 	public function test_should_load_express_checkout_scripts_on_block_page_when_the_currency_rules_out_amazon_pay( string $post_content ) {
+		$this->set_up_paid_cart();
 		$this->mock_wcpay_account->method( 'is_stripe_connected' )->willReturn( true );
 		WooPayments::mode()->dev();
 		$this->set_current_post_content( $post_content );
@@ -2184,6 +2387,7 @@ class ExpressCheckoutButtonHelperTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_should_not_load_express_checkout_scripts_on_block_page_when_the_currency_rules_out_amazon_pay_and_cart_items_are_unsupported() {
+		$this->set_up_paid_cart();
 		$this->mock_wcpay_account->method( 'is_stripe_connected' )->willReturn( true );
 		WooPayments::mode()->dev();
 		$this->set_current_post_content( '<!-- wp:woocommerce/cart /-->' );
@@ -2199,6 +2403,7 @@ class ExpressCheckoutButtonHelperTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_should_not_load_express_checkout_scripts_on_block_page_when_amazon_pay_is_off_at_this_location() {
+		$this->set_up_paid_cart();
 		$this->mock_wcpay_account->method( 'is_stripe_connected' )->willReturn( true );
 		WooPayments::mode()->dev();
 		$this->set_current_post_content( '<!-- wp:woocommerce/cart /-->' );
@@ -2214,6 +2419,7 @@ class ExpressCheckoutButtonHelperTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_should_not_load_express_checkout_scripts_on_classic_cart_when_the_currency_rules_out_amazon_pay() {
+		$this->set_up_paid_cart();
 		$this->mock_wcpay_account->method( 'is_stripe_connected' )->willReturn( true );
 		WooPayments::mode()->dev();
 		$helper = $this->getMockBuilder( ExpressCheckoutButtonHelper::class )
@@ -2238,6 +2444,7 @@ class ExpressCheckoutButtonHelperTest extends WooPaymentsUnitTestCase {
 		global $wp;
 		global $wp_query;
 
+		$this->set_up_paid_cart();
 		$this->mock_wcpay_account->method( 'is_stripe_connected' )->willReturn( true );
 		WooPayments::mode()->dev();
 		$_GET['pay_for_order'] = true;
@@ -2322,7 +2529,7 @@ class ExpressCheckoutButtonHelperTest extends WooPaymentsUnitTestCase {
 
 	public function test_should_not_show_express_checkout_button_with_zero_total_and_no_trial_subscription() {
 		// Set up a zero-total cart without trial subscriptions.
-		WC()->cart->empty_cart();
+		$this->set_up_cart();
 		$product = new WC_Product_Simple();
 		$product->set_props(
 			[
@@ -2333,8 +2540,7 @@ class ExpressCheckoutButtonHelperTest extends WooPaymentsUnitTestCase {
 			]
 		);
 		$product->save();
-		WC()->cart->add_to_cart( $product->get_id(), 1 );
-		WC()->cart->calculate_totals();
+		$this->put_product_in_cart( $product );
 
 		$helper = $this->create_helper_on_cart_with_express_checkout_enabled();
 
@@ -2482,6 +2688,7 @@ class ExpressCheckoutButtonHelperTest extends WooPaymentsUnitTestCase {
 	 * @return int The page ID.
 	 */
 	private function go_to_page_with_content( string $content ): int {
+		$this->set_up_cart();
 		$page_id = wp_insert_post(
 			[
 				'post_title'   => 'Test page',
