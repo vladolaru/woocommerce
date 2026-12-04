@@ -11,7 +11,9 @@ use PHPUnit\Framework\MockObject\MockObject;
 use Automattic\WooCommerce\Internal\WooPayments\ExpressCheckout\ExpressCheckoutButtonHelper;
 use Automattic\WooCommerce\Internal\WooPayments\ExpressCheckout\ExpressCheckoutStoreApiExtension;
 use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+use WC_Subscriptions_Cart;
 
 /**
  * Unit tests for the Store API cart extension that surfaces the ECE method
@@ -112,27 +114,32 @@ class ExpressCheckoutStoreApiExtensionTest extends WooPaymentsUnitTestCase {
 
 	public function test_extend_cart_data_carries_the_setup_future_usage_for_the_cart() {
 		$this->mock_gateway->method( 'is_payment_request_enabled' )->willReturn( false );
-		$this->mock_helper->method( 'can_use_amazon_pay' )->willReturn( false );
-		$this->mock_helper->method( 'get_setup_future_usage' )->willReturn( 'off_session' );
+		$extension = new ExpressCheckoutStoreApiExtension(
+			WooPayments::get_express_checkout_helper(),
+			$this->mock_gateway
+		);
 
-		$result = $this->extension->extend_cart_data();
+		// Store API cart requests have no cart or checkout page context.
+		$previous_subscription_state = WC_Subscriptions_Cart::cart_contains_subscription();
+		$contexts                    = [];
+		$record_context              = static function ( $usage, $context ) use ( &$contexts ) {
+			$contexts[] = $context;
+			return $usage;
+		};
+		add_filter( 'wcpay_express_checkout_setup_future_usage', $record_context, 10, 2 );
+		try {
+			WC_Subscriptions_Cart::set_cart_contains_subscription( true );
+			$subscription_data = $extension->extend_cart_data();
+			WC_Subscriptions_Cart::set_cart_contains_subscription( false );
+			$plain_cart_data = $extension->extend_cart_data();
+		} finally {
+			remove_filter( 'wcpay_express_checkout_setup_future_usage', $record_context );
+			WC_Subscriptions_Cart::set_cart_contains_subscription( $previous_subscription_state );
+		}
 
-		$this->assertSame( 'off_session', $result['setup_future_usage'] );
-	}
-
-	/**
-	 * This endpoint runs with no page context, so the context has to be named — inferring
-	 * it would make every cart look plain and mint tokens without `setup_future_usage`.
-	 */
-	public function test_extend_cart_data_asks_for_the_cart_context_explicitly() {
-		$this->mock_gateway->method( 'is_payment_request_enabled' )->willReturn( false );
-		$this->mock_helper->method( 'can_use_amazon_pay' )->willReturn( false );
-		$this->mock_helper->expects( $this->once() )
-			->method( 'get_setup_future_usage' )
-			->with( 'cart' )
-			->willReturn( null );
-
-		$this->extension->extend_cart_data();
+		$this->assertSame( 'off_session', $subscription_data['setup_future_usage'] );
+		$this->assertNull( $plain_cart_data['setup_future_usage'] );
+		$this->assertSame( [ 'cart', 'cart' ], $contexts );
 	}
 
 	public function test_extend_cart_schema_describes_the_methods_field() {
