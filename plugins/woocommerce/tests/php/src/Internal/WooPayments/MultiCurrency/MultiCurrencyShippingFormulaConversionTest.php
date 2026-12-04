@@ -15,7 +15,7 @@ use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Interfaces\MultiCu
 use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Interfaces\MultiCurrencyCacheInterface;
 use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Interfaces\MultiCurrencySettingsInterface;
 use Automattic\WooCommerce\Internal\WooPayments\Constants\CurrencyCode;
-use Automattic\WooCommerce\Internal\WooPayments\LocalizationService;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\ProductHelper;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
 use Exception;
@@ -102,7 +102,7 @@ class MultiCurrencyShippingFormulaConversionTest extends WooPaymentsUnitTestCase
 			$this->createMock( MultiCurrencySettingsInterface::class ),
 			$mock_api_client,
 			$mock_account,
-			new LocalizationService(),
+			WooPayments::get_localization_service(),
 			$mock_cache,
 			$this->createMock( Utils::class ),
 			null

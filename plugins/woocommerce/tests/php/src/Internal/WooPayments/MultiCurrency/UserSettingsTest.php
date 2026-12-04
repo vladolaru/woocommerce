@@ -9,6 +9,7 @@ namespace Automattic\WooCommerce\Tests\Internal\WooPayments\MultiCurrency;
 
 use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Currency;
 use Automattic\WooCommerce\Internal\WooPayments\LocalizationService;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
 use PHPUnit_Framework_MockObject_MockObject;
 
@@ -44,7 +45,7 @@ class UserSettingsTest extends WooPaymentsUnitTestCase {
 		parent::set_up();
 
 		$this->mock_multi_currency  = $this->createMock( \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency::class );
-		$this->localization_service = new LocalizationService();
+		$this->localization_service = WooPayments::get_localization_service();
 		$this->mock_multi_currency
 			->method( 'get_enabled_currencies' )
 			->willReturn(

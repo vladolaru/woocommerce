@@ -9,6 +9,7 @@ namespace Automattic\WooCommerce\Tests\Internal\WooPayments\MultiCurrency;
 
 use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Currency;
 use Automattic\WooCommerce\Internal\WooPayments\LocalizationService;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
 use PHPUnit_Framework_MockObject_MockObject;
 
@@ -112,7 +113,7 @@ class TrackingTest extends WooPaymentsUnitTestCase {
 	public function set_up() {
 		parent::set_up();
 
-		$this->localization_service = new LocalizationService();
+		$this->localization_service = WooPayments::get_localization_service();
 
 		$this->set_up_mock_enabled_currencies();
 		$this->add_mock_orders_with_meta();

@@ -95,7 +95,7 @@ class FrontendCurrenciesTest extends WooPaymentsUnitTestCase {
 		global $wp;
 		$this->original_query_vars = $wp->query_vars;
 
-		$this->localization_service = new LocalizationService();
+		$this->localization_service = WooPayments::get_localization_service();
 		$this->mock_compatibility   = $this->createMock( Compatibility::class );
 		$this->mock_multi_currency  = $this->createMock( MultiCurrency::class );
 		$this->mock_utils           = $this->createMock( Utils::class );
