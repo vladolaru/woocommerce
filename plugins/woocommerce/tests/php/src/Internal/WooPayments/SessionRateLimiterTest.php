@@ -8,7 +8,7 @@
 namespace Automattic\WooCommerce\Tests\Internal\WooPayments;
 
 use Automattic\WooCommerce\Internal\WooPayments\SessionRateLimiter;
-use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\OrderHelper;
+use WC_Order;
 use WC_Session;
 use WC_Session_Handler;
 
@@ -356,7 +356,7 @@ class SessionRateLimiterTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_bump_stores_the_decline_on_the_order() {
-		$order = OrderHelper::create_order();
+		$order = $this->create_saved_order();
 
 		$this->rate_limiter->bump( $order );
 
@@ -364,7 +364,7 @@ class SessionRateLimiterTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_bump_keeps_declines_saved_by_a_parallel_attempt() {
-		$order_id       = OrderHelper::create_order()->get_id();
+		$order_id       = $this->create_saved_order()->get_id();
 		$first_attempt  = wc_get_order( $order_id );
 		$second_attempt = wc_get_order( $order_id );
 		$this->rate_limiter->is_limited( $first_attempt );
@@ -378,7 +378,7 @@ class SessionRateLimiterTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_order_registry_limits_the_order_in_a_new_session() {
-		$order = OrderHelper::create_order();
+		$order = $this->create_saved_order();
 		$this->rate_limiter->bump( $order );
 		$this->rate_limiter->bump( $order );
 		$this->start_new_session();
@@ -387,7 +387,7 @@ class SessionRateLimiterTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_order_registry_limits_the_order_without_a_session() {
-		$order = OrderHelper::create_order();
+		$order = $this->create_saved_order();
 		$this->rate_limiter->bump( $order );
 		$this->rate_limiter->bump( $order );
 		WC()->session = null;
@@ -396,18 +396,18 @@ class SessionRateLimiterTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_order_registry_does_not_limit_another_order() {
-		$order = OrderHelper::create_order();
+		$order = $this->create_saved_order();
 		$this->rate_limiter->bump( $order );
 		$this->rate_limiter->bump( $order );
 		$this->start_new_session();
 
-		$this->assertFalse( $this->rate_limiter->is_limited( OrderHelper::create_order() ) );
+		$this->assertFalse( $this->rate_limiter->is_limited( $this->create_saved_order() ) );
 	}
 
 	public function test_order_registry_is_cleared_after_the_delay() {
-		$order = OrderHelper::create_order();
-		$order->add_meta_data( '_wcpay_card_declined_registry', time() - 5000 );
-		$order->add_meta_data( '_wcpay_card_declined_registry', time() - 5000 );
+		$order = new WC_Order();
+		$order->add_meta_data( '_wcpay_card_declined_registry', (string) ( time() - 5000 ) );
+		$order->add_meta_data( '_wcpay_card_declined_registry', (string) ( time() - 5000 ) );
 		$order->save();
 
 		$this->assertFalse( $this->rate_limiter->is_limited( $order ) );
@@ -415,10 +415,10 @@ class SessionRateLimiterTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_order_registry_drops_declines_older_than_a_day() {
-		$order     = OrderHelper::create_order();
+		$order     = new WC_Order();
 		$a_day_ago = time() - DAY_IN_SECONDS - MINUTE_IN_SECONDS;
-		$order->add_meta_data( '_wcpay_card_declined_registry', $a_day_ago );
-		$order->add_meta_data( '_wcpay_card_declined_registry', $a_day_ago );
+		$order->add_meta_data( '_wcpay_card_declined_registry', (string) $a_day_ago );
+		$order->add_meta_data( '_wcpay_card_declined_registry', (string) $a_day_ago );
 		$order->save();
 
 		$this->rate_limiter->bump( $order );
@@ -427,10 +427,10 @@ class SessionRateLimiterTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_order_registry_removes_expired_rows_below_the_threshold() {
-		$order = OrderHelper::create_order();
-		$order->add_meta_data( '_wcpay_card_declined_registry', time() - DAY_IN_SECONDS - MINUTE_IN_SECONDS );
-		$order->add_meta_data( '_wcpay_card_declined_registry', time() - DAY_IN_SECONDS - MINUTE_IN_SECONDS );
-		$order->add_meta_data( '_wcpay_card_declined_registry', time() );
+		$order = new WC_Order();
+		$order->add_meta_data( '_wcpay_card_declined_registry', (string) ( time() - DAY_IN_SECONDS - MINUTE_IN_SECONDS ) );
+		$order->add_meta_data( '_wcpay_card_declined_registry', (string) ( time() - DAY_IN_SECONDS - MINUTE_IN_SECONDS ) );
+		$order->add_meta_data( '_wcpay_card_declined_registry', (string) time() );
 		$order->save();
 
 		$this->assertFalse( $this->rate_limiter->is_limited( $order ) );
@@ -438,7 +438,7 @@ class SessionRateLimiterTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_order_check_refreshes_meta_loaded_before_the_previous_attempt() {
-		$order_id       = OrderHelper::create_order()->get_id();
+		$order_id       = $this->create_saved_order()->get_id();
 		$first_attempt  = wc_get_order( $order_id );
 		$second_attempt = wc_get_order( $order_id );
 		$second_attempt->get_meta( '_wcpay_card_declined_registry', false );
@@ -452,7 +452,7 @@ class SessionRateLimiterTest extends WooPaymentsUnitTestCase {
 
 	public function test_disabled_option_turns_off_the_order_registry() {
 		update_option( 'wcpay_session_rate_limiter_disabled_' . $this->key, 'yes' );
-		$order = OrderHelper::create_order();
+		$order = $this->create_saved_order();
 		$this->rate_limiter->bump( $order );
 		$this->rate_limiter->bump( $order );
 
@@ -460,7 +460,7 @@ class SessionRateLimiterTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_order_registry_limits_reservations_in_a_new_session() {
-		$order = OrderHelper::create_order();
+		$order = $this->create_saved_order();
 		$this->rate_limiter->bump( $order );
 		$this->rate_limiter->bump( $order );
 		$this->start_new_session();
@@ -470,7 +470,7 @@ class SessionRateLimiterTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_bump_with_an_order_keeps_the_reserved_session_attempt() {
-		$order = OrderHelper::create_order();
+		$order = $this->create_saved_order();
 
 		$this->assertFalse( $this->rate_limiter->is_limited_or_reserve( $order ) );
 		$this->rate_limiter->bump( $order );
@@ -478,6 +478,17 @@ class SessionRateLimiterTest extends WooPaymentsUnitTestCase {
 
 		$this->assertSame( 1, $this->get_remaining_attempts() );
 		$this->assertCount( 1, wc_get_order( $order->get_id() )->get_meta( '_wcpay_card_declined_registry', false ) );
+	}
+
+	/**
+	 * Save an order that can own an independent decline registry.
+	 *
+	 * @return WC_Order
+	 */
+	private function create_saved_order(): WC_Order {
+		$order = new WC_Order();
+		$order->save();
+		return $order;
 	}
 
 	/**

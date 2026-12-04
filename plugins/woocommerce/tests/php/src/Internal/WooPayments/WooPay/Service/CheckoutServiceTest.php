@@ -7,6 +7,8 @@
 
 namespace Automattic\WooCommerce\Tests\Internal\WooPayments\WooPay\Service;
 
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CurrencyCode;
+use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentMethod;
 use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentType;
 use Automattic\WooCommerce\Internal\WooPayments\Core\Exceptions\Server\Request\ExtendRequestException;
 use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\CreateAndConfirmIntention;
@@ -21,6 +23,7 @@ use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\HttpInterface;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentTokens\SepaToken;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+use WC_Order;
 
 /**
  * WCPay\Core\Mode unit tests.
@@ -28,7 +31,7 @@ use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
 class CheckoutServiceTest extends WooPaymentsUnitTestCase {
 
 	/**
-	 * @var \Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request $request
+	 * @var CreateAndConfirmIntention $request
 	 */
 	private $request;
 
@@ -43,39 +46,57 @@ class CheckoutServiceTest extends WooPaymentsUnitTestCase {
 	private $checkout_service;
 
 	/**
-	 * @var array|null $original_gateway_map
+	 * @var array $original_gateway_map
 	 */
 	private $original_gateway_map;
+
+	/**
+	 * @var array
+	 */
+	private $original_express_checkout;
 
 	public function set_up() {
 		parent::set_up();
 
+		$this->original_gateway_map      = $this->get_payment_gateway_map();
+		$this->original_express_checkout = array_intersect_key( $_POST, [ 'express_payment_type' => true ] ); // phpcs:ignore WordPress.Security.NonceVerification
+		unset( $_POST['express_payment_type'] );
+
 		$this->checkout_service    = new CheckoutService();
 		$this->request             = new CreateAndConfirmIntention( $this->createMock( ApiClient::class ), $this->createMock( HttpInterface::class ) );
-		$this->payment_information = new PaymentInformation( 'pm_mock', wc_create_order(), PaymentType::SINGLE(), null, null, null, null, '', 'card' );
+		$this->payment_information = new PaymentInformation( 'pm_mock', new WC_Order(), PaymentType::SINGLE(), null, null, null, null, '', PaymentMethod::CARD );
 	}
 
 	public function tear_down() {
-		if ( null !== $this->original_gateway_map ) {
-			$this->set_payment_gateway_map( $this->original_gateway_map );
-		}
+		$this->set_payment_gateway_map( $this->original_gateway_map );
 		unset( $_POST['express_payment_type'] );
+		$_POST = array_replace( $_POST, $this->original_express_checkout ); // phpcs:ignore WordPress.Security.NonceVerification
 
 		parent::tear_down();
 	}
 
 	public function test_exception_will_throw_if_base_request_parameter_is_invalid() {
-		$this->expectException( ExtendRequestException::class );
-		$this->checkout_service->create_intention_request( new Generic( 'api', 'POST' ), $this->payment_information );
+		try {
+			$this->checkout_service->create_intention_request( new Generic( 'api', 'POST' ), $this->payment_information );
+			$this->fail( 'Expected the service to reject the incompatible base request.' );
+		} catch ( ExtendRequestException $e ) {
+			$this->assertSame( 'wcpay_core_extend_class_not_subclass', $e->get_error_code() );
+		}
 	}
+
 	public function test_exception_will_throw_if_create_intention_request_is_called_directly() {
-		$this->expectException( ExtendRequestException::class );
-		$this->checkout_service->create_intention_request( $this->request, $this->payment_information );
+		try {
+			$this->checkout_service->create_intention_request( $this->request, $this->payment_information );
+			$this->fail( 'Expected the service to refuse direct request extension.' );
+		} catch ( ExtendRequestException $e ) {
+			$this->assertSame( 'wcpay_core_extend_class_incorrectly', $e->get_error_code() );
+		}
 	}
+
 	public function test_is_platform_payment_method_will_return_if_saved_payment_method_is_used() {
 		$this->set_card_gateway_platform_checkout( true );
-		$this->payment_information = new PaymentInformation( 'pm_mock', wc_create_order(), PaymentType::SINGLE(), new SepaToken(), null, null, null, '', 'card' );
-		$this->assertFalse( $this->checkout_service->is_platform_payment_method( $this->payment_information ) );
+		$payment_information = new PaymentInformation( 'pm_mock', $this->payment_information->get_order(), PaymentType::SINGLE(), new SepaToken(), null, null, null, '', PaymentMethod::CARD );
+		$this->assertFalse( $this->checkout_service->is_platform_payment_method( $payment_information ) );
 	}
 	public function test_is_platform_payment_method_returns_false_when_gateway_does_not_use_platform_checkout() {
 		$this->set_card_gateway_platform_checkout( false );
@@ -91,63 +112,83 @@ class CheckoutServiceTest extends WooPaymentsUnitTestCase {
 		$this->assertFalse( $this->checkout_service->is_platform_payment_method( $this->payment_information ) );
 	}
 
-	public function test_create_intention_request_will_create_request() {
-		$this->request->set_amount( 1 );
-		$this->request->set_currency_code( 'usd' );
-		$this->request->set_payment_method( 'pm_1' );
-		$this->request->set_customer( 'cus_1' );
-		$this->request->set_metadata( [ 'order_number' => 1 ] );
-		$request = $this->request->apply_filters( 'wcpay_create_and_confirm_intent_request', $this->payment_information ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
-		$this->assertInstanceOf( WooPayCreateAndConfirmIntention::class, $request );
+	public function test_create_intention_request_for_merchant_account() {
+		$this->set_card_gateway_platform_checkout( false );
+
+		$this->assert_payment_intention_request( 'Merchant payment without saving', false, false, false );
 	}
 
-	public function test_create_intention_request_will_use_stripe_platform_on_checkout_page() {
-		// Simulate behavior that current request is platform payment.
-		$class = new class() extends CheckoutService
-		{
-			public function is_platform_payment_method( PaymentInformation $_unused_payment_information ) {
-				return true;
-			}
-		};
-		add_filter( 'test_create_intention_request_will_use_stripe_platform_on_checkout_page', [ $class, 'create_intention_request' ], 1, 3 );
-		$this->request->set_amount( 1 );
-		$this->request->set_currency_code( 'usd' );
-		$this->request->set_payment_method( 'pm_1' );
-		$this->request->set_customer( 'cus_1' );
-		$this->request->set_metadata( [ 'order_number' => 1 ] );
-		$request = $this->request->apply_filters( 'test_create_intention_request_will_use_stripe_platform_on_checkout_page', $this->payment_information ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
-		$this->assertInstanceOf( WooPayCreateAndConfirmIntention::class, $request );
-		$this->assertTrue( $request->get_param( 'is_platform_payment_method' ) );
-		remove_filter( 'test_create_intention_request_will_use_stripe_platform_on_checkout_page', [ $class, 'create_intention_request' ], 1 );
+	public function test_create_intention_request_for_platform_account() {
+		$this->set_card_gateway_platform_checkout( true );
+
+		$this->assert_payment_intention_request( 'Platform payment without saving', true, false, false );
+		$this->assert_payment_intention_request( 'Platform subscription without consent', true, true, false );
+		$this->assert_payment_intention_request( 'Platform payment with consent', true, false, true );
+		$this->assert_payment_intention_request( 'Platform subscription with consent', true, true, true );
 	}
 
-	public function test_create_and_confirm_setup_intention_request_will_create_request() {
-		$request = new CreateAndConfirmSetupIntention( $this->createMock( ApiClient::class ), $this->createMock( HttpInterface::class ) );
-		$request->set_customer( 'cus_1' );
-		$request->set_metadata( [ 'order_number' => 1 ] );
-		$request->set_payment_method( $this->payment_information->get_payment_method() );
-		$request = $request->apply_filters( 'wcpay_create_and_confirm_setup_intention_request', $this->payment_information, false, false ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
-		$this->assertInstanceOf( WooPayCreateAndConfirmSetupIntention::class, $request );
-	}
-	public function test_create_and_confirm_setup_intention_request_will_create_request_for_woopay() {
-		$request = new CreateAndConfirmSetupIntention( $this->createMock( ApiClient::class ), $this->createMock( HttpInterface::class ) );
+	private function assert_payment_intention_request( string $scenario, bool $platform_payment, bool $has_subscription, bool $save_payment_method_to_platform ): void {
+		$order = clone $this->payment_information->get_order();
+		if ( $has_subscription ) {
+			$order->update_meta_data( '_woopay_has_subscription', '1' );
+		}
 
-		$class = new class() extends CheckoutService
-		{
-			public function is_platform_payment_method( PaymentInformation $_unused_payment_information ) {
-				return true;
-			}
-		};
-		add_filter( 'test_create_and_confirm_setup_intention_request_will_create_request_for_woopay', [ $class, 'create_and_confirm_setup_intention_request' ], 1, 4 );
-		$request->set_customer( 'cus_1' );
-		$request->set_metadata( [ 'order_number' => 1 ] );
-		$request->set_payment_method( $this->payment_information->get_payment_method() );
-		$request = $request->apply_filters( 'test_create_and_confirm_setup_intention_request_will_create_request_for_woopay', $this->payment_information, true, true ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
-		$this->assertInstanceOf( WooPayCreateAndConfirmSetupIntention::class, $request );
-		$this->assertTrue( $request->get_param( 'is_platform_payment_method' ) );
-		$this->assertTrue( $request->get_param( 'save_payment_method_to_platform' ) );
-		$this->assertTrue( $request->get_param( 'save_in_platform_account' ) );
-		remove_filter( 'test_create_and_confirm_setup_intention_request_will_create_request_for_woopay', [ $class, 'create_and_confirm_setup_intention_request' ], 1 );
+		$payment_information = new PaymentInformation( 'pm_mock', $order, PaymentType::SINGLE(), null, null, null, null, '', PaymentMethod::CARD );
+		if ( $save_payment_method_to_platform ) {
+			$payment_information->must_save_payment_method_to_platform();
+		}
+
+		$base_request = clone $this->request;
+		$base_request->set_amount( 375 );
+		$base_request->set_currency_code( strtolower( CurrencyCode::UNITED_STATES_DOLLAR ) );
+		$base_request->set_payment_method( 'pm_outgoing' );
+		$base_request->set_customer( 'cus_1' );
+		$base_request->set_metadata( [ 'order_number' => 42 ] );
+
+		$request = $base_request->apply_filters( 'wcpay_create_and_confirm_intent_request', $payment_information ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
+
+		$this->assertInstanceOf( WooPayCreateAndConfirmIntention::class, $request, $scenario );
+		$this->assertSame( 375, $request->get_param( 'amount' ), $scenario );
+		$this->assertSame( 'usd', $request->get_param( 'currency' ), $scenario );
+		$this->assertSame( 'pm_outgoing', $request->get_param( 'payment_method' ), $scenario );
+		$this->assertSame( 'cus_1', $request->get_param( 'customer' ), $scenario );
+		$this->assertSame( [ 'order_number' => 42 ], $request->get_param( 'metadata' ), $scenario );
+		$this->assertSame( $platform_payment, $request->get_param( 'is_platform_payment_method' ), $scenario );
+		$this->assertSame( $has_subscription, $request->get_param( 'woopay_has_subscription' ), $scenario );
+		$this->assertSame( $save_payment_method_to_platform, $request->get_param( 'save_payment_method_to_platform' ), $scenario );
+	}
+
+	public function test_create_and_confirm_setup_intention_request_for_merchant_account() {
+		$this->set_card_gateway_platform_checkout( false );
+
+		$this->assert_setup_intention_request( 'Merchant setup without saving', false, false, false );
+		$this->assert_setup_intention_request( 'Merchant checkout saves the method to the platform', false, false, true );
+		$this->assert_setup_intention_request( 'My Account saves the setup in the platform account', false, true, false );
+	}
+
+	public function test_create_and_confirm_setup_intention_request_for_platform_account() {
+		$this->set_card_gateway_platform_checkout( true );
+
+		$this->assert_setup_intention_request( 'Platform setup with both save options', true, true, true );
+		$this->assert_setup_intention_request( 'Platform free-trial setup without WooPay saving', true, false, false );
+	}
+
+	private function assert_setup_intention_request( string $scenario, bool $platform_payment, bool $save_in_platform_account, bool $save_payment_method_to_platform ): void {
+		$payment_information = clone $this->payment_information;
+		$base_request        = new CreateAndConfirmSetupIntention( $this->createMock( ApiClient::class ), $this->createMock( HttpInterface::class ) );
+		$base_request->set_customer( 'cus_1' );
+		$base_request->set_metadata( [ 'order_number' => 42 ] );
+		$base_request->set_payment_method( $payment_information->get_payment_method() );
+
+		$request = $base_request->apply_filters( 'wcpay_create_and_confirm_setup_intention_request', $payment_information, $save_in_platform_account, $save_payment_method_to_platform ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
+
+		$this->assertInstanceOf( WooPayCreateAndConfirmSetupIntention::class, $request, $scenario );
+		$this->assertSame( 'cus_1', $request->get_param( 'customer' ), $scenario );
+		$this->assertSame( [ 'order_number' => 42 ], $request->get_param( 'metadata' ), $scenario );
+		$this->assertSame( 'pm_mock', $request->get_param( 'payment_method' ), $scenario );
+		$this->assertSame( $platform_payment, $request->get_param( 'is_platform_payment_method' ), $scenario );
+		$this->assertSame( $save_in_platform_account, $request->get_param( 'save_in_platform_account' ), $scenario );
+		$this->assertSame( $save_payment_method_to_platform, $request->get_param( 'save_payment_method_to_platform' ), $scenario );
 	}
 
 	/**
@@ -159,7 +200,6 @@ class CheckoutServiceTest extends WooPaymentsUnitTestCase {
 		$gateway = $this->createMock( Gateway::class );
 		$gateway->method( 'should_use_stripe_platform_on_checkout_page' )->willReturn( $should_use_platform );
 
-		$this->original_gateway_map = $this->get_payment_gateway_map();
-		$this->set_payment_gateway_map( array_merge( $this->original_gateway_map, [ 'card' => $gateway ] ) );
+		$this->set_payment_gateway_map( array_merge( $this->get_payment_gateway_map(), [ 'card' => $gateway ] ) );
 	}
 }

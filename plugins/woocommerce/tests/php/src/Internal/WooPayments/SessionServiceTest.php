@@ -18,8 +18,8 @@ use Automattic\WooCommerce\Internal\WooPayments\OrderSuccessPage;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
 use Automattic\WooCommerce\Internal\WooPayments\SessionService;
 use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
-use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\OrderHelper;
 use stdClass;
+use WC_Order;
 use WC_Session_Handler;
 use WC_Subscriptions;
 
@@ -110,7 +110,12 @@ class SessionServiceTest extends WooPaymentsUnitTestCase {
 		$user_id                       = self::factory()->user->create();
 		$this->migration_session_ids[] = (string) $user_id;
 
-		$paid_order = OrderHelper::create_order();
+		// Both orders belong to the same customer, separate from the logged-in user.
+		$order_customer_id = 1;
+
+		$paid_order = new WC_Order();
+		$paid_order->set_customer_id( $order_customer_id );
+		$paid_order->set_total( '50' );
 		$paid_order->set_status( OrderStatus::COMPLETED );
 		$paid_order->set_payment_method( 'woocommerce_payments' );
 		$paid_order->set_cart_hash( 'same_cart' );
@@ -156,7 +161,10 @@ class SessionServiceTest extends WooPaymentsUnitTestCase {
 		$gateway->method( 'get_return_url' )->willReturn( 'https://example.com/order-received/' );
 		$duplicate_service = new Duplicate_Payment_Prevention_Service();
 		$duplicate_service->init( $gateway, $this->createMock( OrderService::class ) );
-		$new_order = OrderHelper::create_order();
+		$new_order = new WC_Order();
+		$new_order->set_customer_id( $order_customer_id );
+		$new_order->set_total( '50' );
+		$new_order->set_status( OrderStatus::PENDING );
 		$new_order->set_cart_hash( 'same_cart' );
 		$new_order->save();
 		$new_order_id = $new_order->get_id();
