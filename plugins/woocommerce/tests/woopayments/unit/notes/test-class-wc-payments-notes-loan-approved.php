@@ -15,29 +15,29 @@ require_once WCPAY_ABSPATH . '../src/Internal/WooPayments/Notes/NoteLoanApproved
  */
 class WC_Payments_Notes_Loan_Approved_Test extends WCPAY_UnitTestCase {
 
-	public function set_up() {
-		parent::set_up();
-
-		if ( ! version_compare( WC_VERSION, '4.4.0', '>=' ) ) {
-			$this->markTestSkipped( 'The used WC components are not backward compatible' );
-		}
-	}
-
 	public function test_get_note_generates_content_with_formatted_price() {
-		NoteLoanApproved::set_loan_details(
-			[
-				'details' => [
-					'advance_amount'      => 1234567,
-					'advance_paid_out_at' => time(),
-					'currency'            => CurrencyCode::UNITED_STATES_DOLLAR,
-				],
-			]
-		);
+		$loan_info = new ReflectionProperty( NoteLoanApproved::class, 'loan_info' );
+		$loan_info->setAccessible( true );
+		$previous_loan_info = $loan_info->getValue();
 
-		$note = NoteLoanApproved::get_note();
+		try {
+			NoteLoanApproved::set_loan_details(
+				[
+					'details' => [
+						'advance_amount'      => 1234567,
+						'advance_paid_out_at' => 1700000000,
+						'currency'            => CurrencyCode::UNITED_STATES_DOLLAR,
+					],
+				]
+			);
+
+			$note = NoteLoanApproved::get_note();
+		} finally {
+			$loan_info->setValue( null, $previous_loan_info );
+		}
 
 		$this->assertInstanceOf( \Automattic\WooCommerce\Admin\Notes\Note::class, $note );
 		$this->assertStringContainsString( 'capital loan has been approved', $note->get_content() );
-		$this->assertEquals( 'wc-payments-notes-loan-approved', $note->get_name() );
+		$this->assertSame( 'wc-payments-notes-loan-approved', $note->get_name() );
 	}
 }

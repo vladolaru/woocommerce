@@ -30,24 +30,13 @@ class WC_Payments_Address_Provider_Test extends WCPAY_UnitTestCase {
 	 */
 	private $mock_account;
 
-	/**
-	 * Mock Database_Cache.
-	 *
-	 * @var MockObject|DatabaseCache
-	 */
-	private $mock_database_cache;
-
-	/**
-	 * System under test.
-	 *
-	 * @var AddressProvider
-	 */
-	private $provider;
+	private const CACHE_KEY = 'wcpay_address_autocomplete_jwt';
 
 	/**
 	 * Pre-test setup.
 	 */
 	public function set_up() {
+		$this->capture_option_cache( self::CACHE_KEY );
 		parent::set_up();
 
 		if ( ! class_exists( 'Automattic\\WooCommerce\\Internal\\AddressProvider\\AbstractAutomatticAddressProvider' ) ) {
@@ -56,209 +45,126 @@ class WC_Payments_Address_Provider_Test extends WCPAY_UnitTestCase {
 
 		require_once WCPAY_ABSPATH . '../src/Internal/WooPayments/AddressProvider.php';
 
-		$this->mock_api_client     = $this->createMock( ApiClient::class );
-		$this->mock_account        = $this->createMock( Account::class );
-		$this->mock_database_cache = $this->createMock( DatabaseCache::class );
+		$this->mock_api_client = $this->createMock( ApiClient::class );
+		$this->mock_account    = $this->createMock( Account::class );
 
-		$this->provider = new AddressProvider(
-			$this->mock_api_client,
-			$this->mock_account,
-			$this->mock_database_cache
-		);
+		$this->restore_captured_option_cache_on_tear_down();
+		( new DatabaseCache() )->delete( self::CACHE_KEY );
 	}
 
-	public function test_get_address_service_jwt_returns_token_when_stripe_connected() {
+	private function new_provider(): AddressProvider {
+		return new AddressProvider( $this->mock_api_client, $this->mock_account, new DatabaseCache() );
+	}
+
+	public function test_get_address_service_jwt_reuses_the_token_across_instances() {
+		// The true flag permits using a cached token if account data is temporarily unavailable.
 		$this->mock_account
+			->expects( $this->exactly( 2 ) )
 			->method( 'is_stripe_connected' )
+			->with( true )
 			->willReturn( true );
-
-		$this->mock_database_cache
-			->method( 'get_or_add' )
-			->willReturnCallback(
-				function ( $key, $generator ) {
-					return $generator();
-				}
-			);
-
 		$this->mock_api_client
+			->expects( $this->once() )
 			->method( 'get_address_autocomplete_token' )
 			->willReturn( [ 'token' => 'jwt_test_token' ] );
 
-		$result = $this->provider->get_address_service_jwt();
+		$first_provider = $this->new_provider();
+		$this->assertSame( 'jwt_test_token', $first_provider->get_address_service_jwt() );
 
-		$this->assertSame( 'jwt_test_token', $result );
+		// Read the persisted token in a fresh cache, even without the WordPress object-cache entry.
+		wp_cache_delete( self::CACHE_KEY, 'options' );
+		$second_provider = $this->new_provider();
+		$this->assertSame( 'jwt_test_token', $second_provider->get_address_service_jwt() );
 	}
 
-	public function test_get_address_service_jwt_returns_wp_error_when_not_stripe_connected() {
+	public function test_get_address_service_jwt_removes_cached_token_when_disconnected() {
+		( new DatabaseCache() )->add( self::CACHE_KEY, 'jwt_test_token' );
 		$this->mock_account
-			->expects( $this->once() )
+			->expects( $this->exactly( 2 ) )
 			->method( 'is_stripe_connected' )
 			->with( true )
 			->willReturn( false );
-
-		// Should not reach the cache at all.
-		$this->mock_database_cache
+		$this->mock_api_client
 			->expects( $this->never() )
-			->method( 'get_or_add' );
+			->method( 'get_address_autocomplete_token' );
 
-		// Should clear any previously cached token.
-		$this->mock_database_cache
-			->expects( $this->once() )
-			->method( 'delete' )
-			->with( DatabaseCache::ADDRESS_AUTOCOMPLETE_JWT_KEY );
+		$result = $this->new_provider()->get_address_service_jwt();
 
-		$result = $this->provider->get_address_service_jwt();
+		$this->assertInstanceOf( WP_Error::class, $result );
+		$this->assertSame( 'wcpay_address_service_error', $result->get_error_code() );
+		$this->assertFalse( get_option( self::CACHE_KEY ) );
 
+		// Once the warm token is deleted, disconnected requests must still avoid an API fetch.
+		$result = $this->new_provider()->get_address_service_jwt();
 		$this->assertInstanceOf( WP_Error::class, $result );
 		$this->assertSame( 'wcpay_address_service_error', $result->get_error_code() );
 	}
 
-	public function test_get_address_service_jwt_returns_wp_error_on_api_exception() {
+	public function test_get_address_service_jwt_retries_after_a_cached_api_failure() {
 		$this->mock_account
 			->method( 'is_stripe_connected' )
 			->willReturn( true );
-
-		$this->mock_database_cache
-			->method( 'get_or_add' )
-			->willReturnCallback(
-				function ( $key, $generator ) {
-					return $generator();
-				}
+		$this->mock_api_client
+			->expects( $this->exactly( 2 ) )
+			->method( 'get_address_autocomplete_token' )
+			->willReturnOnConsecutiveCalls(
+				$this->throwException( new Exception( 'API error' ) ),
+				[ 'token' => 'recovered_jwt' ]
 			);
 
-		$this->mock_api_client
-			->method( 'get_address_autocomplete_token' )
-			->willThrowException( new Exception( 'API error' ) );
+		$first = $this->new_provider()->get_address_service_jwt();
+		$this->assertInstanceOf( WP_Error::class, $first );
+		$this->assertSame( 'wcpay_address_service_error', $first->get_error_code() );
 
-		$result = $this->provider->get_address_service_jwt();
+		$cached = $this->new_provider()->get_address_service_jwt();
+		$this->assertInstanceOf( WP_Error::class, $cached );
+		$this->assertSame( 'wcpay_address_service_error', $cached->get_error_code() );
 
-		$this->assertInstanceOf( WP_Error::class, $result );
-		$this->assertSame( 'wcpay_address_service_error', $result->get_error_code() );
+		// Move the persisted response past the two-minute failure TTL while leaving
+		// it inside the twelve-hour TTL for a token that was fetched successfully.
+		$entry = get_option( self::CACHE_KEY );
+		$this->assertIsArray( $entry );
+		$entry['fetched'] = time() - 3 * MINUTE_IN_SECONDS;
+		update_option( self::CACHE_KEY, $entry );
+
+		$this->assertSame( 'recovered_jwt', $this->new_provider()->get_address_service_jwt() );
 	}
 
 	public function test_get_address_service_jwt_returns_wp_error_when_token_missing_from_response() {
 		$this->mock_account
 			->method( 'is_stripe_connected' )
 			->willReturn( true );
-
-		$this->mock_database_cache
-			->method( 'get_or_add' )
-			->willReturnCallback(
-				function ( $key, $generator ) {
-					return $generator();
-				}
-			);
-
 		$this->mock_api_client
+			->expects( $this->once() )
 			->method( 'get_address_autocomplete_token' )
 			->willReturn( [] );
 
-		$result = $this->provider->get_address_service_jwt();
+		$result = $this->new_provider()->get_address_service_jwt();
 
 		$this->assertInstanceOf( WP_Error::class, $result );
+		$this->assertSame( 'wcpay_address_service_error', $result->get_error_code() );
 	}
 
-	public function test_get_address_service_jwt_returns_cached_token() {
+	public function test_get_address_service_jwt_returns_wp_error_for_legacy_cached_invalid_token() {
+		update_option(
+			self::CACHE_KEY,
+			[
+				'data'    => 'INVALID_TOKEN',
+				'fetched' => time(),
+				'errored' => false,
+			],
+			false
+		);
 		$this->mock_account
 			->method( 'is_stripe_connected' )
 			->willReturn( true );
-
-		$this->mock_database_cache
-			->method( 'get_or_add' )
-			->willReturn( 'cached_jwt_token' );
-
-		// API client should not be called when cache is warm.
 		$this->mock_api_client
 			->expects( $this->never() )
 			->method( 'get_address_autocomplete_token' );
 
-		$result = $this->provider->get_address_service_jwt();
-
-		$this->assertSame( 'cached_jwt_token', $result );
-	}
-
-	public function test_get_address_service_jwt_returns_wp_error_when_cache_returns_null() {
-		$this->mock_account
-			->method( 'is_stripe_connected' )
-			->willReturn( true );
-
-		// When get_or_add returns null (e.g. after a failed fetch with no prior cached data),
-		// the method should return a WP_Error instead of null.
-		$this->mock_database_cache
-			->method( 'get_or_add' )
-			->willReturn( null );
-
-		$result = $this->provider->get_address_service_jwt();
+		$result = $this->new_provider()->get_address_service_jwt();
 
 		$this->assertInstanceOf( WP_Error::class, $result );
 		$this->assertSame( 'wcpay_address_service_error', $result->get_error_code() );
-	}
-
-	public function test_generator_returns_null_on_api_failure_for_cache_error_detection() {
-		// Verify the generator returns null (not INVALID_TOKEN) so that
-		// Database_Cache::get_or_add treats it as an error and uses a shorter TTL.
-		$this->mock_account
-			->method( 'is_stripe_connected' )
-			->willReturn( true );
-
-		$captured_generator = null;
-		$this->mock_database_cache
-			->method( 'get_or_add' )
-			->willReturnCallback(
-				function ( $key, $generator ) use ( &$captured_generator ) {
-					$captured_generator = $generator;
-					return $generator();
-				}
-			);
-
-		$this->mock_api_client
-			->method( 'get_address_autocomplete_token' )
-			->willThrowException( new Exception( 'API error' ) );
-
-		$this->provider->get_address_service_jwt();
-
-		// Call the generator directly to verify it returns null, not INVALID_TOKEN.
-		$this->assertNull( $captured_generator() );
-	}
-
-	public function test_get_address_service_jwt_returns_wp_error_for_legacy_cached_invalid_token() {
-		// Backward compat: a cached INVALID_TOKEN string from a pre-fix version
-		// should still be treated as an error.
-		$this->mock_account
-			->method( 'is_stripe_connected' )
-			->willReturn( true );
-
-		$this->mock_database_cache
-			->method( 'get_or_add' )
-			->willReturn( AddressProvider::INVALID_TOKEN );
-
-		$result = $this->provider->get_address_service_jwt();
-
-		$this->assertInstanceOf( WP_Error::class, $result );
-		$this->assertSame( 'wcpay_address_service_error', $result->get_error_code() );
-	}
-
-	public function test_get_address_service_jwt_passes_on_error_true_to_connection_check() {
-		// Asserts that get_address_service_jwt() calls is_stripe_connected() with
-		// on_error=true. That flag makes the connection check resolve to "connected"
-		// when account data is transiently unavailable, so a transient error proceeds
-		// to the cache rather than deleting a potentially valid cached token.
-		$this->mock_account
-			->expects( $this->once() )
-			->method( 'is_stripe_connected' )
-			->with( true )
-			->willReturn( true );
-
-		$this->mock_database_cache
-			->expects( $this->never() )
-			->method( 'delete' );
-
-		$this->mock_database_cache
-			->method( 'get_or_add' )
-			->willReturn( 'cached_jwt_token' );
-
-		$result = $this->provider->get_address_service_jwt();
-
-		$this->assertSame( 'cached_jwt_token', $result );
 	}
 }
