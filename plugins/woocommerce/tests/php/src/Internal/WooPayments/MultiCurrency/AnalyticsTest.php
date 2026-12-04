@@ -77,7 +77,6 @@ class AnalyticsTest extends WooPaymentsUnitTestCase {
 
 		$this->add_mock_order_with_meta();
 		$this->set_is_admin( true );
-		add_filter( 'woocommerce_is_rest_api_request', '__return_true' );
 		// Add manage_woocommerce capability to user.
 		$cb = $this->create_can_manage_woocommerce_cap_override( true );
 		add_filter( 'user_has_cap', $cb );
@@ -100,8 +99,14 @@ class AnalyticsTest extends WooPaymentsUnitTestCase {
 			->method( 'get_available_currencies' )
 			->willReturn( $this->get_mock_available_currencies() );
 
-		$this->analytics = new Analytics( $this->mock_multi_currency, $mock_settings );
-		$this->analytics->init_hooks();
+		$this->analytics        = new Analytics( $this->mock_multi_currency, $mock_settings );
+		$original_server        = $_SERVER;
+		$_SERVER['REQUEST_URI'] = '/' . rest_get_url_prefix() . '/wc-analytics/reports/products';
+		try {
+			$this->analytics->init_hooks();
+		} finally {
+			$_SERVER = $original_server;
+		}
 
 		$this->mock_localization_service = $this->createMock( MultiCurrencyLocalizationInterface::class );
 		$this->mock_localization_service->expects( $this->any() )
@@ -116,8 +121,6 @@ class AnalyticsTest extends WooPaymentsUnitTestCase {
 	 */
 	public function tear_down() {
 		$this->delete_mock_orders();
-
-		remove_filter( 'woocommerce_is_rest_api_request', '__return_true' );
 
 		parent::tear_down();
 	}
