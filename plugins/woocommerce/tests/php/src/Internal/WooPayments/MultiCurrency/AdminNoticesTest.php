@@ -37,8 +37,14 @@ class AdminNoticesTest extends WooPaymentsUnitTestCase {
 		update_option( 'wcpay_multi_currency_show_store_currency_changed_notice', $currencies );
 		$regex = '/The following currencies are set to manual rates and may need updates: Canadian dollar, Euro, Monopoly money/';
 
-		$this->admin_notices->admin_notices();
-		$this->expectOutputRegex( $regex );
+		$original_server        = $_SERVER;
+		$_SERVER['REQUEST_URI'] = '/wp-admin/admin.php?page=wc-settings';
+		try {
+			$this->admin_notices->admin_notices();
+			$this->expectOutputRegex( $regex );
+		} finally {
+			$_SERVER = $original_server;
+		}
 	}
 
 	public function test_admin_notices_hides_currency_changed_notice() {
