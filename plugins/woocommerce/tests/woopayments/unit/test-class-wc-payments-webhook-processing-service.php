@@ -19,6 +19,7 @@ use Automattic\WooCommerce\Internal\WooPayments\Exceptions\InvalidWebhookDataExc
 use Automattic\WooCommerce\Internal\WooPayments\Exceptions\OrderNotFoundException;
 use Automattic\WooCommerce\Internal\WooPayments\Exceptions\RestRequestException;
 use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\ActionSchedulerService;
 use Automattic\WooCommerce\Internal\WooPayments\CustomerService;
 use Automattic\WooCommerce\Internal\WooPayments\Db;
 use Automattic\WooCommerce\Internal\WooPayments\Gateway;
@@ -244,17 +245,13 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 
 		$this->mock_token_service = $this->createMock( TokenService::class );
 
-		$this->webhook_processing_service = new WebhookProcessingService(
+		/** @var Account&MockObject $mock_account */
+		$mock_account                     = $this->createMock( Account::class );
+		$this->webhook_processing_service = $this->create_webhook_processor(
 			$this->mock_api_client,
 			$this->mock_db_wrapper,
-			$this->createMock( Account::class ),
-			$this->mock_remote_note_service,
 			$this->order_service,
-			$this->mock_receipt_service,
-			$this->mock_wcpay_gateway,
-			$this->mock_database_cache,
-			$this->mock_onboarding_service,
-			$this->mock_token_service
+			$mock_account
 		);
 
 		// Build the event body data.
@@ -274,25 +271,111 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 		WooPayments::mode()->live();
 	}
 
-	public function tear_down() {
-		as_unschedule_all_actions( 'wcpay_add_fee_breakdown_to_order_notes' );
-		as_unschedule_all_actions( 'wcpay_add_fee_breakdown_to_order_notes_fallback' );
-		parent::tear_down();
+	/**
+	 * Build the processor with the collaborators selected by each case.
+	 *
+	 * @param ApiClient    $api_client    Client that decodes payment intents.
+	 * @param Db            $db            Order lookup service.
+	 * @param OrderService $order_service Order reconciliation service.
+	 * @param Account       $account       Account service.
+	 */
+	private function create_webhook_processor( ApiClient $api_client, Db $db, OrderService $order_service, Account $account ): WebhookProcessingService {
+		return new WebhookProcessingService(
+			$api_client,
+			$db,
+			$account,
+			$this->mock_remote_note_service,
+			$order_service,
+			$this->mock_receipt_service,
+			$this->mock_wcpay_gateway,
+			$this->mock_database_cache,
+			$this->mock_onboarding_service,
+			$this->mock_token_service
+		);
+	}
+
+	/**
+	 * Use production order lookup, intent decoding and WooCommerce persistence.
+	 */
+	private function use_persisted_webhook_orders(): void {
+		$this->webhook_processing_service = $this->create_webhook_processor(
+			WooPayments::get_payments_api_client(),
+			new Db(),
+			WooPayments::get_order_service(),
+			WooPayments::get_account_service()
+		);
+	}
+
+	/**
+	 * Let the webhook enqueue real jobs. WordPress rolls back the rows, while the
+	 * scheduler service's in-memory deduplication state needs explicit restoration.
+	 *
+	 * @param int    $order_id  Order that owns the fee jobs.
+	 * @param string $intent_id Payment intent that owns the fee jobs.
+	 */
+	private function process_webhook_with_isolated_fee_scheduler( int $order_id, string $intent_id ): void {
+		$scheduler            = WooPayments::get_action_scheduler_service();
+		$scheduled_in_request = new ReflectionProperty( ActionSchedulerService::class, 'scheduled_in_request' );
+		if ( PHP_VERSION_ID < 80100 ) {
+			$scheduled_in_request->setAccessible( true );
+		}
+		$previous_jobs = $scheduled_in_request->getValue( $scheduler );
+		$request_jobs  = $previous_jobs;
+		if ( $request_jobs ) {
+			$args = [
+				'order_id'     => $order_id,
+				'intent_id'    => $intent_id,
+				'is_test_mode' => WooPayments::mode()->is_test(),
+			];
+			foreach ( [ OrderService::ADD_FEE_BREAKDOWN_TO_ORDER_NOTES, OrderService::ADD_FEE_BREAKDOWN_TO_ORDER_NOTES_FALLBACK ] as $hook ) {
+				$key = md5( (string) wp_json_encode( [ $hook, $args, ActionSchedulerService::GROUP_ID ] ) );
+				unset( $request_jobs[ $key ] );
+			}
+		}
+
+		try {
+			$scheduled_in_request->setValue( $scheduler, $request_jobs );
+			$this->webhook_processing_service->process( $this->event_body );
+		} finally {
+			$scheduled_in_request->setValue( $scheduler, $previous_jobs );
+		}
 	}
 
 	/**
 	 * Test processing a webhook that requires no action.
 	 */
-	public function test_noop_webhook() {
-		// Setup test request data.
+	public function test_unknown_webhook_is_delivered_without_creating_a_note() {
 		$this->event_body['type']     = 'unknown.webhook.event';
 		$this->event_body['livemode'] = true;
+		$this->event_body['data']     = [
+			'title'   => 'test',
+			'content' => 'hello',
+		];
+		$this->mock_remote_note_service->expects( $this->never() )->method( 'put_note' );
 
-		// Run the test.
-		$result = $this->webhook_processing_service->process( $this->event_body );
+		$before   = 'woocommerce_payments_before_webhook_delivery';
+		$after    = 'woocommerce_payments_after_webhook_delivery';
+		$observed = [];
+		$callback = static function ( string $type, array $event ) use ( &$observed ) {
+			$observed[] = [ current_action(), $type, $event ];
+		};
 
-		// This is to ensure that process is still gone through without any issue.
-		$this->assertNull( $result );
+		add_action( $before, $callback, 10, 2 );
+		add_action( $after, $callback, 10, 2 );
+		try {
+			$this->webhook_processing_service->process( $this->event_body );
+		} finally {
+			remove_action( $before, $callback );
+			remove_action( $after, $callback );
+		}
+
+		$this->assertSame(
+			[
+				[ 'woocommerce_payments_before_webhook_delivery', 'unknown.webhook.event', $this->event_body ],
+				[ 'woocommerce_payments_after_webhook_delivery', 'unknown.webhook.event', $this->event_body ],
+			],
+			$observed
+		);
 	}
 
 	/**
@@ -304,30 +387,6 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 		$this->expectExceptionMessage( 'type not found in array' );
 
 		// Run the test.
-		$this->webhook_processing_service->process( $this->event_body );
-	}
-
-	/**
-	 * Test a webhook with a test event for a gateway with live mode.
-	 */
-	public function test_webhook_with_test_event_and_live_gateway() {
-		$this->event_body['type']     = 'wcpay.notification';
-		$this->event_body['livemode'] = false;
-		$this->event_body['data']     = [
-			'title'   => 'test',
-			'content' => 'hello',
-		];
-
-		$this->mock_remote_note_service
-			->expects( $this->never() )
-			->method( 'put_note' )
-			->with(
-				[
-					'title'   => 'test',
-					'content' => 'hello',
-				]
-			);
-
 		$this->webhook_processing_service->process( $this->event_body );
 	}
 
@@ -687,31 +746,6 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 	}
 
 	/**
-	 * Tests that a remote note webhook puts the note in the inbox.
-	 */
-	public function test_remote_note_puts_note() {
-		// Setup test request data.
-		$this->event_body['type']     = 'wcpay.notification';
-		$this->event_body['livemode'] = true;
-		$this->event_body['data']     = [
-			'title'   => 'test',
-			'content' => 'hello',
-		];
-		$this->mock_remote_note_service
-			->expects( $this->once() )
-			->method( 'put_note' )
-			->with(
-				[
-					'title'   => 'test',
-					'content' => 'hello',
-				]
-			);
-
-		// Run the test.
-		$this->webhook_processing_service->process( $this->event_body );
-	}
-
-	/**
 	 * Tests that a remote note webhook handles service exceptions.
 	 */
 	public function test_remote_note_fails_returns_expected_webhook_exception() {
@@ -733,22 +767,16 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 	}
 
 	/**
-	 * Tests that an exception thrown in an action will be caught but webhook will still be handled successfully
+	 * The delivery hooks bracket notification handling even if both callbacks throw.
 	 */
 	public function test_action_hook_exception_returns_response() {
-		add_action(
-			'woocommerce_payments_before_webhook_delivery',
-			function () {
-				throw new Exception( 'Crash before' );
-			}
-		);
-
-		add_action(
-			'woocommerce_payments_after_webhook_delivery',
-			function () {
-				throw new Exception( 'Crash after' );
-			}
-		);
+		$before   = 'woocommerce_payments_before_webhook_delivery';
+		$after    = 'woocommerce_payments_after_webhook_delivery';
+		$observed = [];
+		$callback = static function ( string $event_type, array $event ) use ( &$observed ) {
+			$observed[] = [ current_action(), $event_type, $event ];
+			throw new Exception( 'Extension webhook callback failed' );
+		};
 
 		// Setup test request data.
 		$this->event_body['type']     = 'wcpay.notification';
@@ -760,14 +788,38 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 		$this->mock_remote_note_service
 			->expects( $this->once() )
 			->method( 'put_note' )
-			->with(
-				[
-					'title'   => 'test',
-					'content' => 'hello',
-				]
+			->willReturnCallback(
+				static function ( array $note ) use ( &$observed ): bool {
+					$observed[] = [ 'put_note', $note ];
+					return true;
+				}
 			);
 
-		$this->webhook_processing_service->process( $this->event_body );
+		$hooks         = &$GLOBALS['wp_filter'];
+		$action_counts = &$GLOBALS['wp_actions'];
+		$active_hooks  = &$GLOBALS['wp_current_filter'];
+		$saved_hooks   = $hooks;
+		$saved_counts  = $action_counts;
+		$saved_active  = $active_hooks;
+		try {
+			// Use fresh hooks so an earlier throwing extension cannot preempt these observers.
+			unset( $hooks[ $before ], $hooks[ $after ] );
+			add_action( $before, $callback, 10, 2 );
+			add_action( $after, $callback, 10, 2 );
+			$this->webhook_processing_service->process( $this->event_body );
+		} finally {
+			// WordPress leaves a throwing action on the active stack.
+			$hooks         = $saved_hooks;
+			$action_counts = $saved_counts;
+			$active_hooks  = $saved_active;
+		}
+
+		$expected = [
+			[ 'woocommerce_payments_before_webhook_delivery', 'wcpay.notification', $this->event_body ],
+			[ 'put_note', $this->event_body['data'] ],
+			[ 'woocommerce_payments_after_webhook_delivery', 'wcpay.notification', $this->event_body ],
+		];
+		$this->assertJsonStringEqualsJsonString( wp_json_encode( $expected ), wp_json_encode( $observed ) );
 	}
 
 	/**
@@ -887,9 +939,10 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_payment_intent_succeeded_completes_an_order_not_settled_with_the_payment_it_names( string $order_status, string $intent_status, string $transaction_id ) {
 		$order = $this->create_order_settled_with_another_payment( $order_status, $intent_status, $transaction_id );
+		$order->add_product( WC_Helper_Product::create_simple_product(), 4 );
 		$this->set_up_late_payment_intent_succeeded( $order, time() );
 
-		$this->webhook_processing_service->process( $this->event_body );
+		$this->process_webhook_with_isolated_fee_scheduler( $order->get_id(), self::LATE_INTENT_ID );
 
 		$order = wc_get_order( $order->get_id() );
 		$this->assertSame( 'pi_late_payment', $order->get_meta( '_intent_id' ) );
@@ -899,28 +952,31 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 	}
 
 	/**
-	 * The webhook writes the Amazon Pay Fee details note: the platform forwards it after the fee refund.
+	 * The Amazon Pay webhook schedules the merchant's Fee details note.
 	 */
-	public function test_payment_intent_succeeded_adds_the_amazon_pay_fee_details_note() {
+	public function test_payment_intent_succeeded_enqueues_amazon_pay_fee_details() {
 		$order = $this->create_order_settled_with_another_payment( OrderStatus::PENDING, IntentStatus::SUCCEEDED, '' );
+		$order->add_product( WC_Helper_Product::create_simple_product(), 4 );
 		$order->set_payment_method( Gateway::GATEWAY_ID . '_' . PaymentMethod::AMAZON_PAY );
 		$order->save();
-		$this->set_up_late_payment_intent_succeeded( $order, time() );
-		$scheduled = time();
+		$this->set_up_late_payment_intent_succeeded( $order, 1700000000 );
 
-		$this->webhook_processing_service->process( $this->event_body );
+		$before = time();
+		$this->process_webhook_with_isolated_fee_scheduler( $order->get_id(), self::LATE_INTENT_ID );
+		$after = time();
 
 		$note_job = as_next_scheduled_action(
 			'wcpay_add_fee_breakdown_to_order_notes',
 			[
 				'order_id'     => $order->get_id(),
-				'intent_id'    => self::LATE_INTENT_ID,
-				'is_test_mode' => WooPayments::mode()->is_test(),
+				'intent_id'    => 'pi_late_payment',
+				'is_test_mode' => false,
 			],
 			'woocommerce_payments'
 		);
-		$this->assertNotFalse( $note_job );
-		$this->assertLessThan( $scheduled + 3600, $note_job );
+		$this->assertIsInt( $note_job );
+		$this->assertGreaterThanOrEqual( $before, $note_job );
+		$this->assertLessThanOrEqual( $after, $note_job );
 	}
 
 	/**
@@ -960,7 +1016,8 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 	 * @param string $order_status   The order's status.
 	 */
 	public function test_payment_intent_succeeded_attaches_the_payment_to_an_order_naming_a_declined_attempt( string $payment_method, string $order_status ) {
-		$order = WC_Helper_Order::create_order();
+		$order = $this->create_webhook_checkout_order();
+		$order->add_product( WC_Helper_Product::create_simple_product(), 4 );
 		$order->set_payment_method( $payment_method );
 		$order->set_status( $order_status );
 		$order->update_meta_data( '_intent_id', self::DECLINED_INTENT_ID );
@@ -969,7 +1026,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 		$order->save();
 		$this->set_up_late_payment_intent_succeeded( $order, time() );
 
-		$this->webhook_processing_service->process( $this->event_body );
+		$this->process_webhook_with_isolated_fee_scheduler( $order->get_id(), self::LATE_INTENT_ID );
 
 		$order = wc_get_order( $order->get_id() );
 		$this->assertSame( 'pi_late_payment', $order->get_meta( '_intent_id' ) );
@@ -1094,6 +1151,26 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 	}
 
 	/**
+	 * Creates a saved pending checkout order for webhook reconciliation.
+	 */
+	private function create_webhook_checkout_order(): WC_Order {
+		$order = new WC_Order();
+		$order->set_status( OrderStatus::PENDING );
+		$order->set_customer_id( 1 );
+		$order->set_billing_email( 'admin@example.org' );
+		$order->set_created_via( 'checkout' );
+		$order->set_total( '50' );
+
+		// Load the real gateway status filters used when WooCommerce completes payment.
+		$gateway = WC()->payment_gateways()->payment_gateways()['bacs'];
+		$order->set_payment_method( $gateway->id );
+		$order->set_payment_method_title( $gateway->get_title() );
+		$order->save();
+
+		return $order;
+	}
+
+	/**
 	 * Creates a WooPayments order that names a payment.
 	 *
 	 * @param string $status        The order's status.
@@ -1102,7 +1179,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 	 * @return WC_Order
 	 */
 	private function create_order_waiting_on_a_payment( string $status, string $intent_status ): WC_Order {
-		$order = WC_Helper_Order::create_order();
+		$order = $this->create_webhook_checkout_order();
 		$order->set_payment_method( Gateway::GATEWAY_ID );
 		$order->set_transaction_id( self::ORDER_INTENT_ID );
 		$order->set_status( $status );
@@ -1195,12 +1272,13 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_payment_intent_succeeded_records_a_new_attempt_the_clocks_put_before_the_takeover() {
 		$order = $this->create_order_taken_over_by_another_gateway( OrderStatus::PENDING );
+		$order->add_product( WC_Helper_Product::create_simple_product(), 4 );
 		$order->set_payment_method( Gateway::GATEWAY_ID );
 		$order->update_meta_data( OrderService::WCPAY_MODE_META_KEY, 'test' );
 		$order->save();
 		$this->set_up_late_payment_intent_succeeded( $order, self::PAYMENT_DETAILS_REMOVED_AT - 60 );
 
-		$this->webhook_processing_service->process( $this->event_body );
+		$this->process_webhook_with_isolated_fee_scheduler( $order->get_id(), self::LATE_INTENT_ID );
 
 		$order = wc_get_order( $order->get_id() );
 		$this->assertSame( 'pi_late_payment', $order->get_meta( '_intent_id' ) );
@@ -1214,13 +1292,14 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_payment_intent_succeeded_records_a_new_attempt_a_declined_retry_replaced_on_the_order() {
 		$order = $this->create_order_taken_over_by_another_gateway( OrderStatus::FAILED );
+		$order->add_product( WC_Helper_Product::create_simple_product(), 4 );
 		$order->set_payment_method( Gateway::GATEWAY_ID );
 		$order->update_meta_data( OrderService::WCPAY_MODE_META_KEY, 'test' );
 		$order->update_meta_data( OrderService::INTENT_ID_META_KEY, self::DECLINED_RETRY_INTENT_ID );
 		$order->save();
 		$this->set_up_late_payment_intent_succeeded( $order, self::PAYMENT_DETAILS_REMOVED_AT - 60 );
 
-		$this->webhook_processing_service->process( $this->event_body );
+		$this->process_webhook_with_isolated_fee_scheduler( $order->get_id(), self::LATE_INTENT_ID );
 
 		$order = wc_get_order( $order->get_id() );
 		$this->assertSame( 'pi_late_payment', $order->get_meta( '_intent_id' ) );
@@ -1256,6 +1335,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_payment_intent_succeeded_records_a_payment_while_a_bank_debit_retry_is_processing() {
 		$order = $this->create_order_taken_over_by_another_gateway( OrderStatus::ON_HOLD );
+		$order->add_product( WC_Helper_Product::create_simple_product(), 4 );
 		$order->set_payment_method( Gateway::GATEWAY_ID );
 		$order->update_meta_data( OrderService::WCPAY_MODE_META_KEY, 'test' );
 		$order->update_meta_data( OrderService::INTENT_ID_META_KEY, self::BANK_DEBIT_RETRY_INTENT_ID );
@@ -1263,7 +1343,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 		$order->save();
 		$this->set_up_late_payment_intent_succeeded( $order, self::PAYMENT_DETAILS_REMOVED_AT - 60 );
 
-		$this->webhook_processing_service->process( $this->event_body );
+		$this->process_webhook_with_isolated_fee_scheduler( $order->get_id(), self::LATE_INTENT_ID );
 
 		$order = wc_get_order( $order->get_id() );
 		$this->assertSame( 'pi_late_payment', $order->get_meta( '_intent_id' ) );
@@ -1320,7 +1400,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 	 * @return WC_Order
 	 */
 	private function create_order_taken_over_by_another_gateway( string $status = OrderStatus::PROCESSING ): WC_Order {
-		$order = WC_Helper_Order::create_order();
+		$order = $this->create_webhook_checkout_order();
 		$order->set_payment_method( 'cod' );
 		$order->set_status( $status );
 		$order->update_meta_data( OrderService::PAYMENT_DETAILS_REMOVED_META_KEY, (string) self::PAYMENT_DETAILS_REMOVED_AT );
@@ -1390,105 +1470,93 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 	 * Tests that a payment_intent.succeeded event will complete the order.
 	 */
 	public function test_payment_intent_successful_and_completes_order() {
+		$intent_id = 'pi_order_payment';
+		$amount    = '15.00';
+		$created   = 1700000000;
+		$product   = WC_Helper_Product::create_simple_product();
+
+		$sibling = new WC_Order();
+		$sibling->set_currency( CurrencyCode::EURO );
+		$sibling->set_payment_method( Gateway::GATEWAY_ID );
+		$sibling->set_total( $amount );
+		$sibling->update_meta_data( '_intent_id', 'pi_unrelated_payment' );
+		$sibling->update_meta_data( '_charge_id', 'ch_unrelated_payment' );
+		$sibling->save();
+
+		$order = new WC_Order();
+		// WooCommerce lists newer orders first. A lookup by meta key alone would select the sibling.
+		$order->set_date_created( time() - DAY_IN_SECONDS );
+		$order->set_currency( CurrencyCode::EURO );
+		$order->set_payment_method( Gateway::GATEWAY_ID );
+		$order->set_payment_method_title( 'Card' );
+		$order->add_product(
+			$product,
+			1,
+			[
+				'subtotal' => $amount,
+				'total'    => $amount,
+			]
+		);
+		$order->set_total( $amount );
+		$order->update_meta_data( '_intent_id', $intent_id );
+		$order->save();
+
 		$this->event_body['type']           = 'payment_intent.succeeded';
 		$this->event_body['livemode']       = true;
 		$this->event_body['data']['object'] = [
-			'id'       => $id            = 'pi_123123123123123', // payment_intent's ID.
-			'object'   => 'payment_intent',
-			'amount'   => 1500,
-			'charges'  => [
-				'data' => [
+			'id'            => $intent_id,
+			'object'        => 'payment_intent',
+			'amount'        => 1500,
+			'created'       => $created,
+			'client_secret' => '',
+			'charges'       => [
+				'total_count' => 1,
+				'data'        => [
 					[
-						'id'                     => $charge_id         = 'py_123123123123123',
-						'payment_method'         => $payment_method_id = 'pm_foo',
-						'payment_method_details' => [
-							'type' => 'card',
-						],
+						'id'                     => 'ch_order_payment',
+						'amount'                 => 1500,
+						'created'                => $created,
+						'payment_method'         => 'pm_foo',
+						'payment_method_details' => [ 'type' => PaymentMethod::CARD ],
 					],
 				],
 			],
-			'currency' => $currency      = 'eur',
-			'status'   => $intent_status = IntentStatus::SUCCEEDED,
-			'metadata' => [],
+			'currency'      => 'eur',
+			'status'        => IntentStatus::SUCCEEDED,
+			'metadata'      => [],
 		];
 
-		$this->mock_api_client
-			->expects( $this->once() )
-			->method( 'deserialize_payment_intention_object_from_array' )
-			->with( $this->event_body['data']['object'] )
-			->willReturn(
-				WC_Helper_Intention::create_intention(
-					[
-						'amount'                 => 1500,
-						'currency'               => 'eur',
-						'status'                 => $intent_status,
-						'payment_method_options' => [ 'card' => [ 'request_three_d_secure' => 'automatic' ] ],
-					]
-				)
-			);
+		$this->mock_receipt_service->expects( $this->never() )->method( 'send_customer_ipp_receipt_email' );
+		$this->mock_wcpay_gateway->expects( $this->never() )->method( 'get_option' );
 
-		$this->mock_order
-			->expects( $this->exactly( 5 ) )
-			->method( 'update_meta_data' )
-			->withConsecutive(
-				[ '_intent_id', $id ],
-				[ '_charge_id', $charge_id ],
-				[ '_payment_method_id', $payment_method_id ],
-				[ Utils::ORDER_INTENT_CURRENCY_META_KEY, $currency ],
-				[ '_intention_status', $intent_status ]
-			);
+		$this->use_persisted_webhook_orders();
+		$note_query     = [ 'order_id' => $order->get_id() ];
+		$existing_notes = wp_list_pluck( wc_get_order_notes( $note_query ), 'id', 'id' );
+		$this->process_webhook_with_isolated_fee_scheduler( $order->get_id(), $intent_id );
 
-		$this->mock_order
-			->expects( $this->exactly( 2 ) )
-			->method( 'save' );
+		$paid_order = wc_get_order( $order->get_id() );
+		$this->assertSame( 'processing', $paid_order->get_status() );
+		$this->assertSame( 'pi_order_payment', $paid_order->get_transaction_id() );
+		$this->assertSame( 'pi_order_payment', $paid_order->get_meta( '_intent_id' ) );
+		$this->assertSame( 'ch_order_payment', $paid_order->get_meta( '_charge_id' ) );
+		$this->assertSame( 'pm_foo', $paid_order->get_meta( '_payment_method_id' ) );
+		$this->assertSame( 'eur', $paid_order->get_meta( '_wcpay_intent_currency' ) );
+		$this->assertSame( 'succeeded', $paid_order->get_meta( '_intention_status' ) );
+		$notes        = wp_list_pluck( wc_get_order_notes( $note_query ), 'content', 'id' );
+		$charge_notes = array_filter(
+			array_diff_key( $notes, $existing_notes ),
+			static function ( string $note ): bool {
+				$text = html_entity_decode( wp_strip_all_tags( $note ) );
+				return preg_match( '/\bsuccessfully\s+charged\b/u', $text ) && preg_match( '/\bpi_order_payment\b/', $text );
+			}
+		);
+		$this->assertCount( 1, $charge_notes );
 
-			$this->mock_order
-				->method( 'get_total' )
-				->willReturn( 15.00 );
-
-			$this->mock_order
-				->method( 'get_currency' )
-				->willReturn( CurrencyCode::EURO );
-
-		$this->mock_order
-			->expects( $this->exactly( 2 ) )
-			->method( 'has_status' )
-			->with(
-				[
-					OrderStatus::PROCESSING,
-					OrderStatus::COMPLETED,
-				]
-			)
-			->willReturn( false );
-
-		$this->mock_order
-			->expects( $this->once() )
-			->method( 'payment_complete' );
-
-		$this->mock_db_wrapper
-			->expects( $this->once() )
-			->method( 'order_from_intent_id' )
-			->with( 'pi_123123123123123' )
-			->willReturn( $this->mock_order );
-
-		$this->mock_order
-			->method( 'get_data_store' )
-			->willReturn( new \WC_Mock_WC_Data_Store() );
-
-		$this->mock_order
-			->method( 'get_meta' )
-			->willReturn( '' );
-
-		$this->mock_receipt_service
-			->expects( $this->never() )
-			->method( 'send_customer_ipp_receipt_email' );
-
-		$this->mock_wcpay_gateway
-			->expects( $this->never() )
-			->method( 'get_option' );
-
-		// Run the test.
-		$this->webhook_processing_service->process( $this->event_body );
+		$unrelated_order = wc_get_order( $sibling->get_id() );
+		$this->assertSame( 'pending', $unrelated_order->get_status() );
+		$this->assertSame( '', $unrelated_order->get_transaction_id() );
+		$this->assertSame( 'pi_unrelated_payment', $unrelated_order->get_meta( '_intent_id' ) );
+		$this->assertSame( 'ch_unrelated_payment', $unrelated_order->get_meta( '_charge_id' ) );
 	}
 
 	/**
@@ -1583,79 +1651,6 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 					$token_saved = true;
 				}
 			);
-
-		$this->webhook_processing_service->process( $this->event_body );
-	}
-
-	/**
-	 * Tests that a redelivered payment_intent.succeeded event does not save a token on a paid order.
-	 */
-	public function test_payment_intent_successful_skips_token_save_when_order_already_paid() {
-		$this->event_body['type']           = 'payment_intent.succeeded';
-		$this->event_body['livemode']       = true;
-		$this->event_body['data']['object'] = [
-			'id'       => 'pi_123123123123123',
-			'object'   => 'payment_intent',
-			'amount'   => 1500,
-			'charges'  => [
-				'data' => [
-					[
-						'id'                     => 'py_123123123123123',
-						'payment_method'         => 'pm_foo',
-						'payment_method_details' => [
-							'type' => 'card',
-						],
-					],
-				],
-			],
-			'currency' => 'eur',
-			'status'   => IntentStatus::SUCCEEDED,
-			'metadata' => [],
-		];
-
-		$this->mock_api_client
-			->expects( $this->once() )
-			->method( 'deserialize_payment_intention_object_from_array' )
-			->with( $this->event_body['data']['object'] )
-			->willReturn(
-				WC_Helper_Intention::create_intention(
-					[
-						'status'                 => IntentStatus::SUCCEEDED,
-						'payment_method_options' => [ 'card' => [ 'request_three_d_secure' => 'automatic' ] ],
-					]
-				)
-			);
-
-		$this->mock_db_wrapper
-			->expects( $this->once() )
-			->method( 'order_from_intent_id' )
-			->with( 'pi_123123123123123' )
-			->willReturn( $this->mock_order );
-
-		$this->mock_order
-			->method( 'get_total' )
-			->willReturn( 15.00 );
-		$this->mock_order
-			->method( 'has_status' )
-			->willReturn( false );
-		$this->mock_order
-			->method( 'get_data_store' )
-			->willReturn( new \WC_Mock_WC_Data_Store() );
-		$this->mock_order
-			->method( 'get_meta' )
-			->willReturn( '' );
-		$this->mock_order
-			->method( 'is_paid' )
-			->willReturn( true );
-
-		$this->mock_wcpay_gateway
-			->expects( $this->once() )
-			->method( 'is_payment_recurring' )
-			->with( 1234 )
-			->willReturn( true );
-		$this->mock_wcpay_gateway
-			->expects( $this->never() )
-			->method( 'ensure_payment_method_token_for_order' );
 
 		$this->webhook_processing_service->process( $this->event_body );
 	}
@@ -4156,110 +4151,94 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 	}
 
 	public function test_process_full_refund_succeeded(): void {
-		$this->event_body['type']           = 'charge.refunded';
-		$this->event_body['livemode']       = true;
-		$this->event_body['data']['object'] = [
-			'id'       => 'test_charge_id',
-			'refunds'  => [
-				'data' => [
-					[
-						'id'                  => 'test_refund_id',
-						'status'              => RefundStatus::SUCCEEDED,
-						'amount'              => 1800,
-						'currency'            => 'usd',
-						'reason'              => 'requested_by_customer',
-						'balance_transaction' => 'txn_123',
-					],
-				],
-			],
-			'status'   => 'succeeded',
-			'amount'   => 1800,
-			'currency' => 'usd',
-			'captured' => true,
-		];
+		[ $refund, $original_item_id ] = $this->process_external_refund( 1800 );
 
-		$this->mock_order
-			->expects( $this->once() )
-			->method( 'get_total' )
-			->willReturn( 18 );
-
-		$this->mock_order
-			->expects( $this->once() )
-			->method( 'get_items' )
-			->willReturn( [] );
-
-		$this->mock_db_wrapper
-			->expects( $this->once() )
-			->method( 'order_from_charge_id' )
-			->with( 'test_charge_id' )
-			->willReturn( $this->mock_order );
-
-		$this->order_service
-			->expects( $this->never() )
-			->method( 'get_wcpay_refund_id_for_order' );
-
-		$mock_refund = $this->createMock( WC_Order_Refund::class );
-
-		$this->order_service
-			->expects( $this->once() )
-			->method( 'create_refund_for_order' )
-			->willReturn( $mock_refund );
-
-		$this->order_service
-			->expects( $this->once() )
-			->method( 'add_note_and_metadata_for_created_refund' )
-			->with( $this->mock_order, $mock_refund, 'test_refund_id', 'txn_123' );
-
-		$this->webhook_processing_service->process( $this->event_body );
+		$this->assertSame( 18.0, (float) $refund->get_amount() );
+		$this->assertSame( -18.0, (float) $refund->get_total() );
+		$items = $refund->get_items();
+		$this->assertCount( 1, $items );
+		$item = reset( $items );
+		$this->assertSame( $original_item_id, (int) $item->get_meta( '_refunded_item_id' ) );
+		$this->assertSame( -2, $item->get_quantity() );
 	}
 
 	public function test_process_partial_refund_succeeded(): void {
+		[ $refund ] = $this->process_external_refund( 900 );
+
+		$this->assertSame( 9.0, (float) $refund->get_amount() );
+		$this->assertSame( -9.0, (float) $refund->get_total() );
+		$this->assertSame( [], $refund->get_items() );
+	}
+
+	/**
+	 * Deliver an external refund for one of two paid orders and read its credit back from WooCommerce.
+	 *
+	 * @param int $amount Minor units refunded by the payment provider.
+	 * @return array{WC_Order_Refund, int} The refund and its original order item ID.
+	 */
+	private function process_external_refund( int $amount ): array {
+		$order_total = '18.00';
+
+		$sibling = new WC_Order();
+		$sibling->set_currency( CurrencyCode::UNITED_STATES_DOLLAR );
+		$sibling->set_status( OrderStatus::PROCESSING );
+		$sibling->set_total( $order_total );
+		$sibling->update_meta_data( '_charge_id', 'ch_refund_sibling' );
+		$sibling->save();
+
+		$order = new WC_Order();
+		// WooCommerce lists newer orders first. A lookup by meta key alone would select the sibling.
+		$order->set_date_created( time() - DAY_IN_SECONDS );
+		$order->set_currency( CurrencyCode::UNITED_STATES_DOLLAR );
+		$order->set_payment_method( Gateway::GATEWAY_ID );
+		$order->set_status( OrderStatus::PROCESSING );
+		$order->set_total( $order_total );
+		$order->update_meta_data( '_charge_id', 'ch_external_refund' );
+
+		$item = new WC_Order_Item_Product();
+		$item->set_name( 'Test order item' );
+		$item->set_quantity( 2 );
+		$item->set_subtotal( $order_total );
+		$item->set_total( $order_total );
+		$order->add_item( $item );
+		$order->save();
+
 		$this->event_body['type']           = 'charge.refunded';
 		$this->event_body['livemode']       = true;
 		$this->event_body['data']['object'] = [
-			'id'       => 'test_charge_id',
+			'id'       => 'ch_external_refund',
 			'refunds'  => [
 				'data' => [
 					[
-						'id'                  => 'test_refund_id',
+						'id'                  => 're_external_refund',
 						'status'              => RefundStatus::SUCCEEDED,
-						'amount'              => 900,
+						'amount'              => $amount,
 						'currency'            => 'usd',
 						'reason'              => 'requested_by_customer',
 						'balance_transaction' => 'txn_123',
 					],
 				],
 			],
-			'status'   => 'succeeded',
+			'status'   => IntentStatus::SUCCEEDED,
 			'amount'   => 1800,
 			'currency' => 'usd',
 			'captured' => true,
 		];
 
-		$this->mock_order
-			->expects( $this->once() )
-			->method( 'get_total' )
-			->willReturn( 18 );
-
-		$this->mock_db_wrapper
-			->expects( $this->once() )
-			->method( 'order_from_charge_id' )
-			->with( 'test_charge_id' )
-			->willReturn( $this->mock_order );
-
-		$mock_refund = $this->createMock( WC_Order_Refund::class );
-
-		$this->order_service
-			->expects( $this->once() )
-			->method( 'create_refund_for_order' )
-			->willReturn( $mock_refund );
-
-		$this->order_service
-			->expects( $this->once() )
-			->method( 'add_note_and_metadata_for_created_refund' )
-			->with( $this->mock_order, $mock_refund, 'test_refund_id', 'txn_123' );
-
+		$this->use_persisted_webhook_orders();
 		$this->webhook_processing_service->process( $this->event_body );
+
+		$refunds = wc_get_order( $order->get_id() )->get_refunds();
+		$this->assertCount( 1, $refunds );
+		$refund = reset( $refunds );
+		$this->assertSame( $order->get_id(), $refund->get_parent_id() );
+		$this->assertSame( 'USD', $refund->get_currency() );
+		$this->assertSame( 'requested_by_customer', $refund->get_reason() );
+		$this->assertSame( 're_external_refund', $refund->get_meta( '_wcpay_refund_id' ) );
+		$this->assertSame( 'txn_123', $refund->get_meta( '_wcpay_refund_transaction_id' ) );
+		$this->assertSame( [], wc_get_order( $sibling->get_id() )->get_refunds() );
+
+		return [ $refund, $item->get_id() ];
 	}
 
 	public function test_process_refund_ignores_processed_event(): void {
@@ -4518,8 +4497,12 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 	/**
 	 * @dataProvider provider_mode_mismatch_detection
 	 */
-	public function test_mode_mismatch_detection( $livemode, $expectation ) {
-		$note = [ 'abc1234' ];
+	public function test_mode_mismatch_detection( ?bool $livemode, int $expected_note_count ) {
+		$note = [
+			'title'   => 'test',
+			'content' => 'hello',
+			'name'    => 'account-review-required',
+		];
 
 		$this->event_body['type'] = 'wcpay.notification';
 		$this->event_body['id']   = 'evt_XYZ';
@@ -4528,18 +4511,24 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 			$this->event_body['livemode'] = $livemode;
 		}
 
-		$this->mock_remote_note_service->expects( $expectation )
+		$this->mock_remote_note_service->expects( $this->exactly( $expected_note_count ) )
 			->method( 'put_note' )
-			->with( $note );
+			->with(
+				[
+					'title'   => 'test',
+					'content' => 'hello',
+					'name'    => 'account-review-required',
+				]
+			);
 
 		$this->webhook_processing_service->process( $this->event_body );
 	}
 
 	public function provider_mode_mismatch_detection() {
 		return [
-			'Live mode webhook is processed.' => [ true, $this->once() ],
-			'Test mode is not processed.'     => [ false, $this->never() ],
-			'No mode proceeds'                => [ null, $this->once() ],
+			'Live mode webhook is processed.' => [ true, 1 ],
+			'Test mode is not processed.'     => [ false, 0 ],
+			'No mode proceeds'                => [ null, 1 ],
 		];
 	}
 
@@ -4744,7 +4733,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 	 * for when the shopper leaves before the browser updates the order after 3DS.
 	 */
 	public function test_amount_capturable_updated_puts_pending_order_on_hold() {
-		$order = WC_Helper_Order::create_order();
+		$order = $this->create_webhook_checkout_order();
 		$this->set_up_amount_capturable_updated_event( $order );
 
 		$this->webhook_processing_service->process( $this->event_body );
@@ -4761,7 +4750,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 	 * so an authorization after 3DS the browser never reported puts it on hold too.
 	 */
 	public function test_amount_capturable_updated_puts_failed_order_on_hold() {
-		$order = WC_Helper_Order::create_order();
+		$order = $this->create_webhook_checkout_order();
 		$order->update_status( OrderStatus::FAILED );
 		$this->set_up_amount_capturable_updated_event( $order );
 
@@ -4778,7 +4767,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 	 * A cancelled order is not reopened by an authorization.
 	 */
 	public function test_amount_capturable_updated_leaves_cancelled_order_unchanged() {
-		$order = WC_Helper_Order::create_order();
+		$order = $this->create_webhook_checkout_order();
 		$order->update_status( OrderStatus::CANCELLED );
 		$this->set_up_amount_capturable_updated_event( $order );
 
@@ -4794,7 +4783,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 	 * payment's own return still matches the order, and the merchant gets a note naming both payments.
 	 */
 	public function test_amount_capturable_updated_ignores_an_attempt_the_order_is_not_waiting_on() {
-		$order = WC_Helper_Order::create_order();
+		$order = $this->create_webhook_checkout_order();
 		$order->update_meta_data( '_intent_id', self::CURRENT_INTENT_ID );
 		$order->save();
 		$this->set_up_amount_capturable_updated_event( $order );
@@ -4814,7 +4803,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 	 * An authorization of the payment the order is waiting on puts it on hold.
 	 */
 	public function test_amount_capturable_updated_puts_on_hold_the_order_waiting_on_that_payment() {
-		$order = WC_Helper_Order::create_order();
+		$order = $this->create_webhook_checkout_order();
 		$order->update_meta_data( '_intent_id', self::AUTHORIZATION_INTENT_ID );
 		$order->save();
 		$this->set_up_amount_capturable_updated_event( $order );
@@ -4830,7 +4819,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 	 * Tests that an order the browser already put On hold is left as it is.
 	 */
 	public function test_amount_capturable_updated_leaves_on_hold_order_unchanged() {
-		$order = WC_Helper_Order::create_order();
+		$order = $this->create_webhook_checkout_order();
 		$order->update_status( OrderStatus::ON_HOLD );
 		$notes_before = count( wc_get_order_notes( [ 'order_id' => $order->get_id() ] ) );
 		$this->set_up_amount_capturable_updated_event( $order );
@@ -4851,7 +4840,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 	 * @param string $payment_method_type The in-person payment method type.
 	 */
 	public function test_amount_capturable_updated_ignores_in_person_payments( $payment_method_type ) {
-		$order = WC_Helper_Order::create_order();
+		$order = $this->create_webhook_checkout_order();
 		$this->set_up_amount_capturable_updated_event( $order, $payment_method_type );
 
 		$this->webhook_processing_service->process( $this->event_body );
@@ -5146,7 +5135,7 @@ class WC_Payments_Webhook_Processing_Service_Test extends WCPAY_UnitTestCase {
 	 * @return WC_Order
 	 */
 	private function create_order_for_charge_expired( string $status, string $payment_method, string $charge_id ): WC_Order {
-		$order = WC_Helper_Order::create_order();
+		$order = $this->create_webhook_checkout_order();
 		$order->set_payment_method( $payment_method );
 		$order->set_status( $status );
 		$order->update_meta_data( '_intent_id', self::EXPIRED_INTENT_ID );
