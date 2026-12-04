@@ -105,9 +105,7 @@ class ReportsBalanceRestControllerTest extends WooPaymentsUnitTestCase {
 
 		$routes = rest_get_server()->get_routes();
 
-		foreach ( array_keys( $routes ) as $route ) {
-			$this->assertStringNotContainsString( '/wc/v3/payments/reports/balance', $route );
-		}
+		$this->assertSame( [], preg_grep( '~/wc/v3/payments/reports/balance~', array_keys( $routes ) ) );
 	}
 
 	public function test_get_collection_params_requires_balance_query_args() {
