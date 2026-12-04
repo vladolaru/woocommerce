@@ -57,6 +57,12 @@ class FilesRestControllerTest extends WooPaymentsUnitTestCase {
 
 	public function set_up() {
 		parent::set_up();
+		$this->preserve_gateway_settings( WooPayments::get_gateway() );
+
+		foreach ( [ self::STORE_LOGO_FILE_ID, self::OTHER_FILE_ID, 'file_mock_ID' ] as $file_id ) {
+			delete_transient( FileService::CACHE_KEY_PREFIX_PURPOSE . $file_id . '_0' );
+		}
+
 		$this->mock_api_client = $this->createMock( ApiClient::class );
 		$this->controller      = new FilesRestController( $this->mock_api_client );
 
@@ -66,9 +72,6 @@ class FilesRestControllerTest extends WooPaymentsUnitTestCase {
 
 	public function tear_down() {
 		$this->swap_api_client( $this->original_api_client );
-		WooPayments::get_gateway()->update_option( 'platform_checkout_store_logo', '' );
-		delete_transient( FileService::CACHE_KEY_PREFIX_PURPOSE . self::STORE_LOGO_FILE_ID . '_0' );
-		delete_transient( FileService::CACHE_KEY_PREFIX_PURPOSE . self::OTHER_FILE_ID . '_0' );
 		wp_set_current_user( 0 );
 
 		parent::tear_down();
@@ -227,8 +230,6 @@ class FilesRestControllerTest extends WooPaymentsUnitTestCase {
 
 		$this->assertSame( 'test_file_content', $response->get_data() );
 		$this->assertSame( 200, $response->status );
-
-		delete_transient( FileService::CACHE_KEY_PREFIX_PURPOSE . 'file_mock_ID_0' );
 	}
 
 	public function test_get_file_caches_purpose_between_requests() {
@@ -260,8 +261,6 @@ class FilesRestControllerTest extends WooPaymentsUnitTestCase {
 
 		$this->assertSame( 'test_file_content', $second_response->get_data() );
 		$this->assertSame( 200, $second_response->status );
-
-		delete_transient( FileService::CACHE_KEY_PREFIX_PURPOSE . 'file_mock_ID_0' );
 	}
 
 	public function test_get_file_no_file() {
@@ -285,8 +284,6 @@ class FilesRestControllerTest extends WooPaymentsUnitTestCase {
 		$data = $response->get_error_data();
 		$this->assertArrayHasKey( 'status', $data );
 		$this->assertSame( 404, $data['status'] );
-
-		delete_transient( FileService::CACHE_KEY_PREFIX_PURPOSE . 'file_mock_ID_0' );
 	}
 
 	public function test_upload_file_error_keeps_its_http_status() {
@@ -320,8 +317,6 @@ class FilesRestControllerTest extends WooPaymentsUnitTestCase {
 		$data = $response->get_error_data();
 		$this->assertArrayHasKey( 'status', $data );
 		$this->assertSame( 500, $data['status'] );
-
-		delete_transient( FileService::CACHE_KEY_PREFIX_PURPOSE . 'file_mock_ID_0' );
 	}
 
 	public function test_get_file_no_permission() {
@@ -337,8 +332,6 @@ class FilesRestControllerTest extends WooPaymentsUnitTestCase {
 		$this->assertInstanceOf( 'WP_Error', $response );
 		$data = $response->get_error_data();
 		$this->assertSame( $data['status'], 401 );
-
-		delete_transient( FileService::CACHE_KEY_PREFIX_PURPOSE . 'file_mock_ID_0' );
 	}
 
 	public function test_get_file_exception() {

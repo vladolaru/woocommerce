@@ -92,9 +92,7 @@ class ReportsFeesRestControllerTest extends WooPaymentsUnitTestCase {
 
 		$routes = rest_get_server()->get_routes();
 
-		foreach ( array_keys( $routes ) as $route ) {
-			$this->assertStringNotContainsString( '/wc/v3/payments/reports/fees', $route );
-		}
+		$this->assertSame( [], preg_grep( '~/wc/v3/payments/reports/fees~', array_keys( $routes ) ) );
 	}
 
 	public function test_get_collection_params_registers_fees_filters() {
