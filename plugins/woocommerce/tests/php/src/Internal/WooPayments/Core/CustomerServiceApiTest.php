@@ -15,8 +15,8 @@ use Automattic\WooCommerce\Internal\WooPayments\Core\CustomerServiceApi;
 use Automattic\WooCommerce\Internal\WooPayments\CustomerService;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\Http;
 use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
-use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\OrderHelper;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+use WC_Order;
 use WP_User;
 
 /**
@@ -47,6 +47,13 @@ class CustomerServiceApiTest extends WooPaymentsUnitTestCase {
 	private $mock_http_client;
 
 	/**
+	 * Guest customer identity and owner before the test.
+	 *
+	 * @var array
+	 */
+	private $original_guest_customer;
+
+	/**
 	 * Filter callback to return the mock http client
 	 *
 	 * @return Http|MockObject
@@ -60,6 +67,12 @@ class CustomerServiceApiTest extends WooPaymentsUnitTestCase {
 	 */
 	public function set_up() {
 		parent::set_up();
+
+		$this->original_guest_customer = [];
+		foreach ( [ CustomerService::CUSTOMER_ID_SESSION_KEY, CustomerService::CUSTOMER_ID_SESSION_OWNER_KEY ] as $key ) {
+			$this->original_guest_customer[ $key ] = WC()->session->get( $key );
+			WC()->session->set( $key, null );
+		}
 
 		// Reset the mode.
 		WooPayments::mode()->live();
@@ -87,6 +100,10 @@ class CustomerServiceApiTest extends WooPaymentsUnitTestCase {
 			[ $this, 'replace_http_client' ]
 		);
 
+		foreach ( $this->original_guest_customer as $key => $value ) {
+			WC()->session->set( $key, $value );
+		}
+
 		// Clear the cache after each test.
 		$this->customer_service_api->delete_cached_payment_methods();
 
@@ -107,7 +124,7 @@ class CustomerServiceApiTest extends WooPaymentsUnitTestCase {
 	 */
 	public function test_get_customer_id_by_user_id_with_null_user_id() {
 		$customer_id = $this->customer_service_api->get_customer_id_by_user_id( null );
-		$this->assertEquals( null, $customer_id );
+		$this->assertNull( $customer_id );
 	}
 
 	/**
@@ -150,7 +167,30 @@ class CustomerServiceApiTest extends WooPaymentsUnitTestCase {
 	 * @throws ApiException
 	 */
 	public function test_update_customer_for_user() {
-		$user = new WP_User( 0 );
+		$user    = new WP_User( 0 );
+		$request = [];
+
+		$this->mock_http_client
+			->expects( $this->once() )
+			->method( 'remote_request' )
+			->willReturnCallback(
+				static function ( $args, $body ) use ( &$request ) {
+					$request = [ $args['url'], $args['method'], json_decode( $body, true, 512, JSON_THROW_ON_ERROR ) ];
+
+					return [
+						'body'     => wp_json_encode(
+							[
+								'id'   => 'cus_test12345',
+								'type' => 'customer',
+							]
+						),
+						'response' => [
+							'code'    => 200,
+							'message' => 'OK',
+						],
+					];
+				}
+			);
 
 		$customer_id = $this->customer_service_api->update_customer_for_user(
 			'cus_test12345',
@@ -158,7 +198,43 @@ class CustomerServiceApiTest extends WooPaymentsUnitTestCase {
 			$this->get_mock_customer_data()
 		);
 
-		$this->assertEquals( 'cus_test12345', $customer_id );
+		$this->assertSame( 'cus_test12345', $customer_id );
+		$this->assertSame( 'https://public-api.wordpress.com/wpcom/v2/sites/%s/wcpay/customers/cus_test12345', $request[0] ?? null );
+		$this->assertSame( 'POST', $request[1] );
+		$body = $request[2];
+		ksort( $body );
+		ksort( $body['address'] );
+		ksort( $body['shipping'] );
+		ksort( $body['shipping']['address'] );
+		$this->assertSame(
+			[
+				'address'     => [
+					'city'        => 'City',
+					'country'     => 'US',
+					'line1'       => '1 Street St',
+					'line2'       => '',
+					'postal_code' => '09876',
+					'state'       => 'State',
+				],
+				'description' => 'Name: Test Name, Guest',
+				'email'       => 'test@customer.email',
+				'name'        => 'Test Name',
+				'phone'       => '123456',
+				'shipping'    => [
+					'address' => [
+						'city'        => 'City2',
+						'country'     => 'US',
+						'line1'       => '2 Street St',
+						'line2'       => '',
+						'postal_code' => '76543',
+						'state'       => 'State2',
+					],
+					'name'    => 'Shipping Ship',
+				],
+				'test_mode'   => false,
+			],
+			$body
+		);
 	}
 
 	/**
@@ -209,7 +285,8 @@ class CustomerServiceApiTest extends WooPaymentsUnitTestCase {
 			$this->get_mock_customer_data()
 		);
 
-		$this->assertEquals( 'cus_test123456', $customer_id );
+		$this->assertSame( 'cus_test123456', $customer_id );
+		$this->assertSame( 'cus_test123456', $this->customer_service_api->get_customer_id_by_user_id( 0 ) );
 	}
 
 	/**
@@ -338,7 +415,7 @@ class CustomerServiceApiTest extends WooPaymentsUnitTestCase {
 	 * @return void
 	 */
 	public function test_update_payment_method_with_billing_details_from_order() {
-		$order = OrderHelper::create_order();
+		$order = $this->create_order_with_billing_details();
 		$this->mock_http_client
 			->expects( $this->exactly( 1 ) )
 			->method( 'remote_request' )
@@ -355,16 +432,16 @@ class CustomerServiceApiTest extends WooPaymentsUnitTestCase {
 						'test_mode'       => false,
 						'billing_details' => [
 							'address' => [
-								'country'     => $order->get_billing_country(),
-								'line1'       => $order->get_billing_address_1(),
-								'line2'       => $order->get_billing_address_2(),
-								'city'        => $order->get_billing_city(),
-								'state'       => $order->get_billing_state(),
-								'postal_code' => $order->get_billing_postcode(),
+								'country'     => 'US',
+								'line1'       => '10 Market Street',
+								'line2'       => '',
+								'city'        => 'Buffalo',
+								'state'       => 'NY',
+								'postal_code' => '14202',
 							],
-							'phone'   => $order->get_billing_phone(),
-							'email'   => $order->get_billing_email(),
-							'name'    => $order->get_billing_first_name() . ' ' . $order->get_billing_last_name(),
+							'phone'   => '716-555-0101',
+							'email'   => 'shopper@example.com',
+							'name'    => 'Taylor Reed',
 						],
 					]
 				),
@@ -389,7 +466,7 @@ class CustomerServiceApiTest extends WooPaymentsUnitTestCase {
 	 * @return void
 	 */
 	public function test_update_payment_method_with_billing_details_from_order_on_error() {
-		$order = OrderHelper::create_order();
+		$order = $this->create_order_with_billing_details();
 		$this->mock_http_client
 			->expects( $this->exactly( 1 ) )
 			->method( 'remote_request' )
@@ -421,6 +498,27 @@ class CustomerServiceApiTest extends WooPaymentsUnitTestCase {
 		$this->expectException( ApiException::class );
 		$this->expectExceptionMessage( 'No such payment method' );
 		$this->customer_service_api->update_payment_method_with_billing_details_from_order( 'pm_mock', $order );
+	}
+
+	private function create_order_with_billing_details(): WC_Order {
+		$order = new WC_Order();
+		$order->set_address(
+			[
+				'first_name' => 'Taylor',
+				'last_name'  => 'Reed',
+				'company'    => 'Lakeside Studio',
+				'address_1'  => '10 Market Street',
+				'address_2'  => '',
+				'city'       => 'Buffalo',
+				'state'      => 'NY',
+				'postcode'   => '14202',
+				'country'    => CountryCode::UNITED_STATES,
+				'email'      => 'shopper@example.com',
+				'phone'      => '716-555-0101',
+			],
+			'billing'
+		);
+		return $order;
 	}
 
 	/**
