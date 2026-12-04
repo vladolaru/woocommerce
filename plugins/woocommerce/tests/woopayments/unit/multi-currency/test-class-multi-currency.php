@@ -20,6 +20,7 @@ use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency;
 use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Settings;
 use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\SettingsOnboardCta;
 use Automattic\WooCommerce\Internal\WooPayments\LocalizationService;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 
 /**
  * WCPay\MultiCurrency\MultiCurrency unit tests.
@@ -135,7 +136,7 @@ class WCPay_Multi_Currency_Tests extends WCPAY_UnitTestCase {
 		delete_option( 'wcpay_multi_currency_cache_autodetect_done' );
 		delete_option( 'wcpay_multi_currency_cache_recommendation_dismissed' );
 
-		$this->localization_service = new LocalizationService();
+		$this->localization_service = WooPayments::get_localization_service();
 
 		$this->mock_currency_settings(
 			'GBP',

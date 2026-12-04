@@ -7,6 +7,7 @@
 
 use Automattic\WooCommerce\Internal\WooPayments\Constants\CurrencyCode;
 use Automattic\WooCommerce\Internal\WooPayments\LocalizationService;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 
 /**
  * WCPay\MultiCurrency\FrontendPrices unit tests.
@@ -55,7 +56,7 @@ class WCPay_Multi_Currency_Frontend_Prices_Tests extends WCPAY_UnitTestCase {
 
 		$this->mock_compatibility   = $this->createMock( \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Compatibility::class );
 		$this->mock_multi_currency  = $this->createMock( \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency::class );
-		$this->localization_service = new LocalizationService();
+		$this->localization_service = WooPayments::get_localization_service();
 
 		$this->frontend_prices = new \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\FrontendPrices( $this->mock_multi_currency, $this->mock_compatibility );
 		$this->frontend_prices->init_hooks();

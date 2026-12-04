@@ -7,6 +7,7 @@
 
 use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Currency;
 use Automattic\WooCommerce\Internal\WooPayments\LocalizationService;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 
 /**
  * WCPay\MultiCurrency\CurrencySwitcherWidget unit tests.
@@ -48,7 +49,7 @@ class WCPay_Multi_Currency_Currency_Switcher_Widget_Tests extends WCPAY_UnitTest
 
 		$this->mock_compatibility   = $this->createMock( \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Compatibility::class );
 		$this->mock_multi_currency  = $this->createMock( \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency::class );
-		$this->localization_service = new LocalizationService();
+		$this->localization_service = WooPayments::get_localization_service();
 		$this->mock_multi_currency
 			->method( 'get_enabled_currencies' )
 			->willReturn(

@@ -7,6 +7,7 @@
 
 use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Currency;
 use Automattic\WooCommerce\Internal\WooPayments\LocalizationService;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 
 /**
  * WCPay\MultiCurrency\UserSettings unit tests.
@@ -40,7 +41,7 @@ class WCPay_Multi_Currency_User_Settings_Tests extends WCPAY_UnitTestCase {
 		parent::set_up();
 
 		$this->mock_multi_currency  = $this->createMock( \Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency::class );
-		$this->localization_service = new LocalizationService();
+		$this->localization_service = WooPayments::get_localization_service();
 		$this->mock_multi_currency
 			->method( 'get_enabled_currencies' )
 			->willReturn(

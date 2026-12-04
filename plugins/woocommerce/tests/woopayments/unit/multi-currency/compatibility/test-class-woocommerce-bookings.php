@@ -11,6 +11,7 @@ use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\FrontendCurrencies
 use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency;
 use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Utils;
 use Automattic\WooCommerce\Internal\WooPayments\LocalizationService;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 
 /**
  * WCPay\MultiCurrency\Compatibility\WooCommerceBookings unit tests.
@@ -69,7 +70,7 @@ class WCPay_Multi_Currency_WooCommerceBookings_Tests extends WCPAY_UnitTestCase 
 		$this->mock_utils               = $this->createMock( Utils::class );
 		$this->mock_frontend_currencies = $this->createMock( FrontendCurrencies::class );
 		$this->woocommerce_bookings     = new WooCommerceBookings( $this->mock_multi_currency, $this->mock_utils, $this->mock_frontend_currencies );
-		$this->localization_service     = new LocalizationService();
+		$this->localization_service     = WooPayments::get_localization_service();
 
 		$this->mock_product = $this->createMock( \WC_Product::class );
 		$this->mock_product

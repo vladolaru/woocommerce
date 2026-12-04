@@ -13,7 +13,7 @@ use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Interfaces\MultiCu
 use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Interfaces\MultiCurrencyCacheInterface;
 use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Interfaces\MultiCurrencySettingsInterface;
 use Automattic\WooCommerce\Internal\WooPayments\Constants\CurrencyCode;
-use Automattic\WooCommerce\Internal\WooPayments\LocalizationService;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 
 /**
  * Drives a real MultiCurrency instance against a real WooCommerce cart and flat-rate shipping.
@@ -94,7 +94,7 @@ class WCPay_Multi_Currency_Shipping_Formula_Conversion_Test extends WCPAY_UnitTe
 			$this->createMock( MultiCurrencySettingsInterface::class ),
 			$mock_api_client,
 			$mock_account,
-			new LocalizationService(),
+			WooPayments::get_localization_service(),
 			$mock_cache,
 			$this->createMock( Utils::class ),
 			null

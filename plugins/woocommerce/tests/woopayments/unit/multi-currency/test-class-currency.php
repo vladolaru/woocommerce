@@ -7,6 +7,7 @@
 
 use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Currency;
 use Automattic\WooCommerce\Internal\WooPayments\LocalizationService;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 
 /**
  * WCPay\MultiCurrency\Currency unit tests.
@@ -38,7 +39,7 @@ class WCPay_Multi_Currency_Currency_Tests extends WCPAY_UnitTestCase {
 		parent::set_up();
 
 		$this->timestamp_for_testing = strtotime( '1 January 2021' );
-		$this->localization_service  = new LocalizationService();
+		$this->localization_service  = WooPayments::get_localization_service();
 		$this->currency              = new Currency( $this->localization_service, 'USD', 1.0, $this->timestamp_for_testing );
 	}
 
