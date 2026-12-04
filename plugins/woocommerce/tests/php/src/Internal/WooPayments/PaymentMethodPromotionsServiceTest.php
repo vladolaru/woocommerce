@@ -22,6 +22,15 @@ use ReflectionClass;
  * Tests validation, filtering, normalization, and action methods for PM promotions.
  */
 class PaymentMethodPromotionsServiceTest extends WooPaymentsUnitTestCase {
+	// The gateway can report an available method before it has a local display definition.
+	private const UNMAPPED_PAYMENT_METHOD = 'partner_pay';
+
+	private const PROMOTION_OPTIONS = [
+		PaymentMethodPromotionsService::PROMOTION_DISMISSALS_OPTION,
+		'_transient_' . PaymentMethodPromotionsService::PROMOTIONS_CACHE_KEY,
+		'_transient_timeout_' . PaymentMethodPromotionsService::PROMOTIONS_CACHE_KEY,
+	];
+
 	/**
 	 * Service under test.
 	 *
@@ -43,8 +52,21 @@ class PaymentMethodPromotionsServiceTest extends WooPaymentsUnitTestCase {
 	 */
 	private $original_gateway_map;
 
+	/**
+	 * The cached values for the three option names owned by this fixture.
+	 *
+	 * @var array
+	 */
+	private $original_promotion_cache = [];
+
 	public function set_up() {
+		$this->remember_promotion_option_cache();
 		parent::set_up();
+
+		// The class reuses promotion IDs across cases. Start with no dismissals inside the transaction.
+		if ( [] !== get_option( PaymentMethodPromotionsService::PROMOTION_DISMISSALS_OPTION, [] ) ) {
+			update_option( PaymentMethodPromotionsService::PROMOTION_DISMISSALS_OPTION, [] );
+		}
 
 		// Store original gateway map to restore in tear_down.
 		$reflection = new ReflectionClass( WooPayments::class );
@@ -52,15 +74,21 @@ class PaymentMethodPromotionsServiceTest extends WooPaymentsUnitTestCase {
 		$property->setAccessible( true );
 		$this->original_gateway_map = $property->getValue();
 
-		// Create and set an admin user (required for get_visible_promotions capability check).
-		$admin_user = self::factory()->user->create( [ 'role' => 'administrator' ] );
-		wp_set_current_user( $admin_user );
-
 		$this->mock_gateway = $this->createMock( Gateway::class );
 
 		// Default available payment methods for validation tests.
 		$this->mock_gateway->method( 'get_upe_available_payment_methods' )
-			->willReturn( [ PaymentMethod::CARD, PaymentMethod::KLARNA, PaymentMethod::AFFIRM, PaymentMethod::AFTERPAY, PaymentMethod::LINK, PaymentMethod::SEPA ] );
+			->willReturn(
+				[
+					PaymentMethod::CARD,
+					PaymentMethod::KLARNA,
+					PaymentMethod::AFFIRM,
+					PaymentMethod::AFTERPAY,
+					PaymentMethod::LINK,
+					PaymentMethod::SEPA,
+					self::UNMAPPED_PAYMENT_METHOD,
+				]
+			);
 
 		// Note: get_upe_enabled_payment_method_ids is NOT mocked here by default.
 		// Tests that need it must configure it explicitly via $this->mock_gateway->method().
@@ -81,9 +109,66 @@ class PaymentMethodPromotionsServiceTest extends WooPaymentsUnitTestCase {
 		$property->setAccessible( true );
 		$property->setValue( null, $this->original_gateway_map );
 
-		delete_transient( PaymentMethodPromotionsService::PROMOTIONS_CACHE_KEY );
-		delete_option( PaymentMethodPromotionsService::PROMOTION_DISMISSALS_OPTION );
+		$cache_key = PaymentMethodPromotionsService::PROMOTIONS_CACHE_KEY;
+		if ( wp_using_ext_object_cache() ) {
+			wp_cache_delete( $cache_key, 'transient' );
+		}
+
+		$this->restore_promotion_option_cache();
 		$this->service->reset_memo();
+	}
+
+	/**
+	 * Log in as a merchant who can view promotions.
+	 */
+	private function log_in_as_admin(): void {
+		$admin_user = self::factory()->user->create( [ 'role' => 'administrator' ] );
+		wp_set_current_user( $admin_user );
+	}
+
+	/**
+	 * Capture only the option slots that this fixture can write.
+	 */
+	private function remember_promotion_option_cache(): void {
+		$owned_options                  = array_fill_keys( self::PROMOTION_OPTIONS, true );
+		$notoptions                     = wp_cache_get( 'notoptions', 'options' );
+		$this->original_promotion_cache = [
+			'alloptions' => array_intersect_key( wp_load_alloptions(), $owned_options ),
+			'notoptions' => array_intersect_key( is_array( $notoptions ) ? $notoptions : [], $owned_options ),
+			'individual' => [],
+		];
+		foreach ( self::PROMOTION_OPTIONS as $name ) {
+			$found = false;
+			$value = wp_cache_get( $name, 'options', false, $found );
+			if ( $found ) {
+				$this->original_promotion_cache['individual'][ $name ] = $value;
+			}
+		}
+	}
+
+	/**
+	 * Restore cached option slots after rollback and keep unrelated entries in each bucket.
+	 */
+	private function restore_promotion_option_cache(): void {
+		$owned_options = array_fill_keys( self::PROMOTION_OPTIONS, true );
+		foreach ( [ 'alloptions', 'notoptions' ] as $bucket ) {
+			$cached   = 'alloptions' === $bucket ? wp_load_alloptions() : wp_cache_get( $bucket, 'options' );
+			$cached   = is_array( $cached ) ? $cached : [];
+			$original = $this->original_promotion_cache[ $bucket ];
+			if ( array_intersect_key( $cached, $owned_options ) !== $original ) {
+				wp_cache_set( $bucket, array_replace( array_diff_key( $cached, $owned_options ), $original ), 'options' );
+			}
+		}
+
+		foreach ( self::PROMOTION_OPTIONS as $name ) {
+			if ( array_key_exists( $name, $this->original_promotion_cache['individual'] ) ) {
+				wp_cache_set( $name, $this->original_promotion_cache['individual'][ $name ], 'options' );
+			} else {
+				wp_cache_delete( $name, 'options' );
+			}
+		}
+
+		$this->original_promotion_cache = [];
 	}
 
 	/**
@@ -553,72 +638,6 @@ class PaymentMethodPromotionsServiceTest extends WooPaymentsUnitTestCase {
 	 * =========================================================================
 	 */
 
-	public function test_normalize_promotions_adds_payment_method_title() {
-		$promotions = [
-			$this->create_valid_promotion( [ 'payment_method' => PaymentMethod::KLARNA ] ),
-		];
-
-		$result = $this->invoke_private_method( 'normalize_promotions', [ $promotions ] );
-
-		$this->assertArrayHasKey( 'payment_method_title', $result[0] );
-		// Fallback should capitalize the PM ID if no payment method object found.
-		$this->assertNotEmpty( $result[0]['payment_method_title'] );
-	}
-
-	public function test_normalize_promotions_keeps_existing_payment_method_title() {
-		$promotions = [
-			$this->create_valid_promotion(
-				[
-					'payment_method'       => PaymentMethod::KLARNA,
-					'payment_method_title' => 'Custom Klarna Title',
-				]
-			),
-		];
-
-		$result = $this->invoke_private_method( 'normalize_promotions', [ $promotions ] );
-
-		$this->assertSame( 'Custom Klarna Title', $result[0]['payment_method_title'] );
-	}
-
-	public function test_normalize_promotions_applies_cta_label_fallback() {
-		$promotion = $this->create_valid_promotion( [ 'payment_method' => PaymentMethod::KLARNA ] );
-		unset( $promotion['cta_label'] );
-
-		$result = $this->invoke_private_method( 'normalize_promotions', [ [ $promotion ] ] );
-
-		$this->assertStringContainsString( 'Enable', $result[0]['cta_label'] );
-	}
-
-	public function test_normalize_promotions_keeps_existing_cta_label() {
-		$promotions = [
-			$this->create_valid_promotion( [ 'cta_label' => 'Custom CTA' ] ),
-		];
-
-		$result = $this->invoke_private_method( 'normalize_promotions', [ $promotions ] );
-
-		$this->assertSame( 'Custom CTA', $result[0]['cta_label'] );
-	}
-
-	public function test_normalize_promotions_applies_tc_label_fallback() {
-		$promotion = $this->create_valid_promotion();
-		unset( $promotion['tc_label'] );
-
-		$result = $this->invoke_private_method( 'normalize_promotions', [ [ $promotion ] ] );
-
-		$this->assertArrayHasKey( 'tc_label', $result[0] );
-		$this->assertNotEmpty( $result[0]['tc_label'] );
-	}
-
-	public function test_normalize_promotions_keeps_existing_tc_label() {
-		$promotions = [
-			$this->create_valid_promotion( [ 'tc_label' => 'Custom Terms' ] ),
-		];
-
-		$result = $this->invoke_private_method( 'normalize_promotions', [ $promotions ] );
-
-		$this->assertSame( 'Custom Terms', $result[0]['tc_label'] );
-	}
-
 	public function test_normalize_promotions_skips_tc_label_fallback_when_tc_url_in_description() {
 		$tc_url     = 'https://example.com/terms';
 		$promotions = [
@@ -673,27 +692,6 @@ class PaymentMethodPromotionsServiceTest extends WooPaymentsUnitTestCase {
 		// Title should strip all HTML.
 		$this->assertStringNotContainsString( '<script>', $result[0]['title'] );
 		$this->assertStringContainsString( 'Test Title', $result[0]['title'] );
-	}
-
-	public function test_normalize_promotions_sanitizes_key_fields_with_sanitize_key() {
-		$promotions = [
-			$this->create_valid_promotion(
-				[
-					'id'             => 'Test-Promo__Spotlight',
-					'promo_id'       => 'Test-Promo',
-					'payment_method' => 'Klarna',
-					'type'           => 'Spotlight',
-				]
-			),
-		];
-
-		$result = $this->invoke_private_method( 'normalize_promotions', [ $promotions ] );
-
-		// sanitize_key converts to lowercase and removes special chars.
-		$this->assertSame( 'test-promo__spotlight', $result[0]['id'] );
-		$this->assertSame( 'test-promo', $result[0]['promo_id'] );
-		$this->assertSame( 'klarna', $result[0]['payment_method'] );
-		$this->assertSame( 'spotlight', $result[0]['type'] );
 	}
 
 	public function test_normalize_promotions_spotlight_description_allows_light_html() {
@@ -794,6 +792,8 @@ class PaymentMethodPromotionsServiceTest extends WooPaymentsUnitTestCase {
 	 */
 
 	public function test_dismiss_promotion_stores_dismissal_with_id() {
+		$this->log_in_as_admin();
+
 		$this->mock_gateway->method( 'get_upe_enabled_payment_method_ids' )
 			->willReturn( [] );
 
@@ -810,6 +810,8 @@ class PaymentMethodPromotionsServiceTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_dismiss_promotion_returns_true_on_success() {
+		$this->log_in_as_admin();
+
 		$this->mock_gateway->method( 'get_upe_enabled_payment_method_ids' )
 			->willReturn( [] );
 
@@ -824,6 +826,8 @@ class PaymentMethodPromotionsServiceTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_dismiss_promotion_returns_false_when_already_dismissed() {
+		$this->log_in_as_admin();
+
 		$this->mock_gateway->method( 'get_upe_enabled_payment_method_ids' )
 			->willReturn( [] );
 
@@ -846,6 +850,8 @@ class PaymentMethodPromotionsServiceTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_dismiss_promotion_excludes_dismissed_from_visible_promotions() {
+		$this->log_in_as_admin();
+
 		$this->mock_gateway->method( 'get_upe_enabled_payment_method_ids' )
 			->willReturn( [] );
 
@@ -891,6 +897,8 @@ class PaymentMethodPromotionsServiceTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_dismiss_promotion_allows_multiple_dismissals() {
+		$this->log_in_as_admin();
+
 		$this->mock_gateway->method( 'get_upe_enabled_payment_method_ids' )
 			->willReturn( [] );
 
@@ -935,6 +943,8 @@ class PaymentMethodPromotionsServiceTest extends WooPaymentsUnitTestCase {
 	 */
 
 	public function test_activate_promotion_returns_false_for_invalid_id() {
+		$this->log_in_as_admin();
+
 		$this->mock_gateway->method( 'get_upe_enabled_payment_method_ids' )
 			->willReturn( [] );
 
@@ -947,6 +957,8 @@ class PaymentMethodPromotionsServiceTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_activate_promotion_returns_false_when_promotion_not_visible() {
+		$this->log_in_as_admin();
+
 		// When the PM is enabled, the promotion is not visible.
 		$this->mock_gateway->method( 'get_upe_enabled_payment_method_ids' )
 			->willReturn( [ PaymentMethod::KLARNA ] );
@@ -960,6 +972,8 @@ class PaymentMethodPromotionsServiceTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_activate_promotion_returns_true_for_valid_promotion() {
+		$this->log_in_as_admin();
+
 		// Promotion is visible (PM not enabled) and gateway is available.
 		$this->mock_gateway->method( 'get_upe_enabled_payment_method_ids' )
 			->willReturn( [] );
@@ -979,52 +993,13 @@ class PaymentMethodPromotionsServiceTest extends WooPaymentsUnitTestCase {
 		$this->clear_payment_gateway_for_testing( PaymentMethod::KLARNA );
 
 		$this->assertTrue( $result );
-	}
-
-	public function test_activate_promotion_clears_cache() {
-		$this->mock_gateway->method( 'get_upe_enabled_payment_method_ids' )
-			->willReturn( [] );
-
-		// Set up cache with a valid promotion.
-		$this->set_promotions_cache( [ $this->create_valid_promotion() ] );
-
-		// Mock the API request to return success.
-		$this->mock_wcpay_request( ActivatePaymentMethodPromotion::class, 1, 'test-promo__spotlight', [] );
-
-		// Set up the payment gateway in WC_Payments so enable_payment_method_gateway can find it.
-		$this->set_payment_gateway_for_testing( PaymentMethod::KLARNA );
-
-		$this->service->activate_promotion( 'test-promo__spotlight' );
-
-		// Clean up the gateway.
-		$this->clear_payment_gateway_for_testing( PaymentMethod::KLARNA );
-
 		$this->assertFalse( get_transient( PaymentMethodPromotionsService::PROMOTIONS_CACHE_KEY ) );
-	}
-
-	public function test_activate_promotion_marks_promotion_as_dismissed() {
-		$this->mock_gateway->method( 'get_upe_enabled_payment_method_ids' )
-			->willReturn( [] );
-
-		// Set up cache with a valid promotion.
-		$this->set_promotions_cache( [ $this->create_valid_promotion() ] );
-
-		// Mock the API request to return success.
-		$this->mock_wcpay_request( ActivatePaymentMethodPromotion::class, 1, 'test-promo__spotlight', [] );
-
-		// Set up the payment gateway in WC_Payments so enable_payment_method_gateway can find it.
-		$this->set_payment_gateway_for_testing( PaymentMethod::KLARNA );
-
-		$this->service->activate_promotion( 'test-promo__spotlight' );
-
-		// Clean up the gateway.
-		$this->clear_payment_gateway_for_testing( PaymentMethod::KLARNA );
-
-		// Verify the promotion is marked as dismissed.
 		$this->assertTrue( $this->service->is_promotion_dismissed( 'test-promo__spotlight' ) );
 	}
 
 	public function test_activate_promotion_dismisses_even_when_gateway_enablement_fails() {
+		$this->log_in_as_admin();
+
 		$this->mock_gateway->method( 'get_upe_enabled_payment_method_ids' )
 			->willReturn( [] );
 
@@ -1077,6 +1052,8 @@ class PaymentMethodPromotionsServiceTest extends WooPaymentsUnitTestCase {
 	 */
 
 	public function test_maybe_activate_promotion_returns_false_when_no_promotion_for_pm() {
+		$this->log_in_as_admin();
+
 		$this->mock_gateway->method( 'get_upe_enabled_payment_method_ids' )
 			->willReturn( [] );
 
@@ -1090,6 +1067,8 @@ class PaymentMethodPromotionsServiceTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_maybe_activate_promotion_returns_true_on_success() {
+		$this->log_in_as_admin();
+
 		$this->mock_gateway->method( 'get_upe_enabled_payment_method_ids' )
 			->willReturn( [] );
 
@@ -1112,6 +1091,8 @@ class PaymentMethodPromotionsServiceTest extends WooPaymentsUnitTestCase {
 	// testing the "promotion not found" path which returns false.
 
 	public function test_maybe_activate_promotion_enables_gateway_when_should_enable_is_true() {
+		$this->log_in_as_admin();
+
 		$this->mock_gateway->method( 'get_upe_enabled_payment_method_ids' )
 			->willReturn( [] );
 
@@ -1154,6 +1135,8 @@ class PaymentMethodPromotionsServiceTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_maybe_activate_promotion_does_not_enable_gateway_when_should_enable_is_false() {
+		$this->log_in_as_admin();
+
 		$this->mock_gateway->method( 'get_upe_enabled_payment_method_ids' )
 			->willReturn( [] );
 
@@ -1198,6 +1181,7 @@ class PaymentMethodPromotionsServiceTest extends WooPaymentsUnitTestCase {
 
 		$this->mock_gateway->method( 'get_upe_enabled_payment_method_ids' )
 			->willReturn( [] );
+		$this->set_promotions_cache( [ $this->create_valid_promotion() ] );
 
 		$result = $this->service->get_visible_promotions();
 
@@ -1209,6 +1193,7 @@ class PaymentMethodPromotionsServiceTest extends WooPaymentsUnitTestCase {
 
 		$this->mock_gateway->method( 'get_upe_enabled_payment_method_ids' )
 			->willReturn( [] );
+		$this->set_promotions_cache( [ $this->create_valid_promotion() ] );
 
 		$result = $this->service->get_visible_promotions();
 
@@ -1216,6 +1201,8 @@ class PaymentMethodPromotionsServiceTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_get_visible_promotions_returns_null_when_no_promotions() {
+		$this->log_in_as_admin();
+
 		// The mock data has promotions, but they should all be filtered out
 		// when klarna and affirm are enabled.
 		$this->mock_gateway->method( 'get_upe_enabled_payment_method_ids' )
@@ -1226,40 +1213,80 @@ class PaymentMethodPromotionsServiceTest extends WooPaymentsUnitTestCase {
 		$this->assertNull( $result );
 	}
 
-	public function test_get_visible_promotions_filters_and_normalizes() {
-		$this->mock_gateway->method( 'get_upe_enabled_payment_method_ids' )
-			->willReturn( [] ); // No PMs enabled, promotions should show.
+	public function test_get_visible_promotions_returns_normalized_defaults_and_supplied_labels() {
+		$this->log_in_as_admin();
+		$this->mock_gateway->method( 'get_upe_enabled_payment_method_ids' )->willReturn( [] );
 
-		// Set up cache with valid promotions.
+		$spotlight = $this->create_valid_promotion(
+			[
+				'id'             => 'Test-Promo__Spotlight!',
+				'promo_id'       => 'Test-Promo!',
+				'payment_method' => PaymentMethod::SEPA,
+				'title'          => '<strong>Intro offer</strong>',
+			]
+		);
+		unset( $spotlight['cta_label'], $spotlight['tc_label'] );
+		$badge   = $this->create_valid_promotion(
+			[
+				'id'                   => 'affirm-promo__badge',
+				'promo_id'             => 'affirm-promo',
+				'payment_method'       => PaymentMethod::AFFIRM,
+				'type'                 => 'badge',
+				'title'                => 'Fee discount',
+				'payment_method_title' => 'Custom Affirm Title',
+				'cta_label'            => 'Custom CTA',
+				'tc_label'             => 'Custom terms',
+			]
+		);
+		$partner = $this->create_valid_promotion(
+			[
+				'id'             => 'partner-promo__badge',
+				'promo_id'       => 'partner-promo',
+				'payment_method' => self::UNMAPPED_PAYMENT_METHOD,
+				'type'           => 'badge',
+				'title'          => 'Partner fee discount',
+			]
+		);
+		unset( $partner['cta_label'] );
 		$this->set_promotions_cache(
 			[
-				$this->create_valid_promotion(),
+				$spotlight,
+				$badge,
+				$partner,
 				$this->create_valid_promotion(
 					[
-						'id'             => 'affirm-promo__badge',
-						'promo_id'       => 'affirm-promo',
-						'payment_method' => PaymentMethod::AFFIRM,
-						'type'           => 'badge',
+						'id'             => 'invalid-type',
+						'promo_id'       => 'invalid-type',
+						'payment_method' => PaymentMethod::AFTERPAY,
+						'type'           => 'Spotlight',
+					]
+				),
+				$this->create_valid_promotion(
+					[
+						'id'             => 'invalid-method',
+						'promo_id'       => 'invalid-method',
+						'payment_method' => 'Klarna',
 					]
 				),
 			]
 		);
 
-		$result = $this->service->get_visible_promotions();
+		$promotions = $this->service->get_visible_promotions();
 
-		// Should have promotions from cache.
-		$this->assertIsArray( $result );
-		$this->assertNotEmpty( $result );
-
-		// Each promotion should have normalized fields.
-		foreach ( $result as $promotion ) {
-			$this->assertArrayHasKey( 'payment_method_title', $promotion );
-			$this->assertArrayHasKey( 'cta_label', $promotion );
-			$this->assertArrayHasKey( 'tc_label', $promotion );
-		}
+		$this->assertCount( 3, $promotions );
+		$this->assertSame( [ 'test-promo__spotlight', 'affirm-promo__badge', 'partner-promo__badge' ], array_column( $promotions, 'id' ) );
+		$this->assertSame( [ 'test-promo', 'affirm-promo', 'partner-promo' ], array_column( $promotions, 'promo_id' ) );
+		$this->assertSame( [ 'sepa_debit', 'affirm', 'partner_pay' ], array_column( $promotions, 'payment_method' ) );
+		$this->assertSame( [ 'spotlight', 'badge', 'badge' ], array_column( $promotions, 'type' ) );
+		$this->assertSame( [ 'Intro offer', 'Fee discount', 'Partner fee discount' ], array_column( $promotions, 'title' ) );
+		$this->assertSame( [ 'SEPA Direct Debit', 'Custom Affirm Title', 'Partner pay' ], array_column( $promotions, 'payment_method_title' ) );
+		$this->assertSame( [ 'Enable SEPA Direct Debit', 'Custom CTA', 'Enable Partner pay' ], array_column( $promotions, 'cta_label' ) );
+		$this->assertSame( [ 'See terms', 'Custom terms', 'See terms' ], array_column( $promotions, 'tc_label' ) );
 	}
 
 	public function test_get_visible_promotions_returns_array_values() {
+		$this->log_in_as_admin();
+
 		$this->mock_gateway->method( 'get_upe_enabled_payment_method_ids' )
 			->willReturn( [] );
 
@@ -1285,6 +1312,8 @@ class PaymentMethodPromotionsServiceTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_get_visible_promotions_excludes_dismissed_promotions() {
+		$this->log_in_as_admin();
+
 		$this->mock_gateway->method( 'get_upe_enabled_payment_method_ids' )
 			->willReturn( [] );
 
@@ -1322,6 +1351,8 @@ class PaymentMethodPromotionsServiceTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_get_visible_promotions_returns_null_when_all_dismissed() {
+		$this->log_in_as_admin();
+
 		$this->mock_gateway->method( 'get_upe_enabled_payment_method_ids' )
 			->willReturn( [] );
 
@@ -1430,6 +1461,8 @@ class PaymentMethodPromotionsServiceTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_reset_memo_allows_refetch() {
+		$this->log_in_as_admin();
+
 		$this->mock_gateway->method( 'get_upe_enabled_payment_method_ids' )
 			->willReturn( [] );
 
