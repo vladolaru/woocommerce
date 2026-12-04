@@ -163,10 +163,6 @@ class ExplicitPriceFormatterTest extends WooPaymentsUnitTestCase {
 	public function test_get_explicit_price_with_store_currency_on_frontend_with_one_enabled_currency() {
 		$this->prepare_one_enabled_currency();
 		$this->assertSame( '$10.30', ExplicitPriceFormatter::get_explicit_price( '$10.30' ) );
-	}
-
-	public function test_get_explicit_price_skips_already_explicit_prices_on_frontend_with_one_enabled_currency() {
-		$this->prepare_one_enabled_currency();
 		$this->assertSame( '$10.30 USD', ExplicitPriceFormatter::get_explicit_price( '$10.30 USD' ) );
 	}
 
