@@ -11,6 +11,7 @@ use Automattic\WooCommerce\Internal\WooPayments\Account;
 use Automattic\WooCommerce\Internal\WooPayments\Admin\AttachRate\AbstractAdminNotice;
 use Automattic\WooCommerce\Internal\WooPayments\Gateway;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+use Closure;
 
 /**
  * WC_Payments_Abstract_Admin_Notice unit tests.
@@ -145,10 +146,24 @@ class AbstractAdminNoticeTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_maybe_show_records_impression_once_per_user(): void {
+		$impressions = 0;
+		$record      = static function ( string $event ) use ( &$impressions ): void {
+			if ( 'wcpay_fixture_notice_shown' === $event ) {
+				++$impressions;
+			}
+		};
+
 		ob_start();
-		$this->notice->maybe_show();
-		$this->notice->maybe_show();
-		ob_end_clean();
+		try {
+			$this->make_fixture( $record )->maybe_show();
+			$first_view_impressions = $impressions;
+
+			$this->make_fixture( $record )->maybe_show();
+		} finally {
+			ob_end_clean();
+		}
+
+		$this->assertSame( [ 1, 1 ], [ $first_view_impressions, $impressions ] );
 		$this->assertNotEmpty( get_user_meta( $this->admin_user_id, 'wcpay_fixture_notice_shown', true ) );
 	}
 
@@ -258,12 +273,13 @@ class AbstractAdminNoticeTest extends WooPaymentsUnitTestCase {
 	 * and `allow_snooze` knobs the tests mutate. Slug is `'fixture'` so every
 	 * derived key follows the predictable `wcpay_fixture_*` shape.
 	 *
+	 * @param Closure|null $observe Optional observer for outgoing Tracks events.
 	 * @return AbstractAdminNotice
 	 */
-	private function make_fixture(): AbstractAdminNotice {
+	private function make_fixture( ?Closure $observe = null ): AbstractAdminNotice {
 		$gateway = $this->createMock( Gateway::class );
 		$account = $this->createMock( Account::class );
-		return new class( $gateway, $account ) extends AbstractAdminNotice {
+		$fixture = new class( $gateway, $account ) extends AbstractAdminNotice {
 			/** @var bool */
 			public $eligibility = true;
 
@@ -272,6 +288,22 @@ class AbstractAdminNoticeTest extends WooPaymentsUnitTestCase {
 
 			/** @var bool */
 			public $allow_snooze = true;
+
+			/** @var Closure|null */
+			public $observe_tracks_event;
+
+			/**
+			 * Capture attempts at the Tracks boundary. WooCommerce skips delivery for test users.
+			 *
+			 * @param string $event The event name.
+			 * @param array  $properties The event properties.
+			 */
+			protected function record_tracks_event( string $event, array $properties = [] ): void {
+				if ( null !== $this->observe_tracks_event ) {
+					( $this->observe_tracks_event )( $event );
+				}
+				parent::record_tracks_event( $event, $properties );
+			}
 
 			/** @return string */
 			protected function get_slug(): string {
@@ -292,6 +324,9 @@ class AbstractAdminNoticeTest extends WooPaymentsUnitTestCase {
 			/** @return void */
 			public function handle_cta(): void {}
 		};
+
+		$fixture->observe_tracks_event = $observe;
+		return $fixture;
 	}
 
 	/** @return void */

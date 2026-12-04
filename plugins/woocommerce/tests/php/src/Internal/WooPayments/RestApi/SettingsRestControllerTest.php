@@ -141,13 +141,20 @@ class SettingsRestControllerTest extends WooPaymentsUnitTestCase {
 	private $original_payment_gateway_map;
 
 	/**
+	 * @var Gateway
+	 */
+	private $original_gateway;
+
+	/**
 	 * Pre-test setup
 	 */
 	public function set_up() {
 		parent::set_up();
+		$this->preserve_gateway_settings( WooPayments::get_gateway(), ...array_values( WooPayments::get_payment_gateway_map() ) );
 
 		$this->reset_payment_method_registry();
 
+		$this->original_gateway             = WooPayments::get_gateway();
 		$this->original_payment_gateway_map = $this->get_payment_gateway_map();
 
 		self::$settings_route = '/wc/v3/' . ( $this->is_wpcom() ? 'sites/3/' : '' ) . 'payments/settings';
@@ -266,14 +273,21 @@ class SettingsRestControllerTest extends WooPaymentsUnitTestCase {
 		BlocksRestApiRegistrationPreventer::stop_preventing();
 		WooPayments::set_database_cache( $this->_cache );
 		$this->set_payment_gateway_map( $this->original_payment_gateway_map );
+		WooPayments::set_gateway( $this->original_gateway );
 	}
 
-	public function test_get_settings_request_returns_status_code_200() {
-		$request = new WP_REST_Request( 'GET', self::$settings_route );
+	public function test_get_settings_fails_if_user_cannot_manage_woocommerce() {
+		$response = rest_do_request( new WP_REST_Request( 'GET', self::$settings_route ) );
+		$this->assertSame( 200, $response->get_status() );
 
-		$response = rest_do_request( $request );
-
-		$this->assertEquals( 200, $response->get_status() );
+		$cb = $this->create_manage_woocommerce_cap_denial();
+		add_filter( 'user_has_cap', $cb );
+		try {
+			$response = rest_do_request( new WP_REST_Request( 'GET', self::$settings_route ) );
+			$this->assertSame( 403, $response->get_status() );
+		} finally {
+			remove_filter( 'user_has_cap', $cb );
+		}
 	}
 
 	public function test_get_settings_returns_enabled_payment_method_ids() {
@@ -358,50 +372,32 @@ class SettingsRestControllerTest extends WooPaymentsUnitTestCase {
 		$this->assertFalse( $response->get_data()['is_wcpay_enabled'] );
 	}
 
-	public function test_get_settings_fails_if_user_cannot_manage_woocommerce() {
-		$cb = $this->create_can_manage_woocommerce_cap_override( false );
-		add_filter( 'user_has_cap', $cb );
-		$response = rest_do_request( new WP_REST_Request( 'GET', self::$settings_route ) );
-		$this->assertEquals( 403, $response->get_status() );
-		remove_filter( 'user_has_cap', $cb );
-
-		$cb = $this->create_can_manage_woocommerce_cap_override( true );
-		add_filter( 'user_has_cap', $cb );
-		$response = rest_do_request( new WP_REST_Request( 'GET', self::$settings_route ) );
-		$this->assertEquals( 200, $response->get_status() );
-		remove_filter( 'user_has_cap', $cb );
-	}
-
 	public function test_get_settings_without_error_when_faulty_enabled_payment_methods() {
 		$this->mock_localization_service->method( 'get_country_locale_data' )->willReturn(
 			[
 				'currency_code' => 'usd',
 			]
 		);
-		$this->gateway->update_option(
-			'available_payment_method_ids',
-			[
-				PaymentMethod::CARD,
-				PaymentMethod::SEPA,
-			]
-		);
+		$this->capture_option_cache( $this->gateway->get_option_key() );
+		$this->restore_captured_option_cache_on_tear_down();
+		$this->gateway->update_option( 'upe_enabled_payment_method_ids', [ PaymentMethod::CARD, PaymentMethod::LINK ] );
+		// Pin the method IDs returned by the gateway after the settings change.
+		$this->assertSame( [ 'card', 'link' ], $this->gateway->get_upe_enabled_payment_method_ids() );
 
-		$request = new WP_REST_Request();
-		$request->set_param( 'enabled_payment_method_ids', [ PaymentMethod::CARD, PaymentMethod::LINK ] );
+		$exclude_link = static function ( array $methods ): array {
+			return array_diff( $methods, [ PaymentMethod::LINK ] );
+		};
+		add_filter( 'wcpay_upe_available_payment_methods', $exclude_link );
+		try {
+			$response = $this->controller->get_settings();
+		} finally {
+			remove_filter( 'wcpay_upe_available_payment_methods', $exclude_link );
+		}
 
-		$response = $this->controller->get_settings( $request );
-
-		$this->assertSame( [ PaymentMethod::CARD ], $response->get_data()['enabled_payment_method_ids'] );
-	}
-
-	public function test_update_settings_request_returns_status_code_200() {
-		$request = new WP_REST_Request( 'POST', self::$settings_route );
-		$request->set_param( 'is_wcpay_enabled', true );
-		$request->set_param( 'enabled_payment_method_ids', [ PaymentMethod::CARD ] );
-
-		$response = rest_do_request( $request );
-
-		$this->assertEquals( 200, $response->get_status() );
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertContains( 'card', $response->get_data()['available_payment_method_ids'] );
+		$this->assertNotContains( 'link', $response->get_data()['available_payment_method_ids'] );
+		$this->assertSame( [ 'card' ], $response->get_data()['enabled_payment_method_ids'] );
 	}
 
 	public function test_update_settings_enables_wcpay() {
@@ -441,8 +437,19 @@ class SettingsRestControllerTest extends WooPaymentsUnitTestCase {
 		$this->assertEquals( 400, $response->get_status() );
 	}
 
+	/**
+	 * The controller and registry use the same card instance when saving settings.
+	 */
+	private function use_local_card_gateway(): void {
+		$gateway_map                         = WooPayments::get_payment_gateway_map();
+		$gateway_map[ PaymentMethod::CARD ] = $this->gateway;
+		$this->set_payment_gateway_map( $gateway_map );
+		WooPayments::set_gateway( $this->gateway );
+	}
+
 	public function test_update_settings_saves_enabled_payment_methods() {
-		WooPayments::get_gateway()->update_option( 'upe_enabled_payment_method_ids', [ PaymentMethod::CARD ] );
+		$this->use_local_card_gateway();
+		$this->gateway->update_option( 'upe_enabled_payment_method_ids', [ PaymentMethod::CARD ] );
 
 		$this->mock_api_client
 			->method( 'request_capability' )
@@ -454,7 +461,9 @@ class SettingsRestControllerTest extends WooPaymentsUnitTestCase {
 
 		$this->controller->update_settings( $request );
 
-		$this->assertEquals( [ PaymentMethod::CARD, PaymentMethod::IDEAL ], WooPayments::get_gateway()->get_option( 'upe_enabled_payment_method_ids' ) );
+		$stored_settings = get_option( 'woocommerce_woocommerce_payments_settings' );
+		$this->assertSame( [ 'card', 'ideal' ], $stored_settings['upe_enabled_payment_method_ids'] );
+		$this->assertSame( [ 'card', 'ideal' ], WooPayments::get_gateway()->get_option( 'upe_enabled_payment_method_ids' ) );
 	}
 
 	public function test_update_settings_requests_capability_absent_from_cached_account_data() {
@@ -536,17 +545,24 @@ class SettingsRestControllerTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_update_settings_fails_if_user_cannot_manage_woocommerce() {
-		$cb = $this->create_can_manage_woocommerce_cap_override( false );
+		$cb = $this->create_manage_woocommerce_cap_denial();
 		add_filter( 'user_has_cap', $cb );
-		$response = rest_do_request( new WP_REST_Request( 'POST', self::$settings_route ) );
-		$this->assertEquals( 403, $response->get_status() );
-		remove_filter( 'user_has_cap', $cb );
+		try {
+			$response = rest_do_request( new WP_REST_Request( 'POST', self::$settings_route ) );
+			$this->assertSame( 403, $response->get_status() );
+		} finally {
+			remove_filter( 'user_has_cap', $cb );
+		}
 
-		$cb = $this->create_can_manage_woocommerce_cap_override( true );
-		add_filter( 'user_has_cap', $cb );
+		$request = new WP_REST_Request( 'POST', self::$settings_route );
+		$request->set_param( 'is_wcpay_enabled', true );
+		$request->set_param( 'enabled_payment_method_ids', [ PaymentMethod::CARD ] );
+
+		$response = rest_do_request( $request );
+		$this->assertSame( 200, $response->get_status() );
+
 		$response = rest_do_request( new WP_REST_Request( 'POST', self::$settings_route ) );
-		$this->assertEquals( 200, $response->get_status() );
-		remove_filter( 'user_has_cap', $cb );
+		$this->assertSame( 200, $response->get_status() );
 	}
 
 	public function test_update_settings_enables_manual_capture() {
@@ -559,6 +575,10 @@ class SettingsRestControllerTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_update_settings_manual_capture_keeps_payment_methods_with_capture_later_capability() {
+		$this->use_local_card_gateway();
+		$this->gateway->update_option( 'manual_capture', 'no' );
+		$this->gateway->update_option( 'upe_enabled_payment_method_ids', [ PaymentMethod::CARD ] );
+
 		$this->mock_api_client
 			->method( 'request_capability' )
 			->willReturn( [ 'status' => 'pending' ] );
@@ -572,14 +592,17 @@ class SettingsRestControllerTest extends WooPaymentsUnitTestCase {
 
 		$this->controller->update_settings( $request );
 
-		$enabled = WooPayments::get_gateway()->get_option( 'upe_enabled_payment_method_ids' );
-
-		// Card, Google Pay, and Amazon Pay have CAPTURE_LATER capability and should remain enabled.
-		$this->assertContains( PaymentMethod::CARD, $enabled );
-		$this->assertContains( PaymentMethod::GOOGLE_PAY, $enabled );
-		$this->assertContains( PaymentMethod::AMAZON_PAY, $enabled );
-		// iDEAL does not support manual capture and should be filtered out.
-		$this->assertNotContains( PaymentMethod::IDEAL, $enabled );
+		$stored_settings = get_option( 'woocommerce_woocommerce_payments_settings' );
+		$enabled_lists   = [
+			'Stored methods'  => $stored_settings['upe_enabled_payment_method_ids'] ?? null,
+			'Gateway methods' => WooPayments::get_gateway()->get_option( 'upe_enabled_payment_method_ids' ),
+		];
+		foreach ( $enabled_lists as $source => $methods ) {
+			$this->assertIsArray( $methods, $source );
+			$this->assertSame( [ 0, 1, 2 ], array_keys( $methods ), $source );
+			sort( $methods, SORT_STRING );
+			$this->assertSame( [ 'amazon_pay', 'card', 'google_pay' ], $methods, $source );
+		}
 	}
 
 	public function test_update_settings_disables_manual_capture() {
@@ -1086,13 +1109,11 @@ class SettingsRestControllerTest extends WooPaymentsUnitTestCase {
 
 
 	/**
-	 * @param bool $can_manage_woocommerce
-	 *
 	 * @return Closure
 	 */
-	private function create_can_manage_woocommerce_cap_override( bool $can_manage_woocommerce ) {
-		return function ( $allcaps ) use ( $can_manage_woocommerce ) {
-			$allcaps['manage_woocommerce'] = $can_manage_woocommerce;
+	private function create_manage_woocommerce_cap_denial() {
+		return static function ( $allcaps ) {
+			$allcaps['manage_woocommerce'] = false;
 
 			return $allcaps;
 		};
