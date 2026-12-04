@@ -13,6 +13,7 @@ use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
 use DOMDocument;
 use PHPUnit_Framework_MockObject_MockObject;
 use WC_Emails;
+use WC_Order;
 
 /**
  * WC_Payments_In_Person_Payments_Receipts_Service_Test unit tests.
@@ -158,20 +159,20 @@ class InPersonPaymentsReceiptsServiceTest extends WooPaymentsUnitTestCase {
 	 */
 
 	public function test_get_receipt_markup_handles_charge_validation_errors( $input_charge, $expected_message ) {
-		$mock_order = OrderHelper::create_order();
+		$order = new WC_Order();
 		$this->expectException( \RuntimeException::class );
 		$this->expectExceptionMessage( $expected_message );
-		$this->receipts_service->get_receipt_markup( $this->mock_settings, $mock_order, $input_charge );
+		$this->receipts_service->get_receipt_markup( $this->mock_settings, $order, $input_charge );
 	}
 
 	/**
 	 * @dataProvider provide_settings_validation_data
 	 */
 	public function test_get_receipt_markup_handles_settings_validation_errors( $input_settings, $expected_message ) {
-		$mock_order = OrderHelper::create_order();
+		$order = new WC_Order();
 		$this->expectException( \RuntimeException::class );
 		$this->expectExceptionMessage( $expected_message );
-		$this->receipts_service->get_receipt_markup( $input_settings, $mock_order, [] );
+		$this->receipts_service->get_receipt_markup( $input_settings, $order, [] );
 	}
 
 	public function provide_settings_validation_data() {
