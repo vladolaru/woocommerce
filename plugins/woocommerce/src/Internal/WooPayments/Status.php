@@ -240,7 +240,7 @@ class Status {
 			return __( 'You do not have permission to run this tool.', 'woocommerce-payments' );
 		}
 
-		StylesCache::invalidate_styles_cache_version();
+		StylesCache::bust_styles_cache();
 		return __( 'WooPayments styles cleared', 'woocommerce-payments' );
 	}
 
