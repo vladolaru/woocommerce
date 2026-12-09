@@ -7,7 +7,9 @@
 
 namespace Automattic\WooCommerce\Internal\WooPayments\DependencyManagement\ServiceProvider;
 
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
 use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\ActionSchedulerService;
 use Automattic\WooCommerce\Internal\WooPayments\Core\Mode;
 use Automattic\WooCommerce\Internal\WooPayments\DependencyManagement\AbstractServiceProvider;
 use Automattic\WooCommerce\Internal\WooPayments\Logging\Logger;
@@ -17,6 +19,7 @@ use Automattic\WooCommerce\Internal\WooPayments\Proxy\LegacyProxy;
 use Automattic\WooCommerce\Internal\WooPayments\Service\DisputeReadinessService;
 use Automattic\WooCommerce\Internal\WooPayments\Service\Level3Service;
 use Automattic\WooCommerce\Internal\WooPayments\Service\OrderService;
+use Automattic\WooCommerce\Internal\WooPayments\Service\PaymentMethodCapabilityRequestService;
 use Automattic\WooCommerce\Internal\WooPayments\Service\SessionService;
 use Automattic\WooCommerce\Internal\WooPayments\Service\SettingsRedirectService;
 use Automattic\WooCommerce\Internal\WooPayments\PluginManagement\TranslationsLoader;
@@ -36,6 +39,7 @@ class GenericServiceProvider extends AbstractServiceProvider {
 		OrderService::class,
 		Level3Service::class,
 		DisputeReadinessService::class,
+		PaymentMethodCapabilityRequestService::class,
 		SettingsRedirectService::class,
 		TranslationsLoader::class,
 	];
@@ -65,6 +69,12 @@ class GenericServiceProvider extends AbstractServiceProvider {
 
 		$container->addShared( DisputeReadinessService::class )
 			->addArgument( Account::class );
+
+		$container->addShared( PaymentMethodCapabilityRequestService::class )
+			->addArgument( Gateway::class )
+			->addArgument( Account::class )
+			->addArgument( ActionSchedulerService::class )
+			->addArgument( Logger::class );
 
 		$container->addShared( SettingsRedirectService::class )
 			->addArgument( LegacyProxy::class )

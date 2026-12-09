@@ -11,6 +11,7 @@ use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentMethod;
 use Automattic\WooCommerce\Internal\WooPayments\Constants\CountryCode;
 use Automattic\WooCommerce\Internal\WooPayments\FraudPrevention\FraudRiskTools;
 use Automattic\WooCommerce\Internal\WooPayments\Constants\TrackEvents;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\RequestAccountCapability;
 use Automattic\WooCommerce\Internal\WooPayments\FraudPrevention\Models\Rule;
 use Automattic\WooCommerce\Internal\WooPayments\Logger;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Registry\PaymentMethodDefinitionRegistry;
@@ -836,7 +837,10 @@ class SettingsRestController extends BaseRestController {
 			// reported as 'unrequested' — and the settings UI treats that absence as 'unrequested',
 			// letting the merchant enable the method. Default the same way so it gets requested here.
 			if ( 'unrequested' === ( $payment_method_statuses[ $stripe_key ]['status'] ?? 'unrequested' ) ) {
-				$request_result      = $this->api_client->request_capability( $stripe_key, true );
+				$request = RequestAccountCapability::create();
+				$request->set_capability_id( $stripe_key );
+				$request->set_requested( true );
+				$request_result      = $request->send();
 				$cache_needs_refresh = $cache_needs_refresh || 'unrequested' !== $request_result['status'];
 			}
 		}
