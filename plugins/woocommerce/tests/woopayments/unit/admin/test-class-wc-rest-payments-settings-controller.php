@@ -9,6 +9,7 @@ use PHPUnit\Framework\MockObject\MockObject;
 use Automattic\WooCommerce\Internal\WooPayments\CompatibilityService;
 use Automattic\WooCommerce\Internal\WooPayments\Constants\CountryCode;
 use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentMethod;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\RequestAccountCapability;
 use Automattic\WooCommerce\Internal\WooPayments\DatabaseCache;
 use Automattic\WooCommerce\Internal\WooPayments\DuplicatePaymentPreventionService;
 use Automattic\WooCommerce\Internal\WooPayments\Service\DisputeReadinessService;
@@ -444,9 +445,7 @@ class WC_REST_Payments_Settings_Controller_Test extends WCPAY_UnitTestCase {
 		$this->use_local_card_gateway();
 		$this->gateway->update_option( 'upe_enabled_payment_method_ids', [ PaymentMethod::CARD ] );
 
-		$this->mock_api_client
-			->method( 'request_capability' )
-			->willReturn( [ 'status' => 'pending' ] );
+		$this->mock_wcpay_request( RequestAccountCapability::class, 1, null, [ 'status' => 'pending' ] );
 
 		$request = new WP_REST_Request();
 
@@ -473,11 +472,9 @@ class WC_REST_Payments_Settings_Controller_Test extends WCPAY_UnitTestCase {
 				]
 			);
 
-		$this->mock_api_client
-			->expects( $this->once() )
-			->method( 'request_capability' )
-			->with( 'ideal_payments', true )
-			->willReturn( [ 'status' => 'pending' ] );
+		$capability_request = $this->mock_wcpay_request( RequestAccountCapability::class, 1, null, [ 'status' => 'pending' ] );
+		$capability_request->expects( $this->once() )->method( 'set_capability_id' )->with( 'ideal_payments' );
+		$capability_request->expects( $this->once() )->method( 'set_requested' )->with( true );
 
 		$request = new WP_REST_Request();
 		$request->set_param( 'enabled_payment_method_ids', [ PaymentMethod::CARD, PaymentMethod::IDEAL ] );
@@ -495,9 +492,7 @@ class WC_REST_Payments_Settings_Controller_Test extends WCPAY_UnitTestCase {
 			->method( 'maybe_activate_promotion_for_payment_method' )
 			->with( PaymentMethod::IDEAL );
 
-		$this->mock_api_client
-			->method( 'request_capability' )
-			->willReturn( [ 'status' => 'pending' ] );
+		$this->mock_wcpay_request( RequestAccountCapability::class, 1, null, [ 'status' => 'pending' ] );
 
 		// Create controller with the specific mock.
 		$controller = new SettingsRestController(
@@ -572,9 +567,7 @@ class WC_REST_Payments_Settings_Controller_Test extends WCPAY_UnitTestCase {
 		$this->gateway->update_option( 'manual_capture', 'no' );
 		$this->gateway->update_option( 'upe_enabled_payment_method_ids', [ PaymentMethod::CARD ] );
 
-		$this->mock_api_client
-			->method( 'request_capability' )
-			->willReturn( [ 'status' => 'pending' ] );
+		$this->mock_wcpay_request( RequestAccountCapability::class, 1, null, [ 'status' => 'pending' ] );
 
 		$request = new WP_REST_Request();
 		$request->set_param( 'is_manual_capture_enabled', true );
