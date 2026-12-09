@@ -26,7 +26,6 @@ use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\TokenHelper;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
 use WC_Order_Item_Coupon;
 use WC_Order_Item_Tax;
-use WC_Payment_Token_CC;
 use WC_Session_Handler;
 use WC_Subscription;
 use WC_Subscriptions;
@@ -606,6 +605,26 @@ class SubscriptionServiceTest extends WooPaymentsUnitTestCase {
 	}
 
 	/**
+	 * Paying the invoice charges the remote default, so it must not be charged when setting that default fails.
+	 */
+	public function test_maybe_attempt_payment_for_subscription_does_not_charge_when_setting_the_default_fails() {
+		$mock_subscription = new WC_Subscription();
+		$mock_subscription->update_meta_data( InvoiceService::PENDING_INVOICE_ID_KEY, 'in_pending' );
+		$mock_subscription->update_meta_data( self::SUBSCRIPTION_ID_META_KEY, 'sub_123' );
+		$mock_subscription->payment_method = Gateway::GATEWAY_ID;
+		$mock_subscription->save();
+
+		WC_Subscriptions::set_wcs_is_subscription( '__return_true' );
+
+		$this->mock_api_client->method( 'update_subscription' )
+			->willThrowException( new \Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException( 'Server error.', 'server_error', 500 ) );
+		$this->mock_api_client->expects( $this->never() )->method( 'charge_invoice' );
+
+		$this->expectExceptionMessage( 'Your payment method was updated, but we could not retry the renewal payment. Please try again.' );
+		$this->subscription_service->maybe_attempt_payment_for_subscription( $mock_subscription, TokenHelper::create_token( 'pm_new_card' ) );
+	}
+
+	/**
 	 * Leaves the order pending and stores the new token only when the invoice is paid.
 	 *
 	 * @dataProvider provider_invoice_payments_that_cannot_complete_order
@@ -637,6 +656,8 @@ class SubscriptionServiceTest extends WooPaymentsUnitTestCase {
 			}
 		);
 
+		$this->mock_api_client->method( 'update_subscription' )
+			->willReturn( [ 'default_payment_method' => 'pm_new_card' ] );
 		$this->mock_api_client->expects( $this->once() )
 			->method( 'charge_invoice' )
 			->with( 'wcpay_pending_invoice_idtest123' )
@@ -726,6 +747,11 @@ class SubscriptionServiceTest extends WooPaymentsUnitTestCase {
 			}
 		);
 
+		// The shopper may pick the card the subscription already has, which doesn't sync the default.
+		$this->mock_api_client->expects( $this->once() )
+			->method( 'update_subscription' )
+			->with( 'sub_123', [ 'default_payment_method' => 'pm_new_card' ] )
+			->willReturn( [ 'default_payment_method' => 'pm_new_card' ] );
 		$this->mock_api_client->expects( $this->once() )
 			->method( 'charge_invoice' )
 			->with( 'wcpay_pending_invoice_idtest123' )
@@ -741,7 +767,7 @@ class SubscriptionServiceTest extends WooPaymentsUnitTestCase {
 		WC()->session     = new WC_Session_Handler();
 
 		try {
-			$this->subscription_service->maybe_attempt_payment_for_subscription( $mock_subscription, new WC_Payment_Token_CC() );
+			$this->subscription_service->maybe_attempt_payment_for_subscription( $mock_subscription, TokenHelper::create_token( 'pm_new_card' ) );
 
 			$stored_order = wc_get_order( $mock_renewal_order->get_id() );
 			$this->assertSame( 'processing', $stored_order->get_status() );
