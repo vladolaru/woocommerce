@@ -288,12 +288,7 @@ class ReportsFeesRestController extends ReportsTransactionsRestController {
 		$identifier_filters  = self::get_identifier_filters_from_search( $search );
 
 		if ( is_array( $date_between_filter ) ) {
-			$date_between_filter = array_map(
-				function ( $transaction_date ) use ( $user_timezone ) {
-					return RequestUtils::format_transaction_date_by_timezone( $transaction_date, $user_timezone );
-				},
-				$date_between_filter
-			);
+			$date_between_filter = RequestUtils::format_date_range_by_timezone( $date_between_filter, $user_timezone );
 		} else {
 			$date_between_filter = null;
 		}
@@ -316,7 +311,7 @@ class ReportsFeesRestController extends ReportsTransactionsRestController {
 			[
 				'order_id_is'   => $request->get_param( 'order_id' ),
 				'deposit_id'    => $request->get_param( 'deposit_id' ),
-				'date_before'   => RequestUtils::format_transaction_date_by_timezone( $request->get_param( 'date_before' ), $user_timezone ),
+				'date_before'   => RequestUtils::format_transaction_date_by_timezone( $request->get_param( 'date_before' ), $user_timezone, true ),
 				'date_after'    => RequestUtils::format_transaction_date_by_timezone( $request->get_param( 'date_after' ), $user_timezone ),
 				'date_between'  => $date_between_filter,
 				'match'         => $request->get_param( 'match' ),
