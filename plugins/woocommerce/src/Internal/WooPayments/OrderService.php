@@ -1148,6 +1148,11 @@ class OrderService {
 	 * @return void
 	 */
 	public function enqueue_add_fee_breakdown_to_order_notes_from_webhook( WC_Order $order, string $intent_id ): void {
+		// The webhook only forwards PaymentIntents, but this method is public: other callers get the same check.
+		if ( $this->should_skip_fee_breakdown( $order->get_id(), $intent_id ) ) {
+			return;
+		}
+
 		// Card-funded too: the checkout may not have known the funding, and a payment still gets one note.
 		if ( ! $this->should_write_fee_breakdown_note_from_webhook( $order ) ) {
 			return;
@@ -1168,6 +1173,11 @@ class OrderService {
 	 * @param bool   $is_test_mode Whether to run the CRON job in test mode.
 	 */
 	public function add_fee_breakdown_to_order_notes( $order_id, $intent_id, $is_test_mode = false ) {
+		// Also covers jobs scheduled for a SetupIntent before enqueuing skipped them.
+		if ( $this->should_skip_fee_breakdown( $order_id, $intent_id ) ) {
+			return;
+		}
+
 		// Since this CRON job may have been created in test_mode, when the CRON job runs, it
 		// may lose the test_mode context. So, instead, we pass that context when creating
 		// the CRON job and apply the context here.
@@ -4690,6 +4700,10 @@ class OrderService {
 	 * @return void
 	 */
 	private function enqueue_add_fee_breakdown_to_order_notes( WC_Order $order, string $intent_id, ?string $amazon_pay_funding_type = null ) {
+		if ( $this->should_skip_fee_breakdown( $order->get_id(), $intent_id ) ) {
+			return;
+		}
+
 		if ( $this->should_write_fee_breakdown_note_from_webhook( $order, $amazon_pay_funding_type ) ) {
 			WooPayments::get_action_scheduler_service()->schedule_job(
 				time() + HOUR_IN_SECONDS,
@@ -4737,6 +4751,33 @@ class OrderService {
 		}
 		$type = $charge->get_payment_method_details()['amazon_pay']['funding']['type'] ?? null;
 		return is_string( $type ) ? $type : null;
+	}
+
+	/**
+	 * Whether to skip the Fee details note because the intent is not a PaymentIntent, the only intent with a charge
+	 * and fees. Logs the skip.
+	 *
+	 * A $0 order, such as a WooCommerce Subscriptions resubscribe, completes from a SetupIntent (`seti_`), and the
+	 * timeline endpoint rejects any intent ID but a PaymentIntent's with a 400.
+	 *
+	 * @param int|string $order_id  The order ID, for the log.
+	 * @param mixed      $intent_id The intent ID. Mixed because the job callback's argument is untyped.
+	 *
+	 * @return bool
+	 */
+	private function should_skip_fee_breakdown( $order_id, $intent_id ): bool {
+		if ( is_string( $intent_id ) && 0 === strpos( $intent_id, 'pi_' ) ) {
+			return false;
+		}
+
+		Logger::log(
+			sprintf(
+				'Skipping the fee breakdown note for order %1$s: %2$s is not a payment intent.',
+				$order_id,
+				is_string( $intent_id ) ? $intent_id : wp_json_encode( $intent_id )
+			)
+		);
+		return true;
 	}
 
 	/**
