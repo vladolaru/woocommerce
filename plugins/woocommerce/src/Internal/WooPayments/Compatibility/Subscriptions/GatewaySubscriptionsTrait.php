@@ -1267,6 +1267,7 @@ trait GatewaySubscriptionsTrait {
 	private function get_single_payment_meta_keys(): array {
 		return [
 			OrderService::INTENT_ID_META_KEY,
+			OrderService::COMPLETED_INTENT_ID_META_KEY,
 			OrderService::INTENTION_STATUS_META_KEY,
 			OrderService::CHARGE_ID_META_KEY,
 			OrderService::WCPAY_PAYMENT_TRANSACTION_ID_META_KEY,
