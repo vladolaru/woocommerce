@@ -27,6 +27,7 @@ use RuntimeException;
 use Throwable;
 use TypeError;
 use WC_Order;
+use WC_Subscriptions;
 
 /**
  * WCPay\Duplicate_Payment_Prevention_Service unit tests.
@@ -111,6 +112,12 @@ class DuplicatePaymentPreventionServiceTest extends WooPaymentsUnitTestCase {
 	 * Post-test teardown
 	 */
 	public function tear_down() {
+		unset( $_POST['platform-checkout-intent'] );
+		wc_clear_notices();
+		WC()->session->set( DuplicatePaymentPreventionService::SESSION_KEY_PROCESSING_ORDER, null );
+		WC()->session->set( DuplicatePaymentPreventionService::SESSION_KEY_PROCESSING_ORDER_OWNER, null );
+		WC_Subscriptions::wcs_order_contains_renewal( null );
+		WC_Subscriptions::wcs_order_contains_resubscribe( null );
 		$_POST = $this->original_post;
 		foreach ( $this->original_session_values as $key => $value ) {
 			WC()->session->set( $key, $value );
@@ -213,6 +220,68 @@ class DuplicatePaymentPreventionServiceTest extends WooPaymentsUnitTestCase {
 		$result = $this->service->check_against_session_processing_order( $current_order );
 
 		// Assert: no redirect, and the current order is kept.
+		$this->assertNull( $result );
+		$this->assertSame( OrderStatus::PENDING, wc_get_order( $current_order->get_id() )->get_status() );
+	}
+
+	/**
+	 * @dataProvider provider_subscription_order_types
+	 */
+	public function test_check_session_order_keeps_subscription_order_sharing_the_parent_cart_hash( string $order_type ) {
+		$parent_cart_hash = 'FAKE_PARENT_CART_HASH';
+
+		// Arrange the paid parent order still named in the session.
+		$session_order = OrderHelper::create_order();
+		$session_order->set_cart_hash( $parent_cart_hash );
+		$session_order->set_status( OrderStatus::COMPLETED );
+		$session_order->save();
+		$this->service->maybe_update_session_processing_order( $session_order->get_id() );
+
+		// Arrange a pending renewal or resubscribe order that copied the parent's hash from its subscription.
+		$current_order = OrderHelper::create_order();
+		$current_order->set_cart_hash( $parent_cart_hash );
+		$current_order->save();
+		$is_current_order = function ( $order = null ) use ( $current_order ) {
+			return null === $order || $order->get_id() === $current_order->get_id();
+		};
+		if ( 'renewal' === $order_type ) {
+			WC_Subscriptions::wcs_order_contains_renewal( $is_current_order );
+		} else {
+			WC_Subscriptions::wcs_order_contains_resubscribe( $is_current_order );
+		}
+
+		// Act.
+		$result = $this->service->check_against_session_processing_order( $current_order );
+
+		// Assert: no redirect, and the order being paid is kept.
+		$this->assertNull( $result );
+		$this->assertSame( OrderStatus::PENDING, wc_get_order( $current_order->get_id() )->get_status() );
+	}
+
+	public function provider_subscription_order_types() {
+		return [
+			'renewal'     => [ 'renewal' ],
+			'resubscribe' => [ 'resubscribe' ],
+		];
+	}
+
+	public function test_check_session_order_keeps_order_without_cart_hash() {
+		// Arrange a paid order without a cart hash, such as a merchant-created order, still named in the session.
+		$session_order = OrderHelper::create_order();
+		$session_order->set_cart_hash( '' );
+		$session_order->set_status( OrderStatus::COMPLETED );
+		$session_order->save();
+		$this->service->maybe_update_session_processing_order( $session_order->get_id() );
+
+		// Arrange another order without a cart hash for the same customer.
+		$current_order = OrderHelper::create_order();
+		$current_order->set_cart_hash( '' );
+		$current_order->save();
+
+		// Act.
+		$result = $this->service->check_against_session_processing_order( $current_order );
+
+		// Assert: no redirect, and the order being paid is kept.
 		$this->assertNull( $result );
 		$this->assertSame( OrderStatus::PENDING, wc_get_order( $current_order->get_id() )->get_status() );
 	}
