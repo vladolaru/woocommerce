@@ -161,6 +161,8 @@ class GatewayPaymentTypesTest extends WooPaymentsUnitTestCase {
 
 		$mock_dpps           = $this->createMock( DuplicatePaymentPreventionService::class );
 		$mock_payment_method = $this->createMock( UpePaymentMethod::class );
+		// The gateway derives its ID from the payment method, so the card gateway needs a card one.
+		$mock_payment_method->method( 'get_id' )->willReturn( PaymentMethod::CARD );
 
 		// Arrange: Mock WC_Payment_Gateway_WCPay so that some of its methods can be
 		// mocked, and their return values can be used for testing.

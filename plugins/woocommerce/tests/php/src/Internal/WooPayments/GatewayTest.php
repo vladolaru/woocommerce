@@ -27,7 +27,9 @@ use Automattic\WooCommerce\Internal\WooPayments\DuplicatesDetectionService;
 use Automattic\WooCommerce\Internal\WooPayments\Exceptions\AmountTooSmallException;
 use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
 use Automattic\WooCommerce\Internal\WooPayments\Exceptions\InvalidAddressException;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ProcessPaymentException;
 use Automattic\WooCommerce\Internal\WooPayments\FraudPrevention\FraudPreventionService;
+use Automattic\WooCommerce\Internal\WooPayments\Logging\Logger as InternalLogger;
 use Automattic\WooCommerce\Internal\WooPayments\Proxy\LegacyProxy;
 use Automattic\WooCommerce\Internal\WooPayments\Service\Level3Service;
 use Automattic\WooCommerce\Internal\WooPayments\Service\OrderService;
@@ -2824,6 +2826,94 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 		$payment_methods = $this->card_gateway->get_payment_method_types( $payment_information );
 
 		$this->assertSame( [ PaymentMethod::CARD ], $payment_methods );
+	}
+
+	/**
+	 * A Store API request can post no payment_method and no saved token. The types stay empty, as before the
+	 * change, and the payments server decides what to accept.
+	 */
+	public function test_get_payment_method_types_is_empty_without_posted_payment_method_or_token() {
+		$payment_information = new PaymentInformation( 'pm_mock', OrderHelper::create_order() );
+
+		unset( $_POST['payment_method'] ); // phpcs:ignore WordPress.Security.NonceVerification
+
+		$this->assertSame( [], $this->card_gateway->get_payment_method_types( $payment_information ) );
+		$this->assertSame( [], $this->get_gateway( PaymentMethod::SEPA )->get_payment_method_types( $payment_information ) );
+	}
+
+	/**
+	 * Renewals and the card setup intent request post nothing, and the card gateway still creates a card intent.
+	 */
+	public function test_get_payment_method_to_use_for_intent_is_card_without_posted_payment_method() {
+		unset( $_POST['payment_method'] ); // phpcs:ignore WordPress.Security.NonceVerification
+
+		$this->assertSame( 'card', $this->card_gateway->get_payment_method_to_use_for_intent() );
+	}
+
+	/**
+	 * A split gateway follows its own payment method whatever the request posts, including the card values the
+	 * card gateway accepts as aliases.
+	 *
+	 * @dataProvider provider_payment_method_posted_to_a_split_gateway
+	 *
+	 * @param string $posted_payment_method The payment_method value the client posted.
+	 */
+	public function test_split_gateway_uses_its_own_payment_method_whatever_is_posted( string $posted_payment_method ) {
+		$sepa_gateway        = $this->get_gateway( PaymentMethod::SEPA );
+		$payment_information = new PaymentInformation( 'pm_mock', OrderHelper::create_order() );
+
+		$_POST['payment_method'] = $posted_payment_method;
+
+		$this->assertSame( [ 'sepa_debit' ], $sepa_gateway->get_payment_method_types( $payment_information ) );
+		$this->assertSame( 'sepa_debit', $sepa_gateway->get_payment_method_to_use_for_intent() );
+	}
+
+	/**
+	 * The card aliases are exempt from the mismatch log only on the card gateway; a split gateway logs them.
+	 *
+	 * @dataProvider provider_payment_method_posted_to_a_split_gateway
+	 *
+	 * @param string $posted_payment_method The payment_method value the client posted.
+	 * @param int    $expected_warnings     How many warnings naming the posted value the split gateway logs.
+	 */
+	public function test_split_gateway_logs_a_posted_payment_method_of_another_gateway( string $posted_payment_method, int $expected_warnings ) {
+		$sepa_gateway = $this->get_gateway( PaymentMethod::SEPA );
+		$this->set_payment_gateway_map( [ PaymentMethod::SEPA => $sepa_gateway ] );
+		$order    = OrderHelper::create_order();
+		$warnings = $this->capture_warnings();
+
+		$_POST = [
+			'wcpay-payment-method' => 'pm_mock',
+			'payment_method'       => $posted_payment_method,
+		];
+
+		$this->get_fraud_prevention_service_mock()
+			->method( 'is_enabled' )
+			->willReturn( false );
+
+		$request = $this->mock_wcpay_request( CreateAndConfirmIntention::class );
+		$request->method( 'format_response' )
+			->willThrowException( new ApiException( 'Error', 'error', 500 ) );
+
+		$sepa_gateway->process_payment( $order->get_id() );
+
+		$this->assertCount( $expected_warnings, $this->filter_warnings_naming( $warnings, $posted_payment_method ) );
+	}
+
+	/**
+	 * Payment method values posted to the SEPA gateway, and how many mismatch warnings each logs.
+	 *
+	 * @return array
+	 */
+	public function provider_payment_method_posted_to_a_split_gateway(): array {
+		return [
+			'express checkout card type' => [ 'card', 1 ],
+			'card gateway ID'            => [ 'woocommerce_payments', 1 ],
+			'Apple Pay gateway ID'       => [ 'woocommerce_payments_apple_pay', 1 ],
+			'Google Pay gateway ID'      => [ 'woocommerce_payments_google_pay', 1 ],
+			'another split gateway ID'   => [ 'woocommerce_payments_klarna', 1 ],
+			'this gateway ID'            => [ 'woocommerce_payments_sepa_debit', 0 ],
+		];
 	}
 
 	public function test_get_payment_methods_from_gateway_id_upe() {
@@ -5905,7 +5995,7 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 
 		$_POST['wcpay-fraud-prevention-token'] = 'correct-token';
 		$_POST['payment_method']               = $payment_method;
-		$pi                                    = new PaymentInformation( 'pm_test', $order, null, null, null, null, null, '', 'card' );
+		$pi                                    = new PaymentInformation( 'pm_test', $order, null, null, null, null, null, '', 'sepa_debit' );
 
 		$request = $this->mock_wcpay_request( CreateAndConfirmIntention::class );
 		$request->expects( $this->once() )
@@ -5915,7 +6005,7 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 			->method( 'format_response' )
 			->willReturn( IntentionHelper::create_intention( [ 'status' => 'success' ] ) );
 
-		$this->card_gateway->process_payment_for_order( WC()->cart, $pi );
+		$this->get_gateway( PaymentMethod::SEPA )->process_payment_for_order( WC()->cart, $pi );
 	}
 
 	/**
@@ -6313,7 +6403,8 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 
 		$mock_wcpay_gateway
 			->expects( $this->once() )
-			->method( 'prepare_payment_information' );
+			->method( 'prepare_payment_information' )
+			->willReturn( new PaymentInformation( 'pm_mock' ) );
 		$mock_wcpay_gateway
 			->expects( $this->once() )
 			->method( 'process_payment_for_order' )
@@ -6384,7 +6475,8 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 
 		$mock_wcpay_gateway
 			->expects( $this->once() )
-			->method( 'prepare_payment_information' );
+			->method( 'prepare_payment_information' )
+			->willReturn( new PaymentInformation( 'pm_mock' ) );
 		$mock_wcpay_gateway
 			->expects( $this->once() )
 			->method( 'process_payment_for_order' )
@@ -6457,7 +6549,8 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 
 		$mock_wcpay_gateway
 			->expects( $this->once() )
-			->method( 'prepare_payment_information' );
+			->method( 'prepare_payment_information' )
+			->willReturn( new PaymentInformation( 'pm_mock' ) );
 		$mock_wcpay_gateway
 			->expects( $this->once() )
 			->method( 'process_payment_for_order' )
@@ -6509,7 +6602,8 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 
 		$mock_wcpay_gateway
 			->expects( $this->once() )
-			->method( 'prepare_payment_information' );
+			->method( 'prepare_payment_information' )
+			->willReturn( new PaymentInformation( 'pm_mock' ) );
 
 		$mock_wcpay_gateway
 			->expects( $this->once() )
@@ -6565,7 +6659,8 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 
 		$mock_wcpay_gateway
 			->expects( $this->once() )
-			->method( 'prepare_payment_information' );
+			->method( 'prepare_payment_information' )
+			->willReturn( new PaymentInformation( 'pm_mock' ) );
 
 		$mock_wcpay_gateway
 			->expects( $this->once() )
@@ -6610,6 +6705,9 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 		$mock_wcpay_gateway = $this->get_partial_mock_for_gateway( [ 'prepare_payment_information', 'process_payment_for_order' ] );
 
 		$mock_wcpay_gateway
+			->method( 'prepare_payment_information' )
+			->willReturn( new PaymentInformation( 'pm_mock' ) );
+		$mock_wcpay_gateway
 			->expects( $this->once() )
 			->method( 'process_payment_for_order' )
 			->willThrowException( new ApiException( 'Your card was declined.', 'card_declined', 402, 'card_error' ) );
@@ -6627,6 +6725,9 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 		$order              = $this->create_order_with_link_attempt();
 		$mock_wcpay_gateway = $this->get_partial_mock_for_gateway( [ 'prepare_payment_information', 'process_payment_for_order' ] );
 		$mock_wcpay_gateway
+			->method( 'prepare_payment_information' )
+			->willReturn( new PaymentInformation( 'pm_mock', $order ) );
+		$mock_wcpay_gateway
 			->method( 'process_payment_for_order' )
 			->willThrowException( $this->create_decline_with_intent( self::DECLINED_RETRY_INTENT_ID ) );
 
@@ -6641,6 +6742,9 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 		$order              = $this->create_order_with_link_attempt();
 		$mock_wcpay_gateway = $this->get_partial_mock_for_gateway( [ 'prepare_payment_information', 'process_payment_for_order' ] );
 		$mock_wcpay_gateway
+			->method( 'prepare_payment_information' )
+			->willReturn( new PaymentInformation( 'pm_mock', $order ) );
+		$mock_wcpay_gateway
 			->method( 'process_payment_for_order' )
 			->willThrowException( $this->create_decline_with_intent( self::EARLIER_ATTEMPT_INTENT_ID ) );
 
@@ -6654,6 +6758,9 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 		$_GET['change_payment_method'] = $order->get_id();
 		WC_Subscriptions::set_wcs_is_subscription( '__return_true' );
 		$mock_wcpay_gateway = $this->get_partial_mock_for_gateway( [ 'prepare_payment_information', 'process_payment_for_order' ] );
+		$mock_wcpay_gateway
+			->method( 'prepare_payment_information' )
+			->willReturn( new PaymentInformation( 'pm_mock', $order ) );
 		$mock_wcpay_gateway
 			->method( 'process_payment_for_order' )
 			->willThrowException( $this->create_decline_with_intent( self::DECLINED_RETRY_INTENT_ID ) );
@@ -6731,6 +6838,9 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 		);
 
 		$mock_wcpay_gateway
+			->method( 'prepare_payment_information' )
+			->willReturn( new PaymentInformation( 'pm_mock' ) );
+		$mock_wcpay_gateway
 			->method( 'get_return_url' )
 			->willReturn( 'https://example.com/return' );
 
@@ -6775,7 +6885,8 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 		$mock_wcpay_gateway = $this->get_partial_mock_for_gateway( [ 'prepare_payment_information', 'process_payment_for_order' ] );
 		$mock_wcpay_gateway
 			->expects( $this->once() )
-			->method( 'prepare_payment_information' );
+			->method( 'prepare_payment_information' )
+			->willReturn( new PaymentInformation( 'pm_mock' ) );
 		$mock_wcpay_gateway
 			->expects( $this->once() )
 			->method( 'process_payment_for_order' );
@@ -6806,7 +6917,8 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 		$mock_wcpay_gateway = $this->get_partial_mock_for_gateway( [ 'prepare_payment_information', 'process_payment_for_order' ] );
 		$mock_wcpay_gateway
 			->expects( $this->once() )
-			->method( 'prepare_payment_information' );
+			->method( 'prepare_payment_information' )
+			->willReturn( new PaymentInformation( 'pm_mock' ) );
 		$mock_wcpay_gateway
 			->expects( $this->once() )
 			->method( 'process_payment_for_order' );
@@ -6838,7 +6950,8 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 		$mock_wcpay_gateway = $this->get_partial_mock_for_gateway( [ 'prepare_payment_information', 'process_payment_for_order' ] );
 		$mock_wcpay_gateway
 			->expects( $this->once() )
-			->method( 'prepare_payment_information' );
+			->method( 'prepare_payment_information' )
+			->willReturn( new PaymentInformation( 'pm_mock' ) );
 		$mock_wcpay_gateway
 			->expects( $this->once() )
 			->method( 'process_payment_for_order' );
@@ -7475,6 +7588,43 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 		wc_clear_notices();
 	}
 
+	/**
+	 * A subscription card change that pairs the card gateway with another gateway's saved token is refused,
+	 * and the subscription keeps its status: WooCommerce would store a failed subscription as pending.
+	 */
+	public function test_process_payment_keeps_subscription_status_when_card_change_uses_a_token_of_another_gateway() {
+		$user_id = self::factory()->user->create( [ 'role' => 'customer' ] );
+		wp_set_current_user( $user_id );
+		$other_gateway_id = Gateway::GATEWAY_ID . '_sepa_debit';
+		$token            = TokenHelper::create_token( 'pm_sepa_mock', $user_id, $other_gateway_id );
+		$order            = OrderHelper::create_order( $user_id );
+		$order->update_status( OrderStatus::PROCESSING );
+
+		$_GET['change_payment_method'] = $order->get_id();
+		WC_Subscriptions::set_wcs_is_subscription( '__return_true' );
+		$_POST['payment_method']                               = $other_gateway_id;
+		$_POST[ 'wc-' . $other_gateway_id . '-payment-token' ] = (string) $token->get_id();
+
+		// The other gateway's token is never charged or saved.
+		$this->mock_wcpay_request( CreateAndConfirmIntention::class, 0 );
+		$this->mock_wcpay_request( CreateAndConfirmSetupIntention::class, 0 );
+
+		$error_codes = [];
+		$on_failure  = function ( $failed_order, $e ) use ( &$error_codes ) {
+			$error_codes[] = $e instanceof ProcessPaymentException ? $e->get_error_code() : get_class( $e );
+		};
+		add_action( 'woocommerce_payments_order_failed', $on_failure, 10, 2 );
+
+		$result = $this->card_gateway->process_payment( $order->get_id() );
+
+		remove_action( 'woocommerce_payments_order_failed', $on_failure, 10 );
+		wc_clear_notices();
+
+		$this->assertSame( 'fail', $result['result'] );
+		$this->assertSame( [ 'payment_token_gateway_mismatch' ], $error_codes );
+		$this->assertSame( 'processing', wc_get_order( $order->get_id() )->get_status() );
+	}
+
 	public function test_process_payment_returns_failure_when_rate_limited() {
 		$order = OrderHelper::create_order();
 
@@ -7522,6 +7672,9 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 
 		$mock_wcpay_gateway = $this->get_partial_mock_for_gateway( [ 'prepare_payment_information', 'process_payment_for_order' ] );
 		$mock_wcpay_gateway
+			->method( 'prepare_payment_information' )
+			->willReturn( new PaymentInformation( 'pm_mock' ) );
+		$mock_wcpay_gateway
 			->method( 'process_payment_for_order' )
 			->willReturn(
 				[
@@ -7553,6 +7706,9 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 			->method( 'release' );
 
 		$mock_wcpay_gateway = $this->get_partial_mock_for_gateway( [ 'prepare_payment_information', 'process_payment_for_order' ] );
+		$mock_wcpay_gateway
+			->method( 'prepare_payment_information' )
+			->willReturn( new PaymentInformation( 'pm_mock' ) );
 		$mock_wcpay_gateway
 			->method( 'process_payment_for_order' )
 			->willThrowException( new ApiException( 'Error: something went wrong on our end.', 'processing_error', 500 ) );
@@ -7888,6 +8044,52 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 		$payment_method_ids = array_diff( array_keys( $this->payment_methods ), $excluded_payment_method_ids );
 
 		return array_map( [ $this, 'get_gateway' ], $payment_method_ids );
+	}
+
+	/**
+	 * Routes WooPayments logs to a list and returns the messages logged at warning level.
+	 * The container replacement and the mode are restored after each test.
+	 *
+	 * @return ArrayObject Warning messages, filled as they are logged.
+	 */
+	private function capture_warnings(): ArrayObject {
+		$warnings    = new ArrayObject();
+		$mock_logger = $this->getMockBuilder( 'WC_Logger' )
+			->setMethods( [ 'log' ] )
+			->getMock();
+		$mock_logger
+			->method( 'log' )
+			->willReturnCallback(
+				function ( $level, $message ) use ( $warnings ) {
+					if ( 'warning' === $level ) {
+						$warnings[] = $message;
+					}
+				}
+			);
+
+		wcpay_get_test_container()->replace( InternalLogger::class, new InternalLogger( $mock_logger, WooPayments::mode() ) );
+		// The logger only writes in dev mode or with logging enabled.
+		WooPayments::mode()->dev();
+
+		return $warnings;
+	}
+
+	/**
+	 * Returns the captured warnings that name a posted value, as the mismatch log JSON-encodes it.
+	 *
+	 * @param ArrayObject $warnings Captured warning messages.
+	 * @param string      $posted   The posted value.
+	 * @return array
+	 */
+	private function filter_warnings_naming( ArrayObject $warnings, string $posted ): array {
+		return array_values(
+			array_filter(
+				$warnings->getArrayCopy(),
+				function ( string $message ) use ( $posted ) {
+					return false !== strpos( $message, wp_json_encode( $posted ) );
+				}
+			)
+		);
 	}
 
 	private function get_gateway( string $payment_method_id ): Gateway {
