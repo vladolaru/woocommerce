@@ -9,6 +9,7 @@ namespace Automattic\WooCommerce\Tests\Internal\WooPayments\WooPay;
 
 use Automattic\WooCommerce\Blocks\Utils\CartCheckoutUtils;
 use PHPUnit\Framework\MockObject\MockObject;
+use Automattic\WooCommerce\StoreApi\Utilities\JsonWebToken;
 use Automattic\WooCommerce\Internal\WooPayments\Constants\OrderStatus;
 use Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPaySession;
 use Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPayStoreApiToken;
@@ -18,6 +19,7 @@ use Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPayUtilities;
 use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency;
 use Automattic\WooCommerce\Internal\WooPayments\CustomerService;
 use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\ProductHelper;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
 use Database_Cache;
 use Jetpack_Options;
@@ -28,6 +30,7 @@ use WC_Customer;
 use WC_Order;
 use WC_Points_Rewards_Integration;
 use WC_Session_Handler;
+use WC_Subscriptions_Cart;
 use WP_Error;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -38,10 +41,15 @@ use WPDieException;
  * WooPay_Session unit tests.
  */
 class WooPaySessionTest extends WooPaymentsUnitTestCase {
-	private const ORDER_TOTAL         = '50';
-	private const GUEST_BILLING_EMAIL = 'guest-6691@example.com';
-	private const WRONG_BILLING_EMAIL = 'someone-else@example.com';
-	private const CHECKOUT_IP_ADDRESS = '192.0.91.172';
+
+	private const DEFAULT_SESSION_HANDLER = 'WC_Session_Handler';
+	private const GUEST_SESSION_ID        = 't_0123456789abcdef0123456789abcd';
+	private const ORDER_TOTAL             = '50';
+	private const FREE_ORDER_TOTAL        = '0';
+	private const OTHER_CART_HASH         = 'other-cart-hash';
+	private const GUEST_BILLING_EMAIL     = 'guest-6691@example.com';
+	private const WRONG_BILLING_EMAIL     = 'someone-else@example.com';
+	private const CHECKOUT_IP_ADDRESS     = '192.0.91.172';
 
 	/**
 	 * @var Database_Cache|MockObject
@@ -105,6 +113,13 @@ class WooPaySessionTest extends WooPaymentsUnitTestCase {
 	 */
 	private $original_resolved_attestations;
 
+	/**
+	 * Whether the test filled the cart.
+	 *
+	 * @var bool
+	 */
+	private $fills_cart = false;
+
 	public function set_up() {
 		parent::set_up();
 
@@ -145,6 +160,9 @@ class WooPaySessionTest extends WooPaymentsUnitTestCase {
 
 	public function tear_down() {
 		$this->resolved_attestations_property()->setValue( null, $this->original_resolved_attestations );
+		if ( $this->fills_cart ) {
+			WC()->cart->empty_cart();
+		}
 
 		// The request context this class fakes must not outlive it: suites that run later
 		// read $_SERVER['REQUEST_URI'] to decide whether they are serving the Store API.
@@ -157,6 +175,7 @@ class WooPaySessionTest extends WooPaymentsUnitTestCase {
 
 		remove_filter( 'pre_option_home', [ $this, 'serve_home_on_port_8052' ] );
 		remove_all_filters( 'wcpay_woopay_session_allowed_origins' );
+		remove_filter( 'woocommerce_cart_hash', '__return_empty_string', 1000 );
 
 		if ( null === $this->original_woopay_session ) {
 			WC()->session->__unset( WooPaySession::WOOPAY_SESSION_KEY );
@@ -709,6 +728,39 @@ class WooPaySessionTest extends WooPaymentsUnitTestCase {
 		$_SERVER['HTTP_CART_TOKEN'] = 'not-a-valid-cart-token';
 
 		$this->assertFalse( WooPaySession::is_valid_request_with_cart_token() );
+	}
+
+	public function test_woopay_store_api_session_handler_is_used_for_a_store_api_cart_token() {
+		$_SERVER['HTTP_CART_TOKEN'] = WooPayStoreApiToken::init()->get_cart_token();
+
+		$this->assertSame( SessionHandler::class, WooPaySession::add_woopay_store_api_session_handler( self::DEFAULT_SESSION_HANDLER ) );
+	}
+
+	/**
+	 * @dataProvider provider_non_store_api_issuers
+	 */
+	public function test_woopay_store_api_session_handler_is_not_used_for_a_token_from_another_issuer( array $issuer_claim ) {
+		$_SERVER['HTTP_CART_TOKEN'] = JsonWebToken::create(
+			array_merge(
+				[
+					'user_id' => self::GUEST_SESSION_ID,
+					'exp'     => time() + HOUR_IN_SECONDS,
+				],
+				$issuer_claim
+			),
+			'@' . wp_salt()
+		);
+
+		$this->assertSame( 'WC_Session_Handler', WooPaySession::add_woopay_store_api_session_handler( self::DEFAULT_SESSION_HANDLER ) );
+	}
+
+	public function provider_non_store_api_issuers() {
+		return [
+			'cart link'      => [ [ 'iss' => 'cart-link' ] ],
+			'missing issuer' => [ [] ],
+			'array issuer'   => [ [ 'iss' => [ 'store-api' ] ] ],
+			'integer issuer' => [ [ 'iss' => 1 ] ],
+		];
 	}
 
 	public function test_verified_email_is_rejected_under_cart_token_auth_without_store_minted_nonce() {
@@ -1759,6 +1811,89 @@ class WooPaySessionTest extends WooPaymentsUnitTestCase {
 		WooPaySession::keep_woopay_user_data_on_login( 't_guest', '123' );
 
 		$this->assertSame( 't_another_guest', WC()->session->get( WooPaySession::WOOPAY_SESSION_KEY )['session_customer_id'] );
+	}
+
+	/**
+	 * @dataProvider provider_free_order_statuses
+	 */
+	public function test_free_order_of_a_subscription_cart_needs_payment_only_while_awaiting_it( string $status, bool $expected ) {
+		$order = $this->create_free_order_of_subscription_cart( $status );
+
+		$this->assertSame( $expected, $order->needs_payment() );
+	}
+
+	public function provider_free_order_statuses(): array {
+		return [
+			'pending'        => [ OrderStatus::PENDING, true ],
+			'checkout draft' => [ 'checkout-draft', true ],
+			'cancelled'      => [ OrderStatus::CANCELLED, false ],
+		];
+	}
+
+	public function test_free_order_of_another_cart_does_not_need_payment_for_a_subscription_cart() {
+		$order = $this->create_free_order_of_subscription_cart( OrderStatus::PENDING );
+		$order->set_cart_hash( self::OTHER_CART_HASH );
+		$order->save();
+
+		$this->assertFalse( $order->needs_payment() );
+	}
+
+	public function test_free_order_without_a_cart_hash_does_not_need_payment_for_an_empty_cart() {
+		// Multi-currency adds the currency to the cart hash, so force the empty hash a store without it gets.
+		// An order with no cart hash would match it.
+		add_filter( 'woocommerce_cart_hash', '__return_empty_string', 1000 );
+		WC_Subscriptions_Cart::set_cart_contains_subscription( true );
+		$order = $this->create_free_order( OrderStatus::PENDING );
+
+		$this->assertFalse( $order->needs_payment() );
+	}
+
+	public function test_free_order_does_not_need_payment_without_a_cart() {
+		WC_Subscriptions_Cart::set_cart_contains_subscription( true );
+		$order = $this->create_free_order( OrderStatus::PENDING );
+
+		// Store API order reads run without a cart.
+		$cart      = WC()->cart;
+		WC()->cart = null;
+
+		try {
+			$this->assertFalse( $order->needs_payment() );
+		} finally {
+			WC()->cart = $cart;
+		}
+	}
+
+	/**
+	 * Creates a free order placed from a cart that holds a subscription.
+	 *
+	 * @param string $status The order status.
+	 * @return WC_Order
+	 */
+	private function create_free_order_of_subscription_cart( string $status ): WC_Order {
+		WC()->cart->add_to_cart( ProductHelper::create_simple_product()->get_id() );
+		$this->fills_cart = true;
+		WC_Subscriptions_Cart::set_cart_contains_subscription( true );
+
+		$order = $this->create_free_order( $status );
+		$order->set_cart_hash( WC()->cart->get_cart_hash() );
+		$order->save();
+
+		return $order;
+	}
+
+	/**
+	 * Creates a free order with no cart hash.
+	 *
+	 * @param string $status The order status.
+	 * @return WC_Order
+	 */
+	private function create_free_order( string $status ): WC_Order {
+		$order = new WC_Order();
+		$order->set_status( $status );
+		$order->set_total( self::FREE_ORDER_TOTAL );
+		$order->save();
+
+		return $order;
 	}
 
 	/**
