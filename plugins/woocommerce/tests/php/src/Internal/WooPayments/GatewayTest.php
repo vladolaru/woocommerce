@@ -39,6 +39,7 @@ use Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPayUtilities;
 use Automattic\WooCommerce\Internal\WooPayments\SessionRateLimiter;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\CardDefinition;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Registry\PaymentMethodDefinitionRegistry;
+use ArrayObject;
 use Automattic\WooCommerce\Internal\WooPayments\Account;
 use Automattic\WooCommerce\Internal\WooPayments\ActionSchedulerService;
 use Automattic\WooCommerce\Internal\WooPayments\CustomerService;
@@ -101,6 +102,11 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 	 * The intent of a WooPayments attempt on an order another gateway took over.
 	 */
 	const EARLIER_ATTEMPT_INTENT_ID = 'pi_earlier_attempt';
+
+	/**
+	 * The intent saved as the order's transaction ID.
+	 */
+	const ORDER_PAYMENT_INTENT_ID = 'pi_order_payment';
 
 	/**
 	 * When another gateway took the order over.
@@ -3718,6 +3724,64 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 				),
 			],
 		];
+	}
+
+	/**
+	 * The authorization REST routes accept only the order's transaction ID, so the gateway must act on that intent.
+	 */
+	public function test_capture_charge_captures_the_transaction_id_when_intent_meta_differs() {
+		$order         = $this->create_order_with_authorization_and_other_intent_meta();
+		$requested_ids = $this->record_request_ids( CaptureIntention::class );
+		$this->mock_wcpay_request( CaptureIntention::class, 1, self::ORDER_PAYMENT_INTENT_ID )
+			->method( 'format_response' )
+			->willReturn( IntentionHelper::create_intention() );
+
+		$this->card_gateway->capture_charge( $order );
+
+		$this->assertSame( [ 'pi_order_payment' ], $requested_ids->getArrayCopy() );
+	}
+
+	/**
+	 * The authorization REST routes accept only the order's transaction ID, so the gateway must act on that intent.
+	 */
+	public function test_cancel_authorization_voids_the_transaction_id_when_intent_meta_differs() {
+		$order         = $this->create_order_with_authorization_and_other_intent_meta();
+		$requested_ids = $this->record_request_ids( CancelIntention::class );
+		$this->mock_wcpay_request( CancelIntention::class, 1, self::ORDER_PAYMENT_INTENT_ID )
+			->method( 'format_response' )
+			->willReturn( IntentionHelper::create_intention( [ 'status' => IntentStatus::CANCELED ] ) );
+
+		$this->card_gateway->cancel_authorization( $order );
+
+		$this->assertSame( [ 'pi_order_payment' ], $requested_ids->getArrayCopy() );
+	}
+
+	private function create_order_with_authorization_and_other_intent_meta(): WC_Order {
+		$order = OrderHelper::create_order();
+		$order->set_transaction_id( self::ORDER_PAYMENT_INTENT_ID );
+		$order->update_meta_data( '_intent_id', self::EARLIER_ATTEMPT_INTENT_ID );
+		$order->update_meta_data( '_intention_status', IntentStatus::REQUIRES_CAPTURE );
+		$order->update_status( OrderStatus::ON_HOLD );
+		return $order;
+	}
+
+	/**
+	 * Records the ID each request of a class is created with; mock_wcpay_request() returns its mock whatever the ID.
+	 */
+	private function record_request_ids( string $request_class ): ArrayObject {
+		$ids = new ArrayObject();
+		add_filter(
+			'wcpay_create_request',
+			function ( $request, $class_name, $id ) use ( $request_class, $ids ) {
+				if ( $request_class === $class_name ) {
+					$ids[] = $id;
+				}
+				return $request;
+			},
+			5,
+			3
+		);
+		return $ids;
 	}
 
 	public function test_cancel_authorization_handles_api_exception_when_canceling() {

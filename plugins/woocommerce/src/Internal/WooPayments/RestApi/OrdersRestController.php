@@ -404,6 +404,19 @@ class OrdersRestController extends BaseRestController {
 				);
 			}
 
+			// The gateway captures the order's transaction ID, so refuse any other intent, such as an earlier attempt's.
+			if ( '' === $order->get_transaction_id() || $intent_id !== $order->get_transaction_id() ) {
+				Logger::error(
+					'Payment capture rejected due to failed validation: intent is not the order\'s transaction.',
+					[
+						'order_id'            => $order->get_id(),
+						'requested_intent_id' => $intent_id,
+						'transaction_id'      => $order->get_transaction_id(),
+					]
+				);
+				return new WP_Error( 'wcpay_intent_order_mismatch', __( 'The payment cannot be captured', 'woocommerce' ), [ 'status' => 409 ] );
+			}
+
 			// Do not process intents that can't be captured.
 			$request = GetIntention::create( $intent_id );
 			$request->set_hook_args( $order );
@@ -641,6 +654,19 @@ class OrdersRestController extends BaseRestController {
 					__( 'Payment cannot be canceled for partially or fully refunded orders.', 'woocommerce' ),
 					[ 'status' => 400 ]
 				);
+			}
+
+			// The gateway voids the order's transaction ID, so refuse any other intent, such as an earlier attempt's.
+			if ( '' === $order->get_transaction_id() || $intent_id !== $order->get_transaction_id() ) {
+				Logger::error(
+					'Payment cancellation rejected due to failed validation: intent is not the order\'s transaction.',
+					[
+						'order_id'            => $order->get_id(),
+						'requested_intent_id' => $intent_id,
+						'transaction_id'      => $order->get_transaction_id(),
+					]
+				);
+				return new WP_Error( 'wcpay_intent_order_mismatch', __( 'The payment cannot be canceled', 'woocommerce' ), [ 'status' => 409 ] );
 			}
 
 			// Do not process intents that can't be canceled.
