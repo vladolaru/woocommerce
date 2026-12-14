@@ -8,6 +8,7 @@
 namespace Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Compatibility;
 
 use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Currency;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Utils;
 
 /**
  * Class that controls Multi Currency Compatibility with WooCommerce Points & Rewards Plugin.
@@ -35,7 +36,7 @@ class WooCommercePointsAndRewards extends BaseCompatibility {
 	 */
 	public function init() {
 		// Add needed filters if Points & Rewards is active and it's not an admin request.
-		if ( is_admin() || ! class_exists( 'WC_Points_Rewards' ) ) {
+		if ( Utils::is_admin_request() || ! class_exists( 'WC_Points_Rewards' ) ) {
 			return;
 		}
 
