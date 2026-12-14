@@ -190,6 +190,8 @@ class GatewaySubscriptionsProcessPaymentTest extends WooPaymentsUnitTestCase {
 		$mock_dpps           = $this->createMock( DuplicatePaymentPreventionService::class );
 		$mock_payment_method = $this->createMock( UpePaymentMethod::class );
 		$mock_payment_method->method( 'is_reusable' )->willReturn( true );
+		// The gateway derives its ID from the payment method, so the card gateway needs a card one.
+		$mock_payment_method->method( 'get_id' )->willReturn( PaymentMethod::CARD );
 
 		$this->mock_wcpay_gateway = $this->getMockBuilder( '\Automattic\WooCommerce\Internal\WooPayments\Gateway' )
 			->setConstructorArgs(
