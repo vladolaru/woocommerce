@@ -414,6 +414,7 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 	 * Post-test teardown
 	 */
 	public function tear_down() {
+		WooPayments::get_action_scheduler_service()->reset_scheduled_in_request();
 		parent::tear_down();
 
 		// Restore the cache service in the main class.
@@ -3507,6 +3508,36 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 	}
 
 	/**
+	 * @dataProvider capture_payment_method_provider
+	 */
+	public function test_capture_charge_uses_authorized_method_for_level3( string $gateway_id, ?string $authorized_method, bool $expect_level3 ) {
+		$order = $this->create_capture_order();
+		$order->set_payment_method( $gateway_id );
+		$order->save();
+		if ( null !== $authorized_method ) {
+			$this->order_service->store_payment_method_details( $order, [ 'type' => $authorized_method ] );
+		}
+		$sent = [];
+		$this->intercept_capture( $sent, $order, 5000, $authorized_method ?? PaymentMethod::KLARNA );
+
+		$result = $this->card_gateway->capture_charge( $order );
+
+		$this->assertSame( 'succeeded', $result['status'] );
+		$this->assertSame( $expect_level3, ! empty( $sent[0]['params']['level3'] ) );
+	}
+
+	public function capture_payment_method_provider(): array {
+		$card_gateway   = Gateway::GATEWAY_ID;
+		$klarna_gateway = $card_gateway . '_' . PaymentMethod::KLARNA;
+
+		return [
+			'Klarna without cached details' => [ $klarna_gateway, null, false ],
+			'Klarna changed to card'        => [ $card_gateway, PaymentMethod::KLARNA, false ],
+			'card changed to Klarna'        => [ $klarna_gateway, PaymentMethod::CARD, true ],
+		];
+	}
+
+	/**
 	 * Check the merchant's capture result, note and saved order state.
 	 *
 	 * @param WC_Order $order          Captured order.
@@ -3590,11 +3621,12 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 	/**
 	 * Supply the processor response while recording the real capture request.
 	 *
-	 * @param array    $sent   Outgoing capture details.
-	 * @param WC_Order $order  Authorized order.
-	 * @param int      $amount Processor amount in minor units.
+	 * @param array    $sent           Outgoing capture details.
+	 * @param WC_Order $order          Authorized order.
+	 * @param int      $amount         Processor amount in minor units.
+	 * @param string   $payment_method Authorized payment method.
 	 */
-	private function intercept_capture( array &$sent, WC_Order $order, int $amount ): void {
+	private function intercept_capture( array &$sent, WC_Order $order, int $amount, string $payment_method = PaymentMethod::CARD ): void {
 		$intent_id = $order->get_transaction_id();
 		$currency  = strtolower( $order->get_currency() );
 		$response  = [
@@ -3618,7 +3650,7 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 						'captured'               => true,
 						'paid'                   => true,
 						'payment_intent'         => $intent_id,
-						'payment_method_details' => [ 'type' => PaymentMethod::CARD ],
+						'payment_method_details' => [ 'type' => $payment_method ],
 						'application_fee_amount' => 0,
 					],
 				],
@@ -5670,10 +5702,10 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 	public function test_manual_capture_keeps_only_payment_methods_that_can_capture_later( $payment_method_id ) {
 		$this->card_gateway->update_option( 'manual_capture', 'yes' );
 		$gateway = $this->get_gateway( $payment_method_id );
-		$gateway->update_option( 'upe_enabled_payment_method_ids', [ PaymentMethod::CARD, PaymentMethod::LINK, PaymentMethod::KLARNA, PaymentMethod::AMAZON_PAY ] );
+		$gateway->update_option( 'upe_enabled_payment_method_ids', [ PaymentMethod::CARD, PaymentMethod::LINK, PaymentMethod::KLARNA, PaymentMethod::AMAZON_PAY, PaymentMethod::BANCONTACT ] );
 
 		$this->assertSame(
-			[ 'card', 'link', 'amazon_pay' ],
+			[ 'card', 'link', 'klarna', 'amazon_pay' ],
 			array_values( $gateway->get_upe_enabled_payment_method_ids_based_on_manual_capture() )
 		);
 	}

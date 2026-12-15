@@ -152,7 +152,7 @@ class Gateway extends WC_Payment_Gateway_CC {
 			'title'       => 'Manual capture',
 			'label'       => 'Issue an authorization on checkout, and capture later.',
 			'type'        => 'checkbox',
-			'description' => 'Charge must be captured within 7 days of authorization, otherwise the authorization and order will be canceled.',
+			'description' => 'Capture card payments within 7 days of authorization. Klarna authorizations expire at 00:00 UTC on the 28th day after the payment request.',
 			'default'     => 'no',
 		],
 		'saved_cards'                       => [
@@ -646,7 +646,7 @@ class Gateway extends WC_Payment_Gateway_CC {
 				'title'       => __( 'Manual capture', 'woocommerce' ),
 				'label'       => __( 'Issue an authorization on checkout, and capture later.', 'woocommerce' ),
 				'type'        => 'checkbox',
-				'description' => __( 'Charge must be captured within 7 days of authorization, otherwise the authorization and order will be canceled.', 'woocommerce' ),
+				'description' => __( 'Capture card payments within 7 days of authorization. Klarna authorizations expire at 00:00 UTC on the 28th day after the payment request.', 'woocommerce' ),
 				'default'     => 'no',
 			],
 			'saved_cards'                       => [
@@ -3543,8 +3543,7 @@ class Gateway extends WC_Payment_Gateway_CC {
 		if ( IntentStatus::REQUIRES_CAPTURE === $this->order_service->get_intention_status_for_order( $order ) ) {
 			return new WP_Error(
 				'uncaptured-payment',
-				/* translators: an error message which will appear if a user tries to refund an order which is has been authorized but not yet charged. */
-				__( "This payment is not captured yet. To cancel this order, please go to 'Order Actions' > 'Cancel authorization'. To proceed with a refund, please go to 'Order Actions' > 'Capture charge' to charge the payment card, and then trigger a refund via the 'Refund' button.", 'woocommerce' )
+				__( "This payment hasn't been captured, so there's nothing to refund. To release the hold, choose 'Cancel authorization' under 'Order actions'. If that option is missing, check the payment details under Payments > Transactions.", 'woocommerce' )
 			);
 		}
 
@@ -4624,7 +4623,7 @@ class Gateway extends WC_Payment_Gateway_CC {
 			$capture_intention_request->set_amount_to_capture( Utils::prepare_amount( $amount, $order->get_currency() ) );
 			$capture_intention_request->set_metadata( $merged_metadata );
 			$capture_intention_request->set_hook_args( $order );
-			if ( $include_level3 && 'woocommerce_payments_amazon_pay' !== $order->get_payment_method() ) {
+			if ( $include_level3 && $this->order_service->should_send_level3_data_for_capture( $order ) ) {
 				$capture_intention_request->set_level3( $this->get_level3_data_from_order( $order ) );
 			}
 			$intent = $capture_intention_request->send();
