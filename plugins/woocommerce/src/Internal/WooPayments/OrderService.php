@@ -4643,10 +4643,17 @@ class OrderService {
 	 * @return string The formatted order total.
 	 */
 	private function get_order_amount( $order ) {
-		$multi_currency_instance = WC_Payments_Multi_Currency();
-		$order_price             = $order->get_total();
+		$currency = $order->get_currency();
+		$args     = [ 'currency' => $currency ];
 
-		$formatted_price = $multi_currency_instance->get_backend_formatted_wc_price( $order_price, [ 'currency' => $order->get_currency() ] );
+		// wc_price() otherwise uses the active storefront currency's precision.
+		if ( get_woocommerce_currency() !== $currency ) {
+			$args['decimals'] = get_option( 'woocommerce_currency' ) === $currency
+				? absint( get_option( 'woocommerce_price_num_decimals', 2 ) )
+				: WooPayments::get_localization_service()->get_currency_format( $currency )['num_decimals'];
+		}
+
+		$formatted_price = WC_Payments_Multi_Currency()->get_backend_formatted_wc_price( $order->get_total(), $args );
 		return ExplicitPriceFormatter::get_explicit_price( $formatted_price, $order );
 	}
 
