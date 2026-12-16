@@ -178,6 +178,7 @@ class AsyncPriceRendererTest extends WooPaymentsUnitTestCase {
 		$this->assertJsonStringEqualsJsonString(
 			wp_json_encode(
 				[
+					'code'         => 'CHF',
 					'symbol'       => 'CHF',
 					'decimals'     => 3,
 					'decimal_sep'  => ',',
@@ -232,6 +233,27 @@ class AsyncPriceRendererTest extends WooPaymentsUnitTestCase {
 
 		$this->assertSame( '€', $config['defaultCurrency']['symbol'] );
 		$this->assertStringNotContainsString( '&#', wp_json_encode( $config ) );
+	}
+
+	/**
+	 * Test that enqueue_async_renderer localizes the store currency code.
+	 *
+	 * wcpayAsyncCurrency.getCurrency() falls back to defaultCurrency before the
+	 * config loads, so it needs the code as well as the formatting fields.
+	 */
+	public function test_enqueue_async_renderer_localizes_currency_code() {
+		$force_eur = static function () {
+			return CurrencyCode::EURO;
+		};
+		add_filter( 'woocommerce_currency', $force_eur, 901 );
+
+		try {
+			[ $config ] = $this->enqueue_renderer_assets();
+		} finally {
+			remove_filter( 'woocommerce_currency', $force_eur, 901 );
+		}
+
+		$this->assertSame( 'EUR', $config['defaultCurrency']['code'] );
 	}
 
 	/**
