@@ -369,7 +369,7 @@ class WooPayButtonHandler {
 		// and .woopay-express-button CSS fully styles the element, so <div> is visually
 		// identical.
 		?>
-		<div id="wcpay-woopay-button" data-product_page=<?php echo esc_attr( $this->express_checkout_helper->is_product() ); ?>>
+		<div id="wcpay-woopay-button" data-product_page="<?php echo esc_attr( (string) $this->express_checkout_helper->is_product() ); ?>">
 			<div
 				class="woopay-express-button is-placeholder"
 				aria-label="<?php esc_attr_e( 'WooPay', 'woocommerce' ); ?>"
