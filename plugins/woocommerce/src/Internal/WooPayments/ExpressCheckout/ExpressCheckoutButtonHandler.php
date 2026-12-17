@@ -311,7 +311,7 @@ class ExpressCheckoutButtonHandler {
 			]
 		);
 
-		Utils::enqueue_style(
+		Utils::register_style(
 			'WCPAY_EXPRESS_CHECKOUT_ECE',
 			plugins_url( 'dist/express-checkout.css', WCPAY_PLUGIN_FILE ),
 			[],
@@ -323,7 +323,14 @@ class ExpressCheckoutButtonHandler {
 
 		wp_set_script_translations( 'WCPAY_EXPRESS_CHECKOUT_ECE', 'woocommerce-payments' );
 
-		wp_enqueue_script( 'WCPAY_EXPRESS_CHECKOUT_ECE' );
+		// The order-received page is a checkout endpoint with no checkout form, so no button renders there, and the
+		// script would only load Stripe.js. The assets stay registered, as before, for code that depends on them. A
+		// product shortcode on the checkout page still gets its button. A product offer rendered later, from a thank-you
+		// hook, gets none: unlike the WooPay button, it never had a working product button on the receipt.
+		if ( ! Utils::is_order_receipt_page() || $this->express_checkout_helper->is_product() ) {
+			wp_enqueue_style( 'WCPAY_EXPRESS_CHECKOUT_ECE' );
+			wp_enqueue_script( 'WCPAY_EXPRESS_CHECKOUT_ECE' );
+		}
 
 		FraudPreventionService::maybe_append_fraud_prevention_token();
 
