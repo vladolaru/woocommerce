@@ -13,15 +13,21 @@ use Automattic\WooCommerce\Internal\WooPayments\ExpressCheckout\ExpressCheckoutA
 use Automattic\WooCommerce\Internal\WooPayments\ExpressCheckout\ExpressCheckoutButtonHandler;
 use Automattic\WooCommerce\Internal\WooPayments\ExpressCheckout\ExpressCheckoutButtonHelper;
 use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\CheckoutEndpointFixtureTrait;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
 use ReflectionProperty;
 use WC_Shipping;
 use WC_Shipping_Zone;
 
+require_once __DIR__ . '/../Helpers/CheckoutEndpointFixtureTrait.php';
+
 /**
  * WC_Payments_Express_Checkout_Button_Handler unit tests.
  */
 class ExpressCheckoutButtonHandlerTest extends WooPaymentsUnitTestCase {
+	use CheckoutEndpointFixtureTrait;
+
 	/**
 	 * System under test.
 	 *
@@ -75,6 +81,92 @@ class ExpressCheckoutButtonHandlerTest extends WooPaymentsUnitTestCase {
 			$this->mock_ece_button_helper,
 			$this->mock_express_checkout_ajax_handler
 		);
+	}
+
+	/**
+	 * Post-test teardown.
+	 */
+	public function tear_down() {
+		$this->tear_down_checkout_endpoint_fixture();
+
+		parent::tear_down();
+	}
+
+	public function test_scripts_register_express_checkout_but_do_not_load_it_on_the_order_received_page() {
+		$this->use_empty_cart();
+		$this->view_checkout_endpoint( [ 'order-received' => '7725' ] );
+		$handler = $this->make_express_checkout_button_handler();
+
+		[ $scripts, $styles ] = $this->run_in_fresh_registries( [ $handler, 'scripts' ] );
+
+		$this->assertNotFalse( $scripts->query( 'WCPAY_EXPRESS_CHECKOUT_ECE', 'registered' ) );
+		$this->assertFalse( $scripts->query( 'WCPAY_EXPRESS_CHECKOUT_ECE', 'enqueued' ) );
+		$this->assertNotEmpty( $scripts->get_data( 'WCPAY_EXPRESS_CHECKOUT_ECE', 'data' ) );
+		$this->assertNotFalse( $styles->query( 'WCPAY_EXPRESS_CHECKOUT_ECE', 'registered' ) );
+		$this->assertFalse( $styles->query( 'WCPAY_EXPRESS_CHECKOUT_ECE', 'enqueued' ) );
+	}
+
+	public function test_scripts_load_express_checkout_on_the_order_pay_page_with_an_empty_order_received_argument() {
+		$this->use_empty_cart();
+		// With both endpoints in the request the assets still load: the shortcode checkout gives order-pay priority and can show the payment form.
+		$this->view_checkout_endpoint(
+			[
+				'order-pay'      => '7727',
+				'order-received' => '',
+			]
+		);
+		$handler = $this->make_express_checkout_button_handler();
+
+		[ $scripts, $styles ] = $this->run_in_fresh_registries( [ $handler, 'scripts' ] );
+
+		$this->assertTrue( $scripts->query( 'WCPAY_EXPRESS_CHECKOUT_ECE', 'enqueued' ) );
+		$this->assertTrue( $styles->query( 'WCPAY_EXPRESS_CHECKOUT_ECE', 'enqueued' ) );
+	}
+
+	public function test_scripts_load_express_checkout_on_the_checkout_page() {
+		$this->use_empty_cart();
+		$this->view_checkout_endpoint( [] );
+		$handler = $this->make_express_checkout_button_handler();
+
+		[ $scripts, $styles ] = $this->run_in_fresh_registries( [ $handler, 'scripts' ] );
+
+		$this->assertTrue( $scripts->query( 'WCPAY_EXPRESS_CHECKOUT_ECE', 'enqueued' ) );
+		$this->assertTrue( $styles->query( 'WCPAY_EXPRESS_CHECKOUT_ECE', 'enqueued' ) );
+	}
+
+	public function test_scripts_load_express_checkout_for_a_product_shortcode_on_the_order_received_page() {
+		$this->use_empty_cart();
+		$product_id = $this->create_offer_product();
+		$this->view_checkout_endpoint( [ 'order-received' => '7725' ], '[product_page id="' . $product_id . '"]' . self::checkout_block_content() );
+		$handler = $this->make_express_checkout_button_handler();
+
+		[ $scripts, $styles ] = $this->run_in_fresh_registries( [ $handler, 'scripts' ] );
+
+		$this->assertTrue( $scripts->query( 'WCPAY_EXPRESS_CHECKOUT_ECE', 'enqueued' ) );
+		$this->assertTrue( $styles->query( 'WCPAY_EXPRESS_CHECKOUT_ECE', 'enqueued' ) );
+		$this->assertStringContainsString( '"button_context":"product"', $scripts->get_data( 'WCPAY_EXPRESS_CHECKOUT_ECE', 'data' ) );
+	}
+
+	/**
+	 * The express checkout button handler as WooPayments builds it, with Google Pay on at checkout and on product pages:
+	 * the real gateway, express checkout helper and account service, with the account in a seeded cache.
+	 *
+	 * @return ExpressCheckoutButtonHandler
+	 */
+	private function make_express_checkout_button_handler() {
+		$account = $this->connect_test_mode_account();
+		$gateway = WooPayments::get_gateway();
+		$this->preserve_gateway_settings( $gateway );
+		$gateway->update_option( 'express_checkout_checkout_methods', [ 'payment_request' ] );
+		$gateway->update_option( 'express_checkout_product_methods', [ 'payment_request' ] );
+		// Google Pay on, the way the merchant turns it on.
+		$google_pay = WooPayments::get_payment_gateway_by_id( \Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\GooglePayDefinition::get_id() );
+		$this->preserve_gateway_settings( $google_pay );
+		$google_pay->update_option( 'enabled', 'yes' );
+
+		$helper = new ExpressCheckoutButtonHelper( $gateway, $account );
+
+		return new ExpressCheckoutButtonHandler( $account, $gateway, $helper, new ExpressCheckoutAjaxHandler( $helper ) );
 	}
 
 	public function test_filter_cart_needs_shipping_address_regular_products() {
