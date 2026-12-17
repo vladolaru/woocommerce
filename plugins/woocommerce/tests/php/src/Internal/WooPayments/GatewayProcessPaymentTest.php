@@ -338,8 +338,13 @@ class GatewayProcessPaymentTest extends WooPaymentsUnitTestCase {
 
 	/**
 	 * Test processing payment with the status 'succeeded'.
+	 *
+	 * @dataProvider provider_intent_charge_balance_transaction
+	 *
+	 * @param array|string $balance_transaction The balance transaction the intent response carries on its charge.
+	 * @param int          $charge_fetches      How many times the charge is fetched for its exchange rate.
 	 */
-	public function test_intent_status_success() {
+	public function test_intent_status_success( $balance_transaction, int $charge_fetches ) {
 		WooPayments::mode()->live();
 		update_option( 'woocommerce_currency', CurrencyCode::UNITED_STATES_DOLLAR );
 		$localization   = WooPayments::get_localization_service();
@@ -365,21 +370,21 @@ class GatewayProcessPaymentTest extends WooPaymentsUnitTestCase {
 		$this->mock_customer_service->expects( $this->once() )
 			->method( 'get_customer_id_by_user_id' )
 			->willReturn( self::CUSTOMER_ID );
-		$sent = [];
-		$this->intercept_intent_response(
-			CreateAndConfirmIntention::class,
-			$sent,
-			IntentionHelper::payment_intent_response(
-				[
-					'amount'   => self::FOREIGN_TOTAL,
-					'currency' => strtolower( self::FOREIGN_CURRENCY ),
-				]
-			)
+		$sent            = [];
+		$intent_response = IntentionHelper::payment_intent_response(
+			[
+				'amount'   => self::FOREIGN_TOTAL,
+				'currency' => strtolower( self::FOREIGN_CURRENCY ),
+			]
 		);
-		$this->mock_wcpay_request( GetCharge::class, 1, 'ch_mock' )
-			->expects( $this->once() )
-			->method( 'format_response' )
-			->willReturn( [ 'balance_transaction' => [ 'exchange_rate' => 0.05 ] ] );
+		$intent_response['charges']['data'][0]['balance_transaction'] = $balance_transaction;
+		$this->intercept_intent_response( CreateAndConfirmIntention::class, $sent, $intent_response );
+		$charge_request = $this->mock_wcpay_request( GetCharge::class, $charge_fetches, 'ch_mock' );
+		if ( null !== $charge_request ) {
+			$charge_request->expects( $this->once() )
+				->method( 'format_response' )
+				->willReturn( [ 'balance_transaction' => [ 'exchange_rate' => 0.05 ] ] );
+		}
 
 		$original_cart    = WC()->cart;
 		$original_session = WC()->session;
@@ -450,6 +455,38 @@ class GatewayProcessPaymentTest extends WooPaymentsUnitTestCase {
 		$this->assertSame( 'pi_mock', $order_service->get_intent_id_for_order( $saved_order ) );
 		$this->assertSame( 'pi_mock', $saved_order->get_transaction_id() );
 		$this->assertSame( 'ch_mock', $order_service->get_charge_id_for_order( $saved_order ) );
+	}
+
+	/**
+	 * Balance transactions an intent response can carry on its charge.
+	 *
+	 * @return array
+	 */
+	public function provider_intent_charge_balance_transaction(): array {
+		return [
+			'balance transaction ID only'             => [ 'txn_mock', 1 ],
+			'expanded, no exchange rate'              => [
+				[
+					'id'            => 'txn_mock',
+					'exchange_rate' => null,
+				],
+				1,
+			],
+			'expanded, zero exchange rate'            => [
+				[
+					'id'            => 'txn_mock',
+					'exchange_rate' => 0,
+				],
+				1,
+			],
+			'expanded with the rate, no charge fetch' => [
+				[
+					'id'            => 'txn_mock',
+					'exchange_rate' => 0.05,
+				],
+				0,
+			],
+		];
 	}
 
 	/**
