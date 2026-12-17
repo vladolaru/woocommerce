@@ -333,6 +333,14 @@ class OrderService {
 	const PAYMENT_METHOD_DETAILS_META_KEY = '_wcpay_payment_method_details';
 
 	/**
+	 * Meta key for the ID of the charge whose payment method details are cached. Other writers of the details
+	 * don't set it, and a webhook can switch the order's charge without replacing them. Removed with the details.
+	 *
+	 * @const string
+	 */
+	const PAYMENT_METHOD_DETAILS_CHARGE_ID_META_KEY = '_wcpay_payment_method_details_charge_id';
+
+	/**
 	 * Meta key used to store the IPP channel from Stripe intent metadata.
 	 *
 	 * @const string
@@ -1721,6 +1729,7 @@ class OrderService {
 		$order->delete_meta_data( self::CUSTOMER_ID_META_KEY );
 		$order->delete_meta_data( self::PAYMENT_METHOD_ID_META_KEY );
 		$order->delete_meta_data( self::PAYMENT_METHOD_DETAILS_META_KEY );
+		$order->delete_meta_data( self::PAYMENT_METHOD_DETAILS_CHARGE_ID_META_KEY );
 		$order->delete_meta_data( self::INTENT_ID_META_KEY );
 		$order->delete_meta_data( self::INTENTION_STATUS_META_KEY );
 		$order->delete_meta_data( self::WCPAY_MODE_META_KEY );
@@ -2630,7 +2639,7 @@ class OrderService {
 		if ( null !== $charge ) {
 			$payment_method_details = $charge->get_payment_method_details();
 			if ( $payment_method_details ) {
-				$this->store_payment_method_details( $order, $payment_method_details );
+				$this->store_payment_method_details_for_charge( $order, $payment_method_details, $charge_id );
 			}
 		}
 
@@ -4929,12 +4938,32 @@ class OrderService {
 	/**
 	 * Store payment method details in the order meta.
 	 *
+	 * Also removes the ID of the charge the previous details were recorded from, so new details are never paired
+	 * with an older charge. A caller that has the charge uses store_payment_method_details_for_charge() instead.
+	 *
 	 * @param  WC_Order $order                  The order.
 	 * @param  array    $payment_method_details The payment method details.
 	 * @return void
 	 */
 	public function store_payment_method_details( WC_Order $order, array $payment_method_details ): void {
 		$order->update_meta_data( self::PAYMENT_METHOD_DETAILS_META_KEY, wp_json_encode( $payment_method_details ) );
+		$order->delete_meta_data( self::PAYMENT_METHOD_DETAILS_CHARGE_ID_META_KEY );
+		$order->save_meta_data();
+	}
+
+	/**
+	 * Store payment method details in the order meta, paired with the charge they were recorded from.
+	 *
+	 * The refund path reads the payment method type from these details only while that charge is the order's charge.
+	 *
+	 * @param  WC_Order $order                  The order.
+	 * @param  array    $payment_method_details The payment method details.
+	 * @param  string   $charge_id              The ID of the charge the details come from.
+	 * @return void
+	 */
+	public function store_payment_method_details_for_charge( WC_Order $order, array $payment_method_details, string $charge_id ): void {
+		$order->update_meta_data( self::PAYMENT_METHOD_DETAILS_META_KEY, wp_json_encode( $payment_method_details ) );
+		$order->update_meta_data( self::PAYMENT_METHOD_DETAILS_CHARGE_ID_META_KEY, $charge_id );
 		$order->save_meta_data();
 	}
 
@@ -4954,6 +4983,7 @@ class OrderService {
 		}
 
 		$order->delete_meta_data( self::PAYMENT_METHOD_DETAILS_META_KEY );
+		$order->delete_meta_data( self::PAYMENT_METHOD_DETAILS_CHARGE_ID_META_KEY );
 		$order->save_meta_data();
 	}
 
@@ -4975,6 +5005,22 @@ class OrderService {
 
 		$details = json_decode( $json, true );
 		return is_array( $details ) ? $details : null;
+	}
+
+	/**
+	 * Get the cached payment method details only when they were recorded from the order's current charge.
+	 *
+	 * @param  WC_Order $order The order.
+	 * @return array|null      The payment method details, or null when missing or not recorded from the current charge.
+	 */
+	public function get_payment_method_details_for_current_charge( WC_Order $order ): ?array {
+		$charge_id         = $order->get_meta( self::CHARGE_ID_META_KEY );
+		$details_charge_id = $order->get_meta( self::PAYMENT_METHOD_DETAILS_CHARGE_ID_META_KEY );
+		if ( '' === $charge_id || $charge_id !== $details_charge_id ) {
+			return null;
+		}
+
+		return $this->get_payment_method_details( $order );
 	}
 
 	/**
