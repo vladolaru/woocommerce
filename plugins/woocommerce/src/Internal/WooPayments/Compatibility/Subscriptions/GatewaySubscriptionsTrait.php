@@ -1316,6 +1316,7 @@ trait GatewaySubscriptionsTrait {
 			OrderService::CHARGE_ID_META_KEY,
 			OrderService::WCPAY_PAYMENT_TRANSACTION_ID_META_KEY,
 			OrderService::PAYMENT_METHOD_DETAILS_META_KEY,
+			OrderService::PAYMENT_METHOD_DETAILS_CHARGE_ID_META_KEY,
 			OrderService::WCPAY_TRANSACTION_FEE_META_KEY,
 			OrderService::WCPAY_TRANSACTION_FEE_CURRENCY_META_KEY,
 			'_wcpay_net',
