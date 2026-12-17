@@ -176,6 +176,10 @@ class WooCommerceSubscriptionsTest extends WooPaymentsUnitTestCase {
 		$this->mock_utils
 			->method( 'is_call_in_backtrace' )
 			->willReturn( true );
+		$this->mock_utils
+			->method( 'is_class_loaded' )
+			->with( 'WC_Subscription' )
+			->willReturn( true );
 
 		// Act/Assert: Confirm the result value is not converted.
 		$this->assertSame( 10.0, $this->woocommerce_subscriptions->get_subscription_product_price( 10.0, $this->mock_product ) );
@@ -737,6 +741,11 @@ class WooCommerceSubscriptionsTest extends WooPaymentsUnitTestCase {
 					return in_array( $frames, $matching_frames, true );
 				}
 			);
+		// The recurring item data check runs only once WC_Subscription is loaded.
+		$this->mock_utils
+			->method( 'is_class_loaded' )
+			->with( 'WC_Subscription' )
+			->willReturn( true );
 
 		$this->assertSame( $expected, $this->woocommerce_subscriptions->should_convert_product_price( true, $this->mock_product ) );
 	}
@@ -759,6 +768,21 @@ class WooCommerceSubscriptionsTest extends WooPaymentsUnitTestCase {
 			'resubscribe in cart, only recurring item data' => [ 'resubscribe', [ 'recurring_item_data' ], true ],
 			'resubscribe in cart, recurring item data price' => [ 'resubscribe', [ 'recurring_item_data', 'product_get_price' ], false ],
 		];
+	}
+
+	/**
+	 * A store that loads no subscriptions code converts a regular product's price without walking the stack.
+	 */
+	public function test_should_convert_product_price_checks_no_backtrace_without_subscription_class() {
+		$this->mock_utils
+			->method( 'is_class_loaded' )
+			->with( 'WC_Subscription' )
+			->willReturn( false );
+		$this->mock_utils
+			->expects( $this->never() )
+			->method( 'is_call_in_backtrace' );
+
+		$this->assertTrue( $this->woocommerce_subscriptions->should_convert_product_price( true, $this->mock_product ) );
 	}
 
 	/**
