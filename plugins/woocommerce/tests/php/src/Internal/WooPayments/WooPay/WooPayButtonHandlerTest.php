@@ -10,19 +10,27 @@ namespace Automattic\WooCommerce\Tests\Internal\WooPayments\WooPay;
 use PHPUnit\Framework\MockObject\MockObject;
 use Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPayUtilities;
 use Automattic\WooCommerce\Internal\WooPayments\Account;
+use Automattic\WooCommerce\Internal\WooPayments\ExpressCheckout\ExpressCheckoutAjaxHandler;
+use Automattic\WooCommerce\Internal\WooPayments\ExpressCheckout\ExpressCheckoutButtonDisplayHandler;
+use Automattic\WooCommerce\Internal\WooPayments\ExpressCheckout\ExpressCheckoutButtonHandler;
 use Automattic\WooCommerce\Internal\WooPayments\ExpressCheckout\ExpressCheckoutButtonHelper;
 use Automattic\WooCommerce\Internal\WooPayments\Gateway;
 use Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPayButtonHandler;
 use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\CheckoutEndpointFixtureTrait;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\ProductHelper;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
 use RuntimeException;
 use WP_Scripts;
 
+require_once __DIR__ . '/../Helpers/CheckoutEndpointFixtureTrait.php';
+
 /**
  * WC_Payments_WooPay_Button_Handler_Test class.
  */
 class WooPayButtonHandlerTest extends WooPaymentsUnitTestCase {
+	use CheckoutEndpointFixtureTrait;
+
 	/**
 	 * Payment request mock instance.
 	 *
@@ -117,6 +125,15 @@ class WooPayButtonHandlerTest extends WooPaymentsUnitTestCase {
 				return $gateways;
 			}
 		);
+	}
+
+	/**
+	 * Leaves the checkout endpoint a test viewed.
+	 */
+	public function tear_down() {
+		$this->tear_down_checkout_endpoint_fixture();
+
+		parent::tear_down();
 	}
 
 	public function test_should_show_woopay_button_all_good_at_cart() {
@@ -288,6 +305,127 @@ class WooPayButtonHandlerTest extends WooPaymentsUnitTestCase {
 		$this->assertFalse( $scripts->query( 'WCPAY_WOOPAY_COMMON_CONFIG', 'enqueued' ) );
 	}
 
+	public function test_scripts_register_the_button_but_do_not_load_it_on_the_order_received_page() {
+		$this->use_empty_cart();
+		$this->view_checkout_endpoint( [ 'order-received' => '7725' ] );
+		$handler = $this->make_woopay_button_handler();
+
+		[ $scripts, $styles ] = $this->run_in_fresh_registries( [ $handler, 'scripts' ] );
+
+		$this->assertNotFalse( $scripts->query( 'WCPAY_WOOPAY_EXPRESS_BUTTON', 'registered' ) );
+		$this->assertFalse( $scripts->query( 'WCPAY_WOOPAY_EXPRESS_BUTTON', 'enqueued' ) );
+		$this->assertNotEmpty( $scripts->get_data( 'WCPAY_WOOPAY_EXPRESS_BUTTON', 'before' ) );
+		$this->assertNotFalse( $styles->query( 'WCPAY_WOOPAY', 'registered' ) );
+		$this->assertFalse( $styles->query( 'WCPAY_WOOPAY', 'enqueued' ) );
+	}
+
+	public function test_scripts_load_the_button_on_the_order_pay_page_with_an_empty_order_received_argument() {
+		$this->use_empty_cart();
+		// With both endpoints in the request the assets still load: the shortcode checkout gives order-pay priority and can show the payment form.
+		$this->view_checkout_endpoint(
+			[
+				'order-pay'      => '7727',
+				'order-received' => '',
+			]
+		);
+		$handler = $this->make_woopay_button_handler();
+
+		[ $scripts, $styles ] = $this->run_in_fresh_registries( [ $handler, 'scripts' ] );
+
+		$this->assertTrue( $scripts->query( 'WCPAY_WOOPAY_EXPRESS_BUTTON', 'enqueued' ) );
+		$this->assertTrue( $styles->query( 'WCPAY_WOOPAY', 'enqueued' ) );
+	}
+
+	public function test_scripts_load_the_button_on_the_checkout_page() {
+		$this->use_empty_cart();
+		$this->view_checkout_endpoint( [] );
+		$handler = $this->make_woopay_button_handler();
+
+		[ $scripts, $styles ] = $this->run_in_fresh_registries( [ $handler, 'scripts' ] );
+
+		$this->assertTrue( $scripts->query( 'WCPAY_WOOPAY_EXPRESS_BUTTON', 'enqueued' ) );
+		$this->assertTrue( $styles->query( 'WCPAY_WOOPAY', 'enqueued' ) );
+	}
+
+	/**
+	 * @dataProvider provider_product_offer_render_order
+	 */
+	public function test_a_product_offer_on_the_order_received_page_loads_its_button( bool $offer_renders_before_scripts, bool $style_enqueued ) {
+		$this->use_empty_cart();
+		$product_id = $this->create_offer_product();
+		$this->view_checkout_endpoint( [ 'order-received' => '7725' ] );
+		$handler = $this->make_express_checkout_display();
+
+		$offer                = '';
+		[ $scripts, $styles ] = $this->run_in_fresh_registries(
+			function () use ( $handler, $product_id, $offer_renders_before_scripts, &$offer ) {
+				if ( $offer_renders_before_scripts ) {
+					$offer = do_shortcode( '[product_page id="' . $product_id . '"]' );
+				}
+				$handler->scripts();
+				if ( ! $offer_renders_before_scripts ) {
+					$offer = do_shortcode( '[product_page id="' . $product_id . '"]' );
+				}
+			}
+		);
+
+		$this->assertStringContainsString( '<div id="wcpay-woopay-button"', $offer );
+		$this->assertTrue( $scripts->query( 'WCPAY_WOOPAY_EXPRESS_BUTTON', 'enqueued' ) );
+		$this->assertSame( $style_enqueued, $styles->query( 'WCPAY_WOOPAY', 'enqueued' ) );
+	}
+
+	/**
+	 * Whether the offer renders before scripts() runs, and whether the WCPAY_WOOPAY style, which styles only the
+	 * "save my info" form, loads with the button.
+	 *
+	 * @return array
+	 */
+	public function provider_product_offer_render_order(): array {
+		return [
+			'offer in a thank-you hook or purchase note, after the head' => [ false, false ],
+			'offer in a block theme template, before the head'           => [ true, true ],
+		];
+	}
+
+	/**
+	 * The WooPay button handler as WooPayments builds it, on a store with WooPay on: the real gateway, WooPay
+	 * utilities, express checkout helper and account service, with the account in a seeded cache.
+	 *
+	 * @return WooPayButtonHandler
+	 */
+	private function make_woopay_button_handler(): WooPayButtonHandler {
+		$account = $this->connect_test_mode_account();
+		$gateway = WooPayments::get_gateway();
+		$this->turn_on_woopay( $gateway );
+
+		$handler = new WooPayButtonHandler( $account, $gateway, new WooPayUtilities(), new ExpressCheckoutButtonHelper( $gateway, $account ) );
+		$handler->init();
+		$this->assertTrue( $handler->is_woopay_enabled() );
+
+		return $handler;
+	}
+
+	/**
+	 * The express checkout buttons as WooPayments wires them on a store with WooPay on: the display handler hooks them
+	 * under the add-to-cart form, with the real WooPay and express checkout handlers, helper and account service.
+	 *
+	 * @return WooPayButtonHandler The WooPay button handler the display handler initialized.
+	 */
+	private function make_express_checkout_display(): WooPayButtonHandler {
+		$account = $this->connect_test_mode_account();
+		$gateway = WooPayments::get_gateway();
+		$this->turn_on_woopay( $gateway );
+
+		$helper  = new ExpressCheckoutButtonHelper( $gateway, $account );
+		$woopay  = new WooPayButtonHandler( $account, $gateway, new WooPayUtilities(), $helper );
+		$ajax    = new ExpressCheckoutAjaxHandler( $helper );
+		$display = new ExpressCheckoutButtonDisplayHandler( $gateway, $woopay, new ExpressCheckoutButtonHandler( $account, $gateway, $helper, $ajax ), $ajax, $helper );
+		$display->init();
+		$this->assertTrue( $woopay->is_woopay_enabled() );
+
+		return $woopay;
+	}
+
 	/**
 	 * Runs a shopper action with an ordinary paid cart without changing the caller's cart or session.
 	 *
@@ -358,35 +496,7 @@ class WooPayButtonHandlerTest extends WooPaymentsUnitTestCase {
 	 * @return WP_Scripts The script registry for the simulated request.
 	 */
 	private function with_fresh_script_registries( callable $enqueue ): WP_Scripts {
-		$registry_names      = [
-			'wp_scripts',
-			'wp_styles',
-			'wp_script_modules',
-			'wp_interactivity',
-		];
-		$previous_registries = array_intersect_key( $GLOBALS, array_flip( $registry_names ) );
-
-		try {
-			foreach ( $registry_names as $name ) {
-				unset( $GLOBALS[ $name ] );
-			}
-
-			// WordPress can register default modules and their navigation support while initializing scripts.
-			wp_scripts();
-			wp_styles();
-
-			$enqueue();
-
-			return wp_scripts();
-		} finally {
-			foreach ( $registry_names as $name ) {
-				if ( array_key_exists( $name, $previous_registries ) ) {
-					$GLOBALS[ $name ] = $previous_registries[ $name ];
-				} else {
-					unset( $GLOBALS[ $name ] );
-				}
-			}
-		}
+		return $this->run_in_fresh_registries( $enqueue )[0];
 	}
 
 	/**
