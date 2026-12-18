@@ -388,7 +388,6 @@ class WooPaySessionTest extends WooPaymentsUnitTestCase {
 			]
 		);
 
-		// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode
 		return base64_encode( wp_json_encode( $envelope ) );
 	}
 
@@ -1203,7 +1202,7 @@ class WooPaySessionTest extends WooPaymentsUnitTestCase {
 		$was_hooked    = remove_filter( $hook, $woopay_filter, 20 );
 		add_filter( $hook, $guarded, 20 );
 		// Forget the current user so WordPress runs `determine_current_user` again; tear_down() resets it.
-		$GLOBALS['current_user'] = null; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+		$GLOBALS['current_user'] = null;
 
 		try {
 			wp_get_current_user();
@@ -2117,7 +2116,7 @@ class WooPaySessionTest extends WooPaymentsUnitTestCase {
 	 * @return string The claim key.
 	 */
 	private function attestation_claim_key( string $hash ): string {
-		return WooPaySession::ATTESTATION_CLAIM_PREFIX . hash( 'sha256', base64_decode( $hash, true ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode
+		return WooPaySession::ATTESTATION_CLAIM_PREFIX . hash( 'sha256', base64_decode( $hash, true ) );
 	}
 
 	/**
@@ -2148,9 +2147,9 @@ class WooPaySessionTest extends WooPaymentsUnitTestCase {
 		$ciphertext = openssl_encrypt( $payload, 'aes-256-cbc', $key, OPENSSL_RAW_DATA, $iv );
 
 		return [
-			'data' => base64_encode( $ciphertext ), // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode
-			'iv'   => base64_encode( $iv ), // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode
-			'hash' => base64_encode( hash_hmac( 'sha256', $iv . $ciphertext, $key ) ), // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode
+			'data' => base64_encode( $ciphertext ),
+			'iv'   => base64_encode( $iv ),
+			'hash' => base64_encode( hash_hmac( 'sha256', $iv . $ciphertext, $key ) ),
 		];
 	}
 

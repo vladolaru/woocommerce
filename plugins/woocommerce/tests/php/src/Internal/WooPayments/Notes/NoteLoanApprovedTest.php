@@ -1,11 +1,11 @@
-<?php // phpcs:ignore WordPress.Files.FileName.InvalidClassFileName
-
-namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Notes;
+<?php
 /**
  * Class WC_Payments_Notes_Loan_Approved_Test
  *
  * @package WooCommerce\Payments\Tests
  */
+
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Notes;
 
 use Automattic\WooCommerce\Internal\WooPayments\Constants\CurrencyCode;
 use Automattic\WooCommerce\Internal\WooPayments\Notes\NoteLoanApproved;

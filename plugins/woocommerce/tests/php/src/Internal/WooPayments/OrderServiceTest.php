@@ -2677,10 +2677,8 @@ class OrderServiceTest extends WooPaymentsUnitTestCase {
 		$this->order_service->init_hooks();
 
 		foreach ( $email_ids as $email_id ) {
-			/** Filters the subject of a WooCommerce order email. */
-			$subject = apply_filters( "woocommerce_email_subject_{$email_id}", '[Apparel Clothing]: Order #1811', $this->order ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingSinceComment -- Exercises an existing hook.
-			/** Filters the heading of a WooCommerce order email. */
-			$heading = apply_filters( "woocommerce_email_heading_{$email_id}", 'Order #1811', $this->order ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingSinceComment -- Exercises an existing hook.
+			$subject = apply_filters( "woocommerce_email_subject_{$email_id}", '[Apparel Clothing]: Order #1811', $this->order );
+			$heading = apply_filters( "woocommerce_email_heading_{$email_id}", 'Order #1811', $this->order );
 
 			$this->assertSame( '[Test] [Apparel Clothing]: Order #1811', $subject, "Subject for {$email_id}" );
 			$this->assertSame( '[Test] Order #1811', $heading, "Heading for {$email_id}" );

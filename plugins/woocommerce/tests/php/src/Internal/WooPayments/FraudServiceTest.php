@@ -481,7 +481,6 @@ class FraudServiceTest extends WooPaymentsUnitTestCase {
 	private function mock_in_admin() {
 		global $current_screen;
 
-		// phpcs:ignore: WordPress.WP.GlobalVariablesOverride.Prohibited
 		$current_screen = $this->getMockBuilder( \stdClass::class )
 			->setMethods( [ 'in_admin' ] )
 			->getMock();

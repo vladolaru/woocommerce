@@ -197,7 +197,7 @@ class PaymentRequestSessionHandlerTest extends WooPaymentsUnitTestCase {
 		$this->assertArrayNotHasKey( 'wp_woocommerce_session_' . COOKIEHASH, $this->cookies_jar );
 
 		$session_handler->save_data();
-		do_action( 'woocommerce_set_cart_cookies', true ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
+		do_action( 'woocommerce_set_cart_cookies', true );
 
 		$session_data = $wpdb->get_row(
 			$wpdb->prepare(
@@ -241,7 +241,7 @@ class PaymentRequestSessionHandlerTest extends WooPaymentsUnitTestCase {
 		$this->assertArrayNotHasKey( 'wp_woocommerce_session_' . COOKIEHASH, $this->cookies_jar );
 
 		$session_handler->save_data();
-		do_action( 'woocommerce_set_cart_cookies', true ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
+		do_action( 'woocommerce_set_cart_cookies', true );
 
 		$session_data = $wpdb->get_row(
 			$wpdb->prepare(

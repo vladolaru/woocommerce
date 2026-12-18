@@ -835,7 +835,7 @@ class UpeSplitPaymentGatewayTest extends WooPaymentsUnitTestCase {
 
 		$this->assertSame( [ PaymentMethod::CARD ], $payment_methods );
 
-		unset( $_POST['payment_method'] ); // phpcs:ignore WordPress.Security.NonceVerification
+		unset( $_POST['payment_method'] );
 	}
 
 	/**
@@ -869,7 +869,7 @@ class UpeSplitPaymentGatewayTest extends WooPaymentsUnitTestCase {
 		$order               = OrderHelper::create_order();
 		$payment_information = new PaymentInformation( 'pm_mock', $order, null, $token );
 
-		unset( $_POST['payment_method'] ); // phpcs:ignore WordPress.Security.NonceVerification
+		unset( $_POST['payment_method'] );
 
 		$mock_upe_gateway->expects( $this->once() )
 			->method( 'get_payment_methods_from_gateway_id' )
