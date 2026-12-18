@@ -118,7 +118,7 @@ class WC_Payments_Test extends WCPAY_UnitTestCase {
 	 */
 	public function test_cart_block_only_enqueues_bnpl_script_for_active_method( $status, $should_enqueue ) {
 		$previous_post   = $GLOBALS['post'] ?? null;
-		$GLOBALS['post'] = get_post( // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Simulate a cart block for this test.
+		$GLOBALS['post'] = get_post(
 			self::factory()->post->create( [ 'post_content' => '<!-- wp:woocommerce/cart /-->' ] )
 		);
 
@@ -143,7 +143,7 @@ class WC_Payments_Test extends WCPAY_UnitTestCase {
 			$this->assertTrue( wp_style_is( 'WCPAY_CART_BLOCK', 'enqueued' ) );
 			$this->assertStringEndsWith( '/dist/cart-block.css', wp_styles()->registered['WCPAY_CART_BLOCK']->src );
 		} finally {
-			$GLOBALS['post'] = $previous_post; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Restore the cart page context.
+			$GLOBALS['post'] = $previous_post;
 			wp_dequeue_script( 'WCPAY_CART' );
 			wp_deregister_script( 'WCPAY_CART' );
 			wp_dequeue_script( 'WCPAY_BNPL_CART_BLOCK' );
@@ -320,7 +320,6 @@ class WC_Payments_Test extends WCPAY_UnitTestCase {
 			$this->assertArrayHasKey( '/wc/v3/payments/onboarding/fields', $routes );
 		} finally {
 			$wp_rest_server = $previous_server;
-			// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Restoring the screen snapshot taken above.
 			$current_screen = $previous_screen;
 		}
 	}
@@ -341,7 +340,7 @@ class WC_Payments_Test extends WCPAY_UnitTestCase {
 		WooPayments::maybe_register_woopay_hooks();
 
 		// Trigger the addition of the disable nonce filter when appropriate.
-		apply_filters( 'rest_request_before_callbacks', [], [], new WP_REST_Request() ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.HookCommentWrongStyle
+		apply_filters( 'rest_request_before_callbacks', [], [], new WP_REST_Request() );
 	}
 
 	private function set_woopay_enabled( $is_enabled ) {
@@ -357,7 +356,7 @@ class WC_Payments_Test extends WCPAY_UnitTestCase {
 		WooPayments::maybe_register_woopay_hooks();
 
 		// Trigger the addition of the disable nonce filter when appropriate.
-		apply_filters( 'rest_request_before_callbacks', [], [], new WP_REST_Request() ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.HookCommentWrongStyle
+		apply_filters( 'rest_request_before_callbacks', [], [], new WP_REST_Request() );
 	}
 
 	public function test_set_woopayments_gateways_before_other_gateways_when_not_in_ordering() {

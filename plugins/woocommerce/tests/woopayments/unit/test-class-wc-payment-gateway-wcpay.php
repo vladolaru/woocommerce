@@ -2829,7 +2829,7 @@ class WC_Payment_Gateway_WCPay_Test extends WCPAY_UnitTestCase {
 
 		$this->assertSame( [ PaymentMethod::CARD ], $payment_methods );
 
-		unset( $_POST['payment_method'] ); // phpcs:ignore WordPress.Security.NonceVerification
+		unset( $_POST['payment_method'] );
 	}
 
 	public function test_get_payment_methods_without_post_request_context() {
@@ -2837,7 +2837,7 @@ class WC_Payment_Gateway_WCPay_Test extends WCPAY_UnitTestCase {
 		$order               = WC_Helper_Order::create_order();
 		$payment_information = new PaymentInformation( 'pm_mock', $order, null, $token );
 
-		unset( $_POST['payment_method'] ); // phpcs:ignore WordPress.Security.NonceVerification
+		unset( $_POST['payment_method'] );
 
 		$payment_methods = $this->card_gateway->get_payment_method_types( $payment_information );
 
@@ -2851,7 +2851,7 @@ class WC_Payment_Gateway_WCPay_Test extends WCPAY_UnitTestCase {
 	public function test_get_payment_method_types_is_empty_without_posted_payment_method_or_token() {
 		$payment_information = new PaymentInformation( 'pm_mock', WC_Helper_Order::create_order() );
 
-		unset( $_POST['payment_method'] ); // phpcs:ignore WordPress.Security.NonceVerification
+		unset( $_POST['payment_method'] );
 
 		$this->assertSame( [], $this->card_gateway->get_payment_method_types( $payment_information ) );
 		$this->assertSame( [], $this->get_gateway( PaymentMethod::SEPA )->get_payment_method_types( $payment_information ) );
@@ -2861,7 +2861,7 @@ class WC_Payment_Gateway_WCPay_Test extends WCPAY_UnitTestCase {
 	 * Renewals and the card setup intent request post nothing, and the card gateway still creates a card intent.
 	 */
 	public function test_get_payment_method_to_use_for_intent_is_card_without_posted_payment_method() {
-		unset( $_POST['payment_method'] ); // phpcs:ignore WordPress.Security.NonceVerification
+		unset( $_POST['payment_method'] );
 
 		$this->assertSame( 'card', $this->card_gateway->get_payment_method_to_use_for_intent() );
 	}
@@ -4350,18 +4350,16 @@ class WC_Payment_Gateway_WCPay_Test extends WCPAY_UnitTestCase {
 		unset( $wp_filter['shutdown'] );
 		try {
 			$result = $this->card_gateway->process_payment( $order->get_id() );
-			do_action( 'shutdown' ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
+			do_action( 'shutdown' );
 		} finally {
 			unset( $wp_filter['shutdown'], $wp_actions['shutdown'] );
 			// Restore the shutdown callbacks and action count for the rest of the suite.
-			// phpcs:disable WordPress.WP.GlobalVariablesOverride.Prohibited
 			if ( null !== $previous_shutdown ) {
 				$wp_filter['shutdown'] = $previous_shutdown;
 			}
 			if ( null !== $previous_count ) {
 				$wp_actions['shutdown'] = $previous_count;
 			}
-			// phpcs:enable WordPress.WP.GlobalVariablesOverride.Prohibited
 		}
 
 		$this->assertSame( 'success', $result['result'] );
@@ -4645,7 +4643,6 @@ class WC_Payment_Gateway_WCPay_Test extends WCPAY_UnitTestCase {
 
 		// Simulate being inside the wcpay_track_new_order action callback.
 		global $wp_current_filter;
-		// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Necessary to simulate doing_action() in tests.
 		$wp_current_filter[] = 'wcpay_track_new_order';
 
 		try {
@@ -4668,7 +4665,6 @@ class WC_Payment_Gateway_WCPay_Test extends WCPAY_UnitTestCase {
 
 		// Simulate being inside the wcpay_track_update_order action callback.
 		global $wp_current_filter;
-		// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Necessary to simulate doing_action() in tests.
 		$wp_current_filter[] = 'wcpay_track_update_order';
 
 		try {
@@ -4753,7 +4749,6 @@ class WC_Payment_Gateway_WCPay_Test extends WCPAY_UnitTestCase {
 			$callback();
 		} finally {
 			if ( null !== $original_action ) {
-				// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Restoring the $wp_actions snapshot taken above.
 				$wp_actions['init'] = $original_action;
 			}
 		}
@@ -7253,7 +7248,6 @@ class WC_Payment_Gateway_WCPay_Test extends WCPAY_UnitTestCase {
 			]
 		);
 
-		// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode
 		return base64_encode( wp_json_encode( $envelope ) );
 	}
 

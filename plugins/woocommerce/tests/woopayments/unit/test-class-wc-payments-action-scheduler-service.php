@@ -104,10 +104,9 @@ class WC_Payments_Action_Scheduler_Service_Test extends WCPAY_UnitTestCase {
 		$args  = [ 55 ];
 		$group = ActionSchedulerService::GROUP_ID;
 
-		$worker_hook   = 'action_scheduler_begin_execute';
-		$incoming_hook = $wp_filter[ $worker_hook ] ?? null;
-		$worker        = new WP_Hook();
-		// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Isolating the worker listener for this test.
+		$worker_hook               = 'action_scheduler_begin_execute';
+		$incoming_hook             = $wp_filter[ $worker_hook ] ?? null;
+		$worker                    = new WP_Hook();
 		$wp_filter[ $worker_hook ] = $worker;
 
 		try {
@@ -134,7 +133,6 @@ class WC_Payments_Action_Scheduler_Service_Test extends WCPAY_UnitTestCase {
 			if ( null === $incoming_hook ) {
 				unset( $wp_filter[ $worker_hook ] );
 			} else {
-				// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Restore the incoming listeners.
 				$wp_filter[ $worker_hook ] = $incoming_hook;
 			}
 			as_unschedule_all_actions( $hook, $args, $group );
@@ -255,7 +253,7 @@ class WC_Payments_Action_Scheduler_Service_Test extends WCPAY_UnitTestCase {
 					$this->action_scheduler_service->schedule_job( time() + 20, $hook, $args, $group );
 					$this->action_scheduler_service->schedule_job( $latest_ts, $hook, $args, $group );
 
-					do_action( 'action_scheduler_init' ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment -- Dispatch the existing Action Scheduler init hook in isolation.
+					do_action( 'action_scheduler_init' );
 				}
 			);
 
@@ -288,7 +286,7 @@ class WC_Payments_Action_Scheduler_Service_Test extends WCPAY_UnitTestCase {
 						$this->action_scheduler_service->schedule_job( $timestamp, $job_hook, $job_args, $job_group );
 					}
 
-					do_action( 'action_scheduler_init' ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment -- Dispatch the existing Action Scheduler init hook in isolation.
+					do_action( 'action_scheduler_init' );
 				}
 			);
 
@@ -405,7 +403,7 @@ class WC_Payments_Action_Scheduler_Service_Test extends WCPAY_UnitTestCase {
 			$this->with_uninitialized_action_scheduler(
 				function () use ( $ts, $hook, $args, $group ) {
 					$this->action_scheduler_service->schedule_job( $ts, $hook, $args, $group );
-					do_action( 'action_scheduler_init' ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment -- Dispatch the existing Action Scheduler init hook in isolation.
+					do_action( 'action_scheduler_init' );
 				}
 			);
 
@@ -611,20 +609,17 @@ class WC_Payments_Action_Scheduler_Service_Test extends WCPAY_UnitTestCase {
 		$original_filter     = $wp_filter['action_scheduler_init'] ?? null;
 
 		unset( $wp_actions['action_scheduler_init'] );
-		// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Isolating the hook for the duration of this test.
 		$wp_filter['action_scheduler_init'] = new WP_Hook();
 
 		try {
 			$callback();
 		} finally {
 			if ( $had_original_action ) {
-				// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Restoring the $wp_actions snapshot taken above.
 				$wp_actions['action_scheduler_init'] = $original_action;
 			} else {
 				unset( $wp_actions['action_scheduler_init'] );
 			}
 			if ( null !== $original_filter ) {
-				// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Restoring the $wp_filter snapshot taken above.
 				$wp_filter['action_scheduler_init'] = $original_filter;
 			} else {
 				unset( $wp_filter['action_scheduler_init'] );
@@ -646,22 +641,18 @@ class WC_Payments_Action_Scheduler_Service_Test extends WCPAY_UnitTestCase {
 		$original_action = $wp_actions['action_scheduler_init'] ?? null;
 		$original_filter = $wp_filter['action_scheduler_init'] ?? null;
 
-		// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Simulating a fired hook for the duration of this test.
 		$wp_actions['action_scheduler_init'] = 1;
-		// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Isolating the hook for the duration of this test.
-		$wp_filter['action_scheduler_init'] = new WP_Hook();
+		$wp_filter['action_scheduler_init']  = new WP_Hook();
 
 		try {
 			$callback();
 		} finally {
 			if ( null !== $original_action ) {
-				// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Restoring the $wp_actions snapshot taken above.
 				$wp_actions['action_scheduler_init'] = $original_action;
 			} else {
 				unset( $wp_actions['action_scheduler_init'] );
 			}
 			if ( null !== $original_filter ) {
-				// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Restoring the $wp_filter snapshot taken above.
 				$wp_filter['action_scheduler_init'] = $original_filter;
 			} else {
 				unset( $wp_filter['action_scheduler_init'] );
