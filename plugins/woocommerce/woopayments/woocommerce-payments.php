@@ -21,6 +21,7 @@
 
 use Automattic\WooCommerce\Internal\WooPayments\Features;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentRequestSession;
+use Automattic\WooCommerce\Internal\WooPayments\Subscriptions\SubscriptionsCorePaymentGuard;
 use Automattic\WooCommerce\Internal\WooPayments\Tasks;
 use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 
@@ -257,6 +258,8 @@ if ( ! function_exists( 'wcpay_init_subscriptions_core' ) ) {
 		$is_loaded = true;
 
 		add_filter( 'wc_subscriptions_object_data', 'wcpay_prepare_subscriptions_copied_data', PHP_INT_MAX );
+
+		( new SubscriptionsCorePaymentGuard() )->init_hooks();
 	}
 }
 // Run before WooCommerce fires `woocommerce_loaded` (`plugins_loaded` priority -1): subscriptions-core attaches some of its callbacks on that action.
