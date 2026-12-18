@@ -69,7 +69,15 @@ class WooPaySaveUser {
 			\Automattic\WooCommerce\Internal\WooPayments\WooPayments::get_file_version( 'dist/woopay.css' ),
 			'all'
 		);
-		WooPayments::register_script_with_dependencies( 'WCPAY_WOOPAY', 'dist/woopay' );
+		// The section reads `wcSettings`, which the classic checkout loads for nothing else.
+		$dependencies = [ 'wc-settings' ];
+		// Where the checkout block renders, the section also reads `wc.blocksCheckout` and the `wc/store/*` stores. The
+		// block loads those scripts anyway; declaring them keeps them ahead of this one and satisfies WooCommerce's
+		// dependency check. The block does not render on the order-pay and order-received endpoints.
+		if ( has_block( 'woocommerce/checkout' ) && ! is_wc_endpoint_url() ) {
+			array_push( $dependencies, 'wc-blocks-checkout', 'wc-blocks-data-store' );
+		}
+		WooPayments::register_script_with_dependencies( 'WCPAY_WOOPAY', 'dist/woopay', $dependencies );
 
 		$account_data = WooPayments::get_account_service()->get_cached_account_data();
 
