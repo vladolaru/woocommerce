@@ -104,6 +104,7 @@ final class OldNames {
 		'WC_Payments_Subscription_Service' => 'Automattic\\WooCommerce\\Internal\\WooPayments\\Subscriptions\\SubscriptionService',
 		'WC_Payments_Subscriptions' => 'Automattic\\WooCommerce\\Internal\\WooPayments\\Subscriptions\\Subscriptions',
 		'WC_Payments_Subscriptions_Admin_Notices' => 'Automattic\\WooCommerce\\Internal\\WooPayments\\Subscriptions\\SubscriptionsAdminNotices',
+		'WC_Payments_Subscriptions_Core_Payment_Guard' => 'Automattic\\WooCommerce\\Internal\\WooPayments\\Subscriptions\\SubscriptionsCorePaymentGuard',
 		'WC_Payments_Subscriptions_Disabler' => 'Automattic\\WooCommerce\\Internal\\WooPayments\\Subscriptions\\SubscriptionsDisabler',
 		'WC_Payments_Subscriptions_Event_Handler' => 'Automattic\\WooCommerce\\Internal\\WooPayments\\Subscriptions\\SubscriptionsEventHandler',
 		'WC_Payments_Subscriptions_Migrator' => 'Automattic\\WooCommerce\\Internal\\WooPayments\\Subscriptions\\SubscriptionsMigrator',
