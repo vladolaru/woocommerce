@@ -691,7 +691,7 @@ class WooPayments {
 			// Use tracks loader only in admin screens because it relies on WC_Tracks loaded by WC_Admin.
 			include_once WCPAY_ABSPATH . '../includes/woopayments/admin/tracks/tracks-loader.php';
 
-			$wcpay_status = new Status( self::get_gateway(), self::get_wc_payments_http(), self::get_account_service() );
+			$wcpay_status = new Status( self::get_gateway(), self::get_wc_payments_http(), self::get_account_service(), self::$database_cache );
 			$wcpay_status->init_hooks();
 
 			$wcpay_order_frt_meta_box = new \Automattic\WooCommerce\Internal\WooPayments\FraudPrevention\OrderFraudAndRiskMetaBox( self::$order_service );
