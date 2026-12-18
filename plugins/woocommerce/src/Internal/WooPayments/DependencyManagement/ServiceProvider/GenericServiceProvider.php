@@ -16,12 +16,12 @@ use Automattic\WooCommerce\Internal\WooPayments\Logging\Logger;
 use Automattic\WooCommerce\Internal\WooPayments\Logging\LoggerContext;
 use Automattic\WooCommerce\Internal\WooPayments\Proxy\HooksProxy;
 use Automattic\WooCommerce\Internal\WooPayments\Proxy\LegacyProxy;
+use Automattic\WooCommerce\Internal\WooPayments\Service\AdminRedirectService;
 use Automattic\WooCommerce\Internal\WooPayments\Service\DisputeReadinessService;
 use Automattic\WooCommerce\Internal\WooPayments\Service\Level3Service;
 use Automattic\WooCommerce\Internal\WooPayments\Service\OrderService;
 use Automattic\WooCommerce\Internal\WooPayments\Service\PaymentMethodCapabilityRequestService;
 use Automattic\WooCommerce\Internal\WooPayments\Service\SessionService;
-use Automattic\WooCommerce\Internal\WooPayments\Service\SettingsRedirectService;
 use Automattic\WooCommerce\Internal\WooPayments\PluginManagement\TranslationsLoader;
 
 /**
@@ -40,7 +40,7 @@ class GenericServiceProvider extends AbstractServiceProvider {
 		Level3Service::class,
 		DisputeReadinessService::class,
 		PaymentMethodCapabilityRequestService::class,
-		SettingsRedirectService::class,
+		AdminRedirectService::class,
 		TranslationsLoader::class,
 	];
 
@@ -76,7 +76,7 @@ class GenericServiceProvider extends AbstractServiceProvider {
 			->addArgument( ActionSchedulerService::class )
 			->addArgument( Logger::class );
 
-		$container->addShared( SettingsRedirectService::class )
+		$container->addShared( AdminRedirectService::class )
 			->addArgument( LegacyProxy::class )
 			->addArgument( HooksProxy::class );
 

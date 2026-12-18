@@ -547,7 +547,8 @@ class WooPayments {
 
 		wcpay_get_container()->get( \Automattic\WooCommerce\Internal\WooPayments\Service\PaymentMethodCapabilityRequestService::class )->init_hooks();
 
-		wcpay_get_container()->get( \Automattic\WooCommerce\Internal\WooPayments\Service\SettingsRedirectService::class )->init_hooks();
+		wcpay_get_container()->get( \Automattic\WooCommerce\Internal\WooPayments\Service\AdminRedirectService::class )->init_hooks();
+		( new \Automattic\WooCommerce\Internal\WooPayments\VatRedirectService() )->init_hooks();
 
 		self::$apple_pay_registration = new ApplePayRegistration( self::$api_client, self::$account, self::get_gateway() );
 		self::$apple_pay_registration->init_hooks();
