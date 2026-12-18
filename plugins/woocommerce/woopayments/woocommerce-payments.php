@@ -169,10 +169,6 @@ function wcpay_init() {
 
 	// init() only acts on product-page express checkout requests: Store API calls with its session nonce header, and its marked receipt URL.
 	( new PaymentRequestSession() )->init();
-
-	// @todo This is a temporary solution that will be replaced by a dedicated VAT settings section.
-	// Remove this initialization when the permanent solution is implemented.
-	( new \Automattic\WooCommerce\Internal\WooPayments\VatRedirectService() )->init_hooks();
 }
 
 // Make sure this is run *after* WooCommerce has a chance to initialize its packages (wc-admin, etc). That is run with priority 10.
