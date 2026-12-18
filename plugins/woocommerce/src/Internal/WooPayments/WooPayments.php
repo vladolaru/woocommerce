@@ -654,6 +654,9 @@ class WooPayments {
 		add_action( 'woocommerce_woocommerce_payments_updated', [ new \Automattic\WooCommerce\Internal\WooPayments\Migrations\MultiCurrencyCacheAutodetectExistingInstall(), 'maybe_migrate' ] );
 		add_action( 'woocommerce_woocommerce_payments_updated', [ new \Automattic\WooCommerce\Internal\WooPayments\Migrations\RetirePostKycActivationEmails(), 'maybe_migrate' ] );
 		add_action( 'woocommerce_woocommerce_payments_updated', [ new \Automattic\WooCommerce\Internal\WooPayments\Migrations\InvalidateCachedShippingRates(), 'maybe_migrate' ] );
+		$amazon_pay_fee_repair = new \Automattic\WooCommerce\Internal\WooPayments\Migrations\RepairAmazonPayZeroTransactionFees( self::$account );
+		$amazon_pay_fee_repair->init();
+		add_action( 'woocommerce_woocommerce_payments_updated', [ $amazon_pay_fee_repair, 'maybe_migrate' ] );
 		add_action( 'woocommerce_woocommerce_payments_updated', [ 'WC_Payments_Styles_Cache', 'handle_theme_change' ] );
 
 		ExplicitPriceFormatter::init();
