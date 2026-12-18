@@ -11,16 +11,22 @@ use Automattic\WooCommerce\Internal\WooPayments\WooPayTracker;
 use Automattic\WooCommerce\Internal\WooPayments\Account;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\Http;
 use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\CheckoutEndpointFixtureTrait;
 use Jetpack_Tracks_Event;
 use ReflectionProperty;
 use WP_Error;
 use WP_Screen;
 use WPDieException;
 
+// Test helpers are not autoloaded.
+require_once __DIR__ . '/Helpers/CheckoutEndpointFixtureTrait.php';
+
 /**
  * WooPay_Tracker unit tests.
  */
 class WooPayTrackerTest extends WooPaymentsUnitTestCase {
+	use CheckoutEndpointFixtureTrait;
+
 	/**
 	 * @var WooPayTracker
 	 */
@@ -100,6 +106,7 @@ class WooPayTrackerTest extends WooPaymentsUnitTestCase {
 
 	public function tearDown(): void {
 		try {
+			$this->tear_down_checkout_endpoint_fixture();
 			WooPayments::set_database_cache( $this->cache );
 			parent::tearDown();
 		} finally {
@@ -487,6 +494,36 @@ class WooPayTrackerTest extends WooPaymentsUnitTestCase {
 		$this->assertEquals( 'value', $event_obj->test_property );
 		$this->assertEquals( 1234, $event_obj->_ui );
 		$this->assertEquals( $event_name, $event_obj->_en );
+	}
+
+	public function test_checkout_block_records_a_checkout_page_view(): void {
+		$this->view_checkout_endpoint( [] );
+
+		do_action( 'woocommerce_blocks_enqueue_checkout_block_scripts_after' );
+
+		$this->assertContains( 'checkout_page_view', $this->get_frontend_tracks_event_names() );
+	}
+
+	/**
+	 * @dataProvider provide_endpoints_where_the_checkout_block_shows_no_form
+	 */
+	public function test_checkout_block_records_no_checkout_page_view_on_an_endpoint( string $endpoint ): void {
+		$this->view_checkout_endpoint( [ $endpoint => '7725' ] );
+
+		do_action( 'woocommerce_blocks_enqueue_checkout_block_scripts_after' );
+
+		$this->assertNotContains( 'checkout_page_view', $this->get_frontend_tracks_event_names() );
+	}
+
+	public function provide_endpoints_where_the_checkout_block_shows_no_form(): array {
+		return [
+			'order received' => [ 'order-received' ],
+			'order pay'      => [ 'order-pay' ],
+		];
+	}
+
+	private function get_frontend_tracks_event_names(): array {
+		return array_column( apply_filters( 'wcpay_frontend_tracks', [] ), 'event' );
 	}
 
 	private function setup_woopay_environment( bool $is_woopay_eligible, bool $is_stripe_connected, bool $is_admin = false ): void {
