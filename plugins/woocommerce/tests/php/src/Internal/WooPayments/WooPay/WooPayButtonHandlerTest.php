@@ -20,7 +20,9 @@ use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\CheckoutEndpointFixtureTrait;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\ProductHelper;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+use ReflectionProperty;
 use RuntimeException;
+use WC_Payment_Gateways;
 use WP_Scripts;
 
 require_once __DIR__ . '/../Helpers/CheckoutEndpointFixtureTrait.php';
@@ -653,9 +655,16 @@ class WooPayButtonHandlerTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_should_show_woopay_button_page_not_supported() {
+		$gateway_passes       = 0;
+		$count_gateway_passes = static function ( $gateways ) use ( &$gateway_passes ) {
+			++$gateway_passes;
+			return $gateways;
+		};
+		add_filter( 'woocommerce_available_payment_gateways', $count_gateway_passes );
+
 		$this->mock_pr
-			->method( 'is_woopay_enabled' )
-			->willReturn( true );
+			->expects( $this->never() )
+			->method( 'is_woopay_enabled' );
 
 		$this->mock_woopay_utilities
 			->expects( $this->never() )
@@ -678,6 +687,31 @@ class WooPayButtonHandlerTest extends WooPaymentsUnitTestCase {
 			->method( 'is_express_checkout_method_enabled_at' );
 
 		$this->assertFalse( $this->mock_pr->should_show_woopay_button() );
+		$this->assertSame( 0, $gateway_passes );
+	}
+
+	public function test_should_show_woopay_button_builds_gateways_on_page_not_supported() {
+		$gateway_builds       = 0;
+		$count_gateway_builds = static function () use ( &$gateway_builds ) {
+			++$gateway_builds;
+			return []; // Keeps gateway constructors out of the throwaway registry.
+		};
+		add_filter( 'woocommerce_payment_gateways', $count_gateway_builds, PHP_INT_MAX );
+
+		$registry = new ReflectionProperty( WC_Payment_Gateways::class, '_instance' );
+		if ( PHP_VERSION_ID < 80100 ) {
+			$registry->setAccessible( true );
+		}
+		$original_registry = $registry->getValue();
+		try {
+			$registry->setValue( null, null );
+			$this->assertFalse( $this->mock_pr->should_show_woopay_button() );
+		} finally {
+			$registry->setValue( null, $original_registry );
+			remove_filter( 'woocommerce_payment_gateways', $count_gateway_builds, PHP_INT_MAX );
+		}
+
+		$this->assertSame( 1, $gateway_builds );
 	}
 
 	public function test_should_show_woopay_button_country_not_supported() {
@@ -716,17 +750,18 @@ class WooPayButtonHandlerTest extends WooPaymentsUnitTestCase {
 		};
 		add_filter( 'woocommerce_available_payment_gateways', $remove_woopay_gateway, 20 );
 
+		// On a supported page, the gateways are checked before the WooPay enabled filter runs.
 		$this->mock_pr
-			->method( 'is_woopay_enabled' )
-			->willReturn( true );
+			->expects( $this->never() )
+			->method( 'is_woopay_enabled' );
 
 		$this->mock_woopay_utilities
 			->expects( $this->never() )
 			->method( 'is_country_available' );
 
 		$this->mock_express_checkout_helper
-			->expects( $this->never() )
-			->method( 'is_product' );
+			->method( 'is_product' )
+			->willReturn( true );
 
 		$this->assertFalse( $this->mock_pr->should_show_woopay_button() );
 	}
@@ -741,8 +776,8 @@ class WooPayButtonHandlerTest extends WooPaymentsUnitTestCase {
 			->method( 'is_country_available' );
 
 		$this->mock_express_checkout_helper
-			->expects( $this->never() )
-			->method( 'is_cart' );
+			->method( 'is_product' )
+			->willReturn( true );
 
 		$this->mock_express_checkout_helper
 			->expects( $this->never() )
