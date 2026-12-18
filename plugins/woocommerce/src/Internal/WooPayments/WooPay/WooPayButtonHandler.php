@@ -213,6 +213,8 @@ class WooPayButtonHandler {
 
 		wp_set_script_translations( 'WCPAY_WOOPAY_EXPRESS_BUTTON', 'woocommerce-payments' );
 
+		// Registered for code that depends on the handle, but not loaded with the button: every rule in
+		// dist/woopay.css styles the WooPay "save my info" form, which loads it on checkout (WooPay_Save_User).
 		Utils::register_style(
 			'WCPAY_WOOPAY',
 			plugins_url( 'dist/woopay.css', WCPAY_PLUGIN_FILE ),
@@ -231,7 +233,6 @@ class WooPayButtonHandler {
 		}
 
 		wp_enqueue_script( 'WCPAY_WOOPAY_EXPRESS_BUTTON' );
-		wp_enqueue_style( 'WCPAY_WOOPAY' );
 	}
 
 	/**
@@ -391,8 +392,7 @@ class WooPayButtonHandler {
 
 		// A product offer rendered on the order receipt after scripts() held the button back, such as a [product_page]
 		// shortcode run from a thank-you hook or a purchase note, loads its script now; WordPress prints it in the
-		// footer. The WCPAY_WOOPAY style stays out: it styles only the "save my info" form. A block theme renders the
-		// offer before scripts() runs, so scripts() checks the printed flag instead.
+		// footer. A block theme renders the offer before scripts() runs, so scripts() checks the printed flag instead.
 		$this->has_printed_button = true;
 		if ( $this->has_deferred_receipt_assets ) {
 			wp_enqueue_script( 'WCPAY_WOOPAY_EXPRESS_BUTTON' );
