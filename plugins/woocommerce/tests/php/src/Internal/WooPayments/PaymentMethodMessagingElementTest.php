@@ -7,11 +7,13 @@
 
 namespace Automattic\WooCommerce\Tests\Internal\WooPayments;
 
+use Automattic\Jetpack\Constants;
 use PHPUnit\Framework\MockObject\MockObject;
 use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentMethod;
 use Automattic\WooCommerce\Internal\WooPayments\Account;
 use Automattic\WooCommerce\Internal\WooPayments\Gateway;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentMethodMessagingElement;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\ProductHelper;
 
 require_once WCPAY_ABSPATH . '../src/Internal/WooPayments/PaymentMethodMessagingElement.php';
 
@@ -103,6 +105,27 @@ class PaymentMethodMessagingElementTest extends WooPaymentsUnitTestCase {
 
 		// now we got the associative array back!
 		return json_decode( $json_substring, true );
+	}
+
+	public function test_init_puts_the_cart_total_on_the_classic_cart_container() {
+		$this->setup_gateway_mocks();
+		// The constant, as `is_cart()` has no filter in the oldest supported WooCommerce.
+		Constants::set_constant( 'WOOCOMMERCE_CART', true );
+
+		try {
+			WC()->cart->empty_cart();
+			WC()->cart->add_to_cart( ProductHelper::create_simple_product()->get_id(), 2 );
+			WC()->cart->calculate_totals();
+
+			$result = $this->messaging_element->init();
+
+			// Two of the helper's 10.00 product, in cents.
+			$this->assertSame( '<div id="payment-method-message" data-cart-total="2000"></div>', $result );
+			$this->assertStringContainsString( 'data-cart-total="2000"', wp_kses( $result, 'post' ), 'The attribute must survive the escaping the container is printed with.' );
+		} finally {
+			Constants::clear_single_constant( 'WOOCOMMERCE_CART' );
+			WC()->cart->empty_cart();
+		}
 	}
 
 	/**
