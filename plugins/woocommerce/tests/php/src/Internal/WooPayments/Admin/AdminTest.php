@@ -166,17 +166,15 @@ class AdminTest extends WooPaymentsUnitTestCase {
 
 		$screen = WP_Screen::get( self::SCREEN_ID );
 
-		// phpcs:disable WordPress.WP.GlobalVariablesOverride.Prohibited
 		unset( $GLOBALS['theorder'] );
 		$GLOBALS['menu']           = null;
 		$GLOBALS['submenu']        = null;
 		$GLOBALS['current_screen'] = $screen;
 		$GLOBALS['typenow']        = $screen->post_type;
 		$GLOBALS['taxnow']         = $screen->taxonomy;
-		// phpcs:enable WordPress.WP.GlobalVariablesOverride.Prohibited
 
 		if ( ! did_action( 'current_screen' ) ) {
-			do_action( 'current_screen', $GLOBALS['current_screen'] ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
+			do_action( 'current_screen', $GLOBALS['current_screen'] );
 		}
 
 		$this->mock_api_client = $this->getMockBuilder( ApiClient::class )
@@ -971,7 +969,7 @@ class AdminTest extends WooPaymentsUnitTestCase {
 
 	public function test_order_edit_payment_via_keeps_card_title_in_payment_method_dropdown(): void {
 		$order = $this->set_up_order_being_edited( Gateway::GATEWAY_ID, [ 'type' => 'link' ] );
-		do_action( 'woocommerce_admin_order_data_after_order_details', $order ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
+		do_action( 'woocommerce_admin_order_data_after_order_details', $order );
 
 		$title = $this->payments_admin->show_link_in_order_edit_payment_via( 'Card', Gateway::GATEWAY_ID );
 
@@ -1014,7 +1012,7 @@ class AdminTest extends WooPaymentsUnitTestCase {
 		$subscription = $this->createPartialMock( WC_Order::class, [ 'get_type', 'get_payment_method' ] );
 		$subscription->method( 'get_type' )->willReturn( 'shop_subscription' );
 		$subscription->method( 'get_payment_method' )->willReturn( Gateway::GATEWAY_ID );
-		$GLOBALS['theorder'] = $subscription; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+		$GLOBALS['theorder'] = $subscription;
 		$this->mock_order_service->method( 'get_payment_method_details' )->willReturn( [ 'type' => 'link' ] );
 
 		$title = $this->payments_admin->show_link_in_order_edit_payment_via( 'Card', Gateway::GATEWAY_ID );
@@ -1025,7 +1023,7 @@ class AdminTest extends WooPaymentsUnitTestCase {
 	public function test_order_edit_payment_via_keeps_card_title_while_saving_the_order(): void {
 		$order = $this->set_up_order_being_edited( Gateway::GATEWAY_ID, [ 'type' => 'link' ] );
 		remove_all_actions( 'woocommerce_process_shop_order_meta' );
-		do_action( 'woocommerce_process_shop_order_meta', $order->get_id(), $order ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
+		do_action( 'woocommerce_process_shop_order_meta', $order->get_id(), $order );
 
 		$title = $this->payments_admin->show_link_in_order_edit_payment_via( 'Card', Gateway::GATEWAY_ID );
 
@@ -1036,7 +1034,7 @@ class AdminTest extends WooPaymentsUnitTestCase {
 		$this->set_up_order_being_edited( Gateway::GATEWAY_ID, [ 'type' => 'link' ] );
 		$this->payments_admin->init_hooks();
 
-		$title = apply_filters( 'woocommerce_gateway_title', 'Card', Gateway::GATEWAY_ID ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
+		$title = apply_filters( 'woocommerce_gateway_title', 'Card', Gateway::GATEWAY_ID );
 
 		$this->assertSame( 'Link', $title );
 	}
@@ -1053,7 +1051,7 @@ class AdminTest extends WooPaymentsUnitTestCase {
 		$order = OrderHelper::create_order();
 		$order->set_payment_method( $payment_method );
 		$order->save();
-		$GLOBALS['theorder'] = $order; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+		$GLOBALS['theorder'] = $order;
 
 		$this->mock_order_service->method( 'get_payment_method_details' )->with( $order )->willReturn( $payment_method_details );
 
@@ -1106,12 +1104,12 @@ class AdminTest extends WooPaymentsUnitTestCase {
 		$gateways_controller->payment_gateways[] = $registered_gateway;
 
 		$theorder_backup     = $GLOBALS['theorder'] ?? null;
-		$GLOBALS['theorder'] = $order; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+		$GLOBALS['theorder'] = $order;
 		// The screen mock from set_up() can't stand in: since WordPress 7.0 get_current_screen() returns null for
 		// anything that isn't a WP_Screen, and a real one keeps the test valid on every supported version.
 		// Swapping the global directly (unlike set_current_screen()) leaves $taxnow and $typenow alone.
 		$current_screen_backup     = $GLOBALS['current_screen'] ?? null;
-		$GLOBALS['current_screen'] = WP_Screen::get( self::ORDER_EDIT_SCREEN_ID ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+		$GLOBALS['current_screen'] = WP_Screen::get( self::ORDER_EDIT_SCREEN_ID );
 
 		wp_register_script( 'WCPAY_ADMIN_ORDER_ACTIONS', false, [], '1.0', true );
 		wp_register_style( 'WCPAY_ADMIN_ORDER_ACTIONS', false, [], '1.0' );
@@ -1134,8 +1132,8 @@ class AdminTest extends WooPaymentsUnitTestCase {
 			);
 		} finally {
 			$gateways_controller->payment_gateways = $registered_gateways_backup;
-			$GLOBALS['theorder']                   = $theorder_backup; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
-			$GLOBALS['current_screen']             = $current_screen_backup; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+			$GLOBALS['theorder']                   = $theorder_backup;
+			$GLOBALS['current_screen']             = $current_screen_backup;
 			wp_dequeue_script( 'WCPAY_ADMIN_ORDER_ACTIONS' );
 			wp_dequeue_style( 'WCPAY_ADMIN_ORDER_ACTIONS' );
 			wp_deregister_script( 'WCPAY_ADMIN_ORDER_ACTIONS' );

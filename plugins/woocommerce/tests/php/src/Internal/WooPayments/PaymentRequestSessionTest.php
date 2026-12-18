@@ -220,9 +220,9 @@ class PaymentRequestSessionTest extends WooPaymentsUnitTestCase {
 
 		$response = rest_do_request( $request );
 		// manually calling 'rest_post_dispatch' because it is not called within the context of unit tests.
-		$response = apply_filters( 'rest_post_dispatch', $response, rest_get_server(), $request ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.HookCommentWrongStyle
+		$response = apply_filters( 'rest_post_dispatch', $response, rest_get_server(), $request );
 
-		$this->assertSame( PaymentRequestSessionHandler::class, apply_filters( 'woocommerce_session_handler', 'WC_Session_Handler' ) ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
+		$this->assertSame( PaymentRequestSessionHandler::class, apply_filters( 'woocommerce_session_handler', 'WC_Session_Handler' ) );
 		$this->assertIsString( $response->get_headers()['X-WooPayments-Tokenized-Cart-Session'] );
 	}
 
@@ -243,9 +243,9 @@ class PaymentRequestSessionTest extends WooPaymentsUnitTestCase {
 
 		$response = rest_do_request( $request );
 		// manually calling 'rest_post_dispatch' because it is not called within the context of unit tests.
-		$response = apply_filters( 'rest_post_dispatch', $response, rest_get_server(), $request ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.HookCommentWrongStyle
+		$response = apply_filters( 'rest_post_dispatch', $response, rest_get_server(), $request );
 
-		$this->assertNotSame( PaymentRequestSessionHandler::class, apply_filters( 'woocommerce_session_handler', 'WC_Session_Handler' ) ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
+		$this->assertNotSame( PaymentRequestSessionHandler::class, apply_filters( 'woocommerce_session_handler', 'WC_Session_Handler' ) );
 		$this->assertNotContains( 'X-WooPayments-Tokenized-Cart-Session', array_keys( $response->get_headers() ) );
 	}
 
@@ -261,7 +261,7 @@ class PaymentRequestSessionTest extends WooPaymentsUnitTestCase {
 		$session = new PaymentRequestSession();
 		$session->init();
 
-		$this->assertNotSame( PaymentRequestSessionHandler::class, apply_filters( 'woocommerce_session_handler', 'WC_Session_Handler' ) ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
+		$this->assertNotSame( PaymentRequestSessionHandler::class, apply_filters( 'woocommerce_session_handler', 'WC_Session_Handler' ) );
 	}
 
 	public function test_uses_custom_session_handler() {
@@ -286,7 +286,7 @@ class PaymentRequestSessionTest extends WooPaymentsUnitTestCase {
 
 		rest_do_request( $request );
 
-		$this->assertSame( PaymentRequestSessionHandler::class, apply_filters( 'woocommerce_session_handler', 'WC_Session_Handler' ) ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
+		$this->assertSame( PaymentRequestSessionHandler::class, apply_filters( 'woocommerce_session_handler', 'WC_Session_Handler' ) );
 
 		$this->assertInstanceOf( PaymentRequestSessionHandler::class, WC()->session );
 		// cart contents are not cleared.
@@ -347,7 +347,7 @@ class PaymentRequestSessionTest extends WooPaymentsUnitTestCase {
 
 		$response = rest_do_request( $request );
 		// manually calling 'rest_post_dispatch' because it is not called within the context of unit tests.
-		apply_filters( 'rest_post_dispatch', $response, rest_get_server(), $request ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.HookCommentWrongStyle
+		apply_filters( 'rest_post_dispatch', $response, rest_get_server(), $request );
 
 		// cart contents are cleared, because the `X-WooPayments-Tokenized-Cart-Is-Ephemeral-Cart` header has been provided.
 		$this->assertCount( 0, WC()->cart->cart_contents );

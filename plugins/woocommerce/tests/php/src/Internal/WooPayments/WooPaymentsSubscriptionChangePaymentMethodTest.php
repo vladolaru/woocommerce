@@ -249,7 +249,7 @@ class WooPaymentsSubscriptionChangePaymentMethodTest extends WooPaymentsUnitTest
 		$subscription->status = $status;
 		$this->act_as( $viewer, $subscription );
 
-		$title = apply_filters( 'woocommerce_subscriptions_change_payment_method_page_title', self::DEFAULT_TITLE, $subscription ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
+		$title = apply_filters( 'woocommerce_subscriptions_change_payment_method_page_title', self::DEFAULT_TITLE, $subscription );
 
 		$this->assertSame( $expected_title, $title );
 	}
@@ -312,7 +312,7 @@ class WooPaymentsSubscriptionChangePaymentMethodTest extends WooPaymentsUnitTest
 
 		$error = null;
 		try {
-			do_action( 'woocommerce_store_api_checkout_update_order_from_request', $renewal_order, new WP_REST_Request( $method, '/wc/store/v1/checkout/' . $renewal_order->get_id() ) ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
+			do_action( 'woocommerce_store_api_checkout_update_order_from_request', $renewal_order, new WP_REST_Request( $method, '/wc/store/v1/checkout/' . $renewal_order->get_id() ) );
 		} catch ( RouteException $e ) {
 			$error = [ $e->getErrorCode(), $e->getCode() ];
 		}
@@ -351,7 +351,7 @@ class WooPaymentsSubscriptionChangePaymentMethodTest extends WooPaymentsUnitTest
 
 		$error = null;
 		try {
-			do_action( 'woocommerce_store_api_checkout_update_customer_from_request', new WC_Customer(), $request ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
+			do_action( 'woocommerce_store_api_checkout_update_customer_from_request', new WC_Customer(), $request );
 		} catch ( RouteException $e ) {
 			$error = [ $e->getErrorCode(), $e->getCode() ];
 		}
@@ -377,7 +377,7 @@ class WooPaymentsSubscriptionChangePaymentMethodTest extends WooPaymentsUnitTest
 
 		$location = $this->get_attempted_redirect(
 			function () use ( $renewal_order ) {
-				do_action( 'woocommerce_before_pay_action', $renewal_order ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
+				do_action( 'woocommerce_before_pay_action', $renewal_order );
 			}
 		);
 
@@ -403,7 +403,7 @@ class WooPaymentsSubscriptionChangePaymentMethodTest extends WooPaymentsUnitTest
 
 		$location = $this->get_attempted_redirect(
 			function () use ( $renewal_order ) {
-				do_action( 'woocommerce_before_pay_action', $renewal_order ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
+				do_action( 'woocommerce_before_pay_action', $renewal_order );
 			}
 		);
 		$notices  = wc_get_notices( 'error' );
@@ -428,10 +428,10 @@ class WooPaymentsSubscriptionChangePaymentMethodTest extends WooPaymentsUnitTest
 		$this->mock_wcs_get_subscriptions_for_order( [ $subscription ] );
 		$this->act_as( 'owner', $subscription );
 
-		do_action( 'woocommerce_store_api_checkout_update_order_from_request', $order, new WP_REST_Request( 'POST', '/wc/store/v1/checkout/' . $order->get_id() ) ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
+		do_action( 'woocommerce_store_api_checkout_update_order_from_request', $order, new WP_REST_Request( 'POST', '/wc/store/v1/checkout/' . $order->get_id() ) );
 		$location = $this->get_attempted_redirect(
 			function () use ( $order ) {
-				do_action( 'woocommerce_before_pay_action', $order ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
+				do_action( 'woocommerce_before_pay_action', $order );
 			}
 		);
 

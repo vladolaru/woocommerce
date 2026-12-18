@@ -112,8 +112,8 @@ class OnboardingServiceTest extends WooPaymentsUnitTestCase {
 		$onboarding_service = new OnboardingService( $this->mock_api_client, $cache, $this->mock_session_service );
 		$onboarding_service->init_hooks();
 
-		/** This action is fired when WooPayments runs its version upgrade tasks. */
-		do_action( 'woocommerce_woocommerce_payments_updated' ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingSinceComment -- Exercises an existing hook.
+		// This action is fired when WooPayments runs its version upgrade tasks.
+		do_action( 'woocommerce_woocommerce_payments_updated' );
 
 		$this->assertNull( $cache->get( 'wcpay_onboarding_fields_data', true ) );
 		$this->assertNull( $cache->get( 'wcpay_business_types_data', true ) );

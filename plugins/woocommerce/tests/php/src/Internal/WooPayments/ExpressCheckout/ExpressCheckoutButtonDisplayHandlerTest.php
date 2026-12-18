@@ -337,7 +337,7 @@ class ExpressCheckoutButtonDisplayHandlerTest extends WooPaymentsUnitTestCase {
 			$helper
 		);
 		WooPayments::mode()->dev();
-		$GLOBALS['post'] = $this->factory->post->create_and_get( [ 'post_content' => '<!-- wp:woocommerce/cart /-->' ] ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+		$GLOBALS['post'] = $this->factory->post->create_and_get( [ 'post_content' => '<!-- wp:woocommerce/cart /-->' ] );
 
 		ob_start();
 		try {
@@ -571,7 +571,7 @@ class ExpressCheckoutButtonDisplayHandlerTest extends WooPaymentsUnitTestCase {
 			if ( null === $original_hook ) {
 				unset( $wp_filter['wcpay_payment_fields_js_config'] );
 			} else {
-				$wp_filter['wcpay_payment_fields_js_config'] = $original_hook; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+				$wp_filter['wcpay_payment_fields_js_config'] = $original_hook;
 			}
 			$_GET = $original_get;
 			if ( null === $original_query_var ) {

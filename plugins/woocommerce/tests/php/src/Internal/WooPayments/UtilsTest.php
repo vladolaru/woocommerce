@@ -944,11 +944,10 @@ class UtilsTest extends WooPaymentsUnitTestCase {
 		global $current_screen;
 
 		if ( ! $is_admin ) {
-			$current_screen = null; // phpcs:ignore: WordPress.WP.GlobalVariablesOverride.Prohibited
+			$current_screen = null;
 			return;
 		}
 
-		// phpcs:ignore: WordPress.WP.GlobalVariablesOverride.Prohibited
 		$current_screen = $this->getMockBuilder( \stdClass::class )
 			->setMethods( [ 'in_admin' ] )
 			->getMock();
@@ -1478,7 +1477,6 @@ class UtilsTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_get_terminal_card_brand_icon_base64_returns_existing_asset_contents() {
-		// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode, WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
 		$expected = base64_encode( file_get_contents( WCPAY_ABSPATH . 'assets/images/cards/eftpos_au.svg' ) );
 
 		$this->assertSame( $expected, Utils::get_terminal_card_brand_icon_base64( 'eftpos_au' ) );

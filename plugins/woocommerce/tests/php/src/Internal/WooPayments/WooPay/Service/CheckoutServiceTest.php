@@ -59,7 +59,7 @@ class CheckoutServiceTest extends WooPaymentsUnitTestCase {
 		parent::set_up();
 
 		$this->original_gateway_map      = $this->get_payment_gateway_map();
-		$this->original_express_checkout = array_intersect_key( $_POST, [ 'express_payment_type' => true ] ); // phpcs:ignore WordPress.Security.NonceVerification
+		$this->original_express_checkout = array_intersect_key( $_POST, [ 'express_payment_type' => true ] );
 		unset( $_POST['express_payment_type'] );
 
 		$this->checkout_service    = new CheckoutService();
@@ -70,7 +70,7 @@ class CheckoutServiceTest extends WooPaymentsUnitTestCase {
 	public function tear_down() {
 		$this->set_payment_gateway_map( $this->original_gateway_map );
 		unset( $_POST['express_payment_type'] );
-		$_POST = array_replace( $_POST, $this->original_express_checkout ); // phpcs:ignore WordPress.Security.NonceVerification
+		$_POST = array_replace( $_POST, $this->original_express_checkout );
 
 		parent::tear_down();
 	}
@@ -145,7 +145,7 @@ class CheckoutServiceTest extends WooPaymentsUnitTestCase {
 		$base_request->set_customer( 'cus_1' );
 		$base_request->set_metadata( [ 'order_number' => 42 ] );
 
-		$request = $base_request->apply_filters( 'wcpay_create_and_confirm_intent_request', $payment_information ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
+		$request = $base_request->apply_filters( 'wcpay_create_and_confirm_intent_request', $payment_information );
 
 		$this->assertInstanceOf( WooPayCreateAndConfirmIntention::class, $request, $scenario );
 		$this->assertSame( 375, $request->get_param( 'amount' ), $scenario );
@@ -180,7 +180,7 @@ class CheckoutServiceTest extends WooPaymentsUnitTestCase {
 		$base_request->set_metadata( [ 'order_number' => 42 ] );
 		$base_request->set_payment_method( $payment_information->get_payment_method() );
 
-		$request = $base_request->apply_filters( 'wcpay_create_and_confirm_setup_intention_request', $payment_information, $save_in_platform_account, $save_payment_method_to_platform ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
+		$request = $base_request->apply_filters( 'wcpay_create_and_confirm_setup_intention_request', $payment_information, $save_in_platform_account, $save_payment_method_to_platform );
 
 		$this->assertInstanceOf( WooPayCreateAndConfirmSetupIntention::class, $request, $scenario );
 		$this->assertSame( 'cus_1', $request->get_param( 'customer' ), $scenario );

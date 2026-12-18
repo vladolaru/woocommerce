@@ -238,6 +238,6 @@ class PlaygroundDemoHttpTest extends WooPaymentsUnitTestCase {
 		$file = $this->fixtures_dir . '/' . $path;
 
 		wp_mkdir_p( dirname( $file ) );
-		file_put_contents( $file, $contents ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+		file_put_contents( $file, $contents );
 	}
 }

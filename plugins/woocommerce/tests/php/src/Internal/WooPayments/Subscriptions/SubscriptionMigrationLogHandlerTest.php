@@ -125,7 +125,7 @@ class SubscriptionMigrationLogHandlerTest extends WooPaymentsUnitTestCase {
 			if ( null === $previous_hook ) {
 				unset( $wp_filter[ $hook ] );
 			} else {
-				$wp_filter[ $hook ] = $previous_hook; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+				$wp_filter[ $hook ] = $previous_hook;
 			}
 		}
 	}

@@ -49,7 +49,6 @@ class OrderFraudAndRiskMetaBoxTest extends WooPaymentsUnitTestCase {
 		$incoming_screen = $current_screen;
 
 		try {
-			// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Require an explicit order screen.
 			$current_screen = null;
 			unset( $wp_meta_boxes[ $screen_id ] );
 			$this->order_fraud_and_risk_meta_box->init_hooks();
@@ -62,9 +61,7 @@ class OrderFraudAndRiskMetaBoxTest extends WooPaymentsUnitTestCase {
 			);
 		} finally {
 			remove_action( 'add_meta_boxes', $callback );
-			// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Restore the incoming boxes.
-			$wp_meta_boxes = $incoming_boxes;
-			// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Restore the incoming screen.
+			$wp_meta_boxes  = $incoming_boxes;
 			$current_screen = $incoming_screen;
 		}
 	}
