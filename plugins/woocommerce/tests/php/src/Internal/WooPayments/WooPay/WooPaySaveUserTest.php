@@ -11,6 +11,7 @@ use Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPaySaveUser;
 use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\CheckoutEndpointFixtureTrait;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+use WP_Scripts;
 
 // Test helpers are not autoloaded.
 require_once __DIR__ . '/../Helpers/CheckoutEndpointFixtureTrait.php';
@@ -42,6 +43,31 @@ class WooPaySaveUserTest extends WooPaymentsUnitTestCase {
 	public function tear_down() {
 		$this->tear_down_checkout_endpoint_fixture();
 		parent::tear_down();
+	}
+
+	public function test_classic_checkout_declares_wc_settings_without_the_blocks_scripts() {
+		$this->view_checkout_endpoint( [], '<!-- wp:shortcode -->[woocommerce_checkout]<!-- /wp:shortcode -->' );
+
+		[ $scripts ] = $this->run_in_fresh_registries( [ $this->save_user, 'register_checkout_page_scripts' ] );
+
+		$this->assertTrue( $scripts->query( 'WCPAY_WOOPAY', 'enqueued' ) );
+		$this->assertSame( [ 'wc-settings' ], $this->get_dependencies_declared_beyond_the_build( $scripts ) );
+	}
+
+	public function test_block_checkout_page_declares_the_blocks_scripts_the_section_reads() {
+		$this->view_checkout_endpoint( [] );
+
+		[ $scripts ] = $this->run_in_fresh_registries( [ $this->save_user, 'register_checkout_page_scripts' ] );
+
+		$this->assertSame( [ 'wc-settings', 'wc-blocks-checkout', 'wc-blocks-data-store' ], $this->get_dependencies_declared_beyond_the_build( $scripts ) );
+	}
+
+	public function test_pay_for_order_on_the_block_checkout_page_declares_no_blocks_scripts() {
+		$this->view_checkout_endpoint( [ 'order-pay' => '7727' ] );
+
+		[ $scripts ] = $this->run_in_fresh_registries( [ $this->save_user, 'register_checkout_page_scripts' ] );
+
+		$this->assertSame( [ 'wc-settings' ], $this->get_dependencies_declared_beyond_the_build( $scripts ) );
 	}
 
 	public function test_order_received_page_registers_the_save_user_assets_without_loading_them() {
@@ -83,5 +109,29 @@ class WooPaySaveUserTest extends WooPaymentsUnitTestCase {
 
 		$this->assertTrue( $scripts->query( 'WCPAY_WOOPAY', 'enqueued' ) );
 		$this->assertTrue( $styles->query( 'WCPAY_WOOPAY', 'enqueued' ) );
+	}
+
+	/**
+	 * Returns the dependencies `WCPAY_WOOPAY` declares after the ones its built asset file lists.
+	 *
+	 * The built list depends on whatever `dist/` holds (none in CI, the blocks scripts in a build from before this
+	 * change), so it is read the way WooPayments reads it, under a handle of its own, and left out. On WordPress 6.3
+	 * and older WooPayments may append `wp-polyfill` to every bundle's list, after the declared ones, so it is left out
+	 * of both lists.
+	 *
+	 * @param WP_Scripts $scripts The registry the section's script was registered in.
+	 * @return array
+	 */
+	private function get_dependencies_declared_beyond_the_build( WP_Scripts $scripts ): array {
+		[ $build_only ]     = $this->run_in_fresh_registries(
+			static function () {
+				WooPayments::register_script_with_dependencies( 'woopay-build-only', 'dist/woopay' );
+			}
+		);
+		$build_dependencies = array_diff( $build_only->registered['woopay-build-only']->deps, [ 'wp-polyfill' ] );
+
+		$dependencies = array_diff( $scripts->registered['WCPAY_WOOPAY']->deps, [ 'wp-polyfill' ] );
+
+		return array_slice( $dependencies, count( $build_dependencies ) );
 	}
 }
