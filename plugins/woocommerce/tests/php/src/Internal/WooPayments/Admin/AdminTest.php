@@ -20,6 +20,7 @@ use Automattic\WooCommerce\Internal\WooPayments\OnboardingService;
 use Automattic\WooCommerce\Internal\WooPayments\OrderService;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentMethodPromotionsService;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\OrderHelper;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\TokenHelper;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
@@ -799,6 +800,54 @@ class AdminTest extends WooPaymentsUnitTestCase {
 			} else {
 				Constants::clear_single_constant( 'WC_VERSION' );
 			}
+		}
+	}
+
+	public function test_settings_page_passes_klarna_auto_enablement_notice_to_the_client() {
+		$gateway          = WooPayments::get_gateway();
+		$enabled_ids      = $gateway->get_option( 'upe_enabled_payment_method_ids' );
+		$previous_globals = array_intersect_key(
+			$GLOBALS,
+			[
+				'current_tab'     => true,
+				'current_section' => true,
+			]
+		);
+		$gateway->update_option( 'upe_enabled_payment_method_ids', [ 'card', 'klarna' ] );
+		update_option(
+			'wcpay_klarna_auto_enablement_promo',
+			[
+				'status'         => 'activated',
+				'plugin_version' => '11.4.0',
+			]
+		);
+		// phpcs:disable WordPress.WP.GlobalVariablesOverride.Prohibited
+		$GLOBALS['current_tab']     = 'checkout';
+		$GLOBALS['current_section'] = 'woocommerce_payments';
+		// phpcs:enable WordPress.WP.GlobalVariablesOverride.Prohibited
+		wp_register_script( 'WCPAY_ADMIN_SETTINGS', false, [], '1.0', true );
+		wp_register_style( 'WCPAY_ADMIN_SETTINGS', false, [], '1.0' );
+
+		try {
+			$this->payments_admin->enqueue_payments_scripts();
+
+			$settings = $this->get_localized_object( 'WCPAY_ADMIN_SETTINGS', 'wcpaySettings' );
+			$this->assertNotNull( $settings, 'The settings script should have been localized.' );
+			$this->assertSame( [ 'pluginVersion' => '11.4.0' ], $settings['klarnaAutoEnablementNotice'] ?? null );
+		} finally {
+			$gateway->update_option( 'upe_enabled_payment_method_ids', $enabled_ids );
+			delete_option( 'wcpay_klarna_auto_enablement_promo' );
+			foreach ( [ 'current_tab', 'current_section' ] as $name ) {
+				if ( array_key_exists( $name, $previous_globals ) ) {
+					$GLOBALS[ $name ] = $previous_globals[ $name ]; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+				} else {
+					unset( $GLOBALS[ $name ] );
+				}
+			}
+			wp_dequeue_script( 'WCPAY_ADMIN_SETTINGS' );
+			wp_dequeue_style( 'WCPAY_ADMIN_SETTINGS' );
+			wp_deregister_script( 'WCPAY_ADMIN_SETTINGS' );
+			wp_deregister_style( 'WCPAY_ADMIN_SETTINGS' );
 		}
 	}
 
