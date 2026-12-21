@@ -18,6 +18,7 @@ use Automattic\WooCommerce\Internal\WooPayments\Proxy\HooksProxy;
 use Automattic\WooCommerce\Internal\WooPayments\Proxy\LegacyProxy;
 use Automattic\WooCommerce\Internal\WooPayments\Service\AdminRedirectService;
 use Automattic\WooCommerce\Internal\WooPayments\Service\DisputeReadinessService;
+use Automattic\WooCommerce\Internal\WooPayments\Service\KlarnaAutoEnablementService;
 use Automattic\WooCommerce\Internal\WooPayments\Service\Level3Service;
 use Automattic\WooCommerce\Internal\WooPayments\Service\OrderService;
 use Automattic\WooCommerce\Internal\WooPayments\Service\PaymentMethodCapabilityRequestService;
@@ -42,6 +43,7 @@ class GenericServiceProvider extends AbstractServiceProvider {
 		PaymentMethodCapabilityRequestService::class,
 		AdminRedirectService::class,
 		TranslationsLoader::class,
+		KlarnaAutoEnablementService::class,
 	];
 
 	/**
@@ -86,6 +88,14 @@ class GenericServiceProvider extends AbstractServiceProvider {
 		$container->addShared( TranslationsLoader::class )
 			->addArgument( Logger::class )
 			->addArgument( HooksProxy::class );
+
+		$container->addShared( KlarnaAutoEnablementService::class )
+			->addArgument( PaymentMethodCapabilityRequestService::class )
+			->addArgument( Gateway::class )
+			->addArgument( Account::class )
+			->addArgument( Mode::class )
+			->addArgument( LegacyProxy::class )
+			->addArgument( Logger::class );
 	}
 }
 
