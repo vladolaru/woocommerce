@@ -37,6 +37,7 @@ class SettingsOptionRestController extends BaseRestController {
 		'wcpay_duplicate_payment_method_notices_dismissed' => 'array',
 		'wcpay_instant_deposit_notice_dismissed'           => 'bool',
 		'wcpay_exit_survey_last_shown'                     => 'string',
+		'wcpay_klarna_auto_enablement_promo_dismissed'     => 'bool',
 	];
 
 	/**

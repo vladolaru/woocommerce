@@ -18,6 +18,7 @@ use Automattic\WooCommerce\Internal\WooPayments\OrderService;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
 use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\OrderHelper;
+use ReflectionProperty;
 use WC_Order;
 use WP_Hook;
 
@@ -534,6 +535,44 @@ class ActionSchedulerServiceTest extends WooPaymentsUnitTestCase {
 			);
 		} finally {
 			as_unschedule_all_actions( $hook, $args, $group );
+		}
+	}
+
+	public function test_has_scheduled_action_finds_pending_and_running_actions_with_the_args() {
+		$hook  = 'wcpay_test_has_scheduled_' . uniqid();
+		$group = ActionSchedulerService::GROUP_ID;
+
+		try {
+			as_schedule_single_action( time() - HOUR_IN_SECONDS, $hook, [ 'pending' ], $group );
+			$running_id = as_schedule_single_action( time(), $hook, [ 'running' ], $group );
+			ActionScheduler::store()->log_execution( $running_id );
+			$completed_id = as_schedule_single_action( time(), $hook, [ 'completed' ], $group );
+			ActionScheduler::store()->mark_complete( $completed_id );
+			as_schedule_single_action( time(), $hook, [ 'other group' ], 'another_group' );
+
+			$this->assertTrue( $this->action_scheduler_service->has_scheduled_action( $hook, [ 'pending' ] ) );
+			$this->assertTrue( $this->action_scheduler_service->has_scheduled_action( $hook, [ 'running' ] ) );
+			$this->assertFalse( $this->action_scheduler_service->has_scheduled_action( $hook, [ 'completed' ] ) );
+			$this->assertFalse( $this->action_scheduler_service->has_scheduled_action( $hook, [ 'other group' ] ) );
+			$this->assertFalse( $this->action_scheduler_service->has_scheduled_action( $hook, [ 'missing' ] ) );
+		} finally {
+			as_unschedule_all_actions( $hook );
+		}
+	}
+
+	public function test_has_scheduled_action_is_false_before_action_scheduler_data_store_is_initialized() {
+		$hook = 'wcpay_test_has_scheduled_' . uniqid();
+		as_schedule_single_action( time(), $hook, [ 1 ], ActionSchedulerService::GROUP_ID );
+		$initialized = new ReflectionProperty( ActionScheduler::class, 'data_store_initialized' );
+		$initialized->setAccessible( true );
+		$was_initialized = $initialized->getValue();
+		$initialized->setValue( null, false );
+
+		try {
+			$this->assertFalse( $this->action_scheduler_service->has_scheduled_action( $hook, [ 1 ] ) );
+		} finally {
+			$initialized->setValue( null, $was_initialized );
+			as_unschedule_all_actions( $hook );
 		}
 	}
 

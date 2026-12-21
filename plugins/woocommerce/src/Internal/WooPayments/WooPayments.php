@@ -49,6 +49,7 @@ use Automattic\WooCommerce\Internal\WooPayments\InPersonPayments\InPersonPayment
 use Automattic\WooCommerce\Internal\WooPayments\Migrations\RemediateCanceledAuthFees;
 use Automattic\WooCommerce\Internal\WooPayments\Notes\NoteCanceledAuthRemediation;
 use Automattic\WooCommerce\Internal\WooPayments\Notes\NoteInstantDepositsEligible;
+use Automattic\WooCommerce\Internal\WooPayments\Notes\NoteKlarnaAutoEnabled;
 use Automattic\WooCommerce\Internal\WooPayments\Notes\NoteQualitativeFeedback;
 use Automattic\WooCommerce\Internal\WooPayments\Notes\NoteSetHttpsForCheckout;
 use Automattic\WooCommerce\Internal\WooPayments\Notes\NoteSetUpStripeLink;
@@ -549,6 +550,8 @@ class WooPayments {
 
 		wcpay_get_container()->get( \Automattic\WooCommerce\Internal\WooPayments\Service\AdminRedirectService::class )->init_hooks();
 		( new \Automattic\WooCommerce\Internal\WooPayments\VatRedirectService() )->init_hooks();
+
+		wcpay_get_container()->get( \Automattic\WooCommerce\Internal\WooPayments\Service\KlarnaAutoEnablementService::class )->init_hooks();
 
 		self::$apple_pay_registration = new ApplePayRegistration( self::$api_client, self::$account, self::get_gateway() );
 		self::$apple_pay_registration->init_hooks();
@@ -1508,6 +1511,8 @@ class WooPayments {
 			NoteStripeBillingDeprecation::possibly_delete_note();
 
 			NoteCanceledAuthRemediation::possibly_delete_note();
+
+			NoteKlarnaAutoEnabled::possibly_delete_note();
 		}
 	}
 
