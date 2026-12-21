@@ -24,6 +24,7 @@ use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentType;
 use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentMethod;
 use Automattic\WooCommerce\Internal\WooPayments\Constants\RefundStatus;
 use Automattic\WooCommerce\Internal\WooPayments\Exceptions\{AddPaymentMethodException,
+	AmountTooLargeException,
 	AmountTooSmallException,
 	ApiMerchantException,
 	BlockedByFraudRulesException,
@@ -2325,6 +2326,10 @@ class Gateway extends WC_Payment_Gateway_CC {
 			if ( $minimum_amount > $converted_amount ) {
 				$e = new AmountTooSmallException( 'Amount too small', $minimum_amount, $currency, 400 );
 				throw new Exception( Utils::get_filtered_error_message( $e ) );
+			}
+
+			if ( PHP_INT_MAX === $converted_amount ) {
+				throw new AmountTooLargeException( __( 'The order total is too large to be processed.', 'woocommerce-payments' ), 400 );
 			}
 
 			$woopay_intent_id = $this->get_posted_woopay_intent_id();
