@@ -99,13 +99,14 @@ class WC_Payments_Payment_Method_Service_Test extends WCPAY_UnitTestCase {
 	}
 
 	/**
-	 * Test get_card_info handles API exception gracefully.
+	 * @dataProvider provider_missing_or_stale_card_details
 	 */
-	public function test_get_card_info_handles_api_exception() {
+	public function test_get_card_info_handles_api_exception( $cached_details ) {
 		$order = new WC_Order();
 		$order->set_payment_method( Gateway::GATEWAY_ID );
-		$order->update_meta_data( '_payment_method_id', 'pm_test_123' );
+		$order->update_meta_data( OrderService::PAYMENT_METHOD_ID_META_KEY, 'pm_test_123' );
 
+		$this->mock_order_service->method( 'get_payment_method_details' )->willReturn( $cached_details );
 		$this->mock_api_client
 			->expects( $this->once() )
 			->method( 'get_payment_method' )
@@ -250,12 +251,15 @@ class WC_Payments_Payment_Method_Service_Test extends WCPAY_UnitTestCase {
 	}
 
 	/**
-	 * Test get_card_info caches payment method details when retrieved from API.
+	 * @dataProvider provider_missing_or_stale_card_details
 	 */
-	public function test_get_card_info_caches_payment_method_details() {
+	public function test_get_card_info_caches_payment_method_details( $cached_details ) {
 		$order = new WC_Order();
 		$order->set_payment_method( Gateway::GATEWAY_ID );
-		$order->update_meta_data( '_payment_method_id', 'pm_test_123' );
+		$order->update_meta_data( OrderService::PAYMENT_METHOD_ID_META_KEY, 'pm_test_123' );
+		if ( $cached_details ) {
+			$order->update_meta_data( OrderService::PAYMENT_METHOD_DETAILS_META_KEY, wp_json_encode( $cached_details ) );
+		}
 		$order_id = $order->save();
 		$service  = new PaymentMethodService( $this->mock_api_client, WooPayments::get_order_service() );
 
@@ -265,6 +269,7 @@ class WC_Payments_Payment_Method_Service_Test extends WCPAY_UnitTestCase {
 			->with( 'pm_test_123' )
 			->willReturn(
 				[
+					'id'   => 'pm_test_123',
 					'type' => PaymentMethod::CARD,
 					'card' => [
 						'brand' => 'visa',
@@ -275,6 +280,7 @@ class WC_Payments_Payment_Method_Service_Test extends WCPAY_UnitTestCase {
 
 		$result = $service->get_card_info( [], $order );
 		ksort( $result );
+
 		$this->assertSame(
 			[
 				'brand' => 'visa',
@@ -285,16 +291,20 @@ class WC_Payments_Payment_Method_Service_Test extends WCPAY_UnitTestCase {
 
 		// Read the backing store so an in-process metadata cache cannot satisfy the persistence assertion.
 		$stored_json = $this->get_stored_meta( $order_id, '_wcpay_payment_method_details' );
+
 		$this->assertNotNull( $stored_json );
+
 		$stored = json_decode( $stored_json, true, 512, JSON_THROW_ON_ERROR );
 		ksort( $stored );
 		ksort( $stored['card'] );
+
 		$this->assertSame(
 			[
 				'card' => [
 					'brand' => 'visa',
 					'last4' => '0042',
 				],
+				'id'   => 'pm_test_123',
 				'type' => 'card',
 			],
 			$stored
@@ -303,6 +313,7 @@ class WC_Payments_Payment_Method_Service_Test extends WCPAY_UnitTestCase {
 		$reloaded_order = new WC_Order( $order_id );
 		$cached_result  = $service->get_card_info( [], $reloaded_order );
 		ksort( $cached_result );
+
 		$this->assertSame(
 			[
 				'brand' => 'visa',
@@ -310,5 +321,189 @@ class WC_Payments_Payment_Method_Service_Test extends WCPAY_UnitTestCase {
 			],
 			$cached_result
 		);
+	}
+
+	public function provider_missing_or_stale_card_details(): array {
+		return [
+			'no cached details' => [ null ],
+			'replaced card'     => [
+				[
+					'id'   => 'pm_old_card',
+					'type' => PaymentMethod::CARD,
+					'card' => [
+						'brand' => 'mastercard',
+						'last4' => '4444',
+					],
+				],
+			],
+		];
+	}
+
+	/**
+	 * @dataProvider provider_failed_card_refresh
+	 */
+	public function test_failed_refresh_returns_blank_card_details( $response ) {
+		$order = new WC_Order();
+		$order->set_payment_method( Gateway::GATEWAY_ID );
+		$order->update_meta_data( OrderService::PAYMENT_METHOD_ID_META_KEY, 'pm_new_card' );
+		$this->mock_order_service->method( 'get_payment_method_details' )->willReturn( [ 'id' => 'pm_old_card' ] );
+		$this->mock_order_service->expects( $this->never() )->method( 'store_payment_method_details' );
+		$lookup = $this->mock_api_client->expects( $this->once() )->method( 'get_payment_method' )->with( 'pm_new_card' );
+		if ( $response instanceof ApiException ) {
+			$lookup->willThrowException( $response );
+		} else {
+			$lookup->willReturn( $response );
+		}
+
+		$result = $this->payment_method_service->get_card_info( [], $order );
+
+		$this->assertSame(
+			[
+				'brand' => '',
+				'last4' => '',
+			],
+			$result
+		);
+	}
+
+	public function provider_failed_card_refresh(): array {
+		return [
+			'API error'             => [ new ApiException( 'API Error', 'api_error', 503 ) ],
+			'HTML response'         => [ '<html>Service unavailable</html>' ],
+			'missing type'          => [ [ 'id' => 'pm_new_card' ] ],
+			'typed without payload' => [
+				[
+					'id'   => 'pm_new_card',
+					'type' => 'card',
+				],
+			],
+		];
+	}
+
+	public function test_subscription_refreshes_copied_charge_details_from_the_active_token() {
+		$order = $this->subscription_with_active_card( 'pm_old_card' );
+		$this->mock_order_service->method( 'get_payment_method_details' )->willReturn(
+			[
+				'type' => PaymentMethod::CARD,
+				'card' => [
+					'brand' => 'mastercard',
+					'last4' => '4444',
+				],
+			]
+		);
+		$this->mock_api_client->expects( $this->once() )->method( 'get_payment_method' )->with( 'pm_active' )->willReturn(
+			[
+				'id'   => 'pm_active',
+				'type' => PaymentMethod::CARD,
+				'card' => [
+					'brand' => 'visa',
+					'last4' => '4242',
+				],
+			]
+		);
+
+		$result = $this->payment_method_service->get_card_info( [], $order );
+
+		$this->assertSame( 'visa', $result['brand'] );
+		$this->assertSame( '4242', $result['last4'] );
+	}
+
+	public function test_subscription_consults_the_active_token_when_the_cache_is_empty() {
+		$order = $this->subscription_with_active_card( 'pm_declined' );
+		$this->mock_order_service->method( 'get_payment_method_details' )->willReturn( null );
+		$this->mock_api_client->expects( $this->once() )->method( 'get_payment_method' )->with( 'pm_active' )->willReturn(
+			[
+				'id'   => 'pm_active',
+				'type' => PaymentMethod::CARD,
+				'card' => [
+					'brand' => 'visa',
+					'last4' => '4242',
+				],
+			]
+		);
+
+		$result = $this->payment_method_service->get_card_info( [], $order );
+
+		$this->assertSame( 'visa', $result['brand'] );
+		$this->assertSame( '4242', $result['last4'] );
+	}
+
+	public function test_declined_subscription_change_keeps_the_active_card() {
+		$order = $this->subscription_with_active_card( 'pm_declined' );
+		$this->mock_order_service->method( 'get_payment_method_details' )->willReturn(
+			[
+				'id'   => 'pm_active',
+				'type' => PaymentMethod::CARD,
+				'card' => [
+					'brand' => 'visa',
+					'last4' => '4242',
+				],
+			]
+		);
+		$this->mock_api_client->expects( $this->never() )->method( 'get_payment_method' );
+
+		$result = $this->payment_method_service->get_card_info( [], $order );
+
+		$this->assertSame( '4242', $result['last4'] );
+	}
+
+	/**
+	 * @dataProvider provider_cached_details_kept
+	 */
+	public function test_get_card_info_keeps_cached_details( $cached_payment_method_id, $payment_method_id ) {
+		$order = $this->createMock( WC_Order::class );
+		$order->method( 'get_payment_method' )->willReturn( Gateway::GATEWAY_ID );
+		$order->method( 'get_meta' )
+			->with( '_payment_method_id' )
+			->willReturn( $payment_method_id );
+
+		$payment_method_details = [
+			'type' => PaymentMethod::CARD,
+			'card' => [
+				'brand' => 'visa',
+				'last4' => '4242',
+			],
+		];
+		if ( null !== $cached_payment_method_id ) {
+			$payment_method_details['id'] = $cached_payment_method_id;
+		}
+
+		$this->mock_order_service
+			->method( 'get_payment_method_details' )
+			->willReturn( $payment_method_details );
+
+		$this->mock_api_client
+			->expects( $this->never() )
+			->method( 'get_payment_method' );
+
+		$result = $this->payment_method_service->get_card_info( [], $order );
+
+		$this->assertSame(
+			[
+				'brand' => 'visa',
+				'last4' => '4242',
+			],
+			$result
+		);
+	}
+
+	public function provider_cached_details_kept(): array {
+		return [
+			'same payment method'          => [ 'pm_current_card', 'pm_current_card' ],
+			'charge details without an ID' => [ null, 'pm_current_card' ],
+			'missing order method ID'      => [ 'pm_current_card', '' ],
+			'invalid order method ID'      => [ 'pm_current_card', [ 'pm_invalid' ] ],
+		];
+	}
+
+	private function subscription_with_active_card( string $payment_method_id ): WC_Order {
+		$token = WC_Helper_Token::create_token( 'pm_active' );
+		$order = $this->createMock( WC_Order::class );
+		$order->method( 'get_type' )->willReturn( 'shop_subscription' );
+		$order->method( 'get_payment_method' )->willReturn( Gateway::GATEWAY_ID );
+		$order->method( 'get_payment_tokens' )->willReturn( [ $token->get_id() ] );
+		$order->method( 'get_meta' )->with( '_payment_method_id' )->willReturn( $payment_method_id );
+
+		return $order;
 	}
 }
