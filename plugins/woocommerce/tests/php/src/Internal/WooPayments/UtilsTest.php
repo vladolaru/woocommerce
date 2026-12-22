@@ -1152,6 +1152,23 @@ class UtilsTest extends WooPaymentsUnitTestCase {
 		);
 	}
 
+	public function test_get_bnpl_amount_ranges() {
+		// One range per method with limits for the country and currency.
+		$this->assertSame(
+			[
+				[
+					'min' => 100,
+					'max' => 400000,
+				],
+				[
+					'min' => 3500,
+					'max' => 3000000,
+				],
+			],
+			Utils::get_bnpl_amount_ranges( [ 'afterpay_clearpay', 'affirm' ], 'US', 'USD' )
+		);
+	}
+
 	public function test_is_any_bnpl_method_available() {
 		// Price within range for Afterpay/Clearpay in the US.
 		$this->assertTrue(
@@ -1170,6 +1187,16 @@ class UtilsTest extends WooPaymentsUnitTestCase {
 				'US',
 				'USD',
 				500
+			)
+		);
+
+		// Price on Klarna's US maximum: the limits are inclusive.
+		$this->assertTrue(
+			Utils::is_any_bnpl_method_available(
+				[ 'klarna' ],
+				'US',
+				'USD',
+				1000000
 			)
 		);
 
