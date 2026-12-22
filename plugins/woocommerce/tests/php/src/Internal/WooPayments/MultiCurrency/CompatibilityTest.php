@@ -7,6 +7,7 @@
 
 namespace Automattic\WooCommerce\Tests\Internal\WooPayments\MultiCurrency;
 
+use Automattic\WooCommerce\Internal\WooPayments\Constants\CurrencyCode;
 use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Compatibility;
 use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Compatibility\WooCommerceBookings;
 use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Compatibility\WooCommerceDeposits;
@@ -21,9 +22,12 @@ use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Currency;
 use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Interfaces\MultiCurrencyLocalizationInterface;
 use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency;
 use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Utils;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\ProductHelper;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
 use PHPUnit_Framework_MockObject_MockObject;
 use WC_Coupon;
+use WC_Name_Your_Price;
 use WC_Order;
 
 /**
@@ -73,6 +77,12 @@ class CompatibilityTest extends WooPaymentsUnitTestCase {
 			->willReturn( [ 'num_decimals' => 2 ] );
 
 		$this->compatibility = new Compatibility( $this->mock_multi_currency, $this->mock_utils );
+	}
+
+	public function tear_down() {
+		wc_clear_notices();
+		WC_Name_Your_Price::$mock_version = null;
+		parent::tear_down();
 	}
 
 	public function test_init_compatibility_classes_adds_only_the_subscriptions_class_if_one_enabled_currency() {
@@ -302,5 +312,111 @@ class CompatibilityTest extends WooPaymentsUnitTestCase {
 
 		// Arrange: Remove our filter.
 		remove_all_filters( MultiCurrency::FILTER_PREFIX . 'should_disable_currency_switching' );
+	}
+
+	/**
+	 * @dataProvider provider_name_your_price_removal_filter
+	 */
+	public function test_init_compatibility_classes_hooks_name_your_price_removal_only_when_items_are_converted( $version, $enabled_currencies, $expected_priority ) {
+		WC_Name_Your_Price::$mock_version = $version;
+		$this->mock_multi_currency->method( 'get_enabled_currencies' )->willReturn( $enabled_currencies );
+
+		$this->compatibility->init_compatibility_classes();
+
+		$this->assertSame( $expected_priority, has_filter( 'woocommerce_pre_remove_cart_item_from_session', [ $this->compatibility, 'maybe_remove_name_your_price_cart_item' ] ) );
+	}
+
+	public function provider_name_your_price_removal_filter() {
+		return [
+			'before 4.0, two currencies'          => [ '3.8.3', [ 'USD', 'EUR' ], 10 ],
+			'before 4.0, only the store currency' => [ '3.8.3', [ 'USD' ], false ],
+			'from 4.0, two currencies'            => [ '4.0.0', [ 'USD', 'EUR' ], 10 ],
+			'from 4.0, only the store currency'   => [ '4.0.0', [ 'USD' ], 10 ],
+			'from 4.0, Multi-Currency off'        => [ '4.0.0', [], false ],
+		];
+	}
+
+	public function test_maybe_remove_name_your_price_cart_item_removes_item_whose_currency_is_not_enabled() {
+		$product = ProductHelper::create_simple_product();
+		$product->set_name( 'Donation' );
+		$this->set_enabled_and_selected_currencies( [ CurrencyCode::UNITED_STATES_DOLLAR, CurrencyCode::JAPANESE_YEN ], CurrencyCode::UNITED_STATES_DOLLAR );
+		$cart_item = [
+			'nyp_currency' => CurrencyCode::EURO,
+			'nyp_original' => 25.0,
+		];
+
+		$remove = $this->compatibility->maybe_remove_name_your_price_cart_item( false, 'key', $cart_item, $product );
+
+		$this->assertTrue( $remove );
+		$this->assertStringStartsWith( 'Donation was removed from your cart', wc_get_notices( 'notice' )[0]['notice'] );
+	}
+
+	/**
+	 * @dataProvider provider_maybe_remove_name_your_price_cart_item_keeps_item
+	 */
+	public function test_maybe_remove_name_your_price_cart_item_keeps_item( $cart_item ) {
+		$this->set_enabled_and_selected_currencies( [ CurrencyCode::UNITED_STATES_DOLLAR, CurrencyCode::EURO ], CurrencyCode::UNITED_STATES_DOLLAR );
+
+		$remove = $this->compatibility->maybe_remove_name_your_price_cart_item( false, 'key', $cart_item, ProductHelper::create_simple_product() );
+
+		$this->assertFalse( $remove );
+		$this->assertSame( 0, wc_notice_count() );
+	}
+
+	public function provider_maybe_remove_name_your_price_cart_item_keeps_item() {
+		return [
+			'not a Name Your Price item'     => [ [] ],
+			'item currency enabled'          => [
+				[
+					'nyp_currency' => CurrencyCode::EURO,
+					'nyp_original' => 25.0,
+				],
+			],
+			'item currency is the selection' => [
+				[
+					'nyp_currency' => CurrencyCode::UNITED_STATES_DOLLAR,
+					'nyp_original' => 25.0,
+				],
+			],
+		];
+	}
+
+	public function test_maybe_remove_name_your_price_cart_item_keeps_item_in_selected_currency_that_is_not_enabled() {
+		$selected_currency = new Currency( WooPayments::get_localization_service(), CurrencyCode::EURO, 1 );
+		$this->mock_multi_currency->method( 'get_selected_currency' )->willReturn( $selected_currency );
+		$this->mock_multi_currency->method( 'get_enabled_currencies' )->willReturn( [] );
+		$cart_item = [
+			'nyp_currency' => CurrencyCode::EURO,
+			'nyp_original' => 25.0,
+		];
+
+		$this->assertFalse( $this->compatibility->maybe_remove_name_your_price_cart_item( false, 'key', $cart_item, ProductHelper::create_simple_product() ) );
+	}
+
+	public function test_maybe_remove_name_your_price_cart_item_keeps_an_earlier_removal() {
+		$this->set_enabled_and_selected_currencies( [ CurrencyCode::UNITED_STATES_DOLLAR, CurrencyCode::EURO ], CurrencyCode::UNITED_STATES_DOLLAR );
+		$cart_item = [
+			'nyp_currency' => CurrencyCode::EURO,
+			'nyp_original' => 25.0,
+		];
+
+		$this->assertTrue( $this->compatibility->maybe_remove_name_your_price_cart_item( true, 'key', $cart_item, ProductHelper::create_simple_product() ) );
+		$this->assertSame( 0, wc_notice_count() );
+	}
+
+	/**
+	 * Sets the currencies the Multi-Currency mock reports as enabled and selected.
+	 *
+	 * @param string[] $enabled_codes Enabled currency codes.
+	 * @param string   $selected_code Selected currency code.
+	 */
+	private function set_enabled_and_selected_currencies( array $enabled_codes, string $selected_code ) {
+		$enabled = [];
+		foreach ( $enabled_codes as $code ) {
+			$enabled[ $code ] = new Currency( WooPayments::get_localization_service(), $code, 1 );
+		}
+
+		$this->mock_multi_currency->method( 'get_enabled_currencies' )->willReturn( $enabled );
+		$this->mock_multi_currency->method( 'get_selected_currency' )->willReturn( $enabled[ $selected_code ] );
 	}
 }
