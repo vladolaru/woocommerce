@@ -11,7 +11,6 @@ defined( 'ABSPATH' ) || exit;
 
 use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
 use ActionScheduler_Store;
-use Automattic\WooCommerce\Internal\WooPayments\Features;
 use Automattic\WooCommerce\Internal\WooPayments\Gateway;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
 use Automattic\WooCommerce\Internal\WooPayments\TokenService;
@@ -541,15 +540,17 @@ class SubscriptionsMigrator extends WCS_Background_Repairer {
 	 *
 	 * This tool is only loaded on stores that have:
 	 *  - WC Subscriptions extension activated
-	 *  - Subscriptions with WooPayments feature disabled
 	 *  - Existing WCPay Subscriptions that can be migrated
+	 *
+	 * The built-in subscriptions option is not checked: it stays on after a store activates WC Subscriptions,
+	 * and the extension then runs these subscriptions.
 	 *
 	 * @param array $tools List of WC debug tools.
 	 *
 	 * @return array List of WC debug tools.
 	 */
 	public function add_manual_migration_tool( $tools ) {
-		if ( Features::is_wcpay_subscriptions_enabled() || ! class_exists( 'WC_Subscriptions' ) ) {
+		if ( ! class_exists( 'WC_Subscriptions' ) ) {
 			return $tools;
 		}
 

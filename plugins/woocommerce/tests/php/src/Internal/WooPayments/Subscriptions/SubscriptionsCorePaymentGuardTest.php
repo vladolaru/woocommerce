@@ -147,7 +147,7 @@ class SubscriptionsCorePaymentGuardTest extends WooPaymentsUnitTestCase {
 			define( 'WPMU_PLUGIN_DIR', ABSPATH . 'wp-content/mu-plugins' );
 			define( 'WP_PLUGIN_URL', 'https://example.test/wp-content/plugins' );
 
-			foreach ( [ 'compat', 'load', 'plugin', 'functions', 'option', 'cache', 'formatting', 'link-template' ] as $file ) {
+			foreach ( [ 'compat', 'load', 'plugin', 'functions', 'option', 'cache', 'formatting', 'link-template', 'rest-api' ] as $file ) {
 				require_once ABSPATH . WPINC . '/' . $file . '.php';
 			}
 
