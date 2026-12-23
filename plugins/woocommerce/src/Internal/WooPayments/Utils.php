@@ -1606,7 +1606,7 @@ class Utils {
 		 * tag prints, so a script enqueued after that, for example after an early `wp_print_scripts()`
 		 * call, counts as undeclared. Only `true` allows `async`.
 		 *
-		 * @since 11.4.0
+		 * @since 11.5.0
 		 *
 		 * @param bool $async Whether Stripe.js may load asynchronously. Default true.
 		 */
