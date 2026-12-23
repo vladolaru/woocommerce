@@ -1671,6 +1671,7 @@ class UtilsTest extends WooPaymentsUnitTestCase {
 			'classic checkout'           => [ 'wcpay-upe-checkout' ],
 			'blocks checkout'            => [ 'WCPAY_BLOCKS_CHECKOUT' ],
 			'express checkout'           => [ 'WCPAY_EXPRESS_CHECKOUT_ECE' ],
+			'BNPL messaging'             => [ 'WCPAY_BNPL_SITE_MESSAGING' ],
 			'BNPL messaging, cart block' => [ 'WCPAY_BNPL_CART_BLOCK' ],
 		];
 	}
@@ -1732,7 +1733,6 @@ class UtilsTest extends WooPaymentsUnitTestCase {
 					'wc-checkout-block-frontend' => [ 'WCPAY_BLOCKS_CHECKOUT' ],
 				],
 			],
-			'BNPL messaging next to express checkout'   => [ $express_checkout + [ 'WCPAY_BNPL_SITE_MESSAGING' => [ 'stripe' ] ] ],
 			'cart block depends on it directly'         => [ [ 'wc-cart-block-frontend' => [ 'stripe' ] ] ],
 			'inline script after it'                    => [ $express_checkout, [ 'stripe', 'after' ] ],
 			'inline script before a WooPayments script' => [ $express_checkout, [ 'WCPAY_EXPRESS_CHECKOUT_ECE', 'before' ] ],
