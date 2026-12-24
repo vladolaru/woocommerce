@@ -1,0 +1,32 @@
+{
+	"namespace": "Automattic\\WooCommerce\\Internal\\WooPayments",
+	"class_folder": "plugins/woocommerce/src/Internal/WooPayments",
+	"old_namespaces": [
+		"WCPay",
+		"WooCommerce\\Payments"
+	],
+	"main_file": "woocommerce-payments.php",
+	"core_templates": "plugins/woocommerce/templates/",
+	"core_version_file": "plugins/woocommerce/includes/class-woocommerce.php",
+	"autoloader": "/vendor/autoload_packages.php",
+	"root_path_constants": [
+		"WCPAY_ABSPATH",
+		"WCPAY_PLUGIN_DIR"
+	],
+	"asset_folders": [
+		"dist/",
+		"assets/",
+		"includes/subscriptions/assets/"
+	],
+	"asset_arguments": {
+		"get_url": "1",
+		"get_path": "1",
+		"get_asset_url": "1",
+		"get_asset_path": "1",
+		"get_file_version": "1",
+		"register_script_with_dependencies": "2"
+	},
+	"old_names_class": "Legacy\\OldNames",
+	"old_names_loader": "Legacy/register-old-names.php",
+	"old_names_runtime_constant": "WCPAY_BUILTIN_RUNTIME"
+}

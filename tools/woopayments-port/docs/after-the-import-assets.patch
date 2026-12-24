@@ -1,0 +1,59 @@
+Change this once in core, by hand, after the import. The tool does not apply it.
+
+Where core serves the scripts, styles and images from. The import carries them to other folders than the
+extension has them in, and core builds the client to a folder of its own. After this change the class does
+not read WCPAY_PLUGIN_FILE any more, so that constant may name WooCommerce's main file.
+
+Apply it with: git apply tools/woopayments-port/docs/after-the-import-assets.patch
+
+diff --git a/plugins/woocommerce/src/Internal/WooPayments/PluginManagement/AssetLocator.php b/plugins/woocommerce/src/Internal/WooPayments/PluginManagement/AssetLocator.php
+--- a/plugins/woocommerce/src/Internal/WooPayments/PluginManagement/AssetLocator.php
++++ b/plugins/woocommerce/src/Internal/WooPayments/PluginManagement/AssetLocator.php
+@@ -13,6 +13,14 @@ namespace Automattic\WooCommerce\Internal\WooPayments\PluginManagement;
+  * Only for the files in `dist/`, `assets/` and `includes/subscriptions/assets/`. This is not an extension point.
+  */
+ class AssetLocator {
++	/**
++	 * Folders of the extension that core has elsewhere. The other files are in the same place under `woopayments/`.
++	 */
++	private const MOVED_FOLDERS = [
++		'dist/'                          => 'assets/client/woopayments/',
++		'includes/subscriptions/assets/' => 'includes/woopayments/subscriptions/assets/',
++	];
++
+ 	/**
+ 	 * Returns the URL of a file.
+ 	 *
+@@ -20,7 +28,7 @@ class AssetLocator {
+ 	 * @return string
+ 	 */
+ 	public static function get_url( string $file ): string {
+-		return plugins_url( $file, WCPAY_PLUGIN_FILE );
++		return plugins_url( self::get_place( $file ), WC_PLUGIN_FILE );
+ 	}
+ 
+ 	/**
+@@ -30,7 +38,22 @@ class AssetLocator {
+ 	 * @return string
+ 	 */
+ 	public static function get_path( string $file ): string {
+-		return WCPAY_ABSPATH . $file;
++		return dirname( WC_PLUGIN_FILE ) . '/' . self::get_place( $file );
++	}
++
++	/**
++	 * Returns the place of a file, counted from WooCommerce's folder.
++	 *
++	 * @param string $file Path of the file in the extension.
++	 * @return string
++	 */
++	private static function get_place( string $file ): string {
++		foreach ( self::MOVED_FOLDERS as $folder => $place ) {
++			if ( 0 === strpos( $file, $folder ) ) {
++				return $place . substr( $file, strlen( $folder ) );
++			}
++		}
++		return 'woopayments/' . $file;
+ 	}
+ }
+ 

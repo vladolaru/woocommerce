@@ -1,0 +1,4 @@
+{
+	"path": "includes/wcpay-functions.php",
+	"shows": "A file with functions keeps its namespace, because the functions keep their names. Nothing changes."
+}

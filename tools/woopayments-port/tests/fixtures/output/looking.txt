@@ -1,0 +1,206 @@
+$ bin/woopayments-port doctor
+First run here: the tool made its work folder, /folder/new/id-1. It keeps the extension's history and its own results there, never in your checkout. To have it elsewhere, delete it and set WOOPAYMENTS_PORT_WORKSHOP to a folder.
+ok       PHP is 8.1 or newer
+ok       git is 2.45 or newer
+ok       the PHP parser is the version in composer.lock
+ok       the tooling folder is complete
+ok       the tooling folder is committed
+ok       the checkout has no uncommitted changes
+problem  the extension has been fetched
+         Run bin/woopayments-port list. It fetches the extension and changes nothing.
+problem  the known result comes out again
+         The extension commit full-id-2 is not known here.
+problem  the extension is ready for the import
+         The extension commit full-id-2 is not known here.
+
+Tool:       woopayments-port 1.3.0 (id-3)
+Checkout:   /folder/core
+Work folder: /folder/new/id-1 (safe to delete)
+[exit code 1]
+
+$ bin/woopayments-port list
+Downloading the extension's whole history from /folder/extension, about 100 MB. This prints nothing until it is done. If you stop it, the next run starts over.
+0 ported, 3 not ported, 1 only in code the built-in has removed, 1 without code for core, 0 ported more than once.
+  not ported  id-4 Use another country (#3)
+  not ported  id-5 Add a service (#4)
+  not ported  id-6 Use a third country (#7)
+  removed     id-7 Change retired code (#5)
+[exit code 0]
+
+$ bin/woopayments-port list --json
+{
+    "ported": 0,
+    "without_code": 1,
+    "not_ported": {
+        "full-id-4": "Use another country (#3)",
+        "full-id-5": "Add a service (#4)",
+        "full-id-6": "Use a third country (#7)"
+    },
+    "removed_code": {
+        "full-id-7": "Change retired code (#5)"
+    },
+    "twice": []
+}
+[exit code 0]
+
+$ bin/woopayments-port doctor
+ok       PHP is 8.1 or newer
+ok       git is 2.45 or newer
+ok       the PHP parser is the version in composer.lock
+ok       the tooling folder is complete
+ok       the tooling folder is committed
+ok       the checkout has no uncommitted changes
+ok       the extension has been fetched
+ok       the known result comes out again
+ok       the extension is ready for the import
+
+Tool:       woopayments-port 1.3.0 (id-3)
+Checkout:   /folder/core
+Work folder: /folder/new/id-1 (safe to delete)
+[exit code 0]
+
+$ bin/woopayments-port doctor --json
+{
+    "tool": "woopayments-port 1.3.0 (id-3)",
+    "checkout": "/folder/core",
+    "work_folder": "/folder/new/id-1",
+    "problems": {
+        "the checkout has no uncommitted changes": "Commit or stash them before `port` or `import`."
+    }
+}
+[exit code 1]
+
+$ bin/woopayments-port explain plugins/woocommerce/src/Internal/WooPayments/Account.php full-id-2
+extension  includes/class-wc-payments-account.php
+core       plugins/woocommerce/src/Internal/WooPayments/Account.php
+
+line 5, namespace-lines
+  + namespace Automattic\WooCommerce\Internal\WooPayments;
+
+line 5, imports
+  + use WC_Logger;
+
+line 11, class-declarations
+  - WC_Payments_Account
+  + Account
+
+line 35, old-name-aliases
+  + ! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Account', false ) || \class_alias( Account::class, 'WC_Payments_Account', false );
+
+The rules:
+  namespace-lines: Changes the namespace line to the new namespace, and adds one to a file whose classes had none. A file that only declares functions keeps its namespace, because PHP has no alias for a function.
+  imports: Changes `use` statements to the new names, and adds one for each class that is now in another namespace than the file. When two classes would get the same short name in a file, the import keeps the old short name with `as`.
+  class-declarations: Gives a class, interface or trait its new short name from the name table where it is declared.
+  old-name-aliases: Adds a line below each class that makes its old name an alias, so plugins that use the old name keep working. The line does nothing unless the built-in's start-up code has turned old names on, or when the old name already exists.
+[exit code 0]
+
+$ bin/woopayments-port explain includes/class-wc-payments-fee-service.php
+extension  includes/class-wc-payments-fee-service.php
+core       plugins/woocommerce/src/Internal/WooPayments/FeeService.php
+
+line 5, namespace-lines
+  + namespace Automattic\WooCommerce\Internal\WooPayments;
+
+line 6, class-declarations
+  - WC_Payments_Fee_Service
+  + FeeService
+
+line 8, old-name-aliases
+  + ! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Fee_Service', false ) || \class_alias( FeeService::class, 'WC_Payments_Fee_Service', false );
+
+The rules:
+  namespace-lines: Changes the namespace line to the new namespace, and adds one to a file whose classes had none. A file that only declares functions keeps its namespace, because PHP has no alias for a function.
+  class-declarations: Gives a class, interface or trait its new short name from the name table where it is declared.
+  old-name-aliases: Adds a line below each class that makes its old name an alias, so plugins that use the old name keep working. The line does nothing unless the built-in's start-up code has turned old names on, or when the old name already exists.
+
+No name table row yet, the rules propose: WC_Payments_Fee_Service -> FeeService
+[exit code 0]
+
+$ bin/woopayments-port explain woocommerce-payments.php --json
+{
+    "commit": "full-id-6",
+    "extension": "woocommerce-payments.php",
+    "core": "plugins/woocommerce/woopayments/woocommerce-payments.php",
+    "changes": [
+        {
+            "line": 10,
+            "rule": "old-name-loader",
+            "before": "",
+            "after": "\n\\Automattic\\WooCommerce\\Internal\\WooPayments\\Legacy\\OldNames::register();"
+        },
+        {
+            "line": 11,
+            "rule": "class-file-includes",
+            "before": "require_once WCPAY_ABSPATH . 'includes/class-wc-payments.php';\n",
+            "after": ""
+        },
+        {
+            "line": 13,
+            "rule": "hook-callbacks",
+            "before": "WC_Payments::class",
+            "after": "'WC_Payments'"
+        }
+    ]
+}
+[exit code 0]
+
+$ bin/woopayments-port explain client/index.js
+extension  client/index.js
+core       plugins/woocommerce/client/woopayments/index.js
+
+No rule changes this file; it only moves.
+
+No name table row yet, the rules propose: WC_Payments_Fee_Service -> FeeService
+[exit code 0]
+
+$ bin/woopayments-port explain package.json
+Stopped: package.json is neither a file of the extension that core carries, nor the core path of one, at commit full-id-6. The files in the Legacy folder are generated from the templates folder.
+[exit code 3]
+
+$ bin/woopayments-port rewrite full-id-2 full-id-5
+full-id-2 becomes tree full-id-8, 10 files
+full-id-5 becomes tree full-id-9, 11 files
+No name table row yet, the rules propose: WC_Payments_Fee_Service -> FeeService
+[exit code 0]
+
+$ bin/woopayments-port rewrite --json
+{
+    "full-id-6": {
+        "tree": "full-id-10",
+        "files": 11,
+        "proposed_names": {
+            "WC_Payments_Fee_Service": {
+                "name": "FeeService",
+                "file": "includes/class-wc-payments-fee-service.php",
+                "how": "rules"
+            }
+        },
+        "uses_removed": [],
+        "broken": []
+    }
+}
+[exit code 0]
+
+$ bin/woopayments-port rewrite
+full-id-11 becomes tree full-id-12, 13 files
+No name table row yet, the rules propose: WC_Payments_Fee_Service -> FeeService
+
+Code that core carries uses code that core removes. Places: 1
+
+class WC_Payments_Retired from includes/retired/class-wc-payments-retired.php
+  includes/wcpay-functions.php line 17: new \WC_Payments_Retired();
+
+The tool does not correct these places. Each is a path in a script or stylesheet that does not lead to the same file in core, or a heredoc in PHP that holds the old name of a class. Correct them by hand:
+  client/a.scss line 1: a { background: url( '../assets/b.svg' ); }
+    leads to assets/b.svg in the extension
+[exit code 0]
+
+$ bin/woopayments-port port 8
+Stopped: This change makes code that core carries use code that core has removed:
+
+class WC_Payments_Retired from includes/retired/class-wc-payments-retired.php
+  includes/wcpay-functions.php line 17: new \WC_Payments_Retired();
+
+Change this code in the extension, so that it works without the removed code. If a use is accepted for now, add the line to "removed_code" in config/exceptions.json with the reason. If the code should not be removed, change "removed_from_core" in config/layout.json.
+[exit code 3]
+

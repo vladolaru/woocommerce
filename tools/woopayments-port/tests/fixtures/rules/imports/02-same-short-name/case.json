@@ -1,0 +1,4 @@
+{
+	"path": "includes/class-wc-payments.php",
+	"shows": "Two classes would both be called ApiException in this file, so one import keeps its old short name."
+}

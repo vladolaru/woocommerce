@@ -1,0 +1,87 @@
+{
+	"keep_folders": [
+		"includes",
+		"src",
+		"client",
+		"tests",
+		"assets",
+		"i18n",
+		"languages",
+		"templates",
+		"lib",
+		"multi-currency"
+	],
+	"keep_files": [
+		"woocommerce-payments.php",
+		"apple-developer-merchantid-domain-association"
+	],
+	"leave_out_names": [
+		"package.json",
+		"package-lock.json",
+		"composer.json",
+		"composer.lock",
+		"pnpm-lock.yaml",
+		"yarn.lock"
+	],
+	"built_folders": [
+		"dist/",
+		"vendor/"
+	],
+	"class_folders": [
+		"includes/",
+		"src/",
+		"lib/"
+	],
+	"about_moves": "The first row that fits a path counts. The templates have core's own folder, so that a theme's copy keeps working and System Status lists it.",
+	"moves": [
+		{
+			"from": "templates/",
+			"to": "plugins/woocommerce/templates/"
+		},
+		{
+			"from": "includes/",
+			"to": "plugins/woocommerce/includes/woopayments/"
+		},
+		{
+			"from": "src/",
+			"to": "plugins/woocommerce/includes/woopayments/src/"
+		},
+		{
+			"from": "client/",
+			"to": "plugins/woocommerce/client/woopayments/"
+		},
+		{
+			"from": "tests/",
+			"to": "plugins/woocommerce/tests/woopayments/"
+		},
+		{
+			"from": "",
+			"to": "plugins/woocommerce/woopayments/"
+		}
+	],
+	"about_open": "Places that are not final. Ports look for files where the import put them, so each must be settled before the real import. Take a row out when it is. The real import stops while there is one; a practice import does not.",
+	"open": [
+		{
+			"what": "assets/",
+			"state": "Not final. Files go to plugins/woocommerce/woopayments/assets/.",
+			"settled_by": "A new row under \"moves\"."
+		},
+		{
+			"what": "tests/unit/",
+			"state": "Not final. Files go to plugins/woocommerce/tests/woopayments/.",
+			"settled_by": "A new row under \"moves\"."
+		},
+		{
+			"what": "tests/fixtures/",
+			"state": "Not final. PHP and JavaScript tests read these files.",
+			"settled_by": "A new row under \"moves\"."
+		}
+	],
+	"about_removed_from_core": "Files that core does not carry; core deletes no subscriptions code. Each gets a row here: { \"path\": ..., \"reason\": ... }. A path that ends in a slash is a folder. While a reason starts with OPEN QUESTION, the import does not run.",
+	"removed_from_core": [
+		{
+			"path": "templates/plugins-page/plugins-page-wrapper.php",
+			"reason": "The Plugins page of the extension uses it, for the survey when someone deactivates the extension. It is not carried."
+		}
+	]
+}

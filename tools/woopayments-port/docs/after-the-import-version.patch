@@ -1,0 +1,37 @@
+Change this once in core, by hand, after the import. The tool does not apply it.
+
+The second part is a proposal.
+
+1. get_plugin_headers() reads the main file of the extension that the import carries. WCPAY_PLUGIN_FILE may name
+   WooCommerce's main file, and the version there is WooCommerce's.
+2. get_code_version() answers with the next release of the extension, marked as a pre-release by the version of
+   WooCommerce: 11.3.1 in the header and WooCommerce 11.6.0 give 11.4.0-wc.11.6.0. After 11.9 comes 12.0.
+
+The version to show and report needs no change here: the class that starts the built-in defines
+WCPAY_VERSION_NUMBER as WC_VERSION, and init() leaves a constant that exists alone.
+
+Apply it with: git apply tools/woopayments-port/docs/after-the-import-version.patch
+
+diff --git a/plugins/woocommerce/src/Internal/WooPayments/WooPayments.php b/plugins/woocommerce/src/Internal/WooPayments/WooPayments.php
+--- a/plugins/woocommerce/src/Internal/WooPayments/WooPayments.php
++++ b/plugins/woocommerce/src/Internal/WooPayments/WooPayments.php
+@@ -799,7 +799,7 @@ class WooPayments {
+ 	public static function get_plugin_headers() {
+ 		if ( null === self::$plugin_headers ) {
+ 			self::$plugin_headers = get_file_data(
+-				WCPAY_PLUGIN_FILE,
++				WCPAY_ABSPATH . 'woocommerce-payments.php',
+ 				[
+ 					// Mirrors the functionality on WooCommerce core: https://github.com/woocommerce/woocommerce/blob/ff2eadeccec64aa76abd02c931bf607dd819bbf0/includes/wc-core-functions.php#L1916 .
+ 					'WCRequires' => 'WC requires at least',
+@@ -821,7 +821,9 @@ class WooPayments {
+ 	 * @return string
+ 	 */
+ 	public static function get_code_version(): string {
+-		return self::get_plugin_headers()['Version'];
++		list( $major, $minor ) = array_map( 'intval', explode( '.', self::get_plugin_headers()['Version'] ) );
++		$next_release          = $minor < 9 ? $major . '.' . ( $minor + 1 ) . '.0' : ( $major + 1 ) . '.0.0';
++		return $next_release . '-wc.' . WC_VERSION;
+ 	}
+ 
+ 	/**
