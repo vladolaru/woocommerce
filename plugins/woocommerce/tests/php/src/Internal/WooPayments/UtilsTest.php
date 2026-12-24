@@ -1088,6 +1088,25 @@ class UtilsTest extends WooPaymentsUnitTestCase {
 		$this->assertSame( 400, Utils::get_filtered_error_status_code( new \Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException( 'Error: Your card was declined.', 'card_declined', 402 ) ) );
 	}
 
+	/**
+	 * @dataProvider store_api_route_provider
+	 */
+	public function test_is_store_api_route( string $rest_route, bool $expected ) {
+		$this->assertSame( $expected, Utils::is_store_api_route( $rest_route ) );
+	}
+
+	public function store_api_route_provider(): array {
+		return [
+			'cart'                                  => [ '/wc/store/v1/cart', true ],
+			'cart without a version'                => [ '/wc/store/cart', true ],
+			'checkout for an order'                 => [ '/wc/store/v1/checkout/123', true ],
+			'WooPay session route'                  => [ '/payments/woopay/session', true ],
+			'another WooCommerce route'             => [ '/wc/v3/orders', false ],
+			'Store API route with a trailing slash' => [ '/wc/store/v1/cart/', false ],
+			'empty route'                           => [ '', false ],
+		];
+	}
+
 	public function test_is_store_api_request_with_store_api_request() {
 		$_SERVER['REQUEST_URI'] = '/index.php';
 		$_REQUEST['rest_route'] = '/wc/store/v1/checkout';
