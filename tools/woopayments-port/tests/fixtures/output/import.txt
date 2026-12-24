@@ -1,0 +1,168 @@
+$ bin/woopayments-port doctor
+First run here: the tool made its work folder, /folder/workshops/id-1. It keeps the extension's history and its own results there, never in your checkout. To have it elsewhere, delete it and set WOOPAYMENTS_PORT_WORKSHOP to a folder.
+ok       PHP is 8.1 or newer
+ok       git is 2.45 or newer
+ok       the PHP parser is the version in composer.lock
+ok       the tooling folder is complete
+ok       the tooling folder is committed
+ok       the checkout has no uncommitted changes
+problem  the extension has been fetched
+         Run bin/woopayments-port list. It fetches the extension and changes nothing.
+problem  the known result comes out again
+         The extension commit full-id-2 is not known here.
+problem  the extension is ready for the import
+         The extension commit full-id-3 is not known here.
+
+Tool:       woopayments-port 1.3.0 (id-4)
+Checkout:   /folder/core
+Work folder: /folder/workshops/id-1 (safe to delete)
+[exit code 1]
+
+$ bin/woopayments-port import --dry-run
+Downloading the extension's whole history from /folder/extension, about 100 MB. This prints nothing until it is done. If you stop it, the next run starts over.
+Stopped: These classes have no row in the name table. The rules propose the names below. Review them, add the rows to data/name-table.json and commit the file.
+
+{
+	"root": "Automattic\\WooCommerce\\Internal\\WooPayments",
+	"source": "proposed",
+	"classes": {
+		"WC_Payments_Fee_Service": { "name": "FeeService", "file": "includes/class-wc-payments-fee-service.php", "how": "rules" }
+	}
+}
+
+[exit code 3]
+
+$ bin/woopayments-port import
+Stopped: The import cannot run yet. Its result would not work in core, or could not be checked.
+
+The extension does not have these changes yet at the import tip full-id-5:
+  prerequisites/01.patch (the file is gone, so this cannot be checked)
+Merge them in the extension's repository, then set "import_tip" in config/extension.json to a commit that has them. If the extension got such a change in another form, check that by hand and take the patch off the list "prerequisites" in the same file.
+[exit code 3]
+
+$ bin/woopayments-port import --dry-run
+Import of the extension up to full-id-5, 9 files in core.
+  history   2 commits up to full-id-2, files at their core paths, contents as written
+  rules     full-id-6 applies the rules and moves no file
+  commits   1 rewritten commits after that
+  removals  full-id-7 removes 1 files that core does not carry
+
+This was a dry run: the checkout is untouched. --json lists every file.
+
+THE REAL IMPORT WOULD STOP HERE.
+
+The extension does not have these changes yet at the import tip full-id-5:
+  prerequisites/01.patch (the file is gone, so this cannot be checked)
+Merge them in the extension's repository, then set "import_tip" in config/extension.json to a commit that has them. If the extension got such a change in another form, check that by hand and take the patch off the list "prerequisites" in the same file.
+[exit code 1]
+
+$ bin/woopayments-port import --dry-run
+Import of the extension up to full-id-5, 9 files in core.
+  history   2 commits up to full-id-2, files at their core paths, contents as written
+  rules     full-id-8 applies the rules and moves no file
+  commits   1 rewritten commits after that
+  removals  full-id-9 removes 1 files that core does not carry
+
+This was a dry run: the checkout is untouched. --json lists every file.
+Without --dry-run the tool would create the branch woopayments-import at full-id-9.
+[exit code 0]
+
+$ bin/woopayments-port import --dry-run --markdown
+### Changes proposed in this Pull Request:
+
+Imports the WooPayments extension up to commit `full-id-5`, with its history: 9 files.
+
+**What to review**
+- The commits are the output of `woopayments-port 1.3.0 (id-10)` and nothing else. Review the tool, its configuration and its name table, not the files. `REVIEW.md` in its folder is the checklist.
+- Names: they cannot change after a release. The README says in which order to read them.
+- History: 2 commits up to `full-id-2`, with files at their core paths and contents as they were written.
+- Rules: `full-id-8` applies the rules. It moves no file.
+- After that: 1 extension commits, rewritten, with their authors and dates.
+- Removals: `full-id-9` removes 1 files that core does not carry, listed with reasons in the tool's `config/layout.json`.
+
+**What people must still do**
+- Run the result in a store, with its tests. The tool does not show that the code works.
+
+**How to merge**: with a merge commit, never squashed or rebased. `docs/MERGING.md` in the tool's folder says why.
+
+<!-- Begin testing instructions -->
+
+### How to test the changes in this Pull Request:
+
+1. Make the import again: `tools/woopayments-port/bin/woopayments-port import --dry-run`. The last commit must be `full-id-9`.
+2. Check out the merge commit of the import and run `tools/woopayments-port/bin/woopayments-port verify HEAD`. It must say that the commit is identical to the tool's output.
+3. <!-- Write the steps that show the change in a store. The extension's pull request has steps for the extension; its menus and its plugin are not the same here. -->
+
+<!-- End testing instructions -->
+
+### Milestone
+
+<!-- milestone-target-selection -->
+- [ ] Automatically assign milestone for the **[next WooCommerce version](../blob/trunk/plugins/woocommerce/woocommerce.php#L6)**
+<!-- /milestone-target-selection -->
+
+### Changelog entry
+
+The tool wrote no entry for the import.
+
+### Use of AI Tools
+
+<!-- The port tool uses no AI. Say here what else was used, for example to resolve conflicts. -->
+[exit code 0]
+
+$ bin/woopayments-port import
+Import of the extension up to full-id-5, 9 files in core.
+  history   2 commits up to full-id-2, files at their core paths, contents as written
+  rules     full-id-8 applies the rules and moves no file
+  commits   1 rewritten commits after that
+  removals  full-id-9 removes 1 files that core does not carry
+
+The import is on the new branch woopayments-import. The tool stops here. To bring it into the current branch, as a merge commit:
+  git merge --no-ff --allow-unrelated-histories 'woopayments-import'
+Then check that merge: bin/woopayments-port verify HEAD
+[exit code 0]
+
+$ bin/woopayments-port import
+Stopped: The branch woopayments-import already exists, perhaps from an earlier attempt. Delete it, or pass --branch <another name>.
+[exit code 3]
+
+$ bin/woopayments-port verify woopayments-import
+Core commit id-9, made from extension commit id-5: Use another country (#3)
+It is the part "removals" of the import. Checked: all of its files, against the whole extension at full-id-5.
+The extension commit is on the extension's main branch. Read from: develop of /folder/extension, at id-3.
+Made with: woopayments-port 1.3.0 (id-10). Checked with: woopayments-port 1.3.0 (id-10).
+Identical to the tool's output, file by file.
+[exit code 0]
+
+$ bin/woopayments-port verify woopayments-import~1
+Core commit id-11, made from extension commit id-5: Use another country (#3)
+It is the part "commit" of the import. Checked: all of its files, against the whole extension at full-id-5.
+The extension commit is on the extension's main branch. Read from: develop of /folder/extension, at id-3.
+Made with: the commit does not say. Checked with: woopayments-port 1.3.0 (id-10).
+Identical to the tool's output, file by file.
+[exit code 0]
+
+$ bin/woopayments-port verify woopayments-import~2
+Core commit id-8, made from extension commit id-2: Add the code (#2)
+It is the part "rules" of the import. Checked: all of its files, against the whole extension at full-id-2.
+The extension commit is on the extension's main branch. Read from: develop of /folder/extension, at id-3.
+Made with: woopayments-port 1.3.0 (id-10). Checked with: woopayments-port 1.3.0 (id-10).
+Identical to the tool's output, file by file.
+[exit code 0]
+
+$ bin/woopayments-port verify woopayments-import~3
+Core commit id-12, made from extension commit id-2: Add the code (#2)
+It is the part "history" of the import. Checked: all of its files, against the whole extension at full-id-2.
+The extension commit is on the extension's main branch. Read from: develop of /folder/extension, at id-3.
+Made with: the commit does not say. Checked with: woopayments-port 1.3.0 (id-10).
+Identical to the tool's output, file by file.
+[exit code 0]
+
+$ bin/woopayments-port verify HEAD
+Core commit id-13, made from extension commit id-5: Use another country (#3)
+It merges the import into core. Checked: every commit of the import up to full-id-9, and that the merge adds nothing to core commit full-id-14 and the import.
+The extension commit is on the extension's main branch. Read from: develop of /folder/extension, at id-3.
+Made with: the commit does not say. Checked with: woopayments-port 1.3.0 (id-10).
+Identical to the tool's output, file by file.
+[exit code 0]
+

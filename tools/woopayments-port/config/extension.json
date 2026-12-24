@@ -1,0 +1,41 @@
+{
+	"repository": "Automattic/woocommerce-payments",
+	"url": "https://github.com/Automattic/woocommerce-payments.git",
+	"branch": "develop",
+	"import_base": "85da8d411fec6de155043890bb5ea6bed3945e1c",
+	"import_tip": "de8715e7158f903ef8ae4978717a16c122220787",
+	"known_result": {
+		"commit": "85da8d411fec6de155043890bb5ea6bed3945e1c",
+		"tree": "7ab85ff0f81ae5439e959afb48c5ac84a849b6c2"
+	},
+	"prerequisites": [
+		"prerequisites/container-class-names.patch"
+	],
+	"must_be_gone": [
+		{
+			"file": "composer.json",
+			"text": "\"woocommerce/subscriptions-core\"",
+			"reason": "The bundled subscriptions engine. It is a Composer package, so git has only this line of it. Core must not get the engine, and core does not remove it.",
+			"removed_by": "pull request 12745"
+		},
+		{
+			"file": "woocommerce-payments.php",
+			"text": "new WC_Subscriptions_Core_Plugin(",
+			"reason": "This starts the bundled engine.",
+			"removed_by": "pull request 12745"
+		},
+		{
+			"file": "includes/subscriptions/class-wc-payments-subscriptions-disabler.php",
+			"text": "",
+			"reason": "This class only hides the screens of the bundled engine.",
+			"removed_by": "pull request 12745"
+		},
+		{
+			"file": "includes/subscriptions/class-wc-payments-subscriptions-onboarding-handler.php",
+			"text": "",
+			"reason": "This class only sets up products for the bundled engine.",
+			"removed_by": "pull request 12745"
+		}
+	],
+	"released_in_core": false
+}

@@ -1,0 +1,4 @@
+{
+	"path": "includes/class-wc-payments-account.php",
+	"shows": "The first comment is about the file, so the line goes below it, also when the comment of the class touches it."
+}

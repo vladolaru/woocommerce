@@ -1,0 +1,448 @@
+$ bin/woopayments-port port 8 --dry-run
+Pull request 8, extension commit id-1: Many files
+The extension commit is on the extension's main branch. Read from: develop of /folder/extension, at id-1.
+Files: 2 added.
+  added    plugins/woocommerce/client/woopayments/a.scss
+           from client/a.scss
+  added    plugins/woocommerce/woopayments/assets/b.svg
+           from assets/b.svg
+  written by the tool: plugins/woocommerce/changelog/woopayments-8
+Not ported, 6 repository plumbing that core does not carry: docs/1.md, docs/2.md, docs/3.md, docs/4.md, docs/5.md, docs/6.md
+For a person: These classes have no name yet, and this change does not add them: WC_Payments_Fee_Service (includes/class-wc-payments-fee-service.php). They come from an earlier extension change that is not ported. Port that one first, or check that this change does not need them.
+For a person: The tool does not correct these places. Each is a path in a script or stylesheet that does not lead to the same file in core, or a heredoc in PHP that holds the old name of a class. Correct them by hand:
+  client/a.scss line 1: a { background: url( '../assets/b.svg' ); }
+    leads to assets/b.svg in the extension
+Commit message:
+  Many files (https://redirect.github.com/Automattic/woocommerce-payments/pull/8)
+  
+  WooPayments-PR: https://redirect.github.com/Automattic/woocommerce-payments/pull/8
+  WooPayments-Commit: full-id-1
+  WooPayments-Tool: woopayments-port 1.3.0 (id-2)
+
+This was a dry run: nothing was written to this checkout. Without --dry-run the tool would create the branch woopayments-port/8 with this commit.
+[exit code 0]
+
+$ bin/woopayments-port port 8 --branch many
+Pull request 8, extension commit id-1: Many files
+The extension commit is on the extension's main branch. Read from: develop of /folder/extension, at id-1.
+Files: 2 added.
+  written by the tool: plugins/woocommerce/changelog/woopayments-8
+Not ported, 6 repository plumbing that core does not carry: docs/1.md, docs/2.md, docs/3.md and 3 more
+For a person: These classes have no name yet, and this change does not add them: WC_Payments_Fee_Service (includes/class-wc-payments-fee-service.php). They come from an earlier extension change that is not ported. Port that one first, or check that this change does not need them.
+For a person: The tool does not correct these places. Each is a path in a script or stylesheet that does not lead to the same file in core, or a heredoc in PHP that holds the old name of a class. Correct them by hand:
+  client/a.scss line 1: a { background: url( '../assets/b.svg' ); }
+    leads to assets/b.svg in the extension
+
+Committed id-3 on the new branch many. The tool stops here. To open the pull request:
+  git push -u origin 'many'
+  gh pr create --repo woocommerce/woocommerce --base trunk --head 'many' --title 'WooPayments: Many files' --body-file '/folder/workshops/id-4/pull-request-full-id-3.md'
+[exit code 0]
+
+$ bin/woopayments-port port full-id-5 --dry-run --markdown
+### Changes proposed in this Pull Request:
+
+Ports extension commit `full-id-5` into the built-in WooPayments code. The extension commit is on the extension's main branch.
+
+**What the tool did** (`woopayments-port 1.3.0 (id-2)`, on core commit `id-6`)
+- Files: 1 changed.
+
+**What a person did or must check**
+- No file differs from the tool's output.
+- These classes have no name yet, and this change does not add them: WC_Payments_Fee_Service (includes/class-wc-payments-fee-service.php). They come from an earlier extension change that is not ported. Port that one first, or check that this change does not need them.
+- The message names 9999999, which data/pull-numbers.json does not cover, so the kind of link was guessed. `pull-requests` updates the list.
+
+<!-- Begin testing instructions -->
+
+### How to test the changes in this Pull Request:
+
+1. Check the commit against the tool: `tools/woopayments-port/bin/woopayments-port verify <commit>`. It must say that the commit is identical to the tool's output.
+2. <!-- Write the steps that show the change in a store. The extension's pull request has steps for the extension; its menus and its plugin are not the same here. -->
+
+<!-- End testing instructions -->
+
+### Milestone
+
+<!-- milestone-target-selection -->
+- [ ] Automatically assign milestone for the **[next WooCommerce version](../blob/trunk/plugins/woocommerce/woocommerce.php#L6)**
+<!-- /milestone-target-selection -->
+
+### Changelog entry
+
+The commit has the entry `plugins/woocommerce/changelog/woopayments-2ad13e85`.
+
+### Use of AI Tools
+
+<!-- The port tool uses no AI. Say here what else was used, for example to resolve conflicts. -->
+[exit code 0]
+
+$ bin/woopayments-port port 4 --dry-run --markdown
+### Changes proposed in this Pull Request:
+
+Ports https://redirect.github.com/Automattic/woocommerce-payments/pull/4 (extension commit `full-id-7`) into the built-in WooPayments code. The extension commit is on the extension's main branch.
+
+**What the tool did** (`woopayments-port 1.3.0 (id-2)`, on core commit `id-6`)
+- Files: 1 added, 1 changed.
+
+**What a person did or must check**
+- No file differs from the tool's output.
+- New name: `WC_Payments_Fee_Service` becomes `FeeService`.
+- New classes got names from the written rules. Review the new name table rows like code; a name cannot change later.
+
+<!-- Begin testing instructions -->
+
+### How to test the changes in this Pull Request:
+
+1. Check the commit against the tool: `tools/woopayments-port/bin/woopayments-port verify <commit>`. It must say that the commit is identical to the tool's output.
+2. <!-- Write the steps that show the change in a store. The extension's pull request has steps for the extension; its menus and its plugin are not the same here. -->
+
+<!-- End testing instructions -->
+
+### Milestone
+
+<!-- milestone-target-selection -->
+- [ ] Automatically assign milestone for the **[next WooCommerce version](../blob/trunk/plugins/woocommerce/woocommerce.php#L6)**
+<!-- /milestone-target-selection -->
+
+### Changelog entry
+
+The commit has the entry `plugins/woocommerce/changelog/woopayments-4`.
+
+### Use of AI Tools
+
+<!-- The port tool uses no AI. Say here what else was used, for example to resolve conflicts. -->
+[exit code 0]
+
+$ bin/woopayments-port port 4 --dry-run
+Pull request 4, extension commit id-7: Add a service
+The extension commit is on the extension's main branch. Read from: develop of /folder/extension, at id-5.
+Files: 1 added, 1 changed.
+  added    plugins/woocommerce/src/Internal/WooPayments/FeeService.php
+           from includes/class-wc-payments-fee-service.php
+  changed  plugins/woocommerce/src/Internal/WooPayments/Legacy/OldNames.php
+           from the tool itself (generated file)
+  written by the tool: tools/woopayments-port/data/name-table-pr-4.json
+  written by the tool: plugins/woocommerce/changelog/woopayments-4
+New name: WC_Payments_Fee_Service -> FeeService
+For a person: New classes got names from the written rules. Review the new name table rows like code; a name cannot change later.
+Commit message:
+  Add a service (https://redirect.github.com/Automattic/woocommerce-payments/pull/4)
+  
+  WooPayments-PR: https://redirect.github.com/Automattic/woocommerce-payments/pull/4
+  WooPayments-Commit: full-id-7
+  WooPayments-Tool: woopayments-port 1.3.0 (id-2)
+
+This was a dry run: nothing was written to this checkout. Without --dry-run the tool would create the branch woopayments-port/4 with this commit.
+[exit code 0]
+
+$ bin/woopayments-port port 4 --json
+{
+    "result": "ported",
+    "source": {
+        "pull_request": 4,
+        "commit": "full-id-7",
+        "since": "full-id-8",
+        "title": "Add a service",
+        "is_merged": true,
+        "author": "Ext Author"
+    },
+    "tool": "woopayments-port 1.3.0 (id-2)",
+    "core": {
+        "base": "full-id-6",
+        "branch": "woopayments-port/4",
+        "commit": "full-id-9",
+        "tree": "full-id-10"
+    },
+    "files": [
+        {
+            "change": "added",
+            "core": "plugins/woocommerce/src/Internal/WooPayments/FeeService.php",
+            "core_before": null,
+            "extension": "includes/class-wc-payments-fee-service.php"
+        },
+        {
+            "change": "changed",
+            "core": "plugins/woocommerce/src/Internal/WooPayments/Legacy/OldNames.php",
+            "core_before": null,
+            "extension": null
+        }
+    ],
+    "added_by_tool": [
+        "tools/woopayments-port/data/name-table-pr-4.json",
+        "plugins/woocommerce/changelog/woopayments-4"
+    ],
+    "conflicts": [],
+    "changed_by_hand": [],
+    "not_ported": [],
+    "proposed_names": {
+        "WC_Payments_Fee_Service": {
+            "name": "FeeService",
+            "file": "includes/class-wc-payments-fee-service.php",
+            "how": "rules"
+        }
+    },
+    "for_a_person": [
+        "New classes got names from the written rules. Review the new name table rows like code; a name cannot change later."
+    ],
+    "broken": [],
+    "commit_message": "Add a service (https://redirect.github.com/Automattic/woocommerce-payments/pull/4)\n\nWooPayments-PR: https://redirect.github.com/Automattic/woocommerce-payments/pull/4\nWooPayments-Commit: full-id-7\nWooPayments-Tool: woopayments-port 1.3.0 (id-2)\n"
+}
+[exit code 0]
+
+$ bin/woopayments-port verify HEAD
+Core commit id-9, made from extension commit id-7: Add a service (#4)
+Checked: the extension's change from full-id-8 to full-id-7, one commit of its main branch.
+The extension commit is on the extension's main branch. Read from: develop of /folder/extension, at id-5.
+Made with: woopayments-port 1.3.0 (id-2). Checked with: woopayments-port 1.3.0 (id-2).
+New name, given by the rules; review it like code: WC_Payments_Fee_Service -> FeeService
+Identical to the tool's output, file by file.
+[exit code 0]
+
+$ bin/woopayments-port verify HEAD --json
+{
+    "commit": "full-id-9",
+    "source": "full-id-7",
+    "source_title": "Add a service (#4)",
+    "source_is_merged": true,
+    "main_branch": "develop of /folder/extension, at id-5",
+    "checked": "Checked: the extension's change from full-id-8 to full-id-7, one commit of its main branch.",
+    "made_with": "woopayments-port 1.3.0 (id-2)",
+    "checked_with": "woopayments-port 1.3.0 (id-2)",
+    "identical": true,
+    "problems": [],
+    "conflicts": [],
+    "new_names": {
+        "WC_Payments_Fee_Service": "FeeService"
+    },
+    "differences": []
+}
+[exit code 0]
+
+$ bin/woopayments-port port 5
+Pull request 5, extension commit id-11: Change retired code
+The extension commit is on the extension's main branch. Read from: develop of /folder/extension, at id-5.
+Nothing to port: this change does not touch any code that core carries.
+Not ported, 1 files the built-in has removed; decide whether it needs an equivalent change: includes/retired/class-wc-payments-retired.php
+[exit code 0]
+
+$ bin/woopayments-port port 6 --markdown
+### Changes proposed in this Pull Request:
+
+Ports https://redirect.github.com/Automattic/woocommerce-payments/pull/6 (extension commit `full-id-12`) into the built-in WooPayments code. The extension commit is on the extension's main branch.
+
+**What the tool did** (`woopayments-port 1.3.0 (id-2)`, on core commit `id-9`)
+- Files: none.
+- Not ported, 1 dependency manifests; decide whether core needs the same change: `package.json`.
+
+**What a person did or must check**
+- No file differs from the tool's output.
+
+<!-- Begin testing instructions -->
+
+### How to test the changes in this Pull Request:
+
+1. Check the commit against the tool: `tools/woopayments-port/bin/woopayments-port verify <commit>`. It must say that the commit is identical to the tool's output.
+2. <!-- Write the steps that show the change in a store. The extension's pull request has steps for the extension; its menus and its plugin are not the same here. -->
+
+<!-- End testing instructions -->
+
+### Milestone
+
+<!-- milestone-target-selection -->
+- [ ] Automatically assign milestone for the **[next WooCommerce version](../blob/trunk/plugins/woocommerce/woocommerce.php#L6)**
+<!-- /milestone-target-selection -->
+
+### Changelog entry
+
+The tool wrote no entry; see above.
+
+### Use of AI Tools
+
+<!-- The port tool uses no AI. Say here what else was used, for example to resolve conflicts. -->
+[exit code 0]
+
+$ bin/woopayments-port port 7 --dry-run
+Pull request 7, extension commit id-13: Use a third country
+The extension commit is on the extension's main branch. Read from: develop of /folder/extension, at id-5.
+Files: 1 changed.
+  changed  plugins/woocommerce/src/Internal/WooPayments/Account.php
+           from includes/class-wc-payments-account.php
+  written by the tool: plugins/woocommerce/changelog/woopayments-7
+Conflict (contents): plugins/woocommerce/src/Internal/WooPayments/Account.php
+Commit message:
+  Use a third country (https://redirect.github.com/Automattic/woocommerce-payments/pull/7)
+  
+  # Why
+  
+  
+  It is closer.
+  
+  WooPayments-PR: https://redirect.github.com/Automattic/woocommerce-payments/pull/7
+  WooPayments-Commit: full-id-13
+  WooPayments-Tool: woopayments-port 1.3.0 (id-2)
+
+This was a dry run: nothing was written to this checkout. Without --dry-run the tool would create the branch woopayments-port/7 and stop there for you to resolve the conflicts.
+[exit code 4]
+
+$ bin/woopayments-port port 7
+Pull request 7, extension commit id-13: Use a third country
+The extension commit is on the extension's main branch. Read from: develop of /folder/extension, at id-5.
+Files: 1 changed.
+  written by the tool: plugins/woocommerce/changelog/woopayments-7
+Conflict (contents): plugins/woocommerce/src/Internal/WooPayments/Account.php
+
+The change is on the new branch woopayments-port/7, not committed. Resolve the conflicts, stage the files with `git add` or `git rm`, then run:
+  bin/woopayments-port port --continue
+To give up instead: git switch --discard-changes 'woopayments-port/4' && git branch -D 'woopayments-port/7'
+[exit code 4]
+
+$ bin/woopayments-port doctor
+ok       PHP is 8.1 or newer
+ok       git is 2.45 or newer
+ok       the PHP parser is the version in composer.lock
+ok       the tooling folder is complete
+ok       the tooling folder is committed
+problem  the checkout has no uncommitted changes
+         Commit or stash them before `port` or `import`.
+ok       the extension has been fetched
+ok       the known result comes out again
+ok       the extension is ready for the import
+
+Tool:       woopayments-port 1.3.0 (id-2)
+Checkout:   /folder/core
+Work folder: /folder/workshops/id-4 (do not delete it: a port waits there for `port --continue`)
+[exit code 1]
+
+$ bin/woopayments-port port 3
+Stopped: A port already waits on this branch, woopayments-port/7. Finish it with `port --continue`, or give it up: git switch --discard-changes 'woopayments-port/4' && git branch -D 'woopayments-port/7'
+[exit code 3]
+
+$ bin/woopayments-port port --continue
+Stopped: These files still have conflicts. Resolve and stage them:
+plugins/woocommerce/src/Internal/WooPayments/Account.php
+[exit code 3]
+
+$ bin/woopayments-port port --continue
+Stopped: These files still have conflict marks in them. Resolve and stage them:
+plugins/woocommerce/src/Internal/WooPayments/Account.php
+[exit code 3]
+
+$ bin/woopayments-port port --continue
+Stopped: These files have changes that are not staged. Run `git add` on them, or undo them:
+plugins/woocommerce/src/Internal/WooPayments/Account.php
+[exit code 3]
+
+$ bin/woopayments-port port --continue
+Stopped: The port that is waiting is on the branch woopayments-port/7, right on top of the commit it started from. Switch back to it first.
+[exit code 3]
+
+$ bin/woopayments-port port --continue --markdown
+### Changes proposed in this Pull Request:
+
+Ports https://redirect.github.com/Automattic/woocommerce-payments/pull/7 (extension commit `full-id-13`) into the built-in WooPayments code. The extension commit is on the extension's main branch.
+
+**What the tool did** (`woopayments-port 1.3.0 (id-2)`, on core commit `id-14`)
+- Files: 1 changed.
+
+**What a person did or must check**
+- Conflict (contents), resolved by a person: `plugins/woocommerce/src/Internal/WooPayments/Account.php`.
+- Files that differ from the tool's output: `plugins/woocommerce/src/Internal/WooPayments/Account.php`. Review these line by line.
+
+<!-- Begin testing instructions -->
+
+### How to test the changes in this Pull Request:
+
+1. Check the commit against the tool: `tools/woopayments-port/bin/woopayments-port verify full-id-15`. It must show only the differences named above.
+2. <!-- Write the steps that show the change in a store. The extension's pull request has steps for the extension; its menus and its plugin are not the same here. -->
+
+<!-- End testing instructions -->
+
+### Milestone
+
+<!-- milestone-target-selection -->
+- [ ] Automatically assign milestone for the **[next WooCommerce version](../blob/trunk/plugins/woocommerce/woocommerce.php#L6)**
+<!-- /milestone-target-selection -->
+
+### Changelog entry
+
+The commit has the entry `plugins/woocommerce/changelog/woopayments-7`.
+
+### Use of AI Tools
+
+<!-- The port tool uses no AI. Say here what else was used, for example to resolve conflicts. -->
+[exit code 0]
+
+$ bin/woopayments-port verify HEAD
+Core commit id-15, made from extension commit id-13: Use a third country (#7)
+Checked: the extension's change from full-id-12 to full-id-13, one commit of its main branch.
+The extension commit is on the extension's main branch. Read from: develop of /folder/extension, at id-5.
+Made with: woopayments-port 1.3.0 (id-2). Checked with: woopayments-port 1.3.0 (id-2).
+1 files differ from the tool's output (-), as a person changed them (+):
+
+plugins/woocommerce/src/Internal/WooPayments/Account.php (conflict, resolved by a person: contents)
+--- a/plugins/woocommerce/src/Internal/WooPayments/Account.php
++++ b/plugins/woocommerce/src/Internal/WooPayments/Account.php
+@@ -2,43 +2 @@
+-/**
+- * Class WC_Payments_Account
+- */
+-
+-namespace Automattic\WooCommerce\Internal\WooPayments;
+-
+-use WC_Logger;
+-
+-defined( 'ABSPATH' ) || exit;
+-
+-/**
+- * The merchant's account.
+- */
+-class Account {
+-	/**
+-	 * Writes to the log.
+-	 *
+-	 * @var WC_Logger
+-	 */
+-	private $logger;
+-
+-	/**
+-	 * Takes the logger.
+-	 *
+-	 * @param WC_Logger $logger Writes to the log.
+-	 */
+-	public function __construct( WC_Logger $logger ) {
+-		$this->logger = $logger;
+-	}
+-
+-	/**
+-	 * The account's country.
+-	 */
+-	public function country(): string {
+-<<<<<<< full-id-14
+-		return 'GB';
+-=======
+-		return 'FR';
+->>>>>>> full-id-16
+-	}
+-}
+-
+-! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Account', false ) || \class_alias( Account::class, 'WC_Payments_Account', false );
++// Resolved.
+[exit code 1]
+
+$ bin/woopayments-port port 4 --branch again
+Stopped: full-id-7 is already in this core history, as full-id-9. Use --force to port it again.
+[exit code 3]
+
+$ bin/woopayments-port port 4 --branch again --force
+Pull request 4, extension commit id-7: Add a service
+The extension commit is on the extension's main branch. Read from: develop of /folder/extension, at id-5.
+Nothing to port: core already has this change.
+[exit code 0]
+
+$ bin/woopayments-port list
+2 ported, 2 not ported, 1 only in code the built-in has removed, 1 without code for core, 1 ported more than once.
+  not ported  id-8 Use another country (#3)
+  not ported  id-5 Too new, see #9999999
+  removed     id-11 Change retired code (#5)
+  twice       id-7 in core as full-id-17, full-id-9
+[exit code 1]
+

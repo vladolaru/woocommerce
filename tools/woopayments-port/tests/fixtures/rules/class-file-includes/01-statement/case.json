@@ -1,0 +1,4 @@
+{
+	"path": "includes/class-wc-payments.php",
+	"shows": "The include of a class file goes, with the blank line it would leave behind. The include of a file with functions stays."
+}

@@ -1,0 +1,371 @@
+$ bin/woopayments-port
+Moves changes of the WooPayments extension into WooCommerce core. It never pushes and never opens a pull request.
+
+  doctor         Checks that everything the tool needs is here, and says what to do about each problem.
+  port           Ports one extension pull request onto the current core commit, as one commit on a new branch.
+  list           Lists the extension commits since the import that are not in core yet, and any that are there twice.
+  verify         Makes one ported or imported core commit again, or the merge of the import, and says whether its files are exactly the tool's output.
+  explain        Shows every change the rules make to one file: the line, the rule, the text before and after.
+  rewrite        Rewrites the whole extension at one or more commits, or at the newest one, and prints the resulting git tree of each. It also lists what will not work in core: uses of removed code, broken paths outside PHP, and old class names in heredocs.
+  import         Makes the first import, with the extension's history, on a new branch that is not connected to core yet.
+  pull-requests  Adds the extension's newest pull request numbers to data/pull-numbers.json, read from GitHub.
+
+bin/woopayments-port <command> --help shows a command's options. README.md says how to use them.
+[exit code 0]
+
+$ bin/woopayments-port something
+There is no command something.
+
+Moves changes of the WooPayments extension into WooCommerce core. It never pushes and never opens a pull request.
+
+  doctor         Checks that everything the tool needs is here, and says what to do about each problem.
+  port           Ports one extension pull request onto the current core commit, as one commit on a new branch.
+  list           Lists the extension commits since the import that are not in core yet, and any that are there twice.
+  verify         Makes one ported or imported core commit again, or the merge of the import, and says whether its files are exactly the tool's output.
+  explain        Shows every change the rules make to one file: the line, the rule, the text before and after.
+  rewrite        Rewrites the whole extension at one or more commits, or at the newest one, and prints the resulting git tree of each. It also lists what will not work in core: uses of removed code, broken paths outside PHP, and old class names in heredocs.
+  import         Makes the first import, with the extension's history, on a new branch that is not connected to core yet.
+  pull-requests  Adds the extension's newest pull request numbers to data/pull-numbers.json, read from GitHub.
+
+bin/woopayments-port <command> --help shows a command's options. README.md says how to use them.
+[exit code 2]
+
+$ bin/woopayments-port doctor --help
+Checks that everything the tool needs is here, and says what to do about each problem.
+
+Usage: bin/woopayments-port doctor
+
+  --json                 Print the result as JSON.
+  --help                 Show this help.
+[exit code 0]
+
+$ bin/woopayments-port port --help
+Ports one extension pull request onto the current core commit, as one commit on a new branch.
+
+Usage: bin/woopayments-port port <pull request number or commit> [options]
+       bin/woopayments-port port --branch-of <last commit of an unmerged branch> [options]
+       bin/woopayments-port port --continue
+
+  --dry-run              Work everything out and show it, but write nothing to the checkout.
+  --continue             Finish a port after you resolved its conflicts and staged the files.
+  --branch-of <value>    Port an unmerged branch as one commit, given its last commit.
+  --branch <value>       Name of the new core branch. Default: woopayments-port/<pull request>.
+  --force                Port a commit again that is already in this core history.
+  --offline              Do not fetch the extension first; use what was fetched last.
+  --markdown             Print the text for the pull request description.
+  --json                 Print the result as JSON.
+  --help                 Show this help.
+[exit code 0]
+
+$ bin/woopayments-port list --help
+Lists the extension commits since the import that are not in core yet, and any that are there twice.
+
+Usage: bin/woopayments-port list [options]
+
+  --offline              Do not fetch the extension first; use what was fetched last.
+  --json                 Print the result as JSON.
+  --help                 Show this help.
+[exit code 0]
+
+$ bin/woopayments-port verify --help
+Makes one ported or imported core commit again, or the merge of the import, and says whether its files are exactly the tool's output.
+
+Usage: bin/woopayments-port verify <core commit> [options]
+
+  --offline              Do not fetch the extension first; use what was fetched last.
+  --unmerged             Accept that the extension change is not merged there yet, and check only the files.
+  --json                 Print the result as JSON.
+  --help                 Show this help.
+[exit code 0]
+
+$ bin/woopayments-port explain --help
+Shows every change the rules make to one file: the line, the rule, the text before and after.
+
+Usage: bin/woopayments-port explain <extension path or core path> [<extension commit>] [options]
+
+  --offline              Do not fetch the extension first; use what was fetched last.
+  --json                 Print the result as JSON.
+  --help                 Show this help.
+[exit code 0]
+
+$ bin/woopayments-port rewrite --help
+Rewrites the whole extension at one or more commits, or at the newest one, and prints the resulting git tree of each. It also lists what will not work in core: uses of removed code, broken paths outside PHP, and old class names in heredocs.
+
+Usage: bin/woopayments-port rewrite [<extension commit>...] [options]
+
+  --export <value>       Also write the files to this new folder, to look at them (one commit only).
+  --offline              Do not fetch the extension first; use what was fetched last.
+  --json                 Print the result as JSON.
+  --help                 Show this help.
+[exit code 0]
+
+$ bin/woopayments-port import --help
+Makes the first import, with the extension's history, on a new branch that is not connected to core yet.
+
+Usage: bin/woopayments-port import [options]
+
+  --dry-run              Make the import outside the checkout, show it and list what stops the real one, but add no branch.
+  --practice             Make the branch although something stops the real import. Its last commit says that it is for practice.
+  --branch <value>       Name of the new branch. Default: woopayments-import.
+  --offline              Do not fetch the extension first; use what was fetched last.
+  --markdown             Print the text for the pull request description.
+  --json                 Print the result as JSON.
+  --help                 Show this help.
+[exit code 0]
+
+$ bin/woopayments-port pull-requests --help
+Adds the extension's newest pull request numbers to data/pull-numbers.json, read from GitHub.
+
+Usage: bin/woopayments-port pull-requests [options]
+
+  --dry-run              Read from GitHub and say what would be added, but write nothing.
+  --json                 Print the result as JSON.
+  --help                 Show this help.
+[exit code 0]
+
+$ bin/woopayments-port port 3 --something
+There is no option --something.
+
+Ports one extension pull request onto the current core commit, as one commit on a new branch.
+
+Usage: bin/woopayments-port port <pull request number or commit> [options]
+       bin/woopayments-port port --branch-of <last commit of an unmerged branch> [options]
+       bin/woopayments-port port --continue
+
+  --dry-run              Work everything out and show it, but write nothing to the checkout.
+  --continue             Finish a port after you resolved its conflicts and staged the files.
+  --branch-of <value>    Port an unmerged branch as one commit, given its last commit.
+  --branch <value>       Name of the new core branch. Default: woopayments-port/<pull request>.
+  --force                Port a commit again that is already in this core history.
+  --offline              Do not fetch the extension first; use what was fetched last.
+  --markdown             Print the text for the pull request description.
+  --json                 Print the result as JSON.
+  --help                 Show this help.
+[exit code 2]
+
+$ bin/woopayments-port port 3 --branch
+--branch needs a value.
+
+Ports one extension pull request onto the current core commit, as one commit on a new branch.
+
+Usage: bin/woopayments-port port <pull request number or commit> [options]
+       bin/woopayments-port port --branch-of <last commit of an unmerged branch> [options]
+       bin/woopayments-port port --continue
+
+  --dry-run              Work everything out and show it, but write nothing to the checkout.
+  --continue             Finish a port after you resolved its conflicts and staged the files.
+  --branch-of <value>    Port an unmerged branch as one commit, given its last commit.
+  --branch <value>       Name of the new core branch. Default: woopayments-port/<pull request>.
+  --force                Port a commit again that is already in this core history.
+  --offline              Do not fetch the extension first; use what was fetched last.
+  --markdown             Print the text for the pull request description.
+  --json                 Print the result as JSON.
+  --help                 Show this help.
+[exit code 2]
+
+$ bin/woopayments-port port 3 4
+Give exactly one pull request number or commit.
+
+Ports one extension pull request onto the current core commit, as one commit on a new branch.
+
+Usage: bin/woopayments-port port <pull request number or commit> [options]
+       bin/woopayments-port port --branch-of <last commit of an unmerged branch> [options]
+       bin/woopayments-port port --continue
+
+  --dry-run              Work everything out and show it, but write nothing to the checkout.
+  --continue             Finish a port after you resolved its conflicts and staged the files.
+  --branch-of <value>    Port an unmerged branch as one commit, given its last commit.
+  --branch <value>       Name of the new core branch. Default: woopayments-port/<pull request>.
+  --force                Port a commit again that is already in this core history.
+  --offline              Do not fetch the extension first; use what was fetched last.
+  --markdown             Print the text for the pull request description.
+  --json                 Print the result as JSON.
+  --help                 Show this help.
+[exit code 2]
+
+$ bin/woopayments-port port 3 --dry-run=yes
+There is no option --dry-run=yes.
+
+Ports one extension pull request onto the current core commit, as one commit on a new branch.
+
+Usage: bin/woopayments-port port <pull request number or commit> [options]
+       bin/woopayments-port port --branch-of <last commit of an unmerged branch> [options]
+       bin/woopayments-port port --continue
+
+  --dry-run              Work everything out and show it, but write nothing to the checkout.
+  --continue             Finish a port after you resolved its conflicts and staged the files.
+  --branch-of <value>    Port an unmerged branch as one commit, given its last commit.
+  --branch <value>       Name of the new core branch. Default: woopayments-port/<pull request>.
+  --force                Port a commit again that is already in this core history.
+  --offline              Do not fetch the extension first; use what was fetched last.
+  --markdown             Print the text for the pull request description.
+  --json                 Print the result as JSON.
+  --help                 Show this help.
+[exit code 2]
+
+$ bin/woopayments-port port --continue 3
+--continue only commits the port that waits. It takes no pull request and no other option, except --offline, --json and --markdown.
+
+Ports one extension pull request onto the current core commit, as one commit on a new branch.
+
+Usage: bin/woopayments-port port <pull request number or commit> [options]
+       bin/woopayments-port port --branch-of <last commit of an unmerged branch> [options]
+       bin/woopayments-port port --continue
+
+  --dry-run              Work everything out and show it, but write nothing to the checkout.
+  --continue             Finish a port after you resolved its conflicts and staged the files.
+  --branch-of <value>    Port an unmerged branch as one commit, given its last commit.
+  --branch <value>       Name of the new core branch. Default: woopayments-port/<pull request>.
+  --force                Port a commit again that is already in this core history.
+  --offline              Do not fetch the extension first; use what was fetched last.
+  --markdown             Print the text for the pull request description.
+  --json                 Print the result as JSON.
+  --help                 Show this help.
+[exit code 2]
+
+$ bin/woopayments-port port --continue --dry-run
+--continue only commits the port that waits. It takes no pull request and no other option, except --offline, --json and --markdown.
+
+Ports one extension pull request onto the current core commit, as one commit on a new branch.
+
+Usage: bin/woopayments-port port <pull request number or commit> [options]
+       bin/woopayments-port port --branch-of <last commit of an unmerged branch> [options]
+       bin/woopayments-port port --continue
+
+  --dry-run              Work everything out and show it, but write nothing to the checkout.
+  --continue             Finish a port after you resolved its conflicts and staged the files.
+  --branch-of <value>    Port an unmerged branch as one commit, given its last commit.
+  --branch <value>       Name of the new core branch. Default: woopayments-port/<pull request>.
+  --force                Port a commit again that is already in this core history.
+  --offline              Do not fetch the extension first; use what was fetched last.
+  --markdown             Print the text for the pull request description.
+  --json                 Print the result as JSON.
+  --help                 Show this help.
+[exit code 2]
+
+$ bin/woopayments-port port --continue --branch-of x
+--continue only commits the port that waits. It takes no pull request and no other option, except --offline, --json and --markdown.
+
+Ports one extension pull request onto the current core commit, as one commit on a new branch.
+
+Usage: bin/woopayments-port port <pull request number or commit> [options]
+       bin/woopayments-port port --branch-of <last commit of an unmerged branch> [options]
+       bin/woopayments-port port --continue
+
+  --dry-run              Work everything out and show it, but write nothing to the checkout.
+  --continue             Finish a port after you resolved its conflicts and staged the files.
+  --branch-of <value>    Port an unmerged branch as one commit, given its last commit.
+  --branch <value>       Name of the new core branch. Default: woopayments-port/<pull request>.
+  --force                Port a commit again that is already in this core history.
+  --offline              Do not fetch the extension first; use what was fetched last.
+  --markdown             Print the text for the pull request description.
+  --json                 Print the result as JSON.
+  --help                 Show this help.
+[exit code 2]
+
+$ bin/woopayments-port port --continue --branch=x
+--continue only commits the port that waits. It takes no pull request and no other option, except --offline, --json and --markdown.
+
+Ports one extension pull request onto the current core commit, as one commit on a new branch.
+
+Usage: bin/woopayments-port port <pull request number or commit> [options]
+       bin/woopayments-port port --branch-of <last commit of an unmerged branch> [options]
+       bin/woopayments-port port --continue
+
+  --dry-run              Work everything out and show it, but write nothing to the checkout.
+  --continue             Finish a port after you resolved its conflicts and staged the files.
+  --branch-of <value>    Port an unmerged branch as one commit, given its last commit.
+  --branch <value>       Name of the new core branch. Default: woopayments-port/<pull request>.
+  --force                Port a commit again that is already in this core history.
+  --offline              Do not fetch the extension first; use what was fetched last.
+  --markdown             Print the text for the pull request description.
+  --json                 Print the result as JSON.
+  --help                 Show this help.
+[exit code 2]
+
+$ bin/woopayments-port port --continue --force
+--continue only commits the port that waits. It takes no pull request and no other option, except --offline, --json and --markdown.
+
+Ports one extension pull request onto the current core commit, as one commit on a new branch.
+
+Usage: bin/woopayments-port port <pull request number or commit> [options]
+       bin/woopayments-port port --branch-of <last commit of an unmerged branch> [options]
+       bin/woopayments-port port --continue
+
+  --dry-run              Work everything out and show it, but write nothing to the checkout.
+  --continue             Finish a port after you resolved its conflicts and staged the files.
+  --branch-of <value>    Port an unmerged branch as one commit, given its last commit.
+  --branch <value>       Name of the new core branch. Default: woopayments-port/<pull request>.
+  --force                Port a commit again that is already in this core history.
+  --offline              Do not fetch the extension first; use what was fetched last.
+  --markdown             Print the text for the pull request description.
+  --json                 Print the result as JSON.
+  --help                 Show this help.
+[exit code 2]
+
+$ bin/woopayments-port verify
+Give exactly one core commit.
+
+Makes one ported or imported core commit again, or the merge of the import, and says whether its files are exactly the tool's output.
+
+Usage: bin/woopayments-port verify <core commit> [options]
+
+  --offline              Do not fetch the extension first; use what was fetched last.
+  --unmerged             Accept that the extension change is not merged there yet, and check only the files.
+  --json                 Print the result as JSON.
+  --help                 Show this help.
+[exit code 2]
+
+$ bin/woopayments-port explain
+Give one path, and the extension commit if it is not the newest.
+
+Shows every change the rules make to one file: the line, the rule, the text before and after.
+
+Usage: bin/woopayments-port explain <extension path or core path> [<extension commit>] [options]
+
+  --offline              Do not fetch the extension first; use what was fetched last.
+  --json                 Print the result as JSON.
+  --help                 Show this help.
+[exit code 2]
+
+$ bin/woopayments-port explain a b c
+Give one path, and the extension commit if it is not the newest.
+
+Shows every change the rules make to one file: the line, the rule, the text before and after.
+
+Usage: bin/woopayments-port explain <extension path or core path> [<extension commit>] [options]
+
+  --offline              Do not fetch the extension first; use what was fetched last.
+  --json                 Print the result as JSON.
+  --help                 Show this help.
+[exit code 2]
+
+$ bin/woopayments-port rewrite a b --export c
+Give only one extension commit with --export.
+
+Rewrites the whole extension at one or more commits, or at the newest one, and prints the resulting git tree of each. It also lists what will not work in core: uses of removed code, broken paths outside PHP, and old class names in heredocs.
+
+Usage: bin/woopayments-port rewrite [<extension commit>...] [options]
+
+  --export <value>       Also write the files to this new folder, to look at them (one commit only).
+  --offline              Do not fetch the extension first; use what was fetched last.
+  --json                 Print the result as JSON.
+  --help                 Show this help.
+[exit code 2]
+
+$ bin/woopayments-port import --dry-run --practice
+Give --dry-run or --practice, not both.
+
+Makes the first import, with the extension's history, on a new branch that is not connected to core yet.
+
+Usage: bin/woopayments-port import [options]
+
+  --dry-run              Make the import outside the checkout, show it and list what stops the real one, but add no branch.
+  --practice             Make the branch although something stops the real import. Its last commit says that it is for practice.
+  --branch <value>       Name of the new branch. Default: woopayments-import.
+  --offline              Do not fetch the extension first; use what was fetched last.
+  --markdown             Print the text for the pull request description.
+  --json                 Print the result as JSON.
+  --help                 Show this help.
+[exit code 2]
+

@@ -1,0 +1,4 @@
+{
+	"path": "includes/class-wc-payments.php",
+	"shows": "A static callback kept in a class constant is compared by name later, so it keeps the old name too."
+}

@@ -1,0 +1,38 @@
+[
+	{
+		"commit": "ba099d7a11e6",
+		"text": "approach #2",
+		"replacement": "approach 2",
+		"reason": "ordinal (second approach), not a reference; as #2 it would point at extension issue 2, \"Add instructions for unit tests\" (checked with gh api on 2026-12-12)"
+	},
+	{
+		"commit": "e242f9ab68fe",
+		"text": "Fix broken tests #2",
+		"replacement": "Fix broken tests 2",
+		"reason": "ordinal (second round of test fixes), not a reference; as #2 it would point at extension issue 2 (checked with gh api on 2026-12-12)"
+	},
+	{
+		"commit": "8df4e056ac22",
+		"text": "WC Subs #3798",
+		"replacement": "WC Subs 3798",
+		"reason": "a WooCommerce Subscriptions number (private repository); extension pull request 3798 was created in 2022, after this 2020 commit (checked with gh api on 2026-12-12)"
+	},
+	{
+		"commit": "11e386a5d29b",
+		"text": "Dependabot alert #571",
+		"replacement": "Dependabot alert 571",
+		"reason": "a Dependabot alert number, not an issue or pull request; extension pull request 571 is an unrelated 2020 change (checked with gh api on 2026-12-12)"
+	},
+	{
+		"commit": "a64eb70f4e72",
+		"text": "(#189)",
+		"replacement": "(189)",
+		"reason": "the subject suffix carries a number from another repository; the commit reached the extension through pull request 11563, and extension number 189 is an unrelated 2019 issue (checked with gh api on 2026-12-17)"
+	},
+	{
+		"commit": "1a6a1cc874f2",
+		"text": "(#1)",
+		"replacement": "(1)",
+		"reason": "the subject suffix carries a number from another repository; the commit reached the extension through pull request 3719, and extension number 1 is an unrelated 2019 issue (checked with gh api on 2026-12-17)"
+	}
+]
