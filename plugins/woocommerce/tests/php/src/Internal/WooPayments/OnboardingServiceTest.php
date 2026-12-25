@@ -131,6 +131,8 @@ class OnboardingServiceTest extends WooPaymentsUnitTestCase {
 		OnboardingService::set_test_mode( true );
 		$gateway = WooPayments::get_gateway();
 		$gateway->update_option( 'test_mode', 'yes' );
+		update_option( 'current_protection_level', 'advanced' );
+		set_transient( 'wcpay_fraud_protection_settings', [ [ 'key' => 'avs_verification' ] ], DAY_IN_SECONDS );
 
 		// Act.
 		$this->onboarding_service->cleanup_on_account_reset();
@@ -142,6 +144,8 @@ class OnboardingServiceTest extends WooPaymentsUnitTestCase {
 		$this->assertSame( 'no', $saved_gateway_settings['test_mode'] ?? null );
 		$this->assertFalse( get_option( 'woocommerce_admin_pes_incentive_woopayments_store_had_woopayments' ) );
 		$this->assertFalse( get_option( 'woocommerce_admin_pes_incentive_woopayments_store_had_woopayments_version' ) );
+		$this->assertFalse( get_option( 'current_protection_level' ) );
+		$this->assertFalse( get_transient( 'wcpay_fraud_protection_settings' ) );
 	}
 
 	public function test_create_embedded_kyc_session() {

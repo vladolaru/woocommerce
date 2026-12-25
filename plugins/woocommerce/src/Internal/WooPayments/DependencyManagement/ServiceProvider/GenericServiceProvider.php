@@ -23,6 +23,7 @@ use Automattic\WooCommerce\Internal\WooPayments\Service\Level3Service;
 use Automattic\WooCommerce\Internal\WooPayments\Service\OrderService;
 use Automattic\WooCommerce\Internal\WooPayments\Service\PaymentMethodCapabilityRequestService;
 use Automattic\WooCommerce\Internal\WooPayments\Service\SessionService;
+use Automattic\WooCommerce\Internal\WooPayments\Service\SettingsScreenService;
 use Automattic\WooCommerce\Internal\WooPayments\PluginManagement\TranslationsLoader;
 
 /**
@@ -45,6 +46,7 @@ class GenericServiceProvider extends AbstractServiceProvider {
 		SessionService::class,
 		TranslationsLoader::class,
 		KlarnaAutoEnablementService::class,
+		SettingsScreenService::class,
 	];
 
 	/**
@@ -60,6 +62,8 @@ class GenericServiceProvider extends AbstractServiceProvider {
 			->addArgument( Mode::class );
 
 		$container->addShared( LoggerContext::class );
+
+		$container->addShared( SettingsScreenService::class );
 
 		$container->addShared( OrderService::class )
 			->addArgument( LegacyProxy::class )

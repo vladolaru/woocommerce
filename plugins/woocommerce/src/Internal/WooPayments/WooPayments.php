@@ -549,6 +549,7 @@ class WooPayments {
 		wcpay_get_container()->get( \Automattic\WooCommerce\Internal\WooPayments\Service\PaymentMethodCapabilityRequestService::class )->init_hooks();
 
 		wcpay_get_container()->get( \Automattic\WooCommerce\Internal\WooPayments\Service\AdminRedirectService::class )->init_hooks();
+		wcpay_get_container()->get( \Automattic\WooCommerce\Internal\WooPayments\Service\SettingsScreenService::class )->init_hooks();
 		( new \Automattic\WooCommerce\Internal\WooPayments\VatRedirectService() )->init_hooks();
 
 		wcpay_get_container()->get( \Automattic\WooCommerce\Internal\WooPayments\Service\KlarnaAutoEnablementService::class )->init_hooks();
