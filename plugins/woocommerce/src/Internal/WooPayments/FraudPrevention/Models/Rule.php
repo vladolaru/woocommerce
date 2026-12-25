@@ -1,0 +1,159 @@
+<?php
+/**
+ * The rule model class.
+ *
+ * @package WCPay\Fraud_Prevention\Models
+ */
+
+namespace Automattic\WooCommerce\Internal\WooPayments\FraudPrevention\Models;
+
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\FraudRulesetException;
+
+/**
+ * Rule model.
+ */
+class Rule {
+	/**
+	 * Constants that define the outcome of the rule.
+	 *
+	 * @var string
+	 */
+	const FRAUD_OUTCOME_ALLOW  = 'allow';
+	const FRAUD_OUTCOME_REVIEW = 'review';
+	const FRAUD_OUTCOME_BLOCK  = 'block';
+
+	/**
+	 * Every valid fraud outcome status.
+	 *
+	 * @var string[]
+	 */
+	const FRAUD_OUTCOME_STATUSES = [
+		self::FRAUD_OUTCOME_ALLOW,
+		self::FRAUD_OUTCOME_BLOCK,
+		self::FRAUD_OUTCOME_REVIEW,
+	];
+
+	/**
+	 * Rule key.
+	 *
+	 * @var string
+	 */
+	public $key;
+
+	/**
+	 * The action to take when the rule is successful.
+	 *
+	 * @var string
+	 */
+	public $outcome;
+
+	/**
+	 * The check or checklist that defines the rule clause.
+	 *
+	 * @var Check
+	 */
+	public $check;
+
+	/**
+	 * Class constructor.
+	 *
+	 * @param   string $key      The rule key.
+	 * @param   string $outcome  The rule outcome.
+	 * @param   Check  $check    The single check, or the wrapper checklist.
+	 *
+	 * @return  void
+	 * @throws  FraudRulesetException When the outcome validation fails.
+	 */
+	public function __construct( string $key, string $outcome, Check $check ) {
+		if ( ! in_array(
+			$outcome,
+			[ self::FRAUD_OUTCOME_ALLOW, self::FRAUD_OUTCOME_BLOCK, self::FRAUD_OUTCOME_REVIEW ],
+			true
+		) ) {
+			throw new FraudRulesetException( 'Given rule outcome is invalid.' );
+		}
+
+		$this->key     = $key;
+		$this->outcome = $outcome;
+		$this->check   = $check;
+	}
+
+	/**
+	 * Creates a Rule instance from a Fraud_Ruleset rule_config field.
+	 *
+	 * @param array $data The rule array retrieved from parsing Fraud_Ruleset::rules_config.
+	 *
+	 * @return Rule
+	 * @throws FraudRulesetException
+	 */
+	public static function from_array( array $data ): Rule {
+		// Check if this is a valid candidate for a rule. Rules should have keys, outcomes, and checks defined and not empty.
+		if ( ! self::validate_array( $data ) ) {
+			throw new FraudRulesetException( 'Rule definition not valid.' );
+		}
+
+		return new self(
+			$data['key'],
+			$data['outcome'],
+			Check::from_array( $data['check'] )
+		);
+	}
+
+	/**
+	 * Validates the given array if it's structured to become a Rule object.
+	 *
+	 * @param   array $data  The array to validate.
+	 *
+	 * @return  bool         Whether it is a valid Rule array.
+	 */
+	public static function validate_array( array $data ) {
+		if ( ! isset( $data['key'], $data['check'], $data['outcome'] )
+			|| ! is_array( $data['check'] )
+			|| empty( $data['check'] )
+			|| ! in_array(
+				$data['outcome'],
+				[
+					self::FRAUD_OUTCOME_BLOCK,
+					self::FRAUD_OUTCOME_REVIEW,
+					self::FRAUD_OUTCOME_ALLOW,
+				],
+				true
+			)
+		) {
+			return false;
+		}
+
+		// Validate child checks.
+		if ( ! Check::validate_array( $data['check'] ) ) {
+			return false;
+		}
+
+		return true;
+	}
+
+	/**
+	 * Validates the given string to see if it's a valid fraud outcome status.
+	 *
+	 * @param  string $outcome The array to validate.
+	 *
+	 * @return bool Whether it is a valid Rule array.
+	 */
+	public static function is_valid_fraud_outcome_status( string $outcome ): bool {
+		return in_array( $outcome, self::FRAUD_OUTCOME_STATUSES, true );
+	}
+
+	/**
+	 * Converts the class to it's array representation for transmission.
+	 *
+	 * @return  array
+	 */
+	public function to_array() {
+		return [
+			'key'     => $this->key,
+			'outcome' => $this->outcome,
+			'check'   => $this->check->to_array(),
+		];
+	}
+}
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Fraud_Prevention\\Models\\Rule', false ) || \class_alias( Rule::class, 'WCPay\\Fraud_Prevention\\Models\\Rule', false );
