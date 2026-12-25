@@ -17,6 +17,7 @@ use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\GetAccount;
 use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
 use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\UpdateAccount;
 use Automattic\WooCommerce\Internal\WooPayments\Exceptions\ApiException;
+use Automattic\WooCommerce\Internal\WooPayments\Service\SettingsScreenService;
 use Automattic\WooCommerce\Internal\WooPayments\Logger;
 use Automattic\WooCommerce\Internal\WooPayments\DatabaseCache;
 use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Interfaces\MultiCurrencyAccountInterface;
@@ -971,8 +972,13 @@ class Account implements MultiCurrencyAccountInterface {
 			'section' => 'woocommerce_payments',
 		];
 
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only route matching.
+		$is_classic_settings = count( $params ) === count( array_intersect_assoc( $_GET, $params ) );
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only route matching.
+		$is_new_settings = SettingsScreenService::is_settings_screen_request( wp_unslash( $_GET ) );
+
 		// We're not in the WooPayments settings page, don't redirect.
-		if ( count( $params ) !== count( array_intersect_assoc( $_GET, $params ) ) ) { // phpcs:disable WordPress.Security.NonceVerification.Recommended
+		if ( ! $is_classic_settings && ! $is_new_settings ) {
 			return false;
 		}
 
