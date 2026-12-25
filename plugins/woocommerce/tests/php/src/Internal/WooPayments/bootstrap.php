@@ -87,6 +87,7 @@ function _manually_load_plugin() {
 	require_once $_plugin_dir . '../../../src/Internal/WooPayments/Gateway.php';
 
 	require_once $_plugin_dir . '../../../src/Internal/WooPayments/Exceptions/RestRequestException.php';
+	require_once $_plugin_dir . '../../../src/Internal/WooPayments/InlineScriptPayloads/WooPaymentsPaymentMethodDefinitions.php';
 	require_once $_plugin_dir . '../../../src/Internal/WooPayments/Admin/Admin.php';
 	require_once $_plugin_dir . '../../../src/Internal/WooPayments/Admin/AdminSettings.php';
 	require_once $_plugin_dir . '../../../src/Internal/WooPayments/Admin/AttachRate/AbstractAdminNotice.php';
