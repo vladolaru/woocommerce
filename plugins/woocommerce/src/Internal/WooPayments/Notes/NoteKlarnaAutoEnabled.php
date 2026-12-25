@@ -39,7 +39,7 @@ class NoteKlarnaAutoEnabled {
 	 * @return Note
 	 */
 	public static function get_note() {
-		$settings_url = AdminSettings::get_settings_url( [ 'anchor' => rawurlencode( '#payment-method-klarna' ) ] );
+		$settings_url = AdminSettings::get_classic_settings_url( [ 'anchor' => rawurlencode( '#payment-method-klarna' ) ] );
 
 		$note = new Note();
 

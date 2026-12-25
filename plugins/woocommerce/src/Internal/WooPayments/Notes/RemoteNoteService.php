@@ -107,7 +107,7 @@ class RemoteNoteService {
 				}
 
 				if ( 'wcpay_settings' === $action['url'] ) {
-					$url = AdminSettings::get_settings_url();
+					$url = AdminSettings::get_classic_settings_url();
 				} elseif ( isset( $action['url_is_admin'] ) && (bool) $action['url_is_admin'] ) {
 					$url = admin_url( $action['url'] );
 				} else {
