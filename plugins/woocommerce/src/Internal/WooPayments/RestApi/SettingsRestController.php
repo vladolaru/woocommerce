@@ -888,8 +888,8 @@ class SettingsRestController extends BaseRestController {
 	 * @param WP_REST_Request $request Request object.
 	 */
 	private function update_is_test_mode_enabled( WP_REST_Request $request ) {
-		// Avoid updating test mode when dev mode is enabled.
-		if ( WooPayments::mode()->is_dev() ) {
+		// Avoid updating test mode when dev mode or test mode onboarding is enabled.
+		if ( WooPayments::mode()->is_dev() || WooPayments::mode()->is_test_mode_onboarding() ) {
 			return;
 		}
 
@@ -897,9 +897,17 @@ class SettingsRestController extends BaseRestController {
 			return;
 		}
 
-		$is_test_mode_enabled = $request->get_param( 'is_test_mode_enabled' );
+		$is_test_mode_enabled = (bool) $request->get_param( 'is_test_mode_enabled' );
 
 		$this->wcpay_gateway->update_option( 'test_mode', $is_test_mode_enabled ? 'yes' : 'no' );
+
+		// Refresh the cached Mode singleton so get_settings() in this same request returns the effective mode.
+		$effective_test_mode = (bool) apply_filters( 'wcpay_test_mode', $is_test_mode_enabled ); // phpcs:ignore WooCommerce.Commenting.CommentHooks
+		if ( $effective_test_mode ) {
+			WooPayments::mode()->test();
+		} else {
+			WooPayments::mode()->live();
+		}
 	}
 
 	/**

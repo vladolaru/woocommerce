@@ -695,14 +695,28 @@ class SettingsRestControllerTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_update_settings_saves_test_mode() {
+		WooPayments::mode()->live();
 		$this->assertEquals( 'no', $this->gateway->get_option( 'test_mode' ) );
 
-		$request = new WP_REST_Request();
-		$request->set_param( 'is_test_mode_enabled', true );
+		try {
+			$enable_request = new WP_REST_Request();
+			$enable_request->set_param( 'is_test_mode_enabled', true );
 
-		$this->controller->update_settings( $request );
+			$enable_response = $this->controller->update_settings( $enable_request );
 
-		$this->assertEquals( 'yes', $this->gateway->get_option( 'test_mode' ) );
+			$this->assertEquals( 'yes', $this->gateway->get_option( 'test_mode' ) );
+			$this->assertTrue( $enable_response->get_data()->get_data()['is_test_mode_enabled'] );
+
+			$disable_request = new WP_REST_Request();
+			$disable_request->set_param( 'is_test_mode_enabled', false );
+
+			$disable_response = $this->controller->update_settings( $disable_request );
+
+			$this->assertEquals( 'no', $this->gateway->get_option( 'test_mode' ) );
+			$this->assertFalse( $disable_response->get_data()->get_data()['is_test_mode_enabled'] );
+		} finally {
+			WooPayments::mode()->live();
+		}
 	}
 
 	public function test_update_settings_does_not_save_test_mode_when_dev_mode_enabled() {
@@ -719,6 +733,46 @@ class SettingsRestControllerTest extends WooPaymentsUnitTestCase {
 		$this->assertEquals( true, WooPayments::mode()->is_test() );
 
 		WooPayments::mode()->live();
+	}
+
+	public function test_update_settings_does_not_save_test_mode_when_test_mode_onboarding_enabled() {
+		WooPayments::mode()->test_mode_onboarding();
+		$this->assertEquals( 'no', $this->gateway->get_option( 'test_mode' ) );
+
+		try {
+			$request = new WP_REST_Request();
+			$request->set_param( 'is_test_mode_enabled', true );
+
+			$response = $this->controller->update_settings( $request );
+
+			$this->assertEquals( 'no', $this->gateway->get_option( 'test_mode' ) );
+			$this->assertTrue( $response->get_data()->get_data()['is_test_mode_enabled'] );
+			$this->assertTrue( WooPayments::mode()->is_test_mode_onboarding() );
+		} finally {
+			WooPayments::mode()->live();
+		}
+	}
+
+	public function test_update_settings_respects_wcpay_test_mode_filter_in_response() {
+		WooPayments::mode()->live();
+		$force_test_mode = static function () {
+			return true;
+		};
+		add_filter( 'wcpay_test_mode', $force_test_mode );
+
+		try {
+			$request = new WP_REST_Request();
+			$request->set_param( 'is_test_mode_enabled', false );
+
+			$response = $this->controller->update_settings( $request );
+
+			$this->assertEquals( 'no', $this->gateway->get_option( 'test_mode' ) );
+			$this->assertTrue( $response->get_data()->get_data()['is_test_mode_enabled'] );
+			$this->assertTrue( WooPayments::mode()->is_test() );
+		} finally {
+			remove_filter( 'wcpay_test_mode', $force_test_mode );
+			WooPayments::mode()->live();
+		}
 	}
 
 	public function test_update_settings_saves_account() {
