@@ -1,0 +1,323 @@
+<?php
+/**
+ * Class file for WCPay\Core\Server\Request\List_Transactions.
+ *
+ * @package WooCommerce Payments
+ */
+
+namespace Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
+
+use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
+use Automattic\WooCommerce\Internal\WooPayments\Db;
+use Automattic\WooCommerce\Internal\WooPayments\OrderService;
+use Automattic\WooCommerce\Internal\WooPayments\Utils;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Response;
+use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\RequestUtils;
+use WP_REST_Request;
+
+/**
+ * Request class for listing transactions.
+ */
+class ListTransactions extends Paginated {
+
+	use DateParameters;
+	use OrderInfo;
+
+	const DEFAULT_PARAMS = [
+		'sort'      => 'date',
+		'direction' => 'desc',
+	];
+
+	/**
+	 * Specifies the WordPress hook name that will be triggered upon calling the send() method.
+	 *
+	 * @var string
+	 */
+	protected $hook = 'wcpay_list_transactions_request';
+
+	/**
+	 * Set deposit id.
+	 *
+	 * @param mixed $deposit_id Deposit id.
+	 *
+	 * @return void
+	 */
+	public function set_deposit_id( $deposit_id ) {
+		$this->set_param( 'deposit_id', $deposit_id );
+	}
+
+	/**
+	 * Get api URI.
+	 *
+	 * @return string
+	 */
+	public function get_api(): string {
+		return ApiClient::TRANSACTIONS_API;
+	}
+
+	/**
+	 * Used to prepare request from WP Rest data.
+	 *
+	 * @param WP_REST_Request $request Request object.
+	 *
+	 * @return static
+	 */
+	public static function from_rest_request( $request ) {
+		$wcpay_request       = parent::from_rest_request( $request );
+		$date_between_filter = $request->get_param( 'date_between' );
+		$user_timezone       = $request->get_param( 'user_timezone' );
+
+		$date_between_filter = is_array( $date_between_filter )
+			? RequestUtils::format_date_range_by_timezone( $date_between_filter, $user_timezone )
+			: null;
+
+		$filters = [
+			'match'                    => $request->get_param( 'match' ),
+			'date_before'              => RequestUtils::format_transaction_date_by_timezone( $request->get_param( 'date_before' ), $user_timezone, true ),
+			'date_after'               => RequestUtils::format_transaction_date_by_timezone( $request->get_param( 'date_after' ), $user_timezone ),
+			'date_between'             => $date_between_filter,
+			'type_is'                  => $request->get_param( 'type_is' ),
+			'type_is_not'              => $request->get_param( 'type_is_not' ),
+			'type_is_in'               => (array) $request->get_param( 'type_is_in' ),
+			'source_device_is'         => $request->get_param( 'source_device_is' ),
+			'source_device_is_not'     => $request->get_param( 'source_device_is_not' ),
+			'channel_is'               => $request->get_param( 'channel_is' ),
+			'channel_is_not'           => $request->get_param( 'channel_is_not' ),
+			'customer_country_is'      => $request->get_param( 'customer_country_is' ),
+			'customer_country_is_not'  => $request->get_param( 'customer_country_is_not' ),
+			'risk_level_is'            => $request->get_param( 'risk_level_is' ),
+			'risk_level_is_not'        => $request->get_param( 'risk_level_is_not' ),
+			'store_currency_is'        => $request->get_param( 'store_currency_is' ),
+			'customer_currency_is'     => $request->get_param( 'customer_currency_is' ),
+			'customer_currency_is_not' => $request->get_param( 'customer_currency_is_not' ),
+			'source_is'                => $request->get_param( 'source_is' ),
+			'source_is_not'            => $request->get_param( 'source_is_not' ),
+			'loan_id_is'               => $request->get_param( 'loan_id_is' ),
+			'search'                   => (array) $request->get_param( 'search' ),
+			'deposit_id'               => $request->get_param( 'deposit_id' ),
+		];
+		$wcpay_request->set_filters( $filters );
+		return $wcpay_request;
+	}
+
+	/**
+	 * Set match.
+	 *
+	 * @param string $match_type Match type.
+	 *
+	 * @return void
+	 */
+	public function set_match( string $match_type ) {
+		$this->set_param( 'match', $match_type );
+	}
+
+	/**
+	 * Set loan id is.
+	 *
+	 * @param string $loan_id Loan id.
+	 *
+	 * @return void
+	 */
+	public function set_loan_id_is( string $loan_id ) {
+		$this->set_param( 'loan_id_is', $loan_id );
+	}
+
+	/**
+	 * Set currency is.
+	 *
+	 * @param string $currency Store currency.
+	 *
+	 * @return void
+	 */
+	public function set_store_currency_is( string $currency ) {
+		$this->set_param( 'store_currency_is', $currency );
+	}
+
+	/**
+	 * Set customer currency is.
+	 *
+	 * @param string $customer_currency_is Store currency.
+	 *
+	 * @return void
+	 */
+	public function set_customer_currency_is( string $customer_currency_is ) {
+		$this->set_param( 'customer_currency_is', $customer_currency_is );
+	}
+
+	/**
+	 * Set customer currency is not.
+	 *
+	 * @param string $currency Store currency.
+	 *
+	 * @return void
+	 */
+	public function set_customer_currency_is_not( string $currency ) {
+		$this->set_param( 'customer_currency_is_not', $currency );
+	}
+
+	/**
+	 * Set search.
+	 *
+	 * @param array $search Search term.
+	 *
+	 * @return void
+	 */
+	public function set_search( array $search ) {
+		if ( ! empty( $search ) ) {
+			$search = Utils::map_search_orders_to_charge_ids( $search );
+			$this->set_param( 'search', $search );
+		}
+	}
+
+	/**
+	 * Set type is.
+	 *
+	 * @param string $type_is Type is.
+	 *
+	 * @return void
+	 */
+	public function set_type_is( string $type_is ) {
+		$this->set_param( 'type_is', $type_is );
+	}
+
+	/**
+	 * Set type is not.
+	 *
+	 * @param string $type_is_not Type is not.
+	 *
+	 * @return void
+	 */
+	public function set_type_is_not( string $type_is_not ) {
+		$this->set_param( 'type_is_not', $type_is_not );
+	}
+
+	/**
+	 * Set Source device type is.
+	 *
+	 * @param string $source_device_is Source device type is.
+	 *
+	 * @return void
+	 */
+	public function set_source_device_is( string $source_device_is ) {
+		$this->set_param( 'source_device_is', $source_device_is );
+	}
+
+	/**
+	 * Set Source Device type is not.
+	 *
+	 * @param string $source_device_is_not Source Device type is not.
+	 *
+	 * @return void
+	 */
+	public function set_source_device_is_not( string $source_device_is_not ) {
+		$this->set_param( 'source_device_is_not', $source_device_is_not );
+	}
+
+	/**
+	 * Set Channel type is.
+	 *
+	 * @param string $channel_is Channel type is.
+	 *
+	 * @return void
+	 */
+	public function set_channel_is( string $channel_is ) {
+		$this->set_param( 'channel_is', $channel_is );
+	}
+
+	/**
+	 * Set Channel type is not.
+	 *
+	 * @param string $channel_is_not Channel type is not.
+	 *
+	 * @return void
+	 */
+	public function set_channel_is_not( string $channel_is_not ) {
+		$this->set_param( 'channel_is_not', $channel_is_not );
+	}
+
+	/**
+	 * Set Customer country is.
+	 *
+	 * @param string $customer_country_is Customer country is.
+	 *
+	 * @return void
+	 */
+	public function set_customer_country_is( string $customer_country_is ) {
+		$this->set_param( 'customer_country_is', $customer_country_is );
+	}
+
+	/**
+	 * Set Customer country is not.
+	 *
+	 * @param string $customer_country_is_not Customer country is not.
+	 *
+	 * @return void
+	 */
+	public function set_customer_country_is_not( string $customer_country_is_not ) {
+		$this->set_param( 'customer_country_is_not', $customer_country_is_not );
+	}
+
+	/**
+	 * Set Risk level is.
+	 *
+	 * @param string $risk_level_is Risk level is.
+	 *
+	 * @return void
+	 */
+	public function set_risk_level_is( string $risk_level_is ) {
+		$this->set_param( 'risk_level_is', $risk_level_is );
+	}
+
+	/**
+	 * Set Risk level is not.
+	 *
+	 * @param string $risk_level_is_not Risk level is not.
+	 *
+	 * @return void
+	 */
+	public function set_risk_level_is_not( string $risk_level_is_not ) {
+		$this->set_param( 'risk_level_is_not', $risk_level_is_not );
+	}
+
+	/**
+	 * Return formatted response.
+	 *
+	 * @param mixed $response Transactions from server.
+	 *
+	 * @return Response
+	 */
+	public function format_response( $response ) {
+		$wcpay_db               = new Db();
+		$charge_ids             = array_column( $response['data'], 'charge_id' );
+		$orders_with_charge_ids = count( $charge_ids ) ? $wcpay_db->orders_with_charge_id_from_charge_ids( $charge_ids ) : [];
+
+		// Add order information to each transaction available.
+		// TODO: Throw exception when `$response` or `$transaction` don't have the fields expected?
+		if ( isset( $response['data'] ) ) {
+			foreach ( $response['data'] as &$transaction ) {
+				foreach ( $orders_with_charge_ids as $order_with_charge_id ) {
+					if ( $order_with_charge_id['charge_id'] === $transaction['charge_id'] && ! empty( $transaction['charge_id'] ) ) {
+						$order                            = $order_with_charge_id['order'];
+						$transaction['order']             = $this->build_order_info( $order );
+						$transaction['payment_intent_id'] = $order->get_meta( '_intent_id' );
+
+						// The key is omitted entirely when the order never received a warning.
+						$early_fraud_warning = $order->get_meta( OrderService::WCPAY_EARLY_FRAUD_WARNING_META_KEY, true );
+						if ( is_array( $early_fraud_warning ) && [] !== $early_fraud_warning ) {
+							$transaction['early_fraud_warning'] = [
+								'actionable' => (bool) ( $early_fraud_warning['efw_actionable'] ?? false ),
+								'fraud_type' => (string) ( $early_fraud_warning['efw_type'] ?? '' ),
+							];
+						}
+					}
+				}
+			}
+			// Securing future changes from modifying reference content.
+			unset( $transaction );
+		}
+
+		return new Response( $response );
+	}
+}
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\Core\\Server\\Request\\List_Transactions', false ) || \class_alias( ListTransactions::class, 'WCPay\\Core\\Server\\Request\\List_Transactions', false );

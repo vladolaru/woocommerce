@@ -1,0 +1,25 @@
+<?php
+/**
+ * Class WC_Payments_Notes_Instant_Deposits_Eligible_Test
+ *
+ * @package WooCommerce\Payments\Tests
+ */
+
+use Automattic\WooCommerce\Internal\WooPayments\Notes\NoteInstantDepositsEligible;
+
+/**
+ * Class WC_Payments_Notes_Instant_Deposits_Eligible tests.
+ */
+class WC_Payments_Notes_Instant_Deposits_Eligible_Test extends WCPAY_UnitTestCase {
+	public function test_removes_note_on_extension_deactivation() {
+		require_once WCPAY_ABSPATH . '../src/Internal/WooPayments/Notes/NoteInstantDepositsEligible.php';
+		$note_id = NoteInstantDepositsEligible::NOTE_NAME;
+		NoteInstantDepositsEligible::get_note()->save();
+		$this->assertNotSame( [], ( WC_Data_Store::load( 'admin-note' ) )->get_notes_with_name( $note_id ) );
+
+		// Trigger WCPay extension deactivation callback.
+		wcpay_deactivated();
+
+		$this->assertSame( [], ( WC_Data_Store::load( 'admin-note' ) )->get_notes_with_name( $note_id ) );
+	}
+}
