@@ -81,6 +81,9 @@ $excluded_files = array(
 	'plugins/woocommerce/includes/react-admin/wc-admin-update-functions.php',
 );
 
+// Imported from the WooPayments extension, with the functions that it had.
+$excluded_folder = 'plugins/woocommerce/includes/woopayments/';
+
 $current_file = '';
 foreach ( $output as $line ) {
 	// Track current file being processed.
@@ -93,7 +96,7 @@ foreach ( $output as $line ) {
 	}
 
 	// Skip files that are allowed to define standalone functions.
-	if ( in_array( $current_file, $excluded_files, true ) ) {
+	if ( in_array( $current_file, $excluded_files, true ) || 0 === strpos( $current_file, $excluded_folder ) ) {
 		continue;
 	}
 

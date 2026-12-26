@@ -31,6 +31,7 @@
 	<!-- Imported from the WooPayments extension, and not in core's code style. -->
 	<exclude-pattern>plugins/woocommerce/includes/woopayments/</exclude-pattern>
 	<exclude-pattern>plugins/woocommerce/src/Internal/WooPayments/</exclude-pattern>
+	<exclude-pattern>plugins/woocommerce/templates/emails/*ipp-receipt</exclude-pattern>
 	<exclude-pattern>plugins/woocommerce/tests/php/helpers/WooPayments/</exclude-pattern>
 	<exclude-pattern>plugins/woocommerce/tests/php/src/Internal/WooPayments/</exclude-pattern>
 	<exclude-pattern>plugins/woocommerce/tests/woopayments/</exclude-pattern>
