@@ -1,0 +1,4 @@
+{
+	"path": "includes/class-wc-payments.php",
+	"shows": "The import gets the new name. The file gets a namespace, so WC_Logger, which has none, now needs an import."
+}

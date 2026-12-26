@@ -1,0 +1,24 @@
+$ tools/woopayments-port/bin/woopayments-port pull-requests --dry-run
+The list went up to 20, GitHub is at 1000002. Nothing written.
+[exit code 0]
+
+$ tools/woopayments-port/bin/woopayments-port pull-requests
+The list went up to 20, GitHub is at 1000002. Written; commit the file.
+[exit code 0]
+
+$ tools/woopayments-port/bin/woopayments-port pull-requests --json
+{
+    "highest_before": 1000002,
+    "highest_after": 1000002,
+    "written": false
+}
+[exit code 0]
+
+$ tools/woopayments-port/bin/woopayments-port pull-requests
+Stopped: GitHub did not answer. Try again later.
+[exit code 3]
+
+$ tools/woopayments-port/bin/woopayments-port pull-requests
+Stopped: GitHub answered with something that is not a list of pull requests.
+[exit code 3]
+

@@ -11,3 +11,10 @@ plugins/woocommerce/tests/php/src/CLAUDE.md
 plugins/woocommerce/src/Abilities/CLAUDE.md
 plugins/woocommerce/src/Internal/Abilities/CLAUDE.md
 packages/php/woocommerce-analytics/CLAUDE.md
+# Imported from the WooPayments extension.
+plugins/woocommerce/client/woopayments/*
+plugins/woocommerce/includes/woopayments/*
+plugins/woocommerce/src/Internal/WooPayments/*
+plugins/woocommerce/tests/php/src/Internal/WooPayments/*
+plugins/woocommerce/tests/woopayments/*
+plugins/woocommerce/woopayments/*

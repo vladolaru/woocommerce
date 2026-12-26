@@ -1,0 +1,142 @@
+The extension's container must find a service under every name of its class. `import` checks that the import tip has this change.
+Only the three files that run in a store: tests, README and changelog can change without breaking the built-in.
+
+diff --git a/src/Container.php b/src/Container.php
+index 461ed4147..6a2cef1f4 100644
+--- a/src/Container.php
++++ b/src/Container.php
+@@ -7,6 +7,7 @@
+ 
+ namespace WCPay;
+ 
++use ReflectionClass;
+ use WCPay\Vendor\Psr\Container\ContainerInterface;
+ use WCPay\Vendor\League\Container\Exception\ContainerException;
+ use WCPay\Internal\DependencyManagement\ExtendedContainer;
+@@ -100,7 +101,7 @@ class Container implements ContainerInterface {
+ 	 */
+ 	public function get( $id ) {
+ 		try {
+-			return $this->container->get( $id );
++			return $this->container->get( $this->get_declared_name( $id ) );
+ 		} catch ( \Throwable $e ) {
+ 			throw new ContainerException( $e->getMessage(), $e->getCode(), $e ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
+ 		}
+@@ -113,7 +114,25 @@ class Container implements ContainerInterface {
+ 	 * @return bool
+ 	 */
+ 	public function has( $id ) {
+-		return $this->container->has( $id );
++		return $this->container->has( $this->get_declared_name( $id ) );
++	}
++
++	/**
++	 * Services are registered under the names their classes are declared with. Translates a class alias to that name.
++	 *
++	 * @param string $id The requested ID.
++	 * @return string
++	 */
++	private function get_declared_name( $id ) {
++		if ( ! class_exists( $id ) ) {
++			return $id;
++		}
++
++		$declared_name = ( new ReflectionClass( $id ) )->getName();
++		$is_alias      = 0 !== strcasecmp( ltrim( $id, '\\' ), $declared_name );
++
++		// WooCommerce has aliases of its own, and its container knows them.
++		return $is_alias && ! $this->container->has( $id ) ? $declared_name : $id;
+ 	}
+ 
+ 	/**
+diff --git a/src/Internal/DependencyManagement/DelegateContainer/LegacyContainer.php b/src/Internal/DependencyManagement/DelegateContainer/LegacyContainer.php
+index d27fc934e..8e09e844b 100644
+--- a/src/Internal/DependencyManagement/DelegateContainer/LegacyContainer.php
++++ b/src/Internal/DependencyManagement/DelegateContainer/LegacyContainer.php
+@@ -18,6 +18,24 @@ use WCPay\Vendor\League\Container\Exception\ContainerException;
+  * `includes` classes to be used as dependencies.
+  */
+ class LegacyContainer implements ContainerInterface {
++	/**
++	 * The method that returns the instance of each class this container serves.
++	 */
++	private const INSTANCE_METHODS = [
++		\WCPay\Core\Mode::class                      => 'get_wcpay_core_mode_instance',
++		\WC_Payment_Gateway_WCPay::class             => 'get_wc_payment_gateway_wcpay_instance',
++		\WCPay\WooPay_Tracker::class                 => 'get_wcpay_woopay_tracker_instance',
++		\WCPay\WC_Payments_Checkout::class           => 'get_wcpay_wc_payments_checkout_instance',
++		\WCPay\Database_Cache::class                 => 'get_wcpay_database_cache_instance',
++		\WC_Payments_Account::class                  => 'get_wc_payments_account_instance',
++		\WC_Payments_API_Client::class               => 'get_wc_payments_api_client_instance',
++		\WC_Payments_Localization_Service::class     => 'get_wc_payments_localization_service_instance',
++		\WC_Payments_Action_Scheduler_Service::class => 'get_wc_payments_action_scheduler_service_instance',
++		\WC_Payments_Fraud_Service::class            => 'get_wc_payments_fraud_service_instance',
++		\WC_Payments_Customer_Service::class         => 'get_wc_payments_customer_service_instance',
++		\WC_Payments_Order_Service::class            => 'get_wc_payments_order_service_instance',
++	];
++
+ 	/**
+ 	 * Finds an entry of the container by its identifier and returns it.
+ 	 *
+@@ -27,9 +45,9 @@ class LegacyContainer implements ContainerInterface {
+ 	 * @throws ContainerException In case the container cannot resolve the identifier.
+ 	 */
+ 	public function get( $id ) {
+-		$method = $this->transform_class_to_method( $id );
++		$method = $this->get_instance_method( $id );
+ 
+-		if ( ! $this->has( $id ) ) {
++		if ( null === $method ) {
+ 			throw new ContainerException( esc_html( sprintf( 'Class (%s) is not being managed by the legacy container', $id ) ) );
+ 		}
+ 
+@@ -44,18 +62,17 @@ class LegacyContainer implements ContainerInterface {
+ 	 * @return bool
+ 	 */
+ 	public function has( $id ) {
+-		$method = $this->transform_class_to_method( $id );
+-		return method_exists( $this, $method );
++		return null !== $this->get_instance_method( $id );
+ 	}
+ 
+ 	/**
+-	 * Transforms the name of an existing class to a method name.
++	 * Finds the method that returns the instance of a class. Class names are case-insensitive.
+ 	 *
+ 	 * @param string $class_name The name of a class from `includes`.
+-	 * @return string            Possibly the name of a private method of this class.
++	 * @return string|null       Name of a private method of this class, or null if the class isn't served.
+ 	 */
+-	private function transform_class_to_method( string $class_name ) {
+-		return 'get_' . str_replace( '\\', '_', strtolower( $class_name ) ) . '_instance';
++	private function get_instance_method( string $class_name ): ?string {
++		return array_change_key_case( self::INSTANCE_METHODS )[ strtolower( $class_name ) ] ?? null;
+ 	}
+ 
+ 	/**
+diff --git a/src/Internal/DependencyManagement/DelegateContainer/WooContainer.php b/src/Internal/DependencyManagement/DelegateContainer/WooContainer.php
+index 730d52d0b..76c5e094b 100644
+--- a/src/Internal/DependencyManagement/DelegateContainer/WooContainer.php
++++ b/src/Internal/DependencyManagement/DelegateContainer/WooContainer.php
+@@ -7,6 +7,8 @@
+ 
+ namespace WCPay\Internal\DependencyManagement\DelegateContainer;
+ 
++use ReflectionClass;
++use WCPay\Container;
+ use WCPay\Vendor\Psr\Container\ContainerInterface;
+ 
+ /**
+@@ -34,6 +36,12 @@ class WooContainer implements ContainerInterface {
+ 	 * @return bool
+ 	 */
+ 	public function has( $id ) {
++		// WooCommerce's container says yes to anything in its namespace, registered or not. Don't ask it about our classes.
++		$own_namespace = ( new ReflectionClass( Container::class ) )->getNamespaceName() . '\\';
++		if ( 0 === stripos( ltrim( $id, '\\' ), $own_namespace ) ) {
++			return false;
++		}
++
+ 		return wc_get_container()->has( $id );
+ 	}
+ }

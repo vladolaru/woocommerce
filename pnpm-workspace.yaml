@@ -146,6 +146,7 @@ packages:
     - 'tools/release-posts'
     - 'tools/storybook'
     - 'tools/monorepo-utils'
+    - 'tools/woopayments-port'
 
 # Dependency resolution (migrated from the `pnpm` field of package.json)
 overrides:

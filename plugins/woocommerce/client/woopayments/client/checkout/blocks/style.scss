@@ -1,0 +1,124 @@
+@import '../style';
+
+.wcpay-payment-element-wrapper {
+	position: relative;
+
+	&.is-apm {
+		min-height: 100px;
+	}
+
+	// Overlay the skeleton on the Stripe mount point until it's ready.
+	> .wcpay-payment-element-skeleton {
+		position: absolute;
+		top: 0;
+		left: 0;
+		right: 0;
+		z-index: 1;
+	}
+}
+
+.wcpay-payment-element-skeleton {
+	opacity: 1;
+	transition: opacity 300ms ease-out;
+	// Only takes up space in normal flow (the editor placeholder), where it
+	// matches the 1rem gap the Stripe fields leave below them at checkout.
+	margin-bottom: 1rem;
+
+	&.is-hidden {
+		opacity: 0;
+		pointer-events: none;
+	}
+}
+
+.wcpay-skeleton-row {
+	display: flex;
+	gap: 12px;
+	margin-top: 12px;
+}
+
+.wcpay-payment-element {
+	margin-bottom: 1rem;
+}
+
+/* stylelint-disable-next-line selector-id-pattern */
+#express-payment-method-woopay {
+	width: 100%;
+}
+
+.wc-block-checkout__payment-method {
+	// Style the WooCommerce Blocks payment method label with icon.
+	// The markup has icon first, then text. We use flexbox with order to
+	// keep text on the left and move icon to the right.
+	// Badge (order 1) stays after text, icon (order 2) goes to the right.
+	.wc-block-components-payment-method-label.wc-block-components-payment-method-label--with-icon {
+		display: flex;
+		align-items: center;
+		width: 100%;
+
+		// Payment method icon - move to the end (right side)
+		.wcpay-payment-method-icon {
+			height: 24px;
+			width: auto;
+			order: 2;
+			margin-left: auto;
+		}
+
+		// Card brand logos - move to the end (right side)
+		.payment-methods--logos {
+			height: 24px;
+			order: 2;
+			margin-left: auto;
+
+			// Gray chip ring on the strip badges (the strokeless artwork would
+			// otherwise let white-bg logos float). Scoped here, not in the shared
+			// PaymentMethodsLogos stylesheet — that also renders the settings
+			// strip and would double the border. box-shadow ring, not a `border`,
+			// so it hugs the baked corners without shifting layout; the inner
+			// div's `overflow: hidden` (truncation) would clip it, so restore it.
+			> div {
+				overflow: visible;
+			}
+
+			> div img {
+				// `cover` fills the box so framed badges don't letterbox (WC
+				// Blocks core forces `contain`) and the SVGs' baked white
+				// background isn't shown as a white line; `width: 38px` matches
+				// the popover. Radius tracks the baked corner (3/64, 3/40).
+				width: 38px;
+				object-fit: cover;
+				box-shadow: 0 0 0 1px rgba( 0, 0, 0, 0.1 );
+				border-radius: 4.6875% / 7.5%;
+			}
+		}
+
+		// Test mode badge - hidden by default, shown when payment method is selected
+		// order: 1 (default) keeps it after the text but before the icon (order: 2)
+		.test-mode.badge {
+			background-color: #fff2d7;
+			border-radius: 4px;
+			padding: 4px 6px;
+			font-size: 12px;
+			font-weight: 400;
+			line-height: 16px;
+			color: #4d3716;
+			margin-left: 8px;
+			display: none;
+			order: 1;
+		}
+	}
+
+	// Show test mode badge when payment method is selected
+	input:checked
+		~ div
+		.wc-block-components-radio-control__label:where( [id^='radio-control-wc-payment-method-options-woocommerce_payments'][id$='__label'] )
+		> .wc-block-components-payment-method-label
+		.test-mode.badge {
+		display: inline-block;
+	}
+}
+
+#remember-me:empty {
+	margin-bottom: 0;
+}
+
+@import '../woopay/style';

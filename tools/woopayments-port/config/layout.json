@@ -1,0 +1,192 @@
+{
+	"keep_folders": [
+		"includes",
+		"src",
+		"client",
+		"tests",
+		"assets",
+		"i18n",
+		"languages",
+		"templates",
+		"lib",
+		"multi-currency"
+	],
+	"keep_files": [
+		"woocommerce-payments.php",
+		"apple-developer-merchantid-domain-association"
+	],
+	"leave_out_names": [
+		"package.json",
+		"package-lock.json",
+		"composer.json",
+		"composer.lock",
+		"pnpm-lock.yaml",
+		"yarn.lock"
+	],
+	"built_folders": [
+		"dist/",
+		"vendor/"
+	],
+	"class_folders": [
+		"includes/",
+		"src/",
+		"lib/"
+	],
+	"about_test_class_folders": "Files whose classes get a new name and place in core's test layout, by a row of the name table. Those under \"keep_test_classes\" keep their names, and only move.",
+	"test_class_folders": [
+		"tests/unit/",
+		"tests/WCPAY_UnitTestCase.php"
+	],
+	"keep_test_classes": [
+		{
+			"path": "tests/unit/helpers/class-wc-helper-deposit-product-manager.php",
+			"reason": "Stands in for a class of WooCommerce Deposits. Code asks for that class by its name."
+		},
+		{
+			"path": "tests/unit/helpers/class-wc-helper-gift-cards.php",
+			"reason": "Stands in for a class of WooCommerce Gift Cards. Code asks for that class by its name."
+		},
+		{
+			"path": "tests/unit/helpers/class-wc-helper-name-your-price.php",
+			"reason": "Stands in for a class of Name Your Price. Code asks for that class by its name."
+		},
+		{
+			"path": "tests/unit/helpers/class-wc-helper-points-and-rewards.php",
+			"reason": "Stands in for a class of WooCommerce Points and Rewards. Code asks for that class by its name."
+		},
+		{
+			"path": "tests/unit/helpers/class-wc-helper-product-add-ons-helper.php",
+			"reason": "Stands in for a class of Product Add-Ons. Code asks for that class by its name."
+		},
+		{
+			"path": "tests/unit/helpers/class-wc-helper-product-add-ons.php",
+			"reason": "Stands in for a class of Product Add-Ons. Code asks for that class by its name."
+		},
+		{
+			"path": "tests/unit/helpers/class-wc-helper-site-currency.php",
+			"reason": "Declares a function in a namespace of the product code, to take the place of WooCommerce's own there."
+		},
+		{
+			"path": "tests/unit/helpers/class-wc-helper-subscription.php",
+			"reason": "Stands in for a class of WooCommerce Subscriptions. Code asks for that class by its name."
+		},
+		{
+			"path": "tests/unit/helpers/class-wc-helper-subscriptions-cart.php",
+			"reason": "Stands in for a class of WooCommerce Subscriptions. Code asks for that class by its name."
+		},
+		{
+			"path": "tests/unit/helpers/class-wc-helper-subscriptions-product.php",
+			"reason": "Stands in for a class of WooCommerce Subscriptions. Code asks for that class by its name."
+		},
+		{
+			"path": "tests/unit/helpers/class-wc-helper-subscriptions-synchroniser.php",
+			"reason": "Stands in for a class of WooCommerce Subscriptions. Code asks for that class by its name."
+		},
+		{
+			"path": "tests/unit/helpers/class-wc-helper-subscriptions.php",
+			"reason": "Stands in for a class of WooCommerce Subscriptions. Code asks for that class by its name."
+		},
+		{
+			"path": "tests/unit/helpers/class-wc-product-subscription.php",
+			"reason": "Stands in for a class of WooCommerce Subscriptions. Code asks for that class by its name."
+		},
+		{
+			"path": "tests/unit/helpers/class-wc-product-variable-subscription.php",
+			"reason": "Stands in for a class of WooCommerce Subscriptions. Code asks for that class by its name."
+		},
+		{
+			"path": "tests/unit/helpers/class-wc-subscriptions-change-payment-gateway.php",
+			"reason": "Stands in for a class of WooCommerce Subscriptions. Code asks for that class by its name."
+		},
+		{
+			"path": "tests/unit/helpers/class-wc-subscriptions-order.php",
+			"reason": "Stands in for a class of WooCommerce Subscriptions. Code asks for that class by its name."
+		},
+		{
+			"path": "tests/unit/helpers/class-wcs-helper-background-repairer.php",
+			"reason": "Stands in for a class of WooCommerce Subscriptions. Code asks for that class by its name."
+		}
+	],
+	"about_moves": "The first row that fits a path counts. The templates have core's own folder, so that a theme's copy keeps working and System Status lists them. client/ has a folder of its own inside the client's package: the extension's history had a client/multi-currency/ too, and two files cannot share one place. The stand-ins for other plugins' classes are not below tests/php/src/, because core's autoloader for development finds every class there, and then `class_exists( 'WC_Subscriptions' )` is true on a developer's store.",
+	"moves": [
+		{
+			"from": "templates/",
+			"to": "plugins/woocommerce/templates/"
+		},
+		{
+			"from": "includes/multi-currency/client/",
+			"to": "plugins/woocommerce/client/woopayments/multi-currency/"
+		},
+		{
+			"from": "includes/",
+			"to": "plugins/woocommerce/includes/woopayments/"
+		},
+		{
+			"from": "src/",
+			"to": "plugins/woocommerce/includes/woopayments/src/"
+		},
+		{
+			"from": "client/",
+			"to": "plugins/woocommerce/client/woopayments/client/"
+		},
+		{
+			"from": "tests/js/",
+			"to": "plugins/woocommerce/client/woopayments/tests/js/"
+		},
+		{
+			"from": "tests/unit/helpers/",
+			"to": "plugins/woocommerce/tests/php/helpers/WooPayments/Stubs/"
+		},
+		{
+			"from": "tests/unit/fixtures/",
+			"to": "plugins/woocommerce/tests/php/src/Internal/WooPayments/fixtures/unit/"
+		},
+		{
+			"from": "tests/unit/test-data/",
+			"to": "plugins/woocommerce/tests/php/src/Internal/WooPayments/fixtures/test-data/"
+		},
+		{
+			"from": "tests/unit/",
+			"to": "plugins/woocommerce/tests/php/src/Internal/WooPayments/"
+		},
+		{
+			"from": "tests/fixtures/child-processes/",
+			"to": "plugins/woocommerce/tests/php/helpers/WooPayments/child-processes/"
+		},
+		{
+			"from": "tests/fixtures/",
+			"to": "plugins/woocommerce/tests/php/src/Internal/WooPayments/fixtures/"
+		},
+		{
+			"from": "tests/",
+			"to": "plugins/woocommerce/tests/woopayments/"
+		},
+		{
+			"from": "",
+			"to": "plugins/woocommerce/woopayments/"
+		}
+	],
+	"about_open": "Places that are not settled. Ports look for files where the import put them, so the real import stops while there is a row here. An import for practice does not.",
+	"open": [
+		{
+			"what": "assets/",
+			"state": "The client is a package at plugins/woocommerce/client/woopayments/, and its build copies the images from there. The rows above leave assets/ at plugins/woocommerce/woopayments/assets/. With all of assets/ in the package, no path in the code breaks. With only the images in it, 72 paths in the stylesheets of assets/css/ lead to nothing. Either way, commits from before the class AssetLocator have about 75 places that count the address of such a file from the main file. Each place needs a row under \"paths\" in config/exceptions.json. Where the folder is now, nothing of this is needed.",
+			"settled_by": "A row under \"moves\" for all of assets/ or for the images alone, or the choice to leave the folder where it is."
+		}
+	],
+	"about_removed_from_core": "A path that core does not get, although its folder comes in: { \"path\": ..., \"reason\": ... }. A path that ends in a slash is a folder. If it is not settled whether core gets a path, say so in a row under \"open\" too. No code about subscriptions belongs here: what the extension has at the import tip supports the plugin WooCommerce Subscriptions, and core carries it.",
+	"removed_from_core": [
+		{
+			"path": "templates/plugins-page/plugins-page-wrapper.php",
+			"reason": "The extension shows it on the Plugins page when someone deactivates the extension. Nobody can do that to the built-in."
+		},
+		{
+			"path": "tests/WP_UnitTestCase.php",
+			"reason": "Only tells an editor what the class looks like. Nothing loads it, and core has the real one."
+		},
+		{
+			"path": "tests/unit/dev/",
+			"reason": "Tests the extension's folder dev/, which core does not carry."
+		}
+	]
+}

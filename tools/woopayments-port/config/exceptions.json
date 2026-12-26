@@ -1,0 +1,457 @@
+{
+	"code_in_class_files": [
+		{
+			"file": "includes/emails/class-wc-payments-email-ipp-receipt.php",
+			"line": "$email = new WC_Payments_Email_IPP_Receipt();",
+			"reason": "WooCommerce email files return an object. WC_Payments::add_ipp_emails() includes this file for that object, so the include stays."
+		},
+		{
+			"file": "includes/emails/class-wc-payments-email-ipp-receipt.php",
+			"line": "$email->init_hooks();",
+			"reason": "Same file: it adds the hooks of the object that it returns."
+		},
+		{
+			"file": "includes/emails/class-wc-payments-email-ipp-receipt.php",
+			"line": "return $email;",
+			"reason": "Same file: it returns the object to the include."
+		},
+		{
+			"file": "includes/emails/class-wc-payments-email-post-kyc-activation.php",
+			"line": "return new WC_Payments_Email_Post_Kyc_Activation();",
+			"reason": "Same pattern: WC_Payments includes this file for the object. Only the oldest commits of the import have this file."
+		}
+	],
+	"includes": [
+		{
+			"file": "includes/admin/class-wc-payments-admin.php",
+			"line": "$locale_info = include $path;",
+			"reason": "A data file: i18n/locale-info.php."
+		},
+		{
+			"file": "includes/class-wc-payments-localization-service.php",
+			"line": "$this->locale_info = include $locale_info_path;",
+			"reason": "A data file: i18n/locale-info.php, from WooCommerce or the extension."
+		},
+		{
+			"file": "includes/class-wc-payments.php",
+			"line": "$script_asset                 = file_exists( $script_asset_path ) ? require $script_asset_path : [ 'dependencies' => [] ]; // nosemgrep: audit.php.lang.security.file.inclusion-arg -- server generated path is used.",
+			"reason": "A built data file: dist/*.asset.php."
+		},
+		{
+			"file": "includes/multi-currency/MultiCurrency.php",
+			"line": "$script_asset      = file_exists( $script_asset_path ) ? require $script_asset_path : [ 'dependencies' => [] ]; // nosemgrep: audit.php.lang.security.file.inclusion-arg -- server generated path is used.",
+			"reason": "A built data file: dist/*.asset.php."
+		},
+		{
+			"file": "includes/payment-methods/Configs/Utils/PaymentMethodUtils.php",
+			"line": "$locale_info = include WC()->plugin_path() . '/i18n/locale-info.php';",
+			"reason": "A data file of WooCommerce."
+		},
+		{
+			"file": "woocommerce-payments.php",
+			"line": "require_once $wcs_core_path . 'includes/class-wc-subscriptions-core-plugin.php';",
+			"reason": "The bundled Subscriptions library or a copy of it elsewhere, not a file of the extension."
+		},
+		{
+			"file": "src/Internal/Service/SettingsScreenService.php",
+			"line": "$asset = require $asset_path; // nosemgrep: audit.php.lang.security.file.inclusion-arg -- server generated path is used.",
+			"reason": "A built data file: dist/settings-screen-modules/*.asset.php."
+		}
+	],
+	"paths": [
+		{
+			"file": "src/Internal/PluginManagement/AssetLocator.php",
+			"line": "return plugins_url( $file, WCPAY_PLUGIN_FILE );",
+			"reason": "The one place that decides the address of scripts, styles and images. A person changes this line in core after the import: docs/after-the-import-assets.patch."
+		},
+		{
+			"file": "src/Internal/PluginManagement/AssetLocator.php",
+			"line": "return WCPAY_ABSPATH . $file;",
+			"reason": "The same for the path on disk, changed by the same patch."
+		},
+		{
+			"file": "includes/notes/class-wc-payments-notes-stripe-billing-deprecation.php",
+			"line": "if ( version_compare( WC_Payments::get_file_version( WCPAY_PLUGIN_FILE ), '10.2.99', '>' ) ) {",
+			"reason": "This asks for the version, not for a file. Only commits that still have the bundled subscriptions engine have this file."
+		},
+		{
+			"file": "includes/subscriptions/class-wc-payments-subscriptions-admin-notices.php",
+			"line": "return WC_Payments::get_file_version( WCPAY_PLUGIN_FILE );",
+			"reason": "This asks for the version, not for a file."
+		},
+		{
+			"file": "tests/unit/multi-currency/test-class-frontend-prices.php",
+			"line": "$this->assertStringContainsString( 'Error in ' . __FILE__ . ':', $logged_message );",
+			"reason": "The log message has the path of this same file, wherever it is."
+		},
+		{
+			"file": "includes/class-wc-payments.php",
+			"line": "if ( defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG && file_exists( WCPAY_ABSPATH . $file ) ) {",
+			"reason": "Only commits from before the class AssetLocator. get_file_version() takes paths of built and asset files, counted from the root folder."
+		},
+		{
+			"file": "includes/class-wc-payments.php",
+			"line": "return (string) filemtime( WCPAY_ABSPATH . trim( $file, '/' ) );",
+			"reason": "Only commits from before the class AssetLocator. Same method."
+		},
+		{
+			"file": "includes/class-wc-payments.php",
+			"line": "$script_asset_path            = WCPAY_ABSPATH . $script . '.asset.php';",
+			"reason": "Only commits from before the class AssetLocator. Built files in dist/, counted from the root folder."
+		},
+		{
+			"file": "includes/class-wc-payments.php",
+			"line": "$script_src_url               = plugins_url( $script_file, WCPAY_PLUGIN_FILE );",
+			"reason": "Only commits from before the class AssetLocator. register_script_with_dependencies() gets names of built files in dist/, counted from the root folder. Every caller passes a name that starts with 'dist/'."
+		},
+		{
+			"file": "includes/multi-currency/MultiCurrency.php",
+			"line": "$script_src_url    = plugins_url( $script_file, $this->settings_service->get_plugin_file_path() );",
+			"reason": "Only commits from before the class AssetLocator. The same method of the multi-currency module, also for built files in dist/."
+		},
+		{
+			"file": "includes/subscriptions/class-wc-payments-subscriptions-plugin-notice-manager.php",
+			"line": "plugins_url( 'includes/subscriptions/assets/js/plugin-page.js', WCPAY_PLUGIN_FILE ),",
+			"reason": "The file moves with the rest of includes/, and this address does not follow it. With the class AssetLocator the extension does not have this line any more.",
+			"in_core": "wrong"
+		},
+		{
+			"file": "includes/subscriptions/class-wc-payments-subscriptions-plugin-notice-manager.php",
+			"line": "plugins_url( 'includes/subscriptions/assets/css/plugin-page.css', WCPAY_PLUGIN_FILE ),",
+			"reason": "Same script, its stylesheet.",
+			"in_core": "wrong"
+		},
+		{
+			"file": "tests/unit/bootstrap.php",
+			"line": "require_once __DIR__ . '/../../dev/phpstan-abilities-stubs.php';",
+			"reason": "Core does not carry dev/, and this whole file cannot run in core. Core's own test bootstrap must do what it does; see \"After the import\" in the README.",
+			"in_core": "repair"
+		},
+		{
+			"file": "tests/unit/bootstrap.php",
+			"line": "$_plugin_dir = __DIR__ . '/../../';",
+			"reason": "The same file, the same work.",
+			"in_core": "repair"
+		},
+		{
+			"file": "tests/unit/dev/test-class-wcpay-playground-demo-http.php",
+			"line": "require_once dirname( __DIR__, 3 ) . self::PREVIEW_DIR . '/class-wcpay-playground-demo-http.php';",
+			"reason": "Core does not carry this test: see \"removed_from_core\" in config/layout.json."
+		},
+		{
+			"file": "tests/unit/dev/test-class-wcpay-playground-demo-http.php",
+			"line": "$shipped_dir = dirname( __DIR__, 3 ) . self::PREVIEW_DIR . '/fixtures';",
+			"reason": "Core does not carry this test: see \"removed_from_core\" in config/layout.json."
+		},
+		{
+			"file": "tests/unit/subscriptions/test-class-wc-payments-subscriptions-core-payment-guard.php",
+			"line": "untrailingslashit( WCPAY_ABSPATH ),",
+			"reason": "Only commits that still have the bundled subscriptions engine have this test."
+		},
+		{
+			"file": "tests/unit/test-class-wc-payment-gateway-wcpay-subscriptions.php",
+			"line": "dirname( __DIR__, 2 ),",
+			"reason": "It means the root folder of the extension. A second PHP process loads `vendor/autoload.php` from there. In core that is the folder plugins/woocommerce.",
+			"in_core": "repair"
+		},
+		{
+			"file": "includes/admin/class-wc-payments-admin.php",
+			"line": "'plugins-page/plugins-page-wrapper.php',",
+			"reason": "Core does not carry this template (see removed_from_core in layout.json), and WooCommerce reports a missing one. The survey on the Plugins page belongs to the extension alone, so this call must leave the carried code.",
+			"in_core": "wrong"
+		},
+		{
+			"file": "includes/admin/class-wc-payments-admin.php",
+			"line": "$path = WC()->plugin_path() . '/i18n/locale-info.php';",
+			"reason": "WooCommerce's own file with that name, not the extension's."
+		},
+		{
+			"file": "includes/class-wc-payments-localization-service.php",
+			"line": "$locale_info_path = WC()->plugin_path() . '/i18n/locale-info.php';",
+			"reason": "WooCommerce's own file with that name, not the extension's."
+		},
+		{
+			"file": "includes/class-wc-payments-localization-service.php",
+			"line": "if ( ! file_exists( WC()->plugin_path() . '/i18n/currency-info.php' ) ) {",
+			"reason": "WooCommerce's own file with that name, not the extension's."
+		},
+		{
+			"file": "includes/payment-methods/Configs/Utils/PaymentMethodUtils.php",
+			"line": "$locale_info = include WC()->plugin_path() . '/i18n/locale-info.php';",
+			"reason": "WooCommerce's own file with that name, not the extension's."
+		},
+		{
+			"file": "tests/WCPAY_UnitTestCase.php",
+			"line": "if ( dirname( (string) $class->getFileName() ) === __DIR__ . '/unit/helpers' ) {",
+			"reason": "Write `dirname( __DIR__, 3 ) . '/helpers/WooPayments/Stubs'`. The helpers go to two folders, and this means the one with the stand-ins for other plugins.",
+			"in_core": "repair"
+		},
+		{
+			"file": "src/Internal/Service/SettingsScreenService.php",
+			"line": "$asset_path = WCPAY_ABSPATH . $path . '.asset.php';",
+			"reason": "Only commits from before the class AssetLocator. The path comes from FIELDS_MODULE or SUBPAGE_MODULES in the same class. Each of those begins with dist/."
+		},
+		{
+			"file": "src/Internal/Service/SettingsScreenService.php",
+			"line": "wp_register_script_module( $id, plugins_url( $path . '.js', WCPAY_PLUGIN_FILE ), $asset['module_dependencies'], $asset['version'] );",
+			"reason": "Only commits from before the class AssetLocator. The same path."
+		}
+	],
+	"class_names": [
+		{
+			"file": "src/Internal/Service/OrderService.php",
+			"line": "private const SUBSCRIPTION_SERVICE_CLASS = 'WC_Payments_Subscription_Service';",
+			"reason": "The class only gives it to class_exists() and to a static call."
+		},
+		{
+			"file": "tests/unit/admin/attach-rate/test-class-wc-payments-admin-notices.php",
+			"line": "$this->assertSame( [ 'WC_Payments_One_And_Done_Notice' ], array_map( 'get_class', $notices ) );",
+			"reason": "Compared with get_class(), which gives the new name."
+		},
+		{
+			"file": "tests/unit/admin/attach-rate/test-class-wc-payments-admin-notices.php",
+			"line": "$this->assertSame( [ 'WC_Payments_One_And_Done_Notice' ], array_map( 'get_class', $inventory->getValue( $this->make_coordinator() ) ) );",
+			"reason": "Compared with get_class(), which gives the new name."
+		}
+	],
+	"plain_texts": [
+		{
+			"file": "includes/compat/subscriptions/class-wc-payments-email-failed-renewal-authentication.php",
+			"line": "$rule_array['email_template_admin'] = 'WC_Payments_Email_Failed_Authentication_Retry';",
+			"reason": "WooCommerce Subscriptions stores this value in the database with each retry, asks class_exists() for it, and links to the email's settings with it. The settings know the email by its old name, and the old name also works as a class."
+		},
+		{
+			"file": "tests/unit/src/Internal/Proxy/LegacyProxyTest.php",
+			"line": "$result = $this->sut->call_function( __NAMESPACE__ . '\\\\wcpay_proxy_test', $this->mock_object, $param );",
+			"reason": "The function is declared in the same file, so it moves to the new namespace together with this line."
+		},
+		{
+			"file": "includes/class-wc-payments-onboarding-service.php",
+			"line": "wc_deprecated_argument( __CLASS__ . '::' . __METHOD__, '10.5.0', 'Force-refresh argument is deprecated.' );",
+			"reason": "A message for developers. It names the class that runs."
+		},
+		{
+			"file": "includes/constants/class-base-constant.php",
+			"line": "} elseif ( ! defined( static::class . \"::$value\" ) ) {",
+			"reason": "It asks for a constant of the class that runs, which is the new class."
+		}
+	],
+	"hook_callbacks": [
+		{
+			"file": "tests/unit/woopay/test-class-woopay-session.php",
+			"line": "$woopay_filter = [ WooPay_Session::class, 'determine_current_user_for_woopay' ];",
+			"reason": "The next lines give it to remove_filter() and add_filter(), and it must equal the callback that WooPay_Session adds."
+		}
+	],
+	"missing_names": [],
+	"text_domains": [
+		{
+			"file": "client/reports/date-filter/dataviews-date-range-preset-portal.tsx",
+			"line": "const customDatePresetLabel = __( 'Custom' );",
+			"reason": "It looks for the label that the DataViews package translates, so it asks for WordPress's own text."
+		},
+		{
+			"file": "includes/class-wc-payments.php",
+			"line": "wcpay_get_container()->get( \\WCPay\\Internal\\PluginManagement\\TranslationsLoader::class )->init_hooks();",
+			"reason": "Take this line out. The texts are translated with WooCommerce's own, so core must not ask for the extension's language packs.",
+			"in_core": "repair"
+		},
+		{
+			"file": "tests/unit/test-class-wc-payment-gateway-wcpay.php",
+			"line": "return 'woocommerce-payments' === $domain && 'Manual capture' === $text ? 'Captura manual' : $translation;",
+			"reason": "This compares the text domain, which is `woocommerce` now.",
+			"in_core": "repair"
+		},
+		{
+			"file": "tests/unit/test-class-wc-payment-gateway-wcpay.php",
+			"line": "if ( 'woocommerce-payments' === $domain && 'By placing this order, you agree to our [terms] and understand our [privacy_policy].' === $text ) {",
+			"reason": "The same.",
+			"in_core": "repair"
+		},
+		{
+			"file": "tests/unit/test-class-wc-payment-gateway-wcpay.php",
+			"line": "$this->assertNotContains( 'woocommerce-payments', $domains );",
+			"reason": "The same. It passes as it is, and then tests nothing.",
+			"in_core": "repair"
+		},
+		{
+			"file": "tests/unit/test-class-wc-payments.php",
+			"line": "$this->assertSame( 'woocommerce-payments', wp_scripts()->registered[ $handle ]->textdomain );",
+			"reason": "The same.",
+			"in_core": "repair"
+		},
+		{
+			"file": "tests/unit/multi-currency/test-class-multi-currency.php",
+			"line": "$this->assertSame( 'woocommerce-payments', wp_scripts()->registered['wcpay-test-multi-currency']->textdomain );",
+			"reason": "The same.",
+			"in_core": "repair"
+		}
+	],
+	"test_code": [
+		{
+			"file": "tests/unit/test-class-woopay-tracker.php",
+			"line": "private $cache;",
+			"reason": "Give this property another name, for example `real_cache`, here and where the file uses it. Core's test base has a static property `cache`, and PHP refuses both.",
+			"in_core": "repair"
+		},
+		{
+			"file": "tests/unit/woopay/test-class-woopay-order-status-sync.php",
+			"line": "private $cache;",
+			"reason": "Give this property another name, for example `real_cache`, here and where the file uses it. Core's test base has a static property `cache`, and PHP refuses both.",
+			"in_core": "repair"
+		},
+		{
+			"file": "tests/unit/test-class-wc-payments.php",
+			"line": "'wp-i18n in the asset manifest' => [ 'tests/unit/fixtures/script-assets/i18n-script', [] ],",
+			"reason": "Write 'tests/php/src/Internal/WooPayments/fixtures/unit/script-assets/...' and let core's AssetLocator find it. The tool does not change names that AssetLocator gets.",
+			"in_core": "repair"
+		},
+		{
+			"file": "tests/unit/test-class-wc-payments.php",
+			"line": "'wp-i18n passed by the caller'  => [ 'tests/unit/fixtures/script-assets/no-manifest-script', [ 'wp-i18n' ] ],",
+			"reason": "The same.",
+			"in_core": "repair"
+		},
+		{
+			"file": "tests/unit/test-class-wc-payments.php",
+			"line": "WC_Payments::register_script_with_dependencies( $handle, 'tests/unit/fixtures/script-assets/no-manifest-script', [ 'jquery' ] );",
+			"reason": "The same, in two tests.",
+			"in_core": "repair"
+		},
+		{
+			"file": "tests/unit/test-class-wc-payments.php",
+			"line": "WC_Payments::register_script_with_dependencies( $handle, 'tests/unit/fixtures/script-assets/i18n-script' );",
+			"reason": "The same.",
+			"in_core": "repair"
+		},
+		{
+			"file": "tests/unit/multi-currency/test-class-multi-currency.php",
+			"line": "$this->multi_currency->register_script_with_dependencies( $handle, 'tests/unit/fixtures/script-assets/no-manifest-script' );",
+			"reason": "The same.",
+			"in_core": "repair"
+		},
+		{
+			"file": "client/payment-details/timeline/__tests__/captured-event-strings.test.js",
+			"line": "'tests/fixtures/captured-payments'",
+			"reason": "These files are with the PHP tests, in plugins/woocommerce/tests/php/src/Internal/WooPayments/fixtures/captured-payments/. The tool cannot follow a path that a script puts together from parts.",
+			"in_core": "repair"
+		},
+		{
+			"file": "tests/unit/test-class-compatibility-service.php",
+			"line": "'woopayments_version'    => WCPAY_VERSION_NUMBER,",
+			"reason": "Write `\\WC_Payments::get_code_version()`, with the new name of the class in core. Core reports WooCommerce's version, and the code sends its own. In the extension both are the same.",
+			"in_core": "wrong"
+		},
+		{
+			"file": "tests/unit/wc-payment-api/test-class-wc-payments-api-client.php",
+			"line": "'woopayments_version'    => WCPAY_VERSION_NUMBER,",
+			"reason": "The same version.",
+			"in_core": "wrong"
+		},
+		{
+			"file": "tests/unit/test-class-experimental-abtest.php",
+			"line": "'WooPayments/' . WCPAY_VERSION_NUMBER,",
+			"reason": "The same version.",
+			"in_core": "wrong"
+		},
+		{
+			"file": "tests/unit/migrations/test-class-retire-post-kyc-activation-emails.php",
+			"line": "$this->assertSame( WCPAY_VERSION_NUMBER, get_option( 'woocommerce_woocommerce_payments_version' ) );",
+			"reason": "The same version.",
+			"in_core": "wrong"
+		},
+		{
+			"file": "tests/unit/src/Internal/Service/OrderServiceTest.php",
+			"line": "'client_version'       => WCPAY_VERSION_NUMBER,",
+			"reason": "The same version.",
+			"in_core": "wrong"
+		},
+		{
+			"file": "tests/unit/woopay/test-class-woopay-session.php",
+			"line": "$this->assertSame( WCPAY_VERSION_NUMBER, $request['wcpay_version'] );",
+			"reason": "The same version.",
+			"in_core": "wrong"
+		},
+		{
+			"file": "tests/unit/multi-currency/test-class-utils.php",
+			"line": "$this->assertTrue( $this->utils->is_call_in_backtrace( [ 'WCPay_Multi_Currency_Utils_Tests->test_is_call_in_backtrace_return_true' ] ) );",
+			"reason": "Write `self::class . '->test_is_call_in_backtrace_return_true'`. The old name of this class is inside a longer text, where the rules do not look.",
+			"in_core": "wrong"
+		},
+		{
+			"file": "tests/unit/test-class-wc-payments-payment-method-messaging-element.php",
+			"line": "$this->assertStringEndsWith( '/dist/bnpl-site-messaging.js', wp_scripts()->registered['WCPAY_BNPL_SITE_MESSAGING']->src );",
+			"reason": "Ask `AssetLocator::get_url()` for the address. In core it does not have /dist/ in it.",
+			"in_core": "wrong"
+		},
+		{
+			"file": "tests/unit/test-class-wc-payments-payment-method-messaging-element.php",
+			"line": "$this->assertStringEndsWith( '/dist/bnpl-site-messaging.css', wp_styles()->registered['wcpay-bnpl-site-messaging']->src );",
+			"reason": "The same for the stylesheet.",
+			"in_core": "wrong"
+		},
+		{
+			"file": "tests/unit/test-class-wc-payments.php",
+			"line": "$this->assertStringEndsWith( '/dist/bnpl-cart-block.js', wp_scripts()->registered['WCPAY_BNPL_CART_BLOCK']->src );",
+			"reason": "Ask `AssetLocator::get_url()` for the address. In core it does not have /dist/ in it.",
+			"in_core": "wrong"
+		},
+		{
+			"file": "tests/unit/test-class-wc-payments.php",
+			"line": "$this->assertStringEndsWith( '/dist/cart-block.css', wp_styles()->registered['WCPAY_CART_BLOCK']->src );",
+			"reason": "The same for the stylesheet.",
+			"in_core": "wrong"
+		},
+		{
+			"file": "tests/unit/src/Internal/PluginManagement/TranslationsLoaderTest.php",
+			"line": "$this->response_body = wp_json_encode( [ 'data' => [ 'woocommerce-payments' => [ 'x' ] ] ] );",
+			"reason": "The class reads the text domain from the main file, which is WooCommerce's in core. Write `woocommerce`.",
+			"in_core": "repair"
+		},
+		{
+			"file": "tests/unit/src/Internal/Service/KlarnaAutoEnablementServiceTest.php",
+			"line": "$this->markTestSkipped( 'WooCommerce sends this email as a WooCommerce email from 10.7.' );",
+			"reason": "Call `$this->enable_transactional_emails();` after this condition. Core's test bootstrap turns emails off.",
+			"in_core": "repair"
+		},
+		{
+			"file": "tests/WCPAY_UnitTestCase.php",
+			"line": "class WCPAY_UnitTestCase extends WP_UnitTestCase {",
+			"reason": "Make this class abstract. It has no tests, and in core PHPUnit warns about that.",
+			"in_core": "wrong"
+		}
+	],
+	"removable_conditions": [
+		{
+			"condition": "is_admin()",
+			"reason": "A WordPress function that takes no arguments and only reads: it changes nothing and runs no hook. So nothing is lost when it is not called."
+		}
+	],
+	"leftover_comments": [
+		{
+			"file": "includes/class-wc-payments.php",
+			"line": "// Include core exceptions.",
+			"reason": "It headed 5 includes of class files, which all go. Nothing else is under it."
+		},
+		{
+			"file": "includes/class-wc-payments.php",
+			"line": "// Include core requests.",
+			"reason": "It headed 44 includes of class files, which all go. Nothing else is under it."
+		},
+		{
+			"file": "includes/class-wc-payments.php",
+			"line": "// Always load tracker to avoid class not found errors.",
+			"reason": "It headed the include of includes/admin/tracks/class-tracker.php, which goes. The class loads by itself now, which is what the comment asked for."
+		},
+		{
+			"file": "includes/class-wc-payments.php",
+			"line": "// Load woopay tracking.",
+			"reason": "It headed the include of includes/class-woopay-tracker.php, which goes. Nothing else is under it."
+		},
+		{
+			"file": "includes/subscriptions/class-wc-payments-subscriptions.php",
+			"line": "// Load Services.",
+			"reason": "It headed 9 includes of class files, which all go. The code below has its own comment."
+		}
+	]
+}

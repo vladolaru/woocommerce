@@ -1,0 +1,11 @@
+{
+	"root": "Automattic\\WooCommerce\\Internal\\WooPayments",
+	"source": "The synthetic extension of the tests.",
+	"classes": {
+		"WCPay\\Exceptions\\API_Exception": { "name": "Exceptions\\ApiException", "file": "includes/exceptions/class-api-exception.php", "how": "rules", "approved": true },
+		"WC_Payments": { "name": "WooPayments", "file": "includes/class-wc-payments.php", "how": "by hand", "why": "It is the main class.", "approved": true },
+		"WC_Payments_Account": { "name": "Account", "file": "includes/class-wc-payments-account.php", "how": "rules", "approved": true },
+		"WC_Payments_Account_Test": { "name": "\\Automattic\\WooCommerce\\Tests\\Internal\\WooPayments\\AccountTest", "file": "tests/unit/test-class-wc-payments-account.php", "how": "rules" },
+		"WC_Payments_Retired": { "name": "Retired\\Retired", "file": "includes/retired/class-wc-payments-retired.php", "how": "rules", "approved": true }
+	}
+}

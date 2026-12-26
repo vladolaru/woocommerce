@@ -35,6 +35,10 @@ export default [
 		'client/legacy/**',
 		'includes/gateways/**',
 		'admin-screens/**',
+		// Imported from the WooPayments extension, and not in core's code style.
+		'client/woopayments/**',
+		'includes/woopayments/**',
+		'tests/woopayments/**',
 	] ),
 	/*
 	 * The eslintrc this replaces declared neither `extends` nor `root`: it
