@@ -1,0 +1,4 @@
+{
+	"path": "includes/class-wc-payments-account.php",
+	"shows": "The class that a comment is about, and the methods that a hook calls. WooCommerce's own stay."
+}

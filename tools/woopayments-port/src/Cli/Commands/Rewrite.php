@@ -21,7 +21,7 @@ final class Rewrite implements Command {
 
 	public const USAGE = 'rewrite [<extension commit>...] [options]';
 
-	public const SUMMARY = 'Rewrites the whole extension at one or more commits, or at the newest one, and prints the resulting git tree of each. It also lists what will not work in core: broken paths outside PHP, old class names in heredocs, and addresses in tests that no rule converts.';
+	public const SUMMARY = 'Rewrites the whole extension at one or more commits, or at the newest one, and prints the resulting git tree of each. It also lists what will not work in core: broken paths outside PHP, old class names in heredocs and in doc tags that no rule reads, and addresses in tests that no rule converts.';
 
 	public const OPTIONS = array(
 		'export=' => 'Also write the files to this new folder, to look at them (one commit only).',

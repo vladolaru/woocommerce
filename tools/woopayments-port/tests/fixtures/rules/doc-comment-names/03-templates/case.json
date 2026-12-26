@@ -1,0 +1,5 @@
+{
+	"path": "includes/exceptions/class-collector.php",
+	"shows": "What a template must be, and what it is by default. The text behind that stays.",
+	"names": { "WCPay\\Exceptions\\Collector": "Exceptions\\Collector" }
+}

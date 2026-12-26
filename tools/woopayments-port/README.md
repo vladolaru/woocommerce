@@ -47,7 +47,7 @@ What the conversion does:
 - It **keeps** the original author, date and message. References in messages change, because GitHub would close core's own issue 123 for a `Fixes #123` and leave a mark on the extension's issues at every push. Links to `redirect.github.com` do neither.
 - It **writes the changelog entry.** Until a release has the built-in, that entry is only a comment.
 - It **stops** at code it has no rule for, and at code that uses something of the extension that core does not carry. It never guesses.
-- It **corrects only PHP** otherwise. It lists the paths in scripts and stylesheets that no longer lead to the same file, the heredocs in PHP that hold an old class name, and the addresses in PHP tests that no rule converts. People repair those in core.
+- It **corrects only PHP** otherwise. It lists the paths in scripts and stylesheets that no longer lead to the same file, the heredocs and unknown doc tags in PHP that hold an old class name, and the addresses in PHP tests that no rule converts. People repair those in core.
 - It **does not** judge, reformat or improve code. It does not know what a change means.
 
 **This tool converts text. It cannot show that the result works.** Loading the code in a store and passing its tests there is a separate step, before anything is merged.
@@ -197,10 +197,11 @@ What it does not tell:
 
 A name row that an *earlier* commit changed is part of what the port was made on. `verify` still shows the name that each new class got.
 
-For **the import**, `verify` makes the import again. "Identical to the tool's output" on the merge of the import means: every commit of the import is what the tool makes, with its message, author and date; the merge had no conflict and adds nothing; and nothing stops the real import. The import works in a private folder, `~/.cache/woopayments-port` or the one in `WOOPAYMENTS_PORT_WORKSHOP`. You can delete it at any time. `doctor`, `port`, `list` and `verify` on a port do not use it.
+For **the import**, `verify` makes the import again. "Identical to the tool's output" on the merge of the import means: every commit of the import is what the tool makes, with its message, author and date; the merge had no conflict and adds nothing; and nothing stops the real import. The first check after an update of the tool converts everything again, about 20 minutes. After that it takes seconds. The import works in a private folder, `~/.cache/woopayments-port` or the one in `WOOPAYMENTS_PORT_WORKSHOP`. You can delete it at any time. `doctor`, `port`, `list` and `verify` on a port do not use it.
 
 ## Known limits
 
+- **Comments keep old class names in free text,** such as "Instance of WC_Payments_Account." The rules change only names behind a doc tag that they know, and only up to the end of the tag's line. An old name behind any other tag is on the list for a person. Tags that hold free text, such as `@todo`, do not count.
 - `list` decides by the files that a change touches. When the rules leave nothing of a change, `port` says that there is nothing to port, and `list` goes on naming it. `port` prints the command that records it.
 - Your git settings count when git merges. With unusual ones, `verify` can list a merged file as one to read.
 - Git can take a new class for a renamed old one when the two look alike, and carry core's change from the old file into the new one. `verify` lists both files.
@@ -219,7 +220,7 @@ This path ends with you knowing what the tool does and why you can rely on it. T
    tools/woopayments-port/bin/woopayments-port explain includes/class-wc-payments-account.php dd56d4ab8b1084ee117e848e60df5ec3ffbb5177
    ```
 
-5. **Get the known result** (seconds). Version 2.0.0 prints tree `0ce1dd594fa1a915dbdac8865045ed409d0556d7` here, on any machine. `doctor` checks this too:
+5. **Get the known result** (seconds). Version 2.0.0 prints tree `b95fd78726308780f96b3166b0e35053755a5436` here, on any machine. `doctor` checks this too:
 
    ```sh
    tools/woopayments-port/bin/woopayments-port rewrite 85da8d411fec6de155043890bb5ea6bed3945e1c
@@ -294,11 +295,16 @@ Both patches count on `WCPAY_ABSPATH` being the folder `plugins/woocommerce/woop
 
 ## What the import pull request needs besides the tool's output
 
-The tool decides none of this. These are decisions for core's maintainers, and they belong **in the pull request of the import**, in commits after the merge that brings it in. A day later is too late: without the first one, most of core's own tests stop running, for everybody. `import` prints the same list at its end.
+The tool decides none of this. These are decisions for core's maintainers, and they belong **in the pull request of the import**, in commits after the merge that brings it in. A day later is too late: without the first one, most of core's own tests stop running, for everybody. `import` prints the same list at its end. In a rehearsal, CI did not show the last three, so run those checks by hand too.
 
 - **PHPUnit:** keep the carried PHP tests, `plugins/woocommerce/tests/php/src/Internal/WooPayments`, out of core's suites in `phpunit.xml` until they have a start-up of their own, or bring that start-up in the same pull request: otherwise the first of them that reads `WCPAY_ABSPATH` ends the process, and core's own PHPUnit jobs fail for every later pull request.
 - **PHPStan, PHPCS and ESLint:** decide how each one treats the carried folders, because all three fail on them; PHPStan then fails for every later pull request that changes PHP, and whoever edits a carried PHP file gets its old errors.
 - **`.gitignore`:** make an exception for `plugins/woocommerce/src/Internal/WooPayments/Vendor/`, because on a Mac core's rule `vendor/` hides new files there.
+- **New functions:** decide whether `plugins/woocommerce/bin/check-new-functions.php` skips `plugins/woocommerce/includes/woopayments/`, because core allows no new global functions and this check finds the carried ones.
+- **Email templates:** decide how PHPCS treats the carried templates with `ipp-receipt` in their names, because they lie among core's own in `plugins/woocommerce/templates/emails/` and it finds errors in them.
+- **Markdown:** decide whether Markdown lint skips the carried folders, because it finds mistakes in most of their Markdown files.
+
+Measured in a rehearsal: the carried PHP code passes its own rules inside core (the extension's PHPCS ruleset, adapted for the conversion, finds nothing, and PHPStan at the extension's level finds nothing beyond a baseline of its own), so leaving it out of core's rules need not mean leaving it unchecked.
 
 ## After the import
 

@@ -6,7 +6,7 @@ Moves changes of the WooPayments extension into WooCommerce core. It never pushe
   list           Lists the extension commits since the import that are not in core yet, any that are there twice, and the ports of branches that are not merged.
   verify         Says which files of a ported core commit are exactly the extension's, which ones git merged, and which ones a person must read.
   explain        Shows every change the rules make to one file: the line, the rule, the text before and after.
-  rewrite        Rewrites the whole extension at one or more commits, or at the newest one, and prints the resulting git tree of each. It also lists what will not work in core: broken paths outside PHP, old class names in heredocs, and addresses in tests that no rule converts.
+  rewrite        Rewrites the whole extension at one or more commits, or at the newest one, and prints the resulting git tree of each. It also lists what will not work in core: broken paths outside PHP, old class names in heredocs and in doc tags that no rule reads, and addresses in tests that no rule converts.
   import         Makes the first import, with the extension's history, on a new branch that is not connected to core yet.
   pull-requests  Adds the extension's newest pull request numbers to data/pull-numbers.json, read from GitHub.
 
@@ -23,7 +23,7 @@ Moves changes of the WooPayments extension into WooCommerce core. It never pushe
   list           Lists the extension commits since the import that are not in core yet, any that are there twice, and the ports of branches that are not merged.
   verify         Says which files of a ported core commit are exactly the extension's, which ones git merged, and which ones a person must read.
   explain        Shows every change the rules make to one file: the line, the rule, the text before and after.
-  rewrite        Rewrites the whole extension at one or more commits, or at the newest one, and prints the resulting git tree of each. It also lists what will not work in core: broken paths outside PHP, old class names in heredocs, and addresses in tests that no rule converts.
+  rewrite        Rewrites the whole extension at one or more commits, or at the newest one, and prints the resulting git tree of each. It also lists what will not work in core: broken paths outside PHP, old class names in heredocs and in doc tags that no rule reads, and addresses in tests that no rule converts.
   import         Makes the first import, with the extension's history, on a new branch that is not connected to core yet.
   pull-requests  Adds the extension's newest pull request numbers to data/pull-numbers.json, read from GitHub.
 
@@ -83,7 +83,7 @@ Usage: tools/woopayments-port/bin/woopayments-port explain <extension path or co
 [exit code 0]
 
 $ tools/woopayments-port/bin/woopayments-port rewrite --help
-Rewrites the whole extension at one or more commits, or at the newest one, and prints the resulting git tree of each. It also lists what will not work in core: broken paths outside PHP, old class names in heredocs, and addresses in tests that no rule converts.
+Rewrites the whole extension at one or more commits, or at the newest one, and prints the resulting git tree of each. It also lists what will not work in core: broken paths outside PHP, old class names in heredocs and in doc tags that no rule reads, and addresses in tests that no rule converts.
 
 Usage: tools/woopayments-port/bin/woopayments-port rewrite [<extension commit>...] [options]
 
@@ -214,7 +214,7 @@ Usage: tools/woopayments-port/bin/woopayments-port explain <extension path or co
 $ tools/woopayments-port/bin/woopayments-port rewrite a b --export c
 Give only one extension commit with --export.
 
-Rewrites the whole extension at one or more commits, or at the newest one, and prints the resulting git tree of each. It also lists what will not work in core: broken paths outside PHP, old class names in heredocs, and addresses in tests that no rule converts.
+Rewrites the whole extension at one or more commits, or at the newest one, and prints the resulting git tree of each. It also lists what will not work in core: broken paths outside PHP, old class names in heredocs and in doc tags that no rule reads, and addresses in tests that no rule converts.
 
 Usage: tools/woopayments-port/bin/woopayments-port rewrite [<extension commit>...] [options]
 

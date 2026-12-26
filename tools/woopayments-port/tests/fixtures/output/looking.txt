@@ -189,7 +189,7 @@ port #8  Break things
 $ tools/woopayments-port/bin/woopayments-port rewrite
 full-id-11 becomes tree full-id-12, 13 files
 No name table row yet, the rules propose: WC_Payments_Fee_Service -> FeeService
-The tool does not correct these places. Each is a path in a script or stylesheet that does not lead to the same file in core, a heredoc in PHP that holds the old name of a class, or an address in a PHP test that the rules do not convert. Correct them by hand:
+The tool does not correct these places. Each is a path in a script or stylesheet that does not lead to the same file in core, a heredoc or an unknown doc tag in PHP that holds the old name of a class, or an address in a PHP test that the rules do not convert. Correct them by hand:
   client/a.scss line 1: a { background: url( '../assets/b.svg' ); }
     leads to assets/b.svg in the extension
 [exit code 0]

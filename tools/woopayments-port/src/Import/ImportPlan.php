@@ -20,7 +20,7 @@ final class ImportPlan {
 	 * @param int                                                             $commits Number of commits in the history.
 	 * @param int                                                             $later   Number of commits after the base.
 	 * @param list<string>                                                    $removed Core paths the last commit removes.
-	 * @param list<array{file: string, line: int, code: string, why: string}> $broken Places that a person must correct: paths in scripts and stylesheets, class names in heredocs, and addresses in tests.
+	 * @param list<array{file: string, line: int, code: string, why: string}> $broken Places that a person must correct: paths in scripts and stylesheets, class names in heredocs and unknown doc tags, and addresses in tests.
 	 */
 	public function __construct(
 		public readonly string $base,
