@@ -1,0 +1,16 @@
+services:
+  playwright:
+    # The image ships the browsers of one Playwright version, so it must match the installed
+    # `@playwright/test` (tests/e2e/package.json). The tests/e2e/test-e2e*.sh scripts set
+    # PLAYWRIGHT_VERSION from it.
+    image: mcr.microsoft.com/playwright:v${PLAYWRIGHT_VERSION:?run the tests through pnpm run test:e2e, which sets PLAYWRIGHT_VERSION}-jammy
+    working_dir: /woopayments
+    volumes:
+      - $PWD:/woopayments
+    environment:
+      - "BASE_URL=http://host.docker.internal:8084"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "8077:8077"
+    ipc: host

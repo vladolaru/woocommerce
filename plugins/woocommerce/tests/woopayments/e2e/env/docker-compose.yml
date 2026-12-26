@@ -1,0 +1,50 @@
+services:
+  wordpress:
+    build:
+      context: ./wordpress-xdebug
+      # Check for a newer base image on every build, so PHP security releases
+      # land with the next E2E setup instead of waiting on a manual pull.
+      pull: true
+      args:
+        PHP_VERSION: ${E2E_PHP_VERSION:-8.4}
+        INSTALL_XDEBUG: ${E2E_INSTALL_XDEBUG:-1}
+    image: wcp_e2e_wordpress
+    container_name: wcp_e2e_wordpress
+    depends_on:
+      - db
+    links:
+      - db:mysql
+    ports:
+      - "8084:80"
+    env_file:
+      - ${E2E_ROOT}/env/default.env
+    volumes:
+      - ${E2E_ROOT}/docker/wordpress:/var/www/html/
+      - ${E2E_ROOT}/docker/logs/apache2/:/var/log/apache2
+      - ${WCP_ROOT}:/var/www/html/wp-content/plugins/woocommerce-payments
+      - ${E2E_ROOT}/deps/${DEV_TOOLS_DIR}:/var/www/html/wp-content/plugins/${DEV_TOOLS_DIR}
+      - ${E2E_ROOT}/deps/woocommerce-subscriptions:/var/www/html/wp-content/plugins/woocommerce-subscriptions
+    environment:
+      WORDPRESS_CONFIG_EXTRA: |
+        /* Dynamic WP hostname to allow Playwright container to access site via `host.docker.internal` hostname. */
+        /* `$$_` ensures `$_` is not escaped (https://github.com/docker-library/wordpress/pull/142#issuecomment-478561857) */
+        define('DOCKER_HOST', $$_SERVER['HTTP_X_ORIGINAL_HOST'] ?? $$_SERVER['HTTP_HOST'] ?? 'localhost');
+        define('DOCKER_REQUEST_URL', ( ! empty( $$_SERVER['HTTPS'] ) ? 'https://' : 'http://' ) . DOCKER_HOST);
+        define('WP_SITEURL', DOCKER_REQUEST_URL);
+        define('WP_HOME', DOCKER_REQUEST_URL);
+  db:
+    container_name: wcp_e2e_mysql
+    image: mariadb:10.5.8
+    ports:
+      - "5698:3306"
+    env_file:
+      - ${E2E_ROOT}/env/default.env
+    volumes:
+      - ${E2E_ROOT}/docker/data:/var/lib/mysql
+  phpMyAdmin:
+    container_name: wcp_e2e_phpmyadmin
+    image: phpmyadmin:latest
+    ports:
+      - "8085:80"
+    env_file:
+      - ${E2E_ROOT}/env/default.env
