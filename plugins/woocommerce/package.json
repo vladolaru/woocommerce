@@ -62,6 +62,7 @@
 		"lint:php:changes:branch": "composer run-script lint-branch",
 		"lint:php:changes:staged": "composer run-script lint-staged",
 		"lint:php:fix": "composer run-script phpcbf",
+		"lint:php:woopayments": "XDEBUG_MODE=off ./vendor/bin/phpcs --standard=phpcs-woopayments.xml -s && XDEBUG_MODE=off ./vendor/bin/phpstan analyse --configuration=phpstan-woopayments.neon --memory-limit=4G",
 		"lint:php:no-new-functions": "php ./bin/check-new-functions.php HEAD origin/trunk",
 		"phpstan": "composer run-script phpstan",
 		"phpstan:baseline": "composer run-script phpstan:baseline",
@@ -307,6 +308,29 @@
 						"pull_request",
 						"push",
 						"php-unit-php-7.4-wp-prerelease"
+					]
+				},
+				{
+					"name": "PHP: WooPayments coding standard and static analysis",
+					"testType": "unit",
+					"command": "lint:php:woopayments",
+					"changes": [
+						"composer.lock",
+						"bin/composer/phpcs/composer.lock",
+						"includes/woopayments/**/*.php",
+						"php-stubs/woopayments-constants.php",
+						"phpcs-woopayments.xml",
+						"phpstan-woopayments*.neon",
+						"src/Internal/WooPayments/**/*.php",
+						"templates/emails/**/*ipp-receipt*.php",
+						"tests/php/helpers/WooPayments/**/*.php",
+						"tests/php/src/Internal/WooPayments/**/*.php",
+						"tests/woopayments/**/*.php",
+						"woopayments/**/*.php"
+					],
+					"events": [
+						"pull_request",
+						"push"
 					]
 				},
 				{

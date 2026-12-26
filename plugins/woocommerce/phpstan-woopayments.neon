@@ -1,0 +1,44 @@
+# The PHPStan settings of the WooPayments extension, for its code in core. phpstan.neon leaves these folders out.
+includes:
+	- phar://phpstan.phar/conf/bleedingEdge.neon
+	- phpstan-woopayments-baseline.neon
+	- vendor/szepeviktor/phpstan-wordpress/extension.neon
+
+parameters:
+	tmpDir: tmp/woopayments
+	level: 5
+	phpVersion: 70400
+	reportIgnoresWithoutComments: true
+	dynamicConstantNames:
+		- WC_VERSION
+		- WCPAY_VERSION_NUMBER
+		- WC_ADMIN_VERSION_NUMBER
+		- MAILPOET_VERSION
+		- WC_DEPOSITS_VERSION
+		- Automattic\Jetpack\Connection\Package_Version::PACKAGE_VERSION
+	paths:
+		- includes/woopayments
+		- src/Internal/WooPayments
+		- woopayments
+	excludePaths:
+		analyse:
+			- includes/woopayments/compat/subscriptions
+			- includes/woopayments/in-person-payments/templates
+			- includes/woopayments/subscriptions
+			- src/Internal/WooPayments/Compatibility/Subscriptions
+			- src/Internal/WooPayments/Legacy/OldNames.php
+			- src/Internal/WooPayments/Subscriptions
+			- src/Internal/WooPayments/Vendor
+	bootstrapFiles:
+		- vendor/autoload.php
+	scanDirectories:
+		- includes
+		- src
+		- packages/action-scheduler
+	scanFiles:
+		- woocommerce.php
+		- php-stubs/wc-constants.php
+		- php-stubs/wc-admin-feature-config.php
+		- php-stubs/woopayments-constants.php
+	parallel:
+		maximumNumberOfProcesses: 2
