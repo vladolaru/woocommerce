@@ -238,7 +238,8 @@ class SettingsScreenService {
 				: null;
 		}
 
-		if ( 'wc-settings' !== $page || 'checkout' !== $param( 'tab' ) ) {
+		$is_payments_tab = 'wc-settings' === $page && 'checkout' === $param( 'tab' );
+		if ( ! $is_payments_tab ) {
 			return null;
 		}
 
