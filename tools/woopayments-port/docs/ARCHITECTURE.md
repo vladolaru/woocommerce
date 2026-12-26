@@ -90,7 +90,7 @@ Of the rules, only `TextDomains` changes scripts, and none changes stylesheets. 
 - **No check of the rest of a pull request.** GitHub shows its commits, and a person reviews them.
 - **No proof that the tool in your checkout is the reviewed one.** A changed tool agrees with itself. Check from trunk.
 - **No guessing about changelog entries,** such as whether the text suits merchants. The tool copies or stays silent; people decide.
-- **No Prettier.** Its output changes with its version and settings, and a port must be the same everywhere. People format the scripts in a commit of its own.
+- **No Prettier.** Its output changes with its version and settings, and a port must be the same everywhere. Nobody reformats core's copy either: later ports would collide with the changed lines.
 - **No list of exceptions that match nothing any more.** Such a row does nothing: it holds for one line of one file, and that line is gone.
 - **No pushing, no pull requests, no bot.**
 - **No framework.** Each command is a class with one method that does the work.

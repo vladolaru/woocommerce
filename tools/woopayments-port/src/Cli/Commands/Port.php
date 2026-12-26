@@ -37,7 +37,7 @@ final class Port implements Command {
 		try {
 			$checked         = $progress->add( ( new Check( $tool ) )->run( $wanted, $input->has( 'force' ) ) );
 			$progress->title = "port {$checked->change->label()}";
-			$converted       = $progress->add( ( new Convert( $tool ) )->run( $checked->change, $checked->base, $tool->names_at( $checked->base ), true ) );
+			$converted       = $progress->add( ( new Convert( $tool ) )->run( $checked->change, $checked->base, $tool->names_at( $checked->base ) ) );
 			if ( ! $converted->files ) {
 				return $progress->ended( ExitCode::OK );
 			}

@@ -8,10 +8,10 @@ The tool keeps no state file. What is in core, and where it came from, is only i
 
 The import is a line of commits that is not connected to core. Two merges bring it in:
 
-1. **On the pull request's branch**, one `git merge --no-ff --allow-unrelated-histories` brings the import in. `import` prints the command. Nothing else belongs in that commit: `verify` on it shows every line that comes neither from core nor from the tool.
+1. **On the pull request's branch**, one `git merge --no-ff --allow-unrelated-histories` brings the import in. `import` prints the command. Nothing else belongs in that commit: `verify` on it shows every line that comes neither from core nor from the tool. What the pull request [needs besides](../README.md#what-the-import-pull-request-needs-besides-the-tools-output) goes into commits after it.
 2. **The pull request itself** is merged with "Create a merge commit". An administrator must allow merge commits for that moment and take this pull request past the merge queue, which squashes too.
 
-After the second merge, trunk's newest commit is GitHub's. `verify` does not take that one. It prints the command that shows the commits of the branch, and the first merge is among them.
+After the second merge, trunk's newest commit is GitHub's. `verify` does not check that one. It names the first merge and prints the command that checks it.
 
 | Done differently | What breaks |
 | --- | --- |

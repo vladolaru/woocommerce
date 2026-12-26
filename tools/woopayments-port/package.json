@@ -20,7 +20,7 @@
 			"tests": [
 				{
 					"name": "PHP: WooPayments port tool",
-					"testType": "unit:php",
+					"testType": "unit",
 					"command": "test:php",
 					"changes": [ "**/*" ],
 					"events": [ "pull_request", "push" ]

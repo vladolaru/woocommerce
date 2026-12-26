@@ -8,7 +8,6 @@ use Automattic\WooCommerce\WooPaymentsPort\Git\Trailers;
 use Automattic\WooCommerce\WooPaymentsPort\Names\NameTable;
 use Automattic\WooCommerce\WooPaymentsPort\Rewrite\PhpName;
 use Automattic\WooCommerce\WooPaymentsPort\Rewrite\Rules\TextDomains;
-use Automattic\WooCommerce\WooPaymentsPort\Rewrite\ScriptFile;
 use Automattic\WooCommerce\WooPaymentsPort\Stopped;
 use Automattic\WooCommerce\WooPaymentsPort\Toolkit;
 
@@ -31,12 +30,11 @@ final class Convert {
 	/**
 	 * Converts a change. It stops at code that no rule covers, and at a class that gets no name.
 	 *
-	 * @param Change    $change  The extension's change.
-	 * @param string    $base    The core commit that the change goes on top of.
-	 * @param NameTable $names   The names.
-	 * @param bool      $is_port Whether the change is ported now, and not reviewed: then the notes also say what to do next.
+	 * @param Change    $change The extension's change.
+	 * @param string    $base   The core commit that the change goes on top of.
+	 * @param NameTable $names  The names.
 	 */
-	public function run( Change $change, string $base, NameTable $names, bool $is_port ): ConvertResult {
+	public function run( Change $change, string $base, NameTable $names ): ConvertResult {
 		$skipped = $this->skipped( $change );
 		if ( ! Change::is_for_core( $change->paths, $this->tool->layout ) ) {
 			return new ConvertResult( 'nothing to port: this change does not touch any code that core carries', $skipped );
@@ -67,7 +65,7 @@ final class Convert {
 			$files,
 			$added,
 			array_map( fn( array $row ): string => self::full_name( $this->tool->settings->text( 'namespace' ), $row['name'] ), $start->proposed ),
-			array_values( array_filter( array( ...$this->notes( $change, $start, $is_port ), $version, $this->slugs( array_intersect_key( $before, $only ), array_intersect_key( $after, $only ) ), $entry->note ) ) ),
+			array_values( array_filter( array( ...$this->notes( $change, $start ), $version, $this->slugs( array_intersect_key( $before, $only ), array_intersect_key( $after, $only ) ), $entry->note ) ) ),
 			self::new_places( $start->broken, $end->broken )
 		);
 	}
@@ -263,17 +261,15 @@ final class Convert {
 	/**
 	 * What a person must look at, from plain facts only.
 	 *
-	 * @param Change        $change  The extension's change.
-	 * @param ConvertedTree $start   The extension before it.
-	 * @param bool          $is_port Whether the change is ported now.
+	 * @param Change        $change The extension's change.
+	 * @param ConvertedTree $start  The extension before it.
 	 * @return list<string>
 	 */
-	private function notes( Change $change, ConvertedTree $start, bool $is_port ): array {
+	private function notes( Change $change, ConvertedTree $start ): array {
 		$main_file = $this->tool->settings->text( 'main_file' );
 		$guessed   = array_diff( $this->tool->references()->guessed( $change->message ), array( $change->number ) );
 		return array(
 			isset( $change->paths[ $main_file ] ) ? "The extension's main file ($main_file) changed. How the built-in starts is decided in core, so check by hand whether core needs the same change there." : '',
-			$is_port && $change->paths( static fn( string $path ): bool => 1 === preg_match( ScriptFile::PATHS, $path ) ) ? 'Scripts changed. The shorter text domain can make core\'s Prettier want other line breaks. If core\'s lint asks for it, run Prettier on the scripts only, as "Format the scripts" in the README says, and commit the result on its own.' : '',
 			$start->proposed ? 'These classes have no name yet, and this change does not add them: ' . implode( ', ', array_map( static fn( string $old, array $row ): string => "$old ({$row['file']})", array_keys( $start->proposed ), $start->proposed ) ) . '. They come from an earlier extension change that is not ported. Port that one first, or check that this change does not need them.' : '',
 			$guessed ? 'The message names ' . implode( ', ', $guessed ) . ', which data/pull-numbers.json does not cover, so the kind of link was guessed. `pull-requests` updates the list.' : '',
 		);

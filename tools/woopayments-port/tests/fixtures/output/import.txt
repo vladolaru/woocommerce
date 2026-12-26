@@ -8,7 +8,16 @@ ok       the checkout has no uncommitted changes
 ok       the known result comes out again
 
 The import cannot run yet. Ports do not need this.
-         At the import tip, these classes have no row in the name table: WC_Payments_Fee_Service. `import --dry-run` prints the rows that the rules propose. Review them and add them to data/name-table.json.
+         At the import tip, these classes have no row in the name table: WC_Payments_Fee_Service. The rules propose the rows below. Review them, add them to the files and commit those.
+
+         For data/name-table.json:
+         {
+         	"root": "Automattic\\WooCommerce\\Internal\\WooPayments",
+         	"source": "proposed",
+         	"classes": {
+         		"WC_Payments_Fee_Service": { "name": "FeeService", "file": "includes/class-wc-payments-fee-service.php", "how": "rules" }
+         	}
+         }
 
 Tool:      woopayments-port 2.0.0
 Checkout:  /folder/core
@@ -16,8 +25,11 @@ Extension: origin/develop of ../woocommerce-payments
 [exit code 0]
 
 $ tools/woopayments-port/bin/woopayments-port import --dry-run
-Stopped: These classes have no row in the name table. The rules propose the names below. Review them, add the rows to data/name-table.json and commit the file.
+Stopped: The import stops here, before it converts the history. Without what is named below there is no import, not even a dry run or one for practice. `doctor` names it too, in seconds.
 
+At the import tip, these classes have no row in the name table: WC_Payments_Fee_Service. The rules propose the rows below. Review them, add them to the files and commit those.
+
+For data/name-table.json:
 {
 	"root": "Automattic\\WooCommerce\\Internal\\WooPayments",
 	"source": "proposed",
@@ -25,11 +37,10 @@ Stopped: These classes have no row in the name table. The rules propose the name
 		"WC_Payments_Fee_Service": { "name": "FeeService", "file": "includes/class-wc-payments-fee-service.php", "how": "rules" }
 	}
 }
-
 [exit code 3]
 
 $ tools/woopayments-port/bin/woopayments-port import
-Stopped: The import cannot run yet. Its result would not work in core, or could not be checked.
+Stopped: The import cannot run yet. Its result would not work in core, or could not be checked. `doctor` shows this list too.
 
 The extension does not have these changes yet at the import tip full-id-1:
   prerequisites/01.patch (the file is gone, so this cannot be checked)
@@ -50,6 +61,12 @@ THE REAL IMPORT WOULD STOP HERE.
 The extension does not have these changes yet at the import tip full-id-1:
   prerequisites/01.patch (the file is gone, so this cannot be checked)
 Merge them in the extension's repository, then set "import_tip" in config/extension.json to a commit that has them. If the extension got such a change in another form, check that by hand and take the patch off the list "prerequisites" in the same file.
+
+THE PULL REQUEST OF THE IMPORT NEEDS MORE THAN THIS. The tool decides none of it, core's maintainers do:
+
+- **PHPUnit:** keep the carried PHP tests, `plugins/woocommerce/tests/php/src/Internal/WooPayments`, out of core's suites in `phpunit.xml` until they have a start-up of their own, or bring that start-up in the same pull request: otherwise the first of them that reads `WCPAY_ABSPATH` ends the process, and core's own PHPUnit jobs fail for every later pull request.
+- **PHPStan, PHPCS and ESLint:** decide how each one treats the carried folders, because all three fail on them; PHPStan then fails for every later pull request that changes PHP, and whoever edits a carried PHP file gets its old errors.
+- **`.gitignore`:** make an exception for `plugins/woocommerce/src/Internal/WooPayments/Vendor/`, because on a Mac core's rule `vendor/` hides new files there.
 [exit code 1]
 
 $ tools/woopayments-port/bin/woopayments-port import --dry-run
@@ -61,6 +78,12 @@ Import of the extension up to full-id-1, 8 files in core.
 
 This was a dry run: the checkout is untouched. --json lists every file.
 Without --dry-run the tool would create the branch woopayments-import at full-id-4.
+
+THE PULL REQUEST OF THE IMPORT NEEDS MORE THAN THIS. The tool decides none of it, core's maintainers do:
+
+- **PHPUnit:** keep the carried PHP tests, `plugins/woocommerce/tests/php/src/Internal/WooPayments`, out of core's suites in `phpunit.xml` until they have a start-up of their own, or bring that start-up in the same pull request: otherwise the first of them that reads `WCPAY_ABSPATH` ends the process, and core's own PHPUnit jobs fail for every later pull request.
+- **PHPStan, PHPCS and ESLint:** decide how each one treats the carried folders, because all three fail on them; PHPStan then fails for every later pull request that changes PHP, and whoever edits a carried PHP file gets its old errors.
+- **`.gitignore`:** make an exception for `plugins/woocommerce/src/Internal/WooPayments/Vendor/`, because on a Mac core's rule `vendor/` hides new files there.
 [exit code 0]
 
 $ tools/woopayments-port/bin/woopayments-port import --dry-run --markdown
@@ -77,9 +100,13 @@ Imports the WooPayments extension up to commit `full-id-1`, with its history: 8 
 - Removals: `full-id-4` removes 1 files that core does not carry, listed with reasons in the tool's `config/layout.json`.
 
 **What people must still do**
-- Format the scripts and no other file, in a commit of its own. The tool's README has the command under "Format the scripts".
 - Add `.git-blame-ignore-revs` and the notes in `AGENTS.md`. `import` prints the lines.
 - Run the result in a store, with its tests. The tool does not show that the code works.
+
+**What this pull request needs besides the tool's output**, as decisions for core's maintainers
+- **PHPUnit:** keep the carried PHP tests, `plugins/woocommerce/tests/php/src/Internal/WooPayments`, out of core's suites in `phpunit.xml` until they have a start-up of their own, or bring that start-up in the same pull request: otherwise the first of them that reads `WCPAY_ABSPATH` ends the process, and core's own PHPUnit jobs fail for every later pull request.
+- **PHPStan, PHPCS and ESLint:** decide how each one treats the carried folders, because all three fail on them; PHPStan then fails for every later pull request that changes PHP, and whoever edits a carried PHP file gets its old errors.
+- **`.gitignore`:** make an exception for `plugins/woocommerce/src/Internal/WooPayments/Vendor/`, because on a Mac core's rule `vendor/` hides new files there.
 
 **How to merge**: with a merge commit, never squashed or rebased. `docs/MERGING.md` in the tool's folder says why.
 
@@ -119,9 +146,7 @@ The import is on the new branch woopayments-import. The tool stops here. To brin
   git merge --no-ff --allow-unrelated-histories 'woopayments-import'
 Then check that merge: tools/woopayments-port/bin/woopayments-port verify HEAD
 
-After that, format the scripts and no other file, as "Format the scripts" in the tool's README says, and commit that on its own.
-
-Then, in one more commit on the same branch, add these two things.
+After that, in one more commit on the same branch, add these two things.
 
 To the file .git-blame-ignore-revs in core's top folder, so that `git blame` names who wrote a line and not the commit that renamed it:
 
@@ -135,6 +160,12 @@ To core's AGENTS.md, for engineers and agents:
 - Its code came from the repository `Automattic/woocommerce-payments`, with its history. Later changes there are ported one by one with `tools/woopayments-port`. Its README says how.
 - **Old and new places:** `tools/woopayments-port/config/layout.json` says where each folder went. `tools/woopayments-port/data/name-table*.json` have the old and the new name of each class.
 - **Who wrote a line:** run `git config blame.ignoreRevsFile .git-blame-ignore-revs` once in your clone. GitHub reads that file by itself.
+
+THE PULL REQUEST OF THE IMPORT NEEDS MORE THAN THIS. The tool decides none of it, core's maintainers do:
+
+- **PHPUnit:** keep the carried PHP tests, `plugins/woocommerce/tests/php/src/Internal/WooPayments`, out of core's suites in `phpunit.xml` until they have a start-up of their own, or bring that start-up in the same pull request: otherwise the first of them that reads `WCPAY_ABSPATH` ends the process, and core's own PHPUnit jobs fail for every later pull request.
+- **PHPStan, PHPCS and ESLint:** decide how each one treats the carried folders, because all three fail on them; PHPStan then fails for every later pull request that changes PHP, and whoever edits a carried PHP file gets its old errors.
+- **`.gitignore`:** make an exception for `plugins/woocommerce/src/Internal/WooPayments/Vendor/`, because on a Mac core's rule `vendor/` hides new files there.
 [exit code 0]
 
 $ tools/woopayments-port/bin/woopayments-port import

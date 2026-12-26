@@ -66,9 +66,10 @@ final class SafetyTest extends ScenarioTestCase {
 	}
 
 	/**
-	 * It never writes into the clone of the extension, and never fetches there: every byte is as it was after every command.
+	 * It never changes the clone of the extension, and never fetches there: content, branches, settings and working files are as
+	 * they were after every command. ImportTest has the same for the import.
 	 */
-	public function test_it_never_writes_into_the_clone_of_the_extension(): void {
+	public function test_it_never_changes_the_clone_of_the_extension(): void {
 		$this->edit_the_account_in_core();
 		$before = Folders::read( $this->on->clone );
 		foreach ( array( array( 'doctor' ), array( 'list' ), array( 'port', '4' ), array( 'verify', 'HEAD' ), array( 'port', '6' ), array( 'explain', self::ACCOUNT, $this->on->commits['base'] ), array( 'rewrite', $this->on->commits['base'] ) ) as $command ) {
@@ -136,8 +137,8 @@ final class SafetyTest extends ScenarioTestCase {
 		$before                          = Folders::read( $this->on->core );
 		$this->tool( ExitCode::OK, 'list' );
 		$this->tool( ExitCode::OK, 'explain', self::ACCOUNT, $this->on->commits['base'] );
-		$this->assertSame( array(), $this->changed( $before, Folders::read( $this->on->core ) ) );
 		$this->tool( ExitCode::OK, 'doctor' );
+		$this->assertSame( array(), $this->changed( $before, Folders::read( $this->on->core ) ) );
 		$this->tool( ExitCode::OK, 'verify', 'HEAD' );
 		$this->tool( ExitCode::OK, 'rewrite', $this->on->commits['base'] );
 		$this->assertSame( array(), array_filter( $this->changed( $before, Folders::read( $this->on->core ) ), static fn( string $path ): bool => ! str_starts_with( $path, '.git/objects/' ) ) );
@@ -280,16 +281,23 @@ final class SafetyTest extends ScenarioTestCase {
 	public function test_the_list_after_a_branch_is_merged(): void {
 		$this->tool( ExitCode::OK, 'port', '4' );
 		$this->branch_in_the_extension( 'develop', array( 'includes/class-wc-payments-refunds.php' => "<?php\n/**\n * Refunds.\n */\n\nclass WC_Payments_Refunds {\n}\n" ) );
+		$this->assertSame( array(), $this->facts( ExitCode::OK, 'list' )['branches'] );
 		$this->tool( ExitCode::OK, 'port', 'origin/fix/thing' );
 		$waiting = fn(): array => array_keys( (array) $this->facts( ExitCode::OK, 'list' )['not_ported'] );
 		$before  = $waiting();
+		$last    = $this->on->git_in( $this->on->extension, 'rev-parse', 'fix/thing' );
+		$port    = $this->on->git( 'rev-parse', 'HEAD' );
+		$this->assertSame( array( $last => array( $port ) ), $this->facts( ExitCode::OK, 'list' )['branches'] );
+		$this->assertStringContainsString( "not on the extension's main line, 1. Their pull requests may still be open. If one was squashed, port it by its number too: that brings what is new since.\n  branch      " . substr( $last, 0, 12 ) . " in core as $port\n", $this->tool( ExitCode::OK, 'list' ) );
 		$develop = $this->on->git_in( $this->on->extension, 'rev-parse', 'develop' );
 		$this->merge_the_branch( '--no-ff' );
 		$this->assertSame( $before, $waiting() );
+		$this->assertStringNotContainsString( 'Ports of branches', $this->tool( ExitCode::OK, 'list' ) );
 
 		$this->on->git_in( $this->on->extension, 'reset', '-q', '--hard', $develop );
 		$merged = $this->merge_the_branch( '--squash' );
 		$this->assertSame( array( ...$before, $merged ), $waiting() );
+		$this->assertSame( array( $last => array( $port ) ), $this->facts( ExitCode::OK, 'list' )['branches'] );
 		$this->tool( ExitCode::OK, 'port', '8' );
 		$this->assertSame( 'plugins/woocommerce/changelog/woopayments-8', $this->on->git( 'diff', '--name-only', 'HEAD^' ) );
 		$this->assertSame( $before, $waiting() );

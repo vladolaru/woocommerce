@@ -3,7 +3,7 @@ Moves changes of the WooPayments extension into WooCommerce core. It never pushe
 
   doctor         Checks that everything the tool needs is here, and says what to do about each problem.
   port           Ports one extension pull request, merged or not, onto the current branch, as one commit made by git cherry-pick.
-  list           Lists the extension commits since the import that are not in core yet, and any that are there twice.
+  list           Lists the extension commits since the import that are not in core yet, any that are there twice, and the ports of branches that are not merged.
   verify         Says which files of a ported core commit are exactly the extension's, which ones git merged, and which ones a person must read.
   explain        Shows every change the rules make to one file: the line, the rule, the text before and after.
   rewrite        Rewrites the whole extension at one or more commits, or at the newest one, and prints the resulting git tree of each. It also lists what will not work in core: broken paths outside PHP, old class names in heredocs, and addresses in tests that no rule converts.
@@ -20,7 +20,7 @@ Moves changes of the WooPayments extension into WooCommerce core. It never pushe
 
   doctor         Checks that everything the tool needs is here, and says what to do about each problem.
   port           Ports one extension pull request, merged or not, onto the current branch, as one commit made by git cherry-pick.
-  list           Lists the extension commits since the import that are not in core yet, and any that are there twice.
+  list           Lists the extension commits since the import that are not in core yet, any that are there twice, and the ports of branches that are not merged.
   verify         Says which files of a ported core commit are exactly the extension's, which ones git merged, and which ones a person must read.
   explain        Shows every change the rules make to one file: the line, the rule, the text before and after.
   rewrite        Rewrites the whole extension at one or more commits, or at the newest one, and prints the resulting git tree of each. It also lists what will not work in core: broken paths outside PHP, old class names in heredocs, and addresses in tests that no rule converts.
@@ -53,7 +53,7 @@ Usage: tools/woopayments-port/bin/woopayments-port port <pull request number, co
 [exit code 0]
 
 $ tools/woopayments-port/bin/woopayments-port list --help
-Lists the extension commits since the import that are not in core yet, and any that are there twice.
+Lists the extension commits since the import that are not in core yet, any that are there twice, and the ports of branches that are not merged.
 
 Usage: tools/woopayments-port/bin/woopayments-port list [options]
 

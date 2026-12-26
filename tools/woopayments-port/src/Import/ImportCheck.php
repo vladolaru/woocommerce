@@ -4,6 +4,7 @@ declare( strict_types=1 );
 namespace Automattic\WooCommerce\WooPaymentsPort\Import;
 
 use Automattic\WooCommerce\WooPaymentsPort\Config;
+use Automattic\WooCommerce\WooPaymentsPort\Git\Git;
 use Automattic\WooCommerce\WooPaymentsPort\Line;
 use Automattic\WooCommerce\WooPaymentsPort\Names\NameTable;
 use Automattic\WooCommerce\WooPaymentsPort\Rewrite\UnclearCode;
@@ -20,11 +21,18 @@ final class ImportCheck {
 	public const REPAIRS = 'Repair these lines, which are known to be wrong in core:';
 
 	/**
-	 * The converted extension commits, and the workshop.
+	 * Git in the clone of the extension, for reading.
 	 *
-	 * @var TreeStore
+	 * @var Git
 	 */
-	private readonly TreeStore $trees;
+	private readonly Git $git;
+
+	/**
+	 * What missing_rows() found.
+	 *
+	 * @var string|null
+	 */
+	private ?string $missing = null;
 
 	/**
 	 * Takes the tool's parts.
@@ -32,7 +40,7 @@ final class ImportCheck {
 	 * @param Toolkit $tool The tool's parts.
 	 */
 	public function __construct( private readonly Toolkit $tool ) {
-		$this->trees = new TreeStore( $tool );
+		$this->git = $tool->clone_of_the_extension()->git;
 	}
 
 	/**
@@ -42,7 +50,7 @@ final class ImportCheck {
 	 */
 	public function problems( NameTable $names ): string {
 		$tip = $this->tool->clone_of_the_extension()->commit( $this->tool->extension->text( 'import_tip' ) );
-		return implode( "\n\n", array_filter( array( $this->unmerged( $tip ), $this->open_places(), $this->missing_changes( $tip ), $this->wrong_traces( $tip, 'must_be_there' ), $this->wrong_traces( $tip, 'must_be_gone' ), self::names_to_approve( $names ), $this->wrong_in_a_store( $tip ), $this->unknown_numbers( $tip ), ...$this->found_by_the_rules( $tip ) ) ) );
+		return implode( "\n\n", array_filter( array( $this->unmerged( $tip ), $this->open_places(), $this->missing_changes( $tip ), $this->wrong_traces( $tip, 'must_be_there' ), $this->wrong_traces( $tip, 'must_be_gone' ), self::names_to_approve( $names ), $this->wrong_in_a_store( $tip ), $this->unknown_numbers( $tip ), $this->missing_rows() ) ) );
 	}
 
 	/**
@@ -78,7 +86,7 @@ final class ImportCheck {
 	public function known_to_be_wrong( string $tip ): array {
 		$rows   = array_merge( ...array_map( $this->tool->exceptions->rows( ... ), array_keys( UnclearCode::LISTS ) ) );
 		$marked = array_filter( $rows, static fn( Config $row ): bool => $row->is( 'in_core', 'wrong' ) || $row->is( 'in_core', 'repair' ) );
-		return array_values( array_filter( $marked, fn( Config $row ): bool => Line::is_in( (string) $this->trees->workshop->git->show( $tip, $row->text( 'file' ) ), $row->text( 'line' ) ) ) );
+		return array_values( array_filter( $marked, fn( Config $row ): bool => Line::is_in( (string) $this->git->show( $tip, $row->text( 'file' ) ), $row->text( 'line' ) ) ) );
 	}
 
 	/**
@@ -100,7 +108,7 @@ final class ImportCheck {
 	private function unknown_numbers( string $tip ): string {
 		$references = $this->tool->references();
 		$numbers    = array();
-		foreach ( $this->trees->workshop->git->messages( $tip ) as $commit => $message ) {
+		foreach ( $this->git->messages( $tip ) as $commit => $message ) {
 			try {
 				array_push( $numbers, ...$references->guessed( $references->rewrite( $message, $commit ) ) );
 			} catch ( Stopped $e ) {
@@ -141,7 +149,7 @@ final class ImportCheck {
 	private function wrong_traces( string $tip, string $kind ): string {
 		$is_wanted = 'must_be_there' === $kind;
 		$has       = function ( string $commit, Config $row ) use ( $is_wanted ): bool {
-			$content = $this->trees->workshop->git->show( $commit, $row->text( 'file' ) );
+			$content = $this->git->show( $commit, $row->text( 'file' ) );
 			return null !== $content && ( $is_wanted ? self::has_code( $content, $row->text( 'text' ) ) : str_contains( $content, $row->text( 'text' ) ) );
 		};
 		$found     = array();
@@ -180,36 +188,68 @@ final class ImportCheck {
 	}
 
 	/**
-	 * What the rules find at the import tip: classes without a reviewed name, or code that they do
-	 * not know.
-	 *
-	 * @param string $tip The import tip.
-	 * @return list<string>
+	 * The rows that config/ and data/ lack for the extension at the import tip: for code that no rule covers, or for classes
+	 * without a name. No import can be made without them, not even one for practice.
 	 */
-	private function found_by_the_rules( string $tip ): array {
-		try {
-			$stored = $this->trees->get( $tip, $this->tool->names() );
-		} catch ( Stopped $e ) {
-			return array( $e->getMessage() );
-		}
-		return array(
-			! $stored->proposed ? '' : 'At the import tip, these classes have no row in the name table: ' . implode( ', ', array_keys( $stored->proposed ) ) . '. `import --dry-run` prints the rows that the rules propose. Review them and add them to data/name-table.json.',
-		);
+	public function missing_rows(): string {
+		return $this->missing ??= $this->look_for_missing_rows();
 	}
 
 	/**
-	 * Whether a commit already has the change of a patch: the patch can be taken back from it.
+	 * Converts the import tip, writes nothing, and says what stops that.
+	 */
+	private function look_for_missing_rows(): string {
+		try {
+			$proposed = $this->tool->converter()->rewrite( $this->tool->clone_of_the_extension()->commit( $this->tool->extension->text( 'import_tip' ) ), $this->tool->names() )->proposed;
+		} catch ( Stopped $e ) {
+			return $e->getMessage();
+		}
+		return ! $proposed ? '' : 'At the import tip, these classes have no row in the name table: ' . implode( ', ', array_keys( $proposed ) ) . '. ' . self::proposed( $this->tool, $proposed );
+	}
+
+	/**
+	 * The rows that the rules propose, each in the form of the file that it belongs in.
+	 *
+	 * @param Toolkit                                                       $tool The tool's parts.
+	 * @param array<string, array{name: string, file: string, how: string}> $rows The rows, keyed by old name.
+	 */
+	public static function proposed( Toolkit $tool, array $rows ): string {
+		$tests = '\\' . $tool->settings->text( 'test_namespace' ) . '\\';
+		$text  = 'The rules propose the rows below. Review them, add them to the files and commit those.';
+		foreach ( array(
+			'data/name-table.json'       => false,
+			'data/name-table-tests.json' => true,
+		) as $file => $is_for_tests ) {
+			$here  = array_filter( $rows, static fn( array $row ): bool => str_starts_with( $row['name'], $tests ) === $is_for_tests );
+			$text .= ! $here ? '' : "\n\nFor $file:\n" . rtrim( NameTable::file( $tool->settings->text( 'namespace' ), 'proposed', $here ) );
+		}
+		return $text;
+	}
+
+	/**
+	 * Whether a commit already has the change of a patch: the patch can be taken back from it. Git needs an index for that, and
+	 * gets one outside the clone.
 	 *
 	 * @param string $commit Extension commit.
 	 * @param string $patch  The patch file.
 	 */
 	private function has_change( string $commit, string $patch ): bool {
-		$workshop = $this->trees->workshop;
-		$index    = array( 'GIT_INDEX_FILE' => "$workshop->folder/index-" . bin2hex( random_bytes( 6 ) ) );
-		$workshop->git->run( array( 'read-tree', $commit ), '', $index );
-		$has = 0 === $workshop->git->attempt( array( 'apply', '--cached', '--check', '--reverse', $patch ), array( 0, 1 ), '', $index )[0];
-		unlink( $index['GIT_INDEX_FILE'] );
-		return $has;
+		$index = sys_get_temp_dir() . '/woopayments-port-' . bin2hex( random_bytes( 6 ) );
+		$git   = new Git(
+			$this->git->directory,
+			array( 'read-tree', 'apply' ),
+			array(
+				'GIT_INDEX_FILE'      => $index,
+				'GIT_CONFIG_GLOBAL'   => '/dev/null',
+				'GIT_CONFIG_NOSYSTEM' => '1',
+			)
+		);
+		try {
+			$git->run( array( 'read-tree', $commit ) );
+			return 0 === $git->attempt( array( 'apply', '--cached', '--check', '--reverse', $patch ), array( 0, 1 ) )[0];
+		} finally {
+			is_file( $index ) && unlink( $index );
+		}
 	}
 
 	/**

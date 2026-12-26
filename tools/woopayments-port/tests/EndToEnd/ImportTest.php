@@ -4,6 +4,7 @@ declare( strict_types=1 );
 namespace Automattic\WooCommerce\WooPaymentsPort\Tests\EndToEnd;
 
 use Automattic\WooCommerce\WooPaymentsPort\ExitCode;
+use Automattic\WooCommerce\WooPaymentsPort\Import\ImportCommand;
 use Automattic\WooCommerce\WooPaymentsPort\Names\NameTable;
 use Automattic\WooCommerce\WooPaymentsPort\Tests\Support\Folders;
 use Automattic\WooCommerce\WooPaymentsPort\Tests\Support\Scenario;
@@ -47,13 +48,16 @@ final class ImportTest extends ScenarioTestCase {
 	}
 
 	/**
-	 * `verify` on the merge of the import: it is right only when it brings in the tool's import and nothing else.
+	 * `verify` on the merge of the import: it is right only when it brings in the tool's import and nothing else. Both commands
+	 * leave content, branches, settings and working files in the clone of the extension as they were.
 	 */
 	public function test_the_merge_of_the_import(): void {
+		$clone = Folders::read( $this->on->clone );
 		$this->tool( ExitCode::OK, 'import' );
 		$merge = array( 'merge', '-q', '--no-ff', '--allow-unrelated-histories', '-m', 'Import WooPayments' );
 		$this->on->git( ...array( ...$merge, 'woopayments-import' ) );
 		$this->assertStringContainsString( "Identical to the tool's output", $this->tool( ExitCode::OK, 'verify', 'HEAD' ) );
+		$this->assertSame( $clone, Folders::read( $this->on->clone ) );
 
 		// A line that the merge itself changes, in a file of the import and in a file of core.
 		foreach ( array( self::ACCOUNT, 'plugins/woocommerce/woocommerce.php' ) as $path ) {
@@ -169,6 +173,83 @@ final class ImportTest extends ScenarioTestCase {
 			$this->assertStringContainsString( 'This uses the class WC_Payments_Retired, and no file that core carries declares it.', $output );
 		}
 		$this->assertSame( '', $this->on->git( 'branch', '--list', 'woopayments-import' ) );
+	}
+
+	/**
+	 * Converting the history takes long. A row that is missing at the import tip stops the import before that, a dry run and one
+	 * for practice too, and `doctor` says the same. Each proposed row is shown for the file that it belongs in.
+	 */
+	public function test_missing_rows_stop_the_import_first(): void {
+		$path = 'includes/wcpay-functions.php';
+		$code = (string) file_get_contents( "{$this->on->extension}/$path" );
+		$test = 'tests/unit/test-class-wc-payments-fee-service.php';
+		$this->on->commit( $this->on->extension, 'Test the service (#8)', array( $test => "<?php\n/**\n * Tests.\n */\n\nclass WC_Payments_Fee_Service_Test extends WCPAY_UnitTestCase {\n}\n" ) );
+		$tips = array(
+			$this->on->commit( $this->on->extension, 'Use another way (#9)', array( $path => "$code\nrequire \$anything;\n" ) ) => array( "$path line 17: require \$anything;\n" ),
+			$this->on->commit( $this->on->extension, 'Take it back (#10)', array( $path => $code ) ) => array(
+				"For data/name-table.json:\n",
+				"\n\t\t\"WC_Payments_Fee_Service\": { \"name\": \"FeeService\"",
+				"For data/name-table-tests.json:\n",
+				"\n\t\t\"WC_Payments_Fee_Service_Test\": { \"name\": \"\\\\Automattic\\\\WooCommerce\\\\Tests\\\\Internal\\\\WooPayments\\\\FeeServiceTest\"",
+			),
+		);
+		foreach ( $tips as $tip => $places ) {
+			$this->on->set( 'import_tip', $tip );
+			foreach ( array( array( 'import', '--dry-run' ), array( 'import', '--practice' ), array( 'import', '--practice', '--dry-run' ), array( 'import' ), array( 'doctor' ) ) as $call ) {
+				$output = (string) preg_replace( '/^ {9}/m', '', $this->tool( array( 'doctor' ) === $call ? ExitCode::OK : ExitCode::STOPPED, ...$call ) );
+				foreach ( $places as $place ) {
+					$this->assertStringContainsString( $place, $output );
+				}
+				$this->assertSame( count( $call ) > 1, str_contains( $output, 'The import stops here, before it converts the history.' ) );
+			}
+		}
+		$this->assertSame( array(), glob( $this->on->environment['WOOPAYMENTS_PORT_WORKSHOP'] . '/*/converted' ), 'The import converted nothing.' );
+	}
+
+	/**
+	 * `doctor` only looks. In a fresh clone it leaves no new file or folder: not in core, not in the clone of the extension, not in
+	 * the home folder and not in the folder for temporary files.
+	 */
+	public function test_doctor_creates_nothing(): void {
+		$patch = $this->on->git_in( $this->on->extension, 'diff', $this->on->commits['account'], $this->on->commits['base'] ) . "\n";
+		$this->on->commit( $this->on->core, 'Ask for a change', array( 'tools/woopayments-port/prerequisites/01.patch' => $patch ) );
+		$this->on->set( 'prerequisites', array( 'prerequisites/01.patch' ) );
+		$all   = dirname( $this->on->core );
+		$fresh = "$all/fresh";
+		$this->on->git_in( $all, 'clone', '-q', '--no-local', $this->on->core, $fresh ); // Without the objects that nothing uses.
+		symlink( (string) realpath( TinyExtension::PACKAGE . '/vendor' ), "$fresh/tools/woopayments-port/vendor" );
+		symlink( Scenario::node_modules(), "$fresh/node_modules" );
+		foreach ( array( 'home', 'temporary' ) as $folder ) {
+			mkdir( "$all/$folder" );
+		}
+		unset( $this->on->environment['WOOPAYMENTS_PORT_WORKSHOP'], $this->on->environment['XDG_CACHE_HOME'] );
+		$this->on->environment = array(
+			'HOME'   => "$all/home",
+			'TMPDIR' => "$all/temporary",
+		) + $this->on->environment;
+
+		$before = array( Folders::names( $all ), Folders::read( $all ) );
+
+		[ $status, $output ] = $this->on->process( array( PHP_BINARY, "$fresh/tools/woopayments-port/bin/woopayments-port", 'doctor' ) );
+		$this->assertSame( ExitCode::OK, $status, $output );
+		$this->assertStringNotContainsString( 'The import cannot run yet.', $output );
+		$this->assertSame( $before, array( Folders::names( $all ), Folders::read( $all ) ) );
+	}
+
+	/**
+	 * A row that only an older commit needs shows late. The message names the commit and the quick ways to go on.
+	 */
+	public function test_a_missing_row_of_an_older_commit(): void {
+		$path  = 'includes/wcpay-functions.php';
+		$code  = (string) file_get_contents( "{$this->on->extension}/$path" );
+		$older = $this->on->commit( $this->on->extension, 'Use another way (#8)', array( $path => "$code\nrequire \$anything;\n" ) );
+		$this->on->set( 'import_tip', $this->on->commit( $this->on->extension, 'Take it back (#9)', array( $path => $code ) ) );
+		$this->name_the_new_class();
+		$this->assertStringNotContainsString( 'The import cannot run yet.', $this->tool( ExitCode::OK, 'doctor' ) );
+		$output = $this->tool( ExitCode::STOPPED, 'import', '--dry-run' );
+		$this->assertStringContainsString( "At the extension commit $older: The tool has no rule for the code in 1 places", $output );
+		$this->assertStringContainsString( '`doctor` names the rows that the import tip needs, in seconds. An older commit can need more,', $output );
+		$this->assertStringContainsString( "To try a row on this one, in seconds: rewrite $older\n", $output );
 	}
 
 	/**
@@ -393,10 +474,12 @@ final class ImportTest extends ScenarioTestCase {
 		}
 		$this->on->set( 'import_tip', $tip );
 		// The classes of the later pull requests have no row, so only that is left.
-		$output = $this->tool( ExitCode::OK, 'doctor' );
-		$this->assertStringNotContainsString( $words, $output );
-		$this->assertStringContainsString( 'these classes have no row in the name table: WC_Payments_Fee_Service.', $output );
-		$this->assertStringContainsString( '"WC_Payments_Fee_Service": { "name": "FeeService"', $this->tool( ExitCode::STOPPED, 'import', '--dry-run' ) );
+		foreach ( array( array( ExitCode::OK, 'doctor' ), array( ExitCode::STOPPED, 'import', '--dry-run' ) ) as $call ) {
+			$output = $this->tool( ...$call );
+			$this->assertStringNotContainsString( $words, $output );
+			$this->assertStringContainsString( 'these classes have no row in the name table: WC_Payments_Fee_Service.', $output );
+			$this->assertStringContainsString( '"WC_Payments_Fee_Service": { "name": "FeeService"', $output );
+		}
 		$this->name_the_new_class();
 		$this->tool( ExitCode::OK, 'doctor' );
 	}
@@ -576,6 +659,8 @@ final class ImportTest extends ScenarioTestCase {
 	public function test_the_import_code_can_go(): void {
 		$copy = Folders::make() . '/tool';
 		$this->on->process( array( 'cp', '-R', TinyExtension::PACKAGE, $copy ) );
+		// In core's workspace the package has such a folder already, and its links lead nowhere from the copy.
+		$this->on->process( array( 'rm', '-rf', "$copy/node_modules" ) );
 		symlink( Scenario::node_modules(), "$copy/node_modules" );
 		$this->on->process( array( 'rm', '-r', "$copy/src/Import", "$copy/tests/EndToEnd/ImportTest.php", "$copy/tests/fixtures/output/import.txt", "$copy/prerequisites" ) );
 		$files = array();
@@ -616,7 +701,7 @@ final class ImportTest extends ScenarioTestCase {
 	}
 
 	/**
-	 * The merge that GitHub makes for the pull request is not the merge of the import. `verify` says where to find that one.
+	 * The merge that GitHub makes for the pull request is not the merge of the import. `verify` names that one, and nothing more.
 	 */
 	public function test_the_merge_of_the_pull_request(): void {
 		$this->on->git( 'switch', '-q', '-c', 'pull-request' );
@@ -626,9 +711,20 @@ final class ImportTest extends ScenarioTestCase {
 		$this->on->commit( $this->on->core, 'Repair a line', array( 'plugins/woocommerce/a.txt' => "a\n" ) );
 		$this->on->git( 'switch', '-q', 'trunk' );
 		$this->on->git( 'merge', '-q', '--no-ff', '-m', 'Merge pull request #1', 'pull-request' );
-		$this->assertSame( 1, preg_match( '/has 2 parents, .* instead: git (log) (\S+)\n/', $this->tool( ExitCode::STOPPED, 'verify', 'HEAD' ), $found ) );
-		$this->assertStringContainsString( $import, $this->on->git( $found[1] ?? '', '--first-parent', '--format=%H', ( $found[2] ?? '' ) . '^2' ) );
-		$this->tool( ExitCode::OK, 'verify', $import );
+		$short = fn( string $name ): string => substr( $this->on->git( 'rev-parse', $name ), 0, 12 );
+		$this->assertSame( "Stopped: {$short( 'HEAD' )} merges a pull request, and the import came in with it. Check the merge of the import itself: tools/woopayments-port/bin/woopayments-port verify {$short( $import )}\n", $this->tool( ExitCode::STOPPED, 'verify', 'HEAD' ) );
+		$this->tool( ExitCode::OK, 'verify', $short( $import ) );
+
+		// Any other merge after the import gets the answer for merges, also when its branch merged trunk.
+		$this->on->git( 'switch', '-q', '-c', 'next' );
+		$this->on->commit( $this->on->core, 'Something else', array( 'plugins/woocommerce/b.txt' => "b\n" ) );
+		$this->on->git( 'switch', '-q', 'trunk' );
+		$this->on->commit( $this->on->core, 'Meanwhile', array( 'plugins/woocommerce/c.txt' => "c\n" ) );
+		$this->on->git( 'switch', '-q', 'next' );
+		$this->on->git( 'merge', '-q', '--no-ff', '-m', 'Merge trunk', 'trunk' );
+		$this->on->git( 'switch', '-q', 'trunk' );
+		$this->on->git( 'merge', '-q', '--no-ff', '-m', 'Merge pull request #2', 'next' );
+		$this->assertStringContainsString( ' has 2 parents, and a port has one', $this->tool( ExitCode::STOPPED, 'verify', 'HEAD' ) );
 	}
 
 	/**
@@ -640,7 +736,13 @@ final class ImportTest extends ScenarioTestCase {
 		$last = $this->on->git( 'rev-parse', 'woopayments-import' );
 		$text = $this->tool( ExitCode::OK, 'import', '--dry-run', '--practice', '--markdown' );
 		$this->assertStringContainsString( "import --dry-run --practice`. The last commit must be `$last`.", $text );
-		$this->assertStringNotContainsString( $last, $this->tool( ExitCode::OK, 'import', '--dry-run', '--markdown' ) );
+		$this->assertStringContainsString( 'it must say that the files are the tool\'s output but that the commit is not in order, and end with exit code 1.', $text );
+		$this->assertStringNotContainsString( 'identical to the tool', $text );
+		$real = $this->tool( ExitCode::OK, 'import', '--dry-run', '--markdown' );
+		$this->assertStringNotContainsString( $last, $real );
+		$this->assertStringContainsString( 'It must say that the commit is identical to the tool\'s output.', $real );
+		$this->on->git( 'merge', '-q', '--no-ff', '--allow-unrelated-histories', '-m', 'Import', 'woopayments-import' );
+		$this->assertStringContainsString( "The files are the tool's output, but this commit is not in order", $this->tool( ExitCode::FINDINGS, 'verify', 'HEAD' ) );
 	}
 
 	/**
@@ -743,7 +845,9 @@ final class ImportTest extends ScenarioTestCase {
 		$this->on->set( 'import_base', $this->on->commit( $this->on->extension, 'Add a class', array( $file => "<?php\n/**\n * Short.\n */\n\nclass WC_Payments_Short_Lived {\n}\n" ) ) );
 		$this->on->set( 'import_tip', $this->on->commit( $this->on->extension, 'Remove it', array( $file => null ) ) );
 		$this->name_the_new_class();
-		$this->assertStringContainsString( '"WC_Payments_Short_Lived": { "name": "ShortLived"', $this->tool( ExitCode::STOPPED, 'import' ) );
+		$output = $this->tool( ExitCode::STOPPED, 'import' );
+		$this->assertStringContainsString( '"WC_Payments_Short_Lived": { "name": "ShortLived"', $output );
+		$this->assertStringContainsString( '`doctor` names the rows that the import tip needs, in seconds.', $output );
 	}
 
 	/**
@@ -866,7 +970,14 @@ final class ImportTest extends ScenarioTestCase {
 	 * The text for the pull request names what people must still do, and how to merge.
 	 */
 	public function test_the_text_for_the_pull_request(): void {
-		$this->assertStringNotContainsString( 'Repair these lines', $this->tool( ExitCode::OK, 'import', '--dry-run', '--markdown' ) );
+		$text = $this->tool( ExitCode::OK, 'import', '--dry-run', '--markdown' );
+		$this->assertStringNotContainsString( 'Repair these lines', $text );
+		$readme = (string) file_get_contents( TinyExtension::PACKAGE . '/README.md' );
+		foreach ( ImportCommand::BESIDES as $item ) {
+			foreach ( array( $text, $this->tool( ExitCode::OK, 'import', '--dry-run' ), $readme ) as $place ) {
+				$this->assertStringContainsString( "\n- $item\n", $place );
+			}
+		}
 		$list = 'tools/woopayments-port/config/exceptions.json';
 		$all  = (array) json_decode( $this->content( $list ), true );
 		$file = 'tests/unit/test-class-wc-payments-account.php';

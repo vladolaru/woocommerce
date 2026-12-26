@@ -25,6 +25,9 @@ final class ImportPlanner {
 	/** How the last commit of an import for practice begins, so nobody takes it for the real one. */
 	public const PRACTICE = 'PRACTICE, DO NOT MERGE: ';
 
+	/** Why a row can still be missing when `doctor` finds none. */
+	private const OLDER_COMMITS = '`doctor` names the rows that the import tip needs, in seconds. An older commit can need more, and only the import converts all of them.';
+
 	/** Author of the commits that no person wrote. */
 	private const BOT = array( 'WooPayments import', 'woopayments-import@woocommerce.invalid' );
 
@@ -67,10 +70,14 @@ final class ImportPlanner {
 
 		$unnamed = array();
 		foreach ( array( $base, ...$commits ) as $commit ) {
-			$unnamed += $this->trees->get( $commit, $names )->proposed;
+			try {
+				$unnamed += $this->trees->get( $commit, $names )->proposed;
+			} catch ( Stopped $e ) {
+				throw new Stopped( "At the extension commit $commit: {$e->getMessage()}\n\n" . self::OLDER_COMMITS . " To try a row on this one, in seconds: rewrite $commit" );
+			}
 		}
 		if ( $unnamed ) {
-			throw new Stopped( "These classes have no row in the name table. The rules propose the names below. Review them, add the rows to data/name-table.json and commit the file.\n\n" . NameTable::file( $this->tool->settings->text( 'namespace' ), 'proposed', $unnamed ) );
+			throw new Stopped( 'These classes have no row in the name table: ' . implode( ', ', array_keys( $unnamed ) ) . '. ' . ImportCheck::proposed( $this->tool, $unnamed ) . "\n\n" . self::OLDER_COMMITS );
 		}
 		$at_base = $this->trees->get( $base, $names );
 		$history = $this->history( $base, $at_base );

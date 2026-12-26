@@ -14,11 +14,11 @@ use Automattic\WooCommerce\WooPaymentsPort\Toolkit;
  *
  * It borrows the objects of core and of the engineer's clone of the extension (git alternates), so it can read every commit of
  * both without copying any. Deleting the folder only costs the next run some time.
+ * When an object is there already, git may give its file in the clone a new modification time. The content stays the same.
  */
 final class Workshop {
 
 	private const ALLOWED = array(
-		'apply',
 		'diff',
 		'diff-tree',
 		'fast-export',
@@ -28,7 +28,6 @@ final class Workshop {
 		'log',
 		'ls-tree',
 		'merge-tree',
-		'read-tree',
 		'rev-list',
 		'rev-parse',
 		'update-ref',

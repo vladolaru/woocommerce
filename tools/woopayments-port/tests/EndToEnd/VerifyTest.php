@@ -421,7 +421,6 @@ final class VerifyTest extends ScenarioTestCase {
 		$this->tool( ExitCode::OK, 'port', '8' );
 		$output = $this->tool( ExitCode::OK, 'verify', 'HEAD' );
 		$this->assertStringNotContainsString( 'not merged', $output );
-		$this->assertStringNotContainsString( 'Scripts changed', $output );
 		$this->on->commit( $this->on->core, 'Change it in core', array( self::CLIENT . '/lines.js' => "0;\n2;\n3;\n4;\n5;\n" ) );
 		$code = (string) file_get_contents( "{$this->on->extension}/$account" );
 		$last = $this->branch_in_the_extension( 'develop', array( 'client/lines.js' => "1;\n2;\n3;\n4;\n6;\n" ), array( 'client/new.js' => "1;\n" ) );

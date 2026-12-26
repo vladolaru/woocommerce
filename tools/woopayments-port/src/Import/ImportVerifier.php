@@ -8,6 +8,7 @@ use Automattic\WooCommerce\WooPaymentsPort\ExitCode;
 use Automattic\WooCommerce\WooPaymentsPort\Git\Trailers;
 use Automattic\WooCommerce\WooPaymentsPort\Rewrite\OtherFiles;
 use Automattic\WooCommerce\WooPaymentsPort\Stages\ConvertResult;
+use Automattic\WooCommerce\WooPaymentsPort\Stopped;
 use Automattic\WooCommerce\WooPaymentsPort\Toolkit;
 
 /**
@@ -37,6 +38,7 @@ final class ImportVerifier {
 		$parents = '' === $commit ? array() : $git->items( array( 'rev-parse', "$commit^@" ) );
 		$part    = '' === $commit ? null : $this->part( $commit );
 		if ( null === $part && ( 2 !== count( $parents ) || 'removals' !== ( $this->part( $parents[1] )[0] ?? '' ) ) ) {
+			$this->stop_at_the_merge_of_the_pull_request( $commit, $parents );
 			return null;
 		}
 		$workshop = new Workshop( $this->tool );
@@ -69,6 +71,22 @@ final class ImportVerifier {
 			'for_a_person' => $notes,
 		);
 		return new Result( $facts['identical'] ? ExitCode::OK : ExitCode::FINDINGS, $text, $facts );
+	}
+
+	/**
+	 * The merge that GitHub makes for the import's pull request brings in the merge of the import, and only that one can be
+	 * checked. It is on the main line of the branch, with core's own history beside it.
+	 *
+	 * @param string       $commit  Core commit.
+	 * @param list<string> $parents Its parents.
+	 */
+	private function stop_at_the_merge_of_the_pull_request( string $commit, array $parents ): void {
+		$merges = 2 !== count( $parents ) ? array() : $this->tool->core->git->items( array( 'log', '--first-parent', '--merges', '--no-show-signature', '--format=%H', "$parents[0]..$parents[1]" ) );
+		foreach ( $merges as $merge ) {
+			if ( 'removals' === ( $this->part( "$merge^2" )[0] ?? '' ) ) {
+				throw new Stopped( substr( $commit, 0, 12 ) . ' merges a pull request, and the import came in with it. Check the merge of the import itself: tools/woopayments-port/bin/woopayments-port verify ' . substr( $merge, 0, 12 ) );
+			}
+		}
 	}
 
 	/**
