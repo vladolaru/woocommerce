@@ -1,0 +1,4 @@
+{
+	"path": "tests/unit/test-class-wc-payments-icons.php",
+	"shows": "When the file has another class of that short name, the full name is written."
+}

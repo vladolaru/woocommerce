@@ -1,0 +1,195 @@
+$ tools/woopayments-port/bin/woopayments-port list
+Extension: origin/develop of ../woocommerce-payments, at id-1 of the-day. To see newer changes, run `git fetch origin` there.
+0 ported, 3 not ported, 1 only in code the built-in has removed, 1 without code for core, 0 ported more than once.
+  not ported  id-2 Use another country (#3)
+  not ported  id-3 Add a service (#4)
+  not ported  id-1 Use a third country (#7)
+  removed     id-4 Change retired code (#5)
+[exit code 0]
+
+$ tools/woopayments-port/bin/woopayments-port list --json
+{
+    "extension": {
+        "main_line": "origin/develop of ../woocommerce-payments",
+        "commit": "full-id-1",
+        "newest_day": "the-day"
+    },
+    "ported": 0,
+    "without_code": 1,
+    "not_ported": {
+        "full-id-2": "Use another country (#3)",
+        "full-id-3": "Add a service (#4)",
+        "full-id-1": "Use a third country (#7)"
+    },
+    "removed_code": {
+        "full-id-4": "Change retired code (#5)"
+    },
+    "twice": []
+}
+[exit code 0]
+
+$ tools/woopayments-port/bin/woopayments-port doctor
+ok       git is 2.45 or newer
+ok       the parser for scripts is here
+ok       the PHP parser is the version in composer.lock
+ok       the tooling folder is complete
+ok       the clone of the extension is here
+ok       the checkout has no uncommitted changes
+ok       the known result comes out again
+
+Tool:      woopayments-port 2.0.0
+Checkout:  /folder/core
+Extension: origin/develop of ../woocommerce-payments
+[exit code 0]
+
+$ tools/woopayments-port/bin/woopayments-port doctor --json
+{
+    "tool": "woopayments-port 2.0.0",
+    "checkout": "/folder/core",
+    "problems": {
+        "the checkout has no uncommitted changes": "Commit or stash them before `port` or `import`."
+    },
+    "import": ""
+}
+[exit code 1]
+
+$ tools/woopayments-port/bin/woopayments-port explain plugins/woocommerce/src/Internal/WooPayments/Account.php full-id-5
+extension  includes/class-wc-payments-account.php
+core       plugins/woocommerce/src/Internal/WooPayments/Account.php
+
+line 5, namespace-lines
+  + namespace Automattic\WooCommerce\Internal\WooPayments;
+
+line 5, imports
+  + use WC_Logger;
+
+line 11, class-declarations
+  - WC_Payments_Account
+  + Account
+
+line 35, old-name-aliases
+  + ! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Account', false ) || \class_alias( Account::class, 'WC_Payments_Account', false );
+
+The rules:
+  namespace-lines: Changes the namespace line to the new namespace, and adds one to a file whose classes had none. A file that only declares functions keeps its namespace, because PHP has no alias for a function.
+  imports: Changes `use` statements to the new names, and adds one for each class that is now in another namespace than the file. When two classes would get the same short name in a file, the import keeps the old short name with `as`.
+  class-declarations: Gives a class, interface or trait its new short name from the name table where it is declared.
+  old-name-aliases: Adds a line below each class that makes its old name an alias, so plugins that use the old name keep working. The line does nothing unless the built-in's start-up code has turned old names on, or when the old name already exists.
+[exit code 0]
+
+$ tools/woopayments-port/bin/woopayments-port explain includes/class-wc-payments-fee-service.php
+extension  includes/class-wc-payments-fee-service.php
+core       plugins/woocommerce/src/Internal/WooPayments/FeeService.php
+
+line 5, namespace-lines
+  + namespace Automattic\WooCommerce\Internal\WooPayments;
+
+line 6, class-declarations
+  - WC_Payments_Fee_Service
+  + FeeService
+
+line 8, old-name-aliases
+  + ! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WC_Payments_Fee_Service', false ) || \class_alias( FeeService::class, 'WC_Payments_Fee_Service', false );
+
+The rules:
+  namespace-lines: Changes the namespace line to the new namespace, and adds one to a file whose classes had none. A file that only declares functions keeps its namespace, because PHP has no alias for a function.
+  class-declarations: Gives a class, interface or trait its new short name from the name table where it is declared.
+  old-name-aliases: Adds a line below each class that makes its old name an alias, so plugins that use the old name keep working. The line does nothing unless the built-in's start-up code has turned old names on, or when the old name already exists.
+
+No name table row yet, the rules propose: WC_Payments_Fee_Service -> FeeService
+[exit code 0]
+
+$ tools/woopayments-port/bin/woopayments-port explain woocommerce-payments.php --json
+{
+    "commit": "full-id-1",
+    "extension": "woocommerce-payments.php",
+    "core": "plugins/woocommerce/woopayments/woocommerce-payments.php",
+    "changes": [
+        {
+            "line": 11,
+            "rule": "old-name-loader",
+            "before": "",
+            "after": "\n\\Automattic\\WooCommerce\\Internal\\WooPayments\\Legacy\\OldNames::register();"
+        },
+        {
+            "line": 12,
+            "rule": "class-file-includes",
+            "before": "require_once WCPAY_ABSPATH . 'includes/class-wc-payments.php';\n",
+            "after": ""
+        },
+        {
+            "line": 14,
+            "rule": "hook-callbacks",
+            "before": "WC_Payments::class",
+            "after": "'WC_Payments'"
+        }
+    ]
+}
+[exit code 0]
+
+$ tools/woopayments-port/bin/woopayments-port explain client/index.js
+extension  client/index.js
+core       plugins/woocommerce/client/woopayments/client/index.js
+
+No rule changes this file; it only moves.
+
+No name table row yet, the rules propose: WC_Payments_Fee_Service -> FeeService
+[exit code 0]
+
+$ tools/woopayments-port/bin/woopayments-port explain package.json
+Stopped: package.json is neither a file of the extension that core carries, nor the core path of one, at commit full-id-1. The files in the Legacy folder are generated from the templates folder.
+[exit code 3]
+
+$ tools/woopayments-port/bin/woopayments-port rewrite full-id-5 full-id-3
+full-id-5 becomes tree full-id-6, 10 files
+full-id-3 becomes tree full-id-7, 11 files
+No name table row yet, the rules propose: WC_Payments_Fee_Service -> FeeService
+[exit code 0]
+
+$ tools/woopayments-port/bin/woopayments-port rewrite --json
+{
+    "full-id-1": {
+        "tree": "full-id-8",
+        "files": 11,
+        "proposed_names": {
+            "WC_Payments_Fee_Service": {
+                "name": "FeeService",
+                "file": "includes/class-wc-payments-fee-service.php",
+                "how": "rules"
+            }
+        },
+        "broken": []
+    }
+}
+[exit code 0]
+
+$ tools/woopayments-port/bin/woopayments-port rewrite
+Stopped: The tool has no rule for the code in 1 places, and it does not guess.
+
+includes/wcpay-functions.php line 17: new \WC_Payments_Retired();
+  This uses the class WC_Payments_Retired, and no file that core carries declares it. In core that is a fatal error, or a question that always gets "no".
+  Write it another way in the extension. Or, if the code is right when nothing has that name, add the line to "missing_names" in config/exceptions.json.
+
+A line that you add to config/exceptions.json must reach trunk first, in a pull request of its own. A port that brings its own exception cannot be verified.
+[exit code 3]
+
+$ tools/woopayments-port/bin/woopayments-port port 8
+port #8  Break things
+1 Check    ok    extension id-9 (origin/develop of ../woocommerce-payments), onto core id-10 on branch work
+2 Convert  stop  The tool has no rule for the code in 1 places, and it does not guess.
+
+   includes/wcpay-functions.php line 17: new \WC_Payments_Retired();
+     This uses the class WC_Payments_Retired, and no file that core carries declares it. In core that is a fatal error, or a question that always gets "no".
+     Write it another way in the extension. Or, if the code is right when nothing has that name, add the line to "missing_names" in config/exceptions.json.
+
+   A line that you add to config/exceptions.json must reach trunk first, in a pull request of its own. A port that brings its own exception cannot be verified.
+[exit code 3]
+
+$ tools/woopayments-port/bin/woopayments-port rewrite
+full-id-11 becomes tree full-id-12, 13 files
+No name table row yet, the rules propose: WC_Payments_Fee_Service -> FeeService
+The tool does not correct these places. Each is a path in a script or stylesheet that does not lead to the same file in core, a heredoc in PHP that holds the old name of a class, or an address in a PHP test that the rules do not convert. Correct them by hand:
+  client/a.scss line 1: a { background: url( '../assets/b.svg' ); }
+    leads to assets/b.svg in the extension
+[exit code 0]
+

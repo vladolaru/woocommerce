@@ -1,0 +1,4 @@
+{
+	"path": "includes/class-wc-payments.php",
+	"shows": "The `if` held only the include and its condition has no side effects, so it goes with its comment."
+}

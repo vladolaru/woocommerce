@@ -1,0 +1,4 @@
+{
+	"path": "includes/class-wc-payments.php",
+	"shows": "Only the text domain of a translation call changes. The same text elsewhere is the slug of the extension."
+}
