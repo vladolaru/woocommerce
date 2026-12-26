@@ -28,6 +28,13 @@
 	<exclude-pattern>tests/Tools/phpcs/</exclude-pattern>
 	<!-- Fixtures that the PHPStan extension tests analyse. -->
 	<exclude-pattern>tests/Tools/phpstan/data/</exclude-pattern>
+	<!-- Imported from the WooPayments extension, and not in core's code style. -->
+	<exclude-pattern>plugins/woocommerce/includes/woopayments/</exclude-pattern>
+	<exclude-pattern>plugins/woocommerce/src/Internal/WooPayments/</exclude-pattern>
+	<exclude-pattern>plugins/woocommerce/tests/php/helpers/WooPayments/</exclude-pattern>
+	<exclude-pattern>plugins/woocommerce/tests/php/src/Internal/WooPayments/</exclude-pattern>
+	<exclude-pattern>plugins/woocommerce/tests/woopayments/</exclude-pattern>
+	<exclude-pattern>plugins/woocommerce/woopayments/</exclude-pattern>
 
 	<!-- Only check PHP files. -->
 	<arg name="extensions" value="php" />

@@ -69,6 +69,8 @@ tmp/
 
 # Composer
 vendor/
+# Imported source code. Git on macOS and Windows ignores case, so the rule above would hide it.
+!plugins/woocommerce/src/Internal/WooPayments/Vendor/
 bin/composer/**/vendor/
 lib/vendor/
 contributors.md
