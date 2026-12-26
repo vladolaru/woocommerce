@@ -50,10 +50,7 @@ export const WooPayGlobalThemeSupportControl = ( {
 						is_woopay_global_theme_support_enabled: value,
 					} )
 				}
-				label={ __(
-					'Enable global theme support',
-					'woocommerce'
-				) }
+				label={ __( 'Enable global theme support', 'woocommerce' ) }
 				help={
 					<>
 						{ __(
