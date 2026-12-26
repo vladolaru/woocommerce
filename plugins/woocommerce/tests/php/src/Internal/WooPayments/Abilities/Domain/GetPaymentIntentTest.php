@@ -1,0 +1,62 @@
+<?php
+/**
+ * Tests for WCPay\Internal\Abilities\Domain\GetPaymentIntent.
+ *
+ * @package WooCommerce\Payments\Tests
+ */
+
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Abilities\Domain;
+
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+use Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\GetPaymentIntent;
+
+/**
+ * @coversDefaultClass \Automattic\WooCommerce\Internal\WooPayments\Abilities\Domain\GetPaymentIntent
+ */
+class GetPaymentIntentTest extends WooPaymentsUnitTestCase {
+
+	public function test_registration_args_payment_intent_id_is_a_string(): void {
+		$args = GetPaymentIntent::get_registration_args();
+
+		$this->assertSame( 'string', $args['input_schema']['properties']['payment_intent_id']['type'] );
+	}
+
+	public function test_execute_rejects_missing_id(): void {
+		$result = GetPaymentIntent::execute( [] );
+		$this->assertInstanceOf( \WP_Error::class, $result );
+		$this->assertSame( 'wcpay_missing_payment_intent_id', $result->get_error_code() );
+	}
+
+	public function test_execute_rejects_non_string_id(): void {
+		$result = GetPaymentIntent::execute( [ 'payment_intent_id' => 123 ] );
+		$this->assertInstanceOf( \WP_Error::class, $result );
+		$this->assertSame( 'wcpay_missing_payment_intent_id', $result->get_error_code() );
+	}
+
+	public function test_execute_rejects_empty_string_id(): void {
+		$result = GetPaymentIntent::execute( [ 'payment_intent_id' => '' ] );
+		$this->assertInstanceOf( \WP_Error::class, $result );
+		$this->assertSame( 'wcpay_missing_payment_intent_id', $result->get_error_code() );
+	}
+
+	public function test_execute_delegates_to_payment_intents_route(): void {
+		$captured = null;
+		$filter   = function ( $result, $server, $request ) use ( &$captured ) {
+			if ( strpos( $request->get_route(), '/wc/v3/payments/payment_intents/' ) === 0 ) {
+				$captured = $request->get_route();
+				return new \WP_REST_Response( [ 'id' => 'pi_abc' ], 200 );
+			}
+			return $result;
+		};
+		add_filter( 'rest_pre_dispatch', $filter, 10, 3 );
+
+		try {
+			$result = GetPaymentIntent::execute( [ 'payment_intent_id' => 'pi_abc' ] );
+		} finally {
+			remove_filter( 'rest_pre_dispatch', $filter, 10 );
+		}
+
+		$this->assertSame( '/wc/v3/payments/payment_intents/pi_abc', $captured );
+		$this->assertSame( [ 'id' => 'pi_abc' ], $result );
+	}
+}

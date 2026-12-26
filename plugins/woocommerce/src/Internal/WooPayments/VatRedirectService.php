@@ -1,0 +1,84 @@
+<?php
+/**
+ * WooCommerce Payments VAT Redirect Service.
+ *
+ * @package WooCommerce\Payments
+ */
+
+namespace Automattic\WooCommerce\Internal\WooPayments;
+
+use Automattic\WooCommerce\Internal\WooPayments\Service\AdminRedirectService;
+
+defined( 'ABSPATH' ) || exit; // block direct access.
+
+/**
+ * Service class for handling VAT details redirect functionality.
+ *
+ * AdminRedirectService checks the expiry and signature for type `vat-details`.
+ * The signature covers every query arg except the VAT marker and the signature itself.
+ *
+ * @todo When merchants can enter a tax ID in Payments settings (WOOPMNT-5395),
+ *       redirect existing VAT email links to that section.
+ */
+class VatRedirectService {
+	/**
+	 * Query arg that triggers the redirect.
+	 */
+	const REDIRECT_QUERY_ARG = 'woopayments-vat-details-redirect';
+
+	/**
+	 * Destination type the link's signature covers.
+	 */
+	const SIGNATURE_TYPE = 'vat-details';
+
+	/**
+	 * Initialize hooks.
+	 *
+	 * @return void
+	 */
+	public function init_hooks(): void {
+		add_action( 'template_redirect', [ $this, 'maybe_redirect' ], 1 );
+	}
+
+	/**
+	 * Handles redirection to VAT details modal if needed.
+	 *
+	 * @return void
+	 */
+	public function maybe_redirect(): void {
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended
+		if ( ! isset( $_GET[ self::REDIRECT_QUERY_ARG ] ) ) {
+			return;
+		}
+		// phpcs:enable WordPress.Security.NonceVerification.Recommended
+
+		// skip REST API calls.
+		if ( defined( 'REST_REQUEST' ) && REST_REQUEST ) {
+			return;
+		}
+
+		// skip AJAX requests.
+		if ( function_exists( 'wp_doing_ajax' ) && wp_doing_ajax() ) {
+			return;
+		}
+
+		$admin_redirect_service = wcpay_get_container()->get( AdminRedirectService::class );
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only redirect, authorized by signature or capability.
+		$query = wp_unslash( $_GET );
+		unset( $query[ self::REDIRECT_QUERY_ARG ] );
+
+		if ( $admin_redirect_service->redirect( $query, true ) ) {
+			return;
+		}
+
+		// A login link here would reveal the store's hidden login URL to anyone.
+		wp_die(
+			esc_html__( 'Sign in with an account that can manage WooCommerce, then open the VAT details link again.', 'woocommerce' ),
+			esc_html__( 'WooPayments VAT details', 'woocommerce' ),
+			[ 'response' => 200 ]
+		);
+	}
+}
+
+! \defined( 'WCPAY_BUILTIN_RUNTIME' ) || \class_exists( 'WCPay\\WC_Payments_VAT_Redirect_Service', false ) || \class_alias( VatRedirectService::class, 'WCPay\\WC_Payments_VAT_Redirect_Service', false );

@@ -1,0 +1,233 @@
+<?php
+/**
+ * Class WC_Payments_Email_IPP_Receipt_Test
+ *
+ * @package WooCommerce\Payments\Tests
+ */
+
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Emails;
+
+use Automattic\WooCommerce\Internal\WooPayments\Emails\EmailIppReceipt;
+use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\OrderService;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\OrderHelper;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+use WC_Order;
+
+/**
+ * WC_Payments_Email_IPP_Receipt unit tests.
+ */
+class EmailIppReceiptTest extends WooPaymentsUnitTestCase {
+	/**
+	 * System under test.
+	 *
+	 * @var EmailIppReceipt
+	 */
+	private $email;
+
+	/**
+	 * Setup test.
+	 */
+	public function set_up() {
+		parent::set_up();
+
+		// Load the email class - it extends WC_Email which requires WooCommerce to be initialized.
+		if ( ! class_exists( 'Automattic\WooCommerce\Internal\WooPayments\Emails\EmailIppReceipt' ) ) {
+			require_once WCPAY_ABSPATH . '../includes/woopayments/emails/class-wc-payments-email-ipp-receipt.php';
+		}
+
+		$this->email = new EmailIppReceipt();
+		$this->email->init_hooks();
+	}
+
+	/**
+	 * Test that get_preview_order returns false when passed false.
+	 *
+	 * This ensures the method handles third-party plugin email previews gracefully,
+	 * where WooCommerce may pass false instead of a WC_Order object.
+	 *
+	 * @see https://linear.app/a8c/issue/WOOPMNT-5617
+	 */
+	public function test_get_preview_order_returns_false_when_passed_false() {
+		$result = $this->email->get_preview_order( false );
+		$this->assertFalse( $result );
+	}
+
+	/**
+	 * Test that get_preview_order returns null when passed null.
+	 */
+	public function test_get_preview_order_returns_null_when_passed_null() {
+		$result = $this->email->get_preview_order( null );
+		$this->assertNull( $result );
+	}
+
+	/**
+	 * Test that get_preview_order sets payment method title when passed a valid order.
+	 */
+	public function test_get_preview_order_sets_payment_method_title_for_valid_order() {
+		$order = OrderHelper::create_order();
+
+		$result = $this->email->get_preview_order( $order );
+
+		$this->assertInstanceOf( WC_Order::class, $result );
+		$this->assertSame( $order, $result );
+		$this->assertSame( 'WooCommerce In-Person Payments', $result->get_payment_method_title() );
+	}
+
+	/**
+	 * Test that trigger skips sending when the order has mobile_pos ipp_channel.
+	 */
+	public function test_trigger_skips_sending_for_pos_order() {
+		$order = new WC_Order();
+		$order->set_billing_email( 'ipp-receipt@example.org' );
+		$order->set_payment_method( Gateway::GATEWAY_ID );
+		$order->set_total( '10' );
+		$order->update_meta_data( OrderService::IPP_CHANNEL_META_KEY, 'mobile_pos' );
+		$order->save();
+
+		$this->trigger_receipt( $order );
+
+		$this->assertSame( '', ( new WC_Order( $order->get_id() ) )->get_meta( '_new_receipt_email_sent' ) );
+	}
+
+	/**
+	 * Test that trigger does not skip for mobile_store_management ipp_channel.
+	 */
+	public function test_trigger_sends_for_store_management_order() {
+		$order = $this->create_receipt_order( 'mobile_store_management' );
+
+		$this->trigger_receipt( $order );
+
+		$this->assertSame( 'true', ( new WC_Order( $order->get_id() ) )->get_meta( '_new_receipt_email_sent' ) );
+	}
+
+	/**
+	 * Test that trigger sends the email for non-POS card-present orders.
+	 */
+	public function test_trigger_sends_for_non_pos_card_present_order() {
+		$order = $this->create_receipt_order();
+
+		$this->trigger_receipt( $order );
+
+		$this->assertSame( 'true', ( new WC_Order( $order->get_id() ) )->get_meta( '_new_receipt_email_sent' ) );
+	}
+
+	/**
+	 * Create an order with a shopper eligible to receive the receipt.
+	 *
+	 * @param string $channel The IPP channel, if recorded.
+	 */
+	private function create_receipt_order( string $channel = '' ): WC_Order {
+		$order = OrderHelper::create_order();
+		if ( '' !== $channel ) {
+			$order->update_meta_data( OrderService::IPP_CHANNEL_META_KEY, $channel );
+		}
+		$order->set_billing_email( 'ipp-receipt@example.org' );
+		$order->save();
+
+		return $order;
+	}
+
+	/**
+	 * Trigger the receipt for a card-present order.
+	 *
+	 * @param WC_Order $order The order being receipted.
+	 */
+	private function trigger_receipt( WC_Order $order ): void {
+		$merchant_settings = [
+			'business_name' => 'Test Store',
+			'support_info'  => [
+				'address' => [],
+				'phone'   => '',
+				'email'   => '',
+			],
+		];
+		$charge            = [
+			'amount_captured'        => 1000,
+			'payment_method_details' => [
+				'card_present' => [
+					'brand'   => 'visa',
+					'last4'   => '4242',
+					'receipt' => [
+						'application_preferred_name' => 'Test',
+						'dedicated_file_name'        => 'Test',
+						'account_type'               => 'credit',
+					],
+				],
+			],
+		];
+
+		$this->email->trigger( $order, $merchant_settings, $charge );
+	}
+
+	public function test_compliance_details_displays_terminal_card_brand_name() {
+		$charge = [
+			'payment_method_details' => [
+				'card_present' => [
+					'brand'   => 'eftpos_au',
+					'last4'   => '0978',
+					'receipt' => [
+						'application_preferred_name' => 'Test',
+						'dedicated_file_name'        => 'Test 42',
+						'account_type'               => 'debit',
+					],
+				],
+			],
+		];
+
+		ob_start();
+		$this->email->compliance_details( $charge, false );
+		$result = ob_get_clean();
+
+		$this->assertStringNotContainsString( '<img', $result );
+		$this->assertStringContainsString( 'eftpos - 0978', $result );
+	}
+
+	public function test_compliance_details_prefers_card_network_for_brand_name() {
+		$charge = [
+			'payment_method_details' => [
+				'card_present' => [
+					'brand'   => 'visa',
+					'network' => 'eftpos_au',
+					'last4'   => '0978',
+					'receipt' => [
+						'application_preferred_name' => 'Test',
+						'dedicated_file_name'        => 'Test 42',
+						'account_type'               => 'debit',
+					],
+				],
+			],
+		];
+
+		ob_start();
+		$this->email->compliance_details( $charge, false );
+		$result = ob_get_clean();
+
+		$this->assertStringNotContainsString( '<img', $result );
+		$this->assertStringContainsString( 'eftpos - 0978', $result );
+	}
+
+	public function test_compliance_details_uses_card_brand_for_unsupported_network() {
+		$charge = [
+			'payment_method_details' => [
+				'card_present' => [
+					'brand'   => 'visa',
+					'network' => 'unsupported_network',
+					'last4'   => '0978',
+					'receipt' => [
+						'application_preferred_name' => 'Test',
+						'dedicated_file_name'        => 'Test 42',
+						'account_type'               => 'debit',
+					],
+				],
+			],
+		];
+
+		ob_start();
+		$this->email->compliance_details( $charge, false );
+		$result = ob_get_clean();
+
+		$this->assertStringContainsString( 'Visa - 0978', $result );
+		$this->assertStringNotContainsString( 'Unsupported_network - 0978', $result );
+	}
+}
