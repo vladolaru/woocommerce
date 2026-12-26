@@ -35,6 +35,8 @@ final class Converter {
 	 * @param NameTable $names  The names.
 	 */
 	public function rewrite( string $commit, NameTable $names ): Rewritten {
+		// The parsed extension needs about 900 MB, in cycles that PHP does not free by itself here. This frees those of an earlier conversion.
+		gc_collect_cycles();
 		return $this->rewriter->rewrite( new ExtensionTree( $this->extension, $commit, $this->layout, $this->main_file, $this->exceptions ), $names );
 	}
 
@@ -55,10 +57,6 @@ final class Converter {
 				'id'   => $id,
 			);
 		}
-		$tree = new ConvertedTree( $files, $result->paths, $result->classes, $result->proposed, $result->broken );
-		// The parsed extension needs about 900 MB, in cycles that PHP does not free by itself here. The next conversion needs them.
-		unset( $result );
-		gc_collect_cycles();
-		return $tree;
+		return new ConvertedTree( $files, $result->paths, $result->classes, $result->proposed, $result->broken );
 	}
 }

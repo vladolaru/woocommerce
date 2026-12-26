@@ -56,9 +56,10 @@ final class Report {
 	 * @param ApplyResult $applied What git made of the change.
 	 */
 	private static function next( ApplyResult $applied ): string {
-		$finish = 'git cherry-pick --continue      To give up: git cherry-pick --abort';
+		$verify = 'tools/woopayments-port/bin/woopayments-port verify HEAD';
+		$finish = "git cherry-pick --continue, then: $verify      To give up: git cherry-pick --abort";
 		return 'Next: ' . match ( true ) {
-			null !== $applied->commit     => 'tools/woopayments-port/bin/woopayments-port verify HEAD',
+			null !== $applied->commit     => $verify,
 			array() !== $applied->collided => "fix the files that collided, git add them, then: $finish",
 			default                        => "correct what git says, then: $finish",
 		};

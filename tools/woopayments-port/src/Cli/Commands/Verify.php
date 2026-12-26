@@ -38,7 +38,7 @@ final class Verify implements Command {
 		try {
 			$read            = $progress->add( ( new Read( $tool ) )->run( $wanted ) );
 			$progress->title = "verify $wanted, port of {$read->change->label()}";
-			$converted       = $progress->add( ( new Convert( $tool ) )->run( $read->change, $read->base, $tool->names_at( $read->commit ), false ) );
+			$converted       = $progress->add( ( new Convert( $tool ) )->run( $read->change, $read->base, $tool->names_at( $read->commit ) ) );
 			$compared        = $progress->add( ( new Compare( $tool ) )->run( $read, $converted ) );
 			$progress->add( ( new Report( $tool ) )->run( $read, $converted, $compared ) );
 			return $progress->ended( $compared->to_read || $read->previous ? ExitCode::FINDINGS : ExitCode::OK );

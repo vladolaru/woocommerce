@@ -7,6 +7,7 @@ use Automattic\WooCommerce\WooPaymentsPort\Cli\Command;
 use Automattic\WooCommerce\WooPaymentsPort\Cli\Input;
 use Automattic\WooCommerce\WooPaymentsPort\Cli\Result;
 use Automattic\WooCommerce\WooPaymentsPort\ExitCode;
+use Automattic\WooCommerce\WooPaymentsPort\Git\Objects;
 use Automattic\WooCommerce\WooPaymentsPort\Import\ImportCheck;
 use Automattic\WooCommerce\WooPaymentsPort\Requirements;
 use Automattic\WooCommerce\WooPaymentsPort\Stopped;
@@ -74,13 +75,22 @@ final class Doctor implements Command {
 	}
 
 	/**
-	 * Whether one extension commit still becomes the tree in config/extension.json, which the README shows too.
+	 * Whether one extension commit still becomes the tree in config/extension.json, which the README shows too. The ids are
+	 * worked out here, because `doctor` writes nothing, not even git objects.
 	 *
 	 * @param Toolkit $tool The tool's parts.
 	 */
 	private static function result_problem( Toolkit $tool ): string {
 		$known  = $tool->extension->map( 'known_result' );
-		$actual = $tool->core->objects->tree( $tool->converter()->convert( $tool->clone_of_the_extension()->commit( $known['commit'] ), $tool->names(), $tool->core->objects )->files );
+		$result = $tool->converter()->rewrite( $tool->clone_of_the_extension()->commit( $known['commit'] ), $tool->names() );
+		$files  = $result->kept;
+		foreach ( $result->written as $path => $file ) {
+			$files[ $path ] = array(
+				'mode' => $file['mode'],
+				'id'   => Objects::file_id( $file['text'] ),
+			);
+		}
+		$actual = Objects::tree_id( $files );
 		return $actual === $known['tree'] ? '' : "The extension commit {$known['commit']} becomes tree $actual, and the known result is {$known['tree']}. If a change to the tool is meant to do that, put the new tree into config/extension.json and the README, and say in the pull request what changed in the files.";
 	}
 }

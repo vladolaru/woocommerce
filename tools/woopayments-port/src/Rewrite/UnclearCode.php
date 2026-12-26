@@ -109,7 +109,7 @@ final class UnclearCode {
 	 */
 	public function stop_if_any(): void {
 		if ( $this->places ) {
-			throw new Stopped( 'The tool has no rule for the code in ' . count( $this->places ) . " places, and it does not guess.\n\n" . implode( "\n\n", $this->places ) . "\n\nA line that you add to config/exceptions.json must reach trunk first, in a pull request of its own. A port that brings its own exception cannot be verified." );
+			throw new Stopped( 'The tool has no rule for the code in ' . count( $this->places ) . " places, and it does not guess.\n\n" . implode( "\n\n", $this->places ) . "\n\nFor a port, a line that you add to config/exceptions.json must reach trunk first, in a pull request of its own. A port that brings its own exception cannot be verified." );
 		}
 	}
 }

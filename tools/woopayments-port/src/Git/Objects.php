@@ -78,6 +78,40 @@ final class Objects {
 	}
 
 	/**
+	 * The id that git gives a file. This writes nothing.
+	 *
+	 * @param string $content The file.
+	 */
+	public static function file_id( string $content ): string {
+		return sha1( 'blob ' . strlen( $content ) . "\0$content" );
+	}
+
+	/**
+	 * The id that git gives a tree, as tree() answers it. This writes nothing.
+	 *
+	 * @param array<int|string, array{mode: string, id: string}> $files All its files, keyed by path.
+	 */
+	public static function tree_id( array $files ): string {
+		$entries = array();
+		$folders = array();
+		foreach ( $files as $path => $file ) {
+			[ $name, $rest ] = explode( '/', (string) $path, 2 ) + array( 1 => null );
+			if ( null === $rest ) {
+				$entries[ $name ] = "{$file['mode']} $name\0" . hex2bin( $file['id'] );
+			} else {
+				$folders[ $name ][ $rest ] = $file;
+			}
+		}
+		// Git sorts a folder as if its name ended with a slash.
+		foreach ( $folders as $name => $below ) {
+			$entries[ "$name/" ] = "40000 $name\0" . hex2bin( self::tree_id( $below ) );
+		}
+		ksort( $entries, SORT_STRING );
+		$tree = implode( '', $entries );
+		return sha1( 'tree ' . strlen( $tree ) . "\0$tree" );
+	}
+
+	/**
 	 * Writes a commit.
 	 *
 	 * @param string                $tree    Its tree.

@@ -31,7 +31,8 @@ The rest of this page has three lists, one for each kind of pull request that co
 - [ ] I checked out the commit that merges the import, on the pull request's branch and not the one that GitHub makes later, and `verify HEAD` says "Identical to the tool's output". It makes the whole import again and checks the merge too. The merge's first parent is core before the import, the second is the last commit of the import.
 - [ ] The branch has no commit before that merge that trunk does not have. `git log --first-parent trunk..<that merge>` shows only the merge.
 - [ ] `.git-blame-ignore-revs` names the commit "rules" of the import, and `AGENTS.md` has the notes. `import` printed both.
-- [ ] Commits after that merge are only merges of trunk, one commit that formats the scripts and no other file, and repairs by people. I read the repairs as normal code, and the paths outside PHP that the description lists are among them. So are the two patches in `docs/` whose names start with `after-the-import`.
+- [ ] Commits after that merge are only merges of trunk, what the README lists under "What the import pull request needs besides the tool's output", and repairs by people. I read them as normal code, and the paths outside PHP that the description lists are among them. So are the two patches in `docs/` whose names start with `after-the-import`.
+- [ ] **Core's own PHPUnit jobs pass on this branch and run as many tests as on trunk.** The carried tests are out of core's suites, or their own start-up is here too. How PHPStan, PHPCS and ESLint treat the carried folders is decided, and `.gitignore` has the exception for `Vendor/`.
 - [ ] It will be merged as [docs/MERGING.md](docs/MERGING.md) says, and an administrator has allowed that for this one pull request.
 - [ ] What the README lists under "What the generated files expect from core" is in place.
 - [ ] The result was run in a store, and its tests passed there. **This tool does not show that.**

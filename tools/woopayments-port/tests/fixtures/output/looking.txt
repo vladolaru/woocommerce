@@ -24,7 +24,8 @@ $ tools/woopayments-port/bin/woopayments-port list --json
     "removed_code": {
         "full-id-4": "Change retired code (#5)"
     },
-    "twice": []
+    "twice": [],
+    "branches": []
 }
 [exit code 0]
 
@@ -170,7 +171,7 @@ includes/wcpay-functions.php line 17: new \WC_Payments_Retired();
   This uses the class WC_Payments_Retired, and no file that core carries declares it. In core that is a fatal error, or a question that always gets "no".
   Write it another way in the extension. Or, if the code is right when nothing has that name, add the line to "missing_names" in config/exceptions.json.
 
-A line that you add to config/exceptions.json must reach trunk first, in a pull request of its own. A port that brings its own exception cannot be verified.
+For a port, a line that you add to config/exceptions.json must reach trunk first, in a pull request of its own. A port that brings its own exception cannot be verified.
 [exit code 3]
 
 $ tools/woopayments-port/bin/woopayments-port port 8
@@ -182,7 +183,7 @@ port #8  Break things
      This uses the class WC_Payments_Retired, and no file that core carries declares it. In core that is a fatal error, or a question that always gets "no".
      Write it another way in the extension. Or, if the code is right when nothing has that name, add the line to "missing_names" in config/exceptions.json.
 
-   A line that you add to config/exceptions.json must reach trunk first, in a pull request of its own. A port that brings its own exception cannot be verified.
+   For a port, a line that you add to config/exceptions.json must reach trunk first, in a pull request of its own. A port that brings its own exception cannot be verified.
 [exit code 3]
 
 $ tools/woopayments-port/bin/woopayments-port rewrite

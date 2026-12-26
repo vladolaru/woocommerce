@@ -6,8 +6,8 @@ namespace Automattic\WooCommerce\WooPaymentsPort\Git;
 use Automattic\WooCommerce\WooPaymentsPort\Stopped;
 
 /**
- * The engineer's clone of the extension. The tool only reads there, and never fetches: a commit that is missing is for the
- * engineer to fetch.
+ * The engineer's clone of the extension. The tool changes nothing there, and never fetches: a commit that is missing is for
+ * the engineer to fetch.
  */
 final class Extension {
 
@@ -102,6 +102,16 @@ final class Extension {
 	 */
 	public function has_merged( string $commit ): bool {
 		return 0 === $this->git->attempt( array( 'merge-base', '--is-ancestor', $commit, $this->main() ), array( 0, 1 ) )[0];
+	}
+
+	/**
+	 * Those of some commits that the extension's main branch does not have. A commit that is not in the clone is one of them.
+	 *
+	 * @param list<string> $commits Commit ids.
+	 * @return list<string>
+	 */
+	public function not_merged( array $commits ): array {
+		return array_values( array_diff( $commits, $this->git->items( array( 'rev-list', $this->main() ) ) ) );
 	}
 
 	/**

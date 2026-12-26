@@ -58,7 +58,7 @@ final class ApplyTest extends ScenarioTestCase {
 		$this->assertStringContainsString( 'Collided: ' . self::ACCOUNT . "\n", $report );
 		$this->assertStringContainsString( 'converted: git show ' . substr( $this->on->git( 'rev-parse', 'CHERRY_PICK_HEAD' ), 0, 12 ), $report );
 		$this->assertStringContainsString( 'WC_Payments_Refunds -> Automattic\WooCommerce\Internal\WooPayments\Refunds (by the rules; review it like code', $report );
-		$this->assertStringEndsWith( 'then: git cherry-pick --continue      To give up: git cherry-pick --abort', $report );
+		$this->assertStringEndsWith( 'then: git cherry-pick --continue, then: tools/woopayments-port/bin/woopayments-port verify HEAD      To give up: git cherry-pick --abort', $report );
 
 		Folders::write( $this->on->core, array( self::ACCOUNT => "<?php\n// Resolved.\n" ) );
 		$this->on->git( 'add', self::ACCOUNT );
@@ -129,7 +129,7 @@ final class ApplyTest extends ScenarioTestCase {
 		chmod( $hook, 0755 );
 		$output = $this->tool( ExitCode::NEEDS_A_PERSON, 'port', '3' );
 		$this->assertStringContainsString( "3 Apply    stop  git applied the change and could not make the commit\n   git says:\n   Not today.\n", $output );
-		$this->assertStringContainsString( 'Next: correct what git says, then: git cherry-pick --continue', $output );
+		$this->assertStringContainsString( 'Next: correct what git says, then: git cherry-pick --continue, then: tools/woopayments-port/bin/woopayments-port verify HEAD', $output );
 		unlink( $hook );
 		$this->finish();
 		$this->tool( ExitCode::OK, 'verify', 'HEAD' );

@@ -42,6 +42,18 @@ final class Folders {
 	}
 
 	/**
+	 * Every file and folder below a folder.
+	 *
+	 * @param string $folder The folder.
+	 * @return list<string> Paths below the folder.
+	 */
+	public static function names( string $folder ): array {
+		$names = array_map( 'strval', array_keys( self::entries( $folder ) ) );
+		sort( $names, SORT_STRING );
+		return $names;
+	}
+
+	/**
 	 * Writes files below a folder.
 	 *
 	 * @param string                $folder The folder.

@@ -8,6 +8,7 @@ use Automattic\WooCommerce\WooPaymentsPort\Cli\Input;
 use Automattic\WooCommerce\WooPaymentsPort\Cli\UsageError;
 use Automattic\WooCommerce\WooPaymentsPort\Config;
 use Automattic\WooCommerce\WooPaymentsPort\Git\Git;
+use Automattic\WooCommerce\WooPaymentsPort\Git\Objects;
 use Automattic\WooCommerce\WooPaymentsPort\Import\HistoryStream;
 use Automattic\WooCommerce\WooPaymentsPort\Stopped;
 use Automattic\WooCommerce\WooPaymentsPort\Tests\Support\Folders;
@@ -95,6 +96,30 @@ final class ToolTest extends TestCase {
 			. ' try { $call(); echo "went on\n"; } catch ( Automattic\WooCommerce\WooPaymentsPort\Stopped $e ) { echo $e->getMessage(), "\n"; } }'
 			. ' echo count( glob( "$folder/tmp/woopayments-port-*" ) ), " parts left\n";';
 		$this->assertMatchesRegularExpression( '~^Only a part of \S+/0 could be written\. Is the disk full\?\nOnly a part of the input for git could be written\. Is the disk full\?\n0 parts left\n$~D', (string) shell_exec( implode( ' ', array_map( 'escapeshellarg', array( 'bash', '-c', "trap '' XFSZ; mkdir \"\$3/tmp\"; export TMPDIR=\"\$3/tmp\"; ulimit -f 8; exec \"$0\" -d display_errors=0 -r \"$1\" -- \"$2\" \"$3\" 2>/dev/null", PHP_BINARY, $code, TinyExtension::PACKAGE, $folder ) ) ) ) );
+	}
+
+	/**
+	 * The ids that `doctor` works out are the ones that git gives, also where the order of names is easy to get wrong.
+	 */
+	public function test_ids_without_writing(): void {
+		$git = new Git( Folders::make(), array( 'init', ...Objects::COMMANDS ) );
+		$git->run( array( 'init', '--quiet' ) );
+		$objects  = new Objects( $git );
+		$contents = array();
+		foreach ( array( 'b/c/d.php', 'b/c.php', 'b.php', 'b-c', 'b/c-d', 'a', '1/10', '1/9', 'B', 'z é/x' ) as $path ) {
+			$contents[ $path ] = "Text of $path\n";
+		}
+		$contents['empty'] = '';
+		$ids               = $objects->write( $contents );
+		$this->assertSame( $ids, array_map( Objects::file_id( ... ), $contents ) );
+		$files = array();
+		foreach ( $ids as $path => $id ) {
+			$files[ $path ] = array(
+				'mode' => 'a' === $path ? '100755' : '100644',
+				'id'   => $id,
+			);
+		}
+		$this->assertSame( $objects->tree( $files ), Objects::tree_id( $files ) );
 	}
 
 	/**

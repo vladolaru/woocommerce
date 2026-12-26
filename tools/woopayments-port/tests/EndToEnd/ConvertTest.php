@@ -263,7 +263,7 @@ final class ConvertTest extends ScenarioTestCase {
 	}
 
 	/**
-	 * The notes for a person: the main file changed, scripts changed, and a number in the message is not on the list.
+	 * The notes for a person: the main file changed, and a number in the message is not on the list. A script needs none.
 	 */
 	public function test_the_notes(): void {
 		$main = 'woocommerce-payments.php';
@@ -272,10 +272,9 @@ final class ConvertTest extends ScenarioTestCase {
 		$notes = $this->notes( $this->converted( '9' ) );
 		$this->assertStringContainsString( "The extension's main file ($main) changed.", $notes );
 		$this->assertStringContainsString( 'The message names 99, which data/pull-numbers.json does not cover', $notes );
-		$this->assertStringNotContainsString( 'Scripts changed', $notes );
 		$notes = $this->notes( $this->converted( '10' ) );
-		$this->assertStringContainsString( "If core's lint asks for it, run Prettier on the scripts only,", $notes );
-		$this->assertStringNotContainsString( 'main file', $notes );
+		$this->assertStringStartsWith( 'These classes have no name yet, and this change does not add them: WC_Payments_Fee_Service', $notes );
+		$this->assertStringNotContainsString( "\n", $notes );
 	}
 
 	/**

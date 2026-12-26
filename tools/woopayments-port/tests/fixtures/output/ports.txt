@@ -102,7 +102,7 @@ port #7  Use a third country
    Collided: plugins/woocommerce/src/Internal/WooPayments/Account.php
    The extension's change, converted: git show id-9
    Text for the pull request: /folder/core/.git/woopayments-port-7.md
-   Next: fix the files that collided, git add them, then: git cherry-pick --continue      To give up: git cherry-pick --abort
+   Next: fix the files that collided, git add them, then: git cherry-pick --continue, then: tools/woopayments-port/bin/woopayments-port verify HEAD      To give up: git cherry-pick --abort
 [exit code 4]
 
 $ tools/woopayments-port/bin/woopayments-port port 3
