@@ -84,12 +84,12 @@ class SettingsScreenServiceTest extends WooPaymentsUnitTestCase {
 
 	public function test_entities_are_the_main_page_and_its_sub_pages(): void {
 		$this->assertSame(
-			[
+			array(
 				'woopayments'                      => 'WooPayments settings',
 				'woopayments/woopay'               => 'WooPay',
 				'woopayments/apple-pay-google-pay' => 'Apple Pay / Google Pay',
 				'woopayments/amazon-pay'           => 'Amazon Pay',
-			],
+			),
 			array_column( $this->sut->get_entities(), 'label', 'name' )
 		);
 	}
