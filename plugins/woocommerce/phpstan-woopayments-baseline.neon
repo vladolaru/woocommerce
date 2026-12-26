@@ -1,0 +1,1903 @@
+parameters:
+	ignoreErrors:
+		-
+			rawMessage: Action callback returns Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency but should not return anything.
+			identifier: return.void
+			count: 1
+			path: includes/woopayments/compat/multi-currency/wc-payments-multi-currency.php
+
+		-
+			rawMessage: Instanceof between WC_Order and WC_Order will always evaluate to true.
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: includes/woopayments/emails/class-wc-payments-email-ipp-receipt.php
+
+		-
+			rawMessage: 'Parameter #1 $date of function wc_format_datetime expects WC_DateTime, DateTime given.'
+			identifier: argument.type
+			count: 1
+			path: includes/woopayments/emails/class-wc-payments-email-ipp-receipt.php
+
+		-
+			rawMessage: Action callback returns Automattic\WooCommerce\Internal\WooPayments\FraudPrevention\FraudRiskTools but should not return anything.
+			identifier: return.void
+			count: 1
+			path: includes/woopayments/fraud-prevention/wc-payments-fraud-risk-tools.php
+
+		-
+			rawMessage: Instanceof between WP_REST_Response and WP_REST_Response will always evaluate to true.
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: src/Internal/WooPayments/Abilities/AbilitiesRegistrar.php
+
+		-
+			rawMessage: Negated boolean expression is always false.
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: src/Internal/WooPayments/Abilities/Domain/GetCharge.php
+
+		-
+			rawMessage: Negated boolean expression is always false.
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: src/Internal/WooPayments/Abilities/Domain/GetDispute.php
+
+		-
+			rawMessage: Negated boolean expression is always false.
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: src/Internal/WooPayments/Abilities/Domain/GetPaymentIntent.php
+
+		-
+			rawMessage: Negated boolean expression is always false.
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: src/Internal/WooPayments/Abilities/Domain/GetTimeline.php
+
+		-
+			rawMessage: 'Offset ''idempotency_key'' on non-empty-array<string, mixed> in isset() always exists and is not nullable.'
+			identifier: isset.offset
+			count: 1
+			path: src/Internal/WooPayments/Abilities/Domain/RefundCharge.php
+
+		-
+			rawMessage: Right side of && is always true.
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 1
+			path: src/Internal/WooPayments/Abilities/Domain/RefundCharge.php
+
+		-
+			rawMessage: Access to an undefined property WP_Theme::$Name.
+			identifier: property.notFound
+			count: 1
+			path: src/Internal/WooPayments/Account.php
+
+		-
+			rawMessage: Access to an undefined property WP_Theme::$Version.
+			identifier: property.notFound
+			count: 1
+			path: src/Internal/WooPayments/Account.php
+
+		-
+			rawMessage: Action callback returns bool but should not return anything.
+			identifier: return.void
+			count: 6
+			path: src/Internal/WooPayments/Account.php
+
+		-
+			rawMessage: 'Call to function is_callable() with array{Automattic\WooCommerce\Utilities\PluginUtil, ''get_all_active…''} will always evaluate to true.'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Internal/WooPayments/Account.php
+
+		-
+			rawMessage: 'Call to function is_callable() with array{Automattic\WooCommerce\Utilities\PluginUtil, ''is_woocommerce…''} will always evaluate to true.'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Internal/WooPayments/Account.php
+
+		-
+			rawMessage: 'Call to internal function wc_admin_record_tracks_event().'
+			identifier: function.internal
+			count: 1
+			path: src/Internal/WooPayments/Account.php
+
+		-
+			rawMessage: Instanceof between Automattic\WooCommerce\Internal\WooPayments\Gateway and Automattic\WooCommerce\Internal\WooPayments\Gateway will always evaluate to true.
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: src/Internal/WooPayments/Account.php
+
+		-
+			rawMessage: 'Parameter #1 $post of function get_edit_post_link expects int|WP_Post, string given.'
+			identifier: argument.type
+			count: 1
+			path: src/Internal/WooPayments/Account.php
+
+		-
+			rawMessage: 'Strict comparison using === between null and array|bool|string will always evaluate to false.'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: src/Internal/WooPayments/Account.php
+
+		-
+			rawMessage: Action callback returns bool but should not return anything.
+			identifier: return.void
+			count: 2
+			path: src/Internal/WooPayments/ActionSchedulerService.php
+
+		-
+			rawMessage: Action callback returns bool but should not return anything.
+			identifier: return.void
+			count: 1
+			path: src/Internal/WooPayments/Admin/Admin.php
+
+		-
+			rawMessage: 'Call to function in_array() with arguments ''wc-payments…'', list{0: ''wc-payments-overview'', 1: ''wc-payments-deposits'', 2: ''wc-payments…'', 3: ''wc-payments-disputes'', 4?: ''wc-payments-capital''|''wc-payments-card…''|''wc-payments…''|''wc-payments-reports'', 5?: ''wc-payments-capital''|''wc-payments-card…''|''wc-payments…'', 6?: ''wc-payments-capital''|''wc-payments…'', 7?: ''wc-payments…''} and true will always evaluate to false.'
+			identifier: function.impossibleType
+			count: 1
+			path: src/Internal/WooPayments/Admin/Admin.php
+
+		-
+			rawMessage: Left side of && is always true.
+			identifier: booleanAnd.leftAlwaysTrue
+			count: 1
+			path: src/Internal/WooPayments/Admin/Admin.php
+
+		-
+			rawMessage: 'Parameter #1 $price of function wc_price expects float, string given.'
+			identifier: argument.type
+			count: 1
+			path: src/Internal/WooPayments/Admin/Admin.php
+
+		-
+			rawMessage: 'Parameter #1 $text of function esc_html expects string, int<1, max> given.'
+			identifier: argument.type
+			count: 2
+			path: src/Internal/WooPayments/Admin/Admin.php
+
+		-
+			rawMessage: 'Call to static method getInstance() on an unknown class MailPoet\DI\ContainerWrapper.'
+			identifier: class.notFound
+			count: 1
+			path: src/Internal/WooPayments/BlocksDataExtractor.php
+
+		-
+			rawMessage: 'Call to static method getInstance() on an unknown class MailPoet\Settings\SettingsController.'
+			identifier: class.notFound
+			count: 1
+			path: src/Internal/WooPayments/BlocksDataExtractor.php
+
+		-
+			rawMessage: Class MailPoet\WooCommerce\Subscription not found.
+			identifier: class.notFound
+			count: 1
+			path: src/Internal/WooPayments/BlocksDataExtractor.php
+
+		-
+			rawMessage: 'Parameter #1 $amount of static method Automattic\WooCommerce\Internal\WooPayments\Utils::interpret_stripe_amount() expects int, float given.'
+			identifier: argument.type
+			count: 2
+			path: src/Internal/WooPayments/CapturedEventNote.php
+
+		-
+			rawMessage: Expression on left side of ?? is not nullable.
+			identifier: nullCoalesce.expr
+			count: 1
+			path: src/Internal/WooPayments/Checkout.php
+
+		-
+			rawMessage: 'Property WooCommerce::$cart (WC_Cart) in isset() is not nullable.'
+			identifier: isset.property
+			count: 1
+			path: src/Internal/WooPayments/Checkout.php
+
+		-
+			rawMessage: 'Strict comparison using !== between false and string will always evaluate to true.'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: src/Internal/WooPayments/Checkout.php
+
+		-
+			rawMessage: 'Strict comparison using !== between null and string will always evaluate to true.'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: src/Internal/WooPayments/Checkout.php
+
+		-
+			rawMessage: Ternary operator condition is always true.
+			identifier: ternary.alwaysTrue
+			count: 1
+			path: src/Internal/WooPayments/Checkout.php
+
+		-
+			rawMessage: Instanceof between string and Automattic\WooCommerce\Internal\WooPayments\Constants\BaseConstant will always evaluate to false.
+			identifier: instanceof.alwaysFalse
+			count: 1
+			path: src/Internal/WooPayments/Constants/BaseConstant.php
+
+		-
+			rawMessage: 'Unsafe usage of new static() in abstract class Automattic\WooCommerce\Internal\WooPayments\Constants\BaseConstant in static method __callStatic().'
+			identifier: new.staticInAbstractClassStaticMethod
+			count: 1
+			path: src/Internal/WooPayments/Constants/BaseConstant.php
+
+		-
+			rawMessage: 'Call to method Automattic\WooCommerce\Internal\WooPayments\Core\Mode::maybe_init() on a separate line has no effect.'
+			identifier: method.resultUnused
+			count: 5
+			path: src/Internal/WooPayments/Core/Mode.php
+
+		-
+			rawMessage: 'Property Automattic\WooCommerce\Internal\WooPayments\Core\Mode::$dev_mode (bool) in isset() is not nullable.'
+			identifier: isset.property
+			count: 1
+			path: src/Internal/WooPayments/Core/Mode.php
+
+		-
+			rawMessage: 'Property Automattic\WooCommerce\Internal\WooPayments\Core\Mode::$test_mode (bool) in isset() is not nullable.'
+			identifier: isset.property
+			count: 1
+			path: src/Internal/WooPayments/Core/Mode.php
+
+		-
+			rawMessage: 'Property Automattic\WooCommerce\Internal\WooPayments\Core\Mode::$test_mode_onboarding (bool) in isset() is not nullable.'
+			identifier: isset.property
+			count: 1
+			path: src/Internal/WooPayments/Core/Mode.php
+
+		-
+			rawMessage: Result of && is always true.
+			identifier: booleanAnd.alwaysTrue
+			count: 2
+			path: src/Internal/WooPayments/Core/Mode.php
+
+		-
+			rawMessage: Unreachable statement - code above always terminates.
+			identifier: deadCode.unreachable
+			count: 1
+			path: src/Internal/WooPayments/Core/Mode.php
+
+		-
+			rawMessage: 'Method Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request::apply_filters() should return static(Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request) but returns Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request.'
+			identifier: return.type
+			count: 2
+			path: src/Internal/WooPayments/Core/Server/Request.php
+
+		-
+			rawMessage: 'Method Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request::create() should return static(Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request) but returns Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request.'
+			identifier: return.type
+			count: 1
+			path: src/Internal/WooPayments/Core/Server/Request.php
+
+		-
+			rawMessage: 'Property Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request::$base_class (string) on left side of ?? is not nullable.'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/Internal/WooPayments/Core/Server/Request.php
+
+		-
+			rawMessage: 'Call to function is_array() with non-empty-array will always evaluate to true.'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Internal/WooPayments/Core/Server/Request/CaptureIntention.php
+
+		-
+			rawMessage: 'Call to function is_array() with non-empty-array will always evaluate to true.'
+			identifier: function.alreadyNarrowedType
+			count: 2
+			path: src/Internal/WooPayments/Core/Server/Request/CreateIntention.php
+
+		-
+			rawMessage: Offset 'order_number' on non-empty-array on left side of ?? always exists and is not nullable.
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Internal/WooPayments/Core/Server/Request/CreateIntention.php
+
+		-
+			rawMessage: 'Strict comparison using !== between 0 and string will always evaluate to true.'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: src/Internal/WooPayments/Core/Server/Request/Intention.php
+
+		-
+			rawMessage: 'Call to function is_array() with array<string> will always evaluate to true.'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Internal/WooPayments/Core/Server/Request/ListDisputes.php
+
+		-
+			rawMessage: Result of && is always false.
+			identifier: booleanAnd.alwaysFalse
+			count: 1
+			path: src/Internal/WooPayments/Core/Server/Request/ListDisputes.php
+
+		-
+			rawMessage: 'Property Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\ListFraudOutcomeTransactions::$status (string) on left side of ?? is not nullable.'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/Internal/WooPayments/Core/Server/Request/ListFraudOutcomeTransactions.php
+
+		-
+			rawMessage: 'Call to function is_array() with non-empty-array will always evaluate to true.'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Internal/WooPayments/Core/Server/Request/UpdateIntention.php
+
+		-
+			rawMessage: 'Property WooCommerce::$session (WC_Session) in isset() is not nullable.'
+			identifier: isset.property
+			count: 1
+			path: src/Internal/WooPayments/CustomerService.php
+
+		-
+			rawMessage: Ternary operator condition is always true.
+			identifier: ternary.alwaysTrue
+			count: 1
+			path: src/Internal/WooPayments/CustomerService.php
+
+		-
+			rawMessage: 'Parameter #3 $autoload of function update_option expects bool|null, string given.'
+			identifier: argument.type
+			count: 1
+			path: src/Internal/WooPayments/DatabaseCache.php
+
+		-
+			rawMessage: 'Call to function method_exists() with ''Automattic\\WooCommerce\\Utilities\\OrderUtil'' and ''get_table_for_orders'' will always evaluate to true.'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Internal/WooPayments/DuplicatePaymentPreventionService.php
+
+		-
+			rawMessage: Function wcs_order_contains_early_renewal not found.
+			identifier: function.notFound
+			count: 1
+			path: src/Internal/WooPayments/DuplicatePaymentPreventionService.php
+
+		-
+			rawMessage: If condition is always true.
+			identifier: if.alwaysTrue
+			count: 1
+			path: src/Internal/WooPayments/DuplicatePaymentPreventionService.php
+
+		-
+			rawMessage: Right side of && is always true.
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 1
+			path: src/Internal/WooPayments/DuplicatePaymentPreventionService.php
+
+		-
+			rawMessage: 'Strict comparison using === between null and WC_Session will always evaluate to false.'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: src/Internal/WooPayments/DuplicatePaymentPreventionService.php
+
+		-
+			rawMessage: 'Call to function is_array() with array will always evaluate to true.'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Internal/WooPayments/ExperimentalAbtest.php
+
+		-
+			rawMessage: Unreachable statement - code above always terminates.
+			identifier: deadCode.unreachable
+			count: 2
+			path: src/Internal/WooPayments/ExpressCheckout/ExpressCheckoutAjaxHandler.php
+
+		-
+			rawMessage: 'Call to function is_a() with WC_Session and ''WC_Session'' will always evaluate to true.'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Internal/WooPayments/ExpressCheckout/ExpressCheckoutButtonDisplayHandler.php
+
+		-
+			rawMessage: 'Call to an undefined method WC_Session::has_session().'
+			identifier: method.notFound
+			count: 1
+			path: src/Internal/WooPayments/ExpressCheckout/ExpressCheckoutButtonHandler.php
+
+		-
+			rawMessage: 'Call to an undefined method WC_Session::set_customer_session_cookie().'
+			identifier: method.notFound
+			count: 1
+			path: src/Internal/WooPayments/ExpressCheckout/ExpressCheckoutButtonHandler.php
+
+		-
+			rawMessage: Expression on left side of ?? is not nullable.
+			identifier: nullCoalesce.expr
+			count: 1
+			path: src/Internal/WooPayments/ExpressCheckout/ExpressCheckoutButtonHandler.php
+
+		-
+			rawMessage: 'Property WooCommerce::$session (WC_Session) in isset() is not nullable.'
+			identifier: isset.property
+			count: 1
+			path: src/Internal/WooPayments/ExpressCheckout/ExpressCheckoutButtonHandler.php
+
+		-
+			rawMessage: Access to an undefined property WC_Cart::$cart_contents_total.
+			identifier: property.notFound
+			count: 1
+			path: src/Internal/WooPayments/ExpressCheckout/ExpressCheckoutButtonHelper.php
+
+		-
+			rawMessage: Access to an undefined property WC_Cart::$dp.
+			identifier: property.notFound
+			count: 6
+			path: src/Internal/WooPayments/ExpressCheckout/ExpressCheckoutButtonHelper.php
+
+		-
+			rawMessage: Access to an undefined property WC_Cart::$fees.
+			identifier: property.notFound
+			count: 1
+			path: src/Internal/WooPayments/ExpressCheckout/ExpressCheckoutButtonHelper.php
+
+		-
+			rawMessage: Access to an undefined property WC_Cart::$shipping_tax_total.
+			identifier: property.notFound
+			count: 2
+			path: src/Internal/WooPayments/ExpressCheckout/ExpressCheckoutButtonHelper.php
+
+		-
+			rawMessage: Access to an undefined property WC_Cart::$shipping_total.
+			identifier: property.notFound
+			count: 1
+			path: src/Internal/WooPayments/ExpressCheckout/ExpressCheckoutButtonHelper.php
+
+		-
+			rawMessage: Access to an undefined property WC_Cart::$tax_total.
+			identifier: property.notFound
+			count: 1
+			path: src/Internal/WooPayments/ExpressCheckout/ExpressCheckoutButtonHelper.php
+
+		-
+			rawMessage: Binary operation "+" between string and string results in an error.
+			identifier: binaryOp.invalid
+			count: 1
+			path: src/Internal/WooPayments/ExpressCheckout/ExpressCheckoutButtonHelper.php
+
+		-
+			rawMessage: 'Call to function is_countable() with array will always evaluate to true.'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Internal/WooPayments/ExpressCheckout/ExpressCheckoutButtonHelper.php
+
+		-
+			rawMessage: Negated boolean expression is always false.
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: src/Internal/WooPayments/ExpressCheckout/ExpressCheckoutButtonHelper.php
+
+		-
+			rawMessage: Negated boolean expression is always true.
+			identifier: booleanNot.alwaysTrue
+			count: 1
+			path: src/Internal/WooPayments/ExpressCheckout/ExpressCheckoutButtonHelper.php
+
+		-
+			rawMessage: 'Parameter #1 $amount of static method Automattic\WooCommerce\Internal\WooPayments\Utils::prepare_amount() expects float, string given.'
+			identifier: argument.type
+			count: 2
+			path: src/Internal/WooPayments/ExpressCheckout/ExpressCheckoutButtonHelper.php
+
+		-
+			rawMessage: Negated boolean expression is always false.
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: src/Internal/WooPayments/FraudPrevention/FraudPreventionService.php
+
+		-
+			rawMessage: 'Parameter #4 $ver of function wp_register_script expects bool|string|null, int<1, max> given.'
+			identifier: argument.type
+			count: 1
+			path: src/Internal/WooPayments/FraudPrevention/FraudPreventionService.php
+
+		-
+			rawMessage: 'Offset ''efw_type'' on array{efw_id: string, efw_actionable: bool, efw_type: string, created: int} on left side of ?? always exists and is not nullable.'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Internal/WooPayments/FraudPrevention/OrderFraudAndRiskMetaBox.php
+
+		-
+			rawMessage: 'Parameter #1 $primary_id of method Automattic\WooCommerce\Internal\WooPayments\FraudPrevention\OrderFraudAndRiskMetaBox::compose_transaction_url_with_tracking() expects string, int given.'
+			identifier: argument.type
+			count: 1
+			path: src/Internal/WooPayments/FraudPrevention/OrderFraudAndRiskMetaBox.php
+
+		-
+			rawMessage: 'Call to function is_callable() with ''\\Automattic…'' will always evaluate to true.'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Internal/WooPayments/FraudService.php
+
+		-
+			rawMessage: 'Method Automattic\WooCommerce\Internal\WooPayments\FraudService::prepare_sift_config() never returns null so it can be removed from the return type.'
+			identifier: return.unusedType
+			count: 1
+			path: src/Internal/WooPayments/FraudService.php
+
+		-
+			rawMessage: 'Strict comparison using === between null and array|bool|string will always evaluate to false.'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: src/Internal/WooPayments/FraudService.php
+
+		-
+			rawMessage: Access to protected property Automattic\WooCommerce\StoreApi\Payments\PaymentResult::$payment_details.
+			identifier: property.protected
+			count: 1
+			path: src/Internal/WooPayments/Gateway.php
+
+		-
+			rawMessage: Action callback returns array but should not return anything.
+			identifier: return.void
+			count: 1
+			path: src/Internal/WooPayments/Gateway.php
+
+		-
+			rawMessage: 'Call to function is_array() with array will always evaluate to true.'
+			identifier: function.alreadyNarrowedType
+			count: 2
+			path: src/Internal/WooPayments/Gateway.php
+
+		-
+			rawMessage: 'Call to function is_string() with string will always evaluate to true.'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Internal/WooPayments/Gateway.php
+
+		-
+			rawMessage: 'Call to function method_exists() with Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\UpePaymentMethod and ''get_title'' will always evaluate to true.'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Internal/WooPayments/Gateway.php
+
+		-
+			rawMessage: 'Call to function property_exists() with $this(Automattic\WooCommerce\Internal\WooPayments\Gateway) and ''has_custom_place…'' will always evaluate to true.'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Internal/WooPayments/Gateway.php
+
+		-
+			rawMessage: 'Call to method get_currency() on an unknown class WC_Subscription.'
+			identifier: class.notFound
+			count: 2
+			path: src/Internal/WooPayments/Gateway.php
+
+		-
+			rawMessage: 'Call to method get_id() on an unknown class WC_Subscription.'
+			identifier: class.notFound
+			count: 1
+			path: src/Internal/WooPayments/Gateway.php
+
+		-
+			rawMessage: Expression on left side of ?? is not nullable.
+			identifier: nullCoalesce.expr
+			count: 2
+			path: src/Internal/WooPayments/Gateway.php
+
+		-
+			rawMessage: Instanceof between WC_Cart and WC_Cart will always evaluate to true.
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: src/Internal/WooPayments/Gateway.php
+
+		-
+			rawMessage: Instanceof between WC_Payment_Token and WC_Payment_Token will always evaluate to true.
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: src/Internal/WooPayments/Gateway.php
+
+		-
+			rawMessage: Left side of && is always true.
+			identifier: booleanAnd.leftAlwaysTrue
+			count: 3
+			path: src/Internal/WooPayments/Gateway.php
+
+		-
+			rawMessage: 'Method Automattic\WooCommerce\Internal\WooPayments\Gateway::create_token_from_setup_intent() should return Automattic\WooCommerce\Internal\WooPayments\PaymentTokens\SepaToken|WC_Payment_Token_CC|null but returns WC_Payment_Token.'
+			identifier: return.type
+			count: 1
+			path: src/Internal/WooPayments/Gateway.php
+
+		-
+			rawMessage: 'Parameter #1 $order_id of method Automattic\WooCommerce\Internal\WooPayments\Gateway::get_payment_method_ids_enabled_at_checkout() expects string|null, int|null given.'
+			identifier: argument.type
+			count: 1
+			path: src/Internal/WooPayments/Gateway.php
+
+		-
+			rawMessage: 'Parameter #1 $text of function esc_attr expects string, int given.'
+			identifier: argument.type
+			count: 2
+			path: src/Internal/WooPayments/Gateway.php
+
+		-
+			rawMessage: 'Parameter #2 $order_id of method Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\UpePaymentMethod<WCPay\PaymentMethods\Configs\Interfaces\PaymentMethodDefinitionInterface>::is_currency_valid() expects int|null, string|null given.'
+			identifier: argument.type
+			count: 1
+			path: src/Internal/WooPayments/Gateway.php
+
+		-
+			rawMessage: 'Parameter #2 $value of method WC_Data::update_meta_data() expects array|string, float given.'
+			identifier: argument.type
+			count: 1
+			path: src/Internal/WooPayments/Gateway.php
+
+		-
+			rawMessage: Right side of && is always true.
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 1
+			path: src/Internal/WooPayments/Gateway.php
+
+		-
+			rawMessage: Ternary operator condition is always true.
+			identifier: ternary.alwaysTrue
+			count: 4
+			path: src/Internal/WooPayments/Gateway.php
+
+		-
+			rawMessage: 'Variable $intent in empty() always exists and is not falsy.'
+			identifier: empty.variable
+			count: 1
+			path: src/Internal/WooPayments/Gateway.php
+
+		-
+			rawMessage: Variable $response might not be defined.
+			identifier: variable.undefined
+			count: 1
+			path: src/Internal/WooPayments/Gateway.php
+
+		-
+			rawMessage: 'Call to function is_array() with array will always evaluate to true.'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Internal/WooPayments/Logging/LoggerContext.php
+
+		-
+			rawMessage: 'Property Automattic\WooCommerce\Internal\WooPayments\Logging\LoggerContext::$context_updated is never read, only written.'
+			identifier: property.onlyWritten
+			count: 1
+			path: src/Internal/WooPayments/Logging/LoggerContext.php
+
+		-
+			rawMessage: 'Strict comparison using !== between ''short'' and mixed~''short'' will always evaluate to true.'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: src/Internal/WooPayments/Migrations/AllowedPaymentRequestButtonTypesUpdate.php
+
+		-
+			rawMessage: 'Call to function is_null() with string will always evaluate to false.'
+			identifier: function.impossibleType
+			count: 1
+			path: src/Internal/WooPayments/MultiCurrency/Analytics.php
+
+		-
+			rawMessage: Negated boolean expression is always false.
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: src/Internal/WooPayments/MultiCurrency/Analytics.php
+
+		-
+			rawMessage: Offset 0 on non-empty-list<string> on left side of ?? always exists and is not nullable.
+			identifier: nullCoalesce.offset
+			count: 2
+			path: src/Internal/WooPayments/MultiCurrency/Analytics.php
+
+		-
+			rawMessage: 'Parameter #1 $text of function esc_attr expects string, float given.'
+			identifier: argument.type
+			count: 1
+			path: src/Internal/WooPayments/MultiCurrency/AsyncPriceRenderer.php
+
+		-
+			rawMessage: 'Call to function is_array() with array<WC_Order|WC_Order_Refund> will always evaluate to true.'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Internal/WooPayments/MultiCurrency/Compatibility.php
+
+		-
+			rawMessage: Negated boolean expression is always false.
+			identifier: booleanNot.alwaysFalse
+			count: 2
+			path: src/Internal/WooPayments/MultiCurrency/Compatibility.php
+
+		-
+			rawMessage: 'Call to function is_countable() with array<WC_Order_Item> will always evaluate to true.'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Internal/WooPayments/MultiCurrency/Compatibility/WooCommerceDeposits.php
+
+		-
+			rawMessage: Offset 0 on non-empty-list<string> on left side of ?? always exists and is not nullable.
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Internal/WooPayments/MultiCurrency/Compatibility/WooCommercePointsAndRewards.php
+
+		-
+			rawMessage: 'Property Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Compatibility\WooCommercePointsAndRewards::$selected_currency (Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Currency) in empty() is not falsy.'
+			identifier: empty.property
+			count: 1
+			path: src/Internal/WooPayments/MultiCurrency/Compatibility/WooCommercePointsAndRewards.php
+
+		-
+			rawMessage: 'Binary operation "*" between string and (float|int) results in an error.'
+			identifier: binaryOp.invalid
+			count: 1
+			path: src/Internal/WooPayments/MultiCurrency/Compatibility/WooCommerceProductAddOns.php
+
+		-
+			rawMessage: 'Parameter #1 $price of method WC_Product::set_price() expects string, float given.'
+			identifier: argument.type
+			count: 1
+			path: src/Internal/WooPayments/MultiCurrency/Compatibility/WooCommerceProductAddOns.php
+
+		-
+			rawMessage: 'Parameter #2 $value of method WC_Data::update_meta_data() expects array|string, int given.'
+			identifier: argument.type
+			count: 1
+			path: src/Internal/WooPayments/MultiCurrency/Compatibility/WooCommerceProductAddOns.php
+
+		-
+			rawMessage: Right side of && is always true.
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 4
+			path: src/Internal/WooPayments/MultiCurrency/Compatibility/WooCommerceProductAddOns.php
+
+		-
+			rawMessage: Variable $price might not be defined.
+			identifier: variable.undefined
+			count: 3
+			path: src/Internal/WooPayments/MultiCurrency/Compatibility/WooCommerceProductAddOns.php
+
+		-
+			rawMessage: 'Call to function is_array() with array will always evaluate to true.'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Internal/WooPayments/MultiCurrency/Compatibility/WooCommerceSubscriptions.php
+
+		-
+			rawMessage: 'Call to method get_currency() on an unknown class WC_Subscription.'
+			identifier: class.notFound
+			count: 2
+			path: src/Internal/WooPayments/MultiCurrency/Compatibility/WooCommerceSubscriptions.php
+
+		-
+			rawMessage: 'Cannot call method get_currency() on WC_Subscription|true.'
+			identifier: method.nonObject
+			count: 3
+			path: src/Internal/WooPayments/MultiCurrency/Compatibility/WooCommerceSubscriptions.php
+
+		-
+			rawMessage: 'Cannot call method get_customer_id() on WC_Subscription|true.'
+			identifier: method.nonObject
+			count: 1
+			path: src/Internal/WooPayments/MultiCurrency/Compatibility/WooCommerceSubscriptions.php
+
+		-
+			rawMessage: 'Cannot call method get_id() on WC_Subscription|true.'
+			identifier: method.nonObject
+			count: 1
+			path: src/Internal/WooPayments/MultiCurrency/Compatibility/WooCommerceSubscriptions.php
+
+		-
+			rawMessage: 'Method Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Compatibility\WooCommerceSubscriptions::get_subscription() has invalid return type WC_Subscription.'
+			identifier: class.notFound
+			count: 1
+			path: src/Internal/WooPayments/MultiCurrency/Compatibility/WooCommerceSubscriptions.php
+
+		-
+			rawMessage: 'Method Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Compatibility\WooCommerceSubscriptions::get_subscription_from_superglobal_switch_id() has invalid return type WC_Subscription.'
+			identifier: class.notFound
+			count: 1
+			path: src/Internal/WooPayments/MultiCurrency/Compatibility/WooCommerceSubscriptions.php
+
+		-
+			rawMessage: 'Method Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Compatibility\WooCommerceSubscriptions::get_subscription_without_override() has invalid return type WC_Subscription.'
+			identifier: class.notFound
+			count: 1
+			path: src/Internal/WooPayments/MultiCurrency/Compatibility/WooCommerceSubscriptions.php
+
+		-
+			rawMessage: 'Parameter $_unused_subscription of method Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Compatibility\WooCommerceSubscriptions::maybe_clear_current_my_account_subscription() has invalid type WC_Subscription.'
+			identifier: class.notFound
+			count: 1
+			path: src/Internal/WooPayments/MultiCurrency/Compatibility/WooCommerceSubscriptions.php
+
+		-
+			rawMessage: 'Parameter $subscription of method Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Compatibility\WooCommerceSubscriptions::maybe_set_current_my_account_subscription() has invalid type WC_Subscription.'
+			identifier: class.notFound
+			count: 1
+			path: src/Internal/WooPayments/MultiCurrency/Compatibility/WooCommerceSubscriptions.php
+
+		-
+			rawMessage: Property Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Compatibility\WooCommerceSubscriptions::$current_my_account_subscription has unknown class WC_Subscription as its type.
+			identifier: class.notFound
+			count: 1
+			path: src/Internal/WooPayments/MultiCurrency/Compatibility/WooCommerceSubscriptions.php
+
+		-
+			rawMessage: 'Property WooCommerce::$cart (WC_Cart) in isset() is not nullable.'
+			identifier: isset.property
+			count: 1
+			path: src/Internal/WooPayments/MultiCurrency/Compatibility/WooCommerceSubscriptions.php
+
+		-
+			rawMessage: 'Property WooCommerce::$session (WC_Session) in isset() is not nullable.'
+			identifier: isset.property
+			count: 4
+			path: src/Internal/WooPayments/MultiCurrency/Compatibility/WooCommerceSubscriptions.php
+
+		-
+			rawMessage: 'Parameter #2 $args of function register_block_type expects array{api_version?: string, title?: string, category?: string|null, parent?: array<string>|null, ancestor?: array<string>|null, allowed_blocks?: array<string>|null, icon?: string|null, description?: string, ...}, array{api_version: ''3'', editor_script: ''woocommerce…'', render_callback: array{$this(Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\CurrencySwitcherBlock), ''render_block_widget''}, attributes: array{symbol: array{type: ''boolean'', default: true}, flag: array{type: ''boolean'', default: false}, fontSize: array{type: ''integer'', default: 14}, fontLineHeight: array{type: ''number'', default: 1.5}, fontColor: array{type: ''string'', default: ''#000000''}, border: array{type: ''boolean'', default: true}, borderRadius: array{type: ''integer'', default: 3}, borderColor: array{type: ''string'', default: ''#000000''}, ...}} given.'
+			identifier: argument.type
+			count: 1
+			path: src/Internal/WooPayments/MultiCurrency/CurrencySwitcherBlock.php
+
+		-
+			rawMessage: Action callback returns mixed but should not return anything.
+			identifier: return.void
+			count: 1
+			path: src/Internal/WooPayments/MultiCurrency/FrontendCurrencies.php
+
+		-
+			rawMessage: 'Property Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\FrontendCurrencies::$selected_currency_code (string) does not accept null.'
+			identifier: assign.propertyType
+			count: 1
+			path: src/Internal/WooPayments/MultiCurrency/FrontendCurrencies.php
+
+		-
+			rawMessage: 'Property Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\FrontendCurrencies::$store_currency (Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Currency) does not accept null.'
+			identifier: assign.propertyType
+			count: 1
+			path: src/Internal/WooPayments/MultiCurrency/FrontendCurrencies.php
+
+		-
+			rawMessage: 'Property Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\FrontendCurrencies::$store_currency (Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Currency) in empty() is not falsy.'
+			identifier: empty.property
+			count: 1
+			path: src/Internal/WooPayments/MultiCurrency/FrontendCurrencies.php
+
+		-
+			rawMessage: 'Property Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\FrontendCurrencies::$woocommerce_currency (string) does not accept null.'
+			identifier: assign.propertyType
+			count: 1
+			path: src/Internal/WooPayments/MultiCurrency/FrontendCurrencies.php
+
+		-
+			rawMessage: 'Call to function is_numeric() with float will always evaluate to true.'
+			identifier: function.alreadyNarrowedType
+			count: 2
+			path: src/Internal/WooPayments/MultiCurrency/FrontendPrices.php
+
+		-
+			rawMessage: 'Parameter #2 $value of method WC_Data::update_meta_data() expects array|string, float given.'
+			identifier: argument.type
+			count: 1
+			path: src/Internal/WooPayments/MultiCurrency/FrontendPrices.php
+
+		-
+			rawMessage: Access to an undefined property WC_Countries::$countries.
+			identifier: property.notFound
+			count: 1
+			path: src/Internal/WooPayments/MultiCurrency/MultiCurrency.php
+
+		-
+			rawMessage: 'Call to function in_array() with arguments ''product''|''shipping'', array{''product'', ''shipping''} and true will always evaluate to true.'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Internal/WooPayments/MultiCurrency/MultiCurrency.php
+
+		-
+			rawMessage: 'Call to function is_array() with array<string> will always evaluate to true.'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Internal/WooPayments/MultiCurrency/MultiCurrency.php
+
+		-
+			rawMessage: 'Call to function is_numeric() with float will always evaluate to true.'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Internal/WooPayments/MultiCurrency/MultiCurrency.php
+
+		-
+			rawMessage: If condition is always true.
+			identifier: if.alwaysTrue
+			count: 1
+			path: src/Internal/WooPayments/MultiCurrency/MultiCurrency.php
+
+		-
+			rawMessage: 'Parameter #1 $text of function esc_html expects string, int given.'
+			identifier: argument.type
+			count: 1
+			path: src/Internal/WooPayments/MultiCurrency/MultiCurrency.php
+
+		-
+			rawMessage: 'Parameter #2 $code of class Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Exceptions\InvalidCurrencyException constructor expects int, string given.'
+			identifier: argument.type
+			count: 1
+			path: src/Internal/WooPayments/MultiCurrency/MultiCurrency.php
+
+		-
+			rawMessage: 'Parameter #3 $args of function the_widget expects array{before_widget?: string, after_widget?: string, before_title?: string, after_title?: string}, array given.'
+			identifier: argument.type
+			count: 1
+			path: src/Internal/WooPayments/MultiCurrency/MultiCurrency.php
+
+		-
+			rawMessage: 'Property Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency::$frontend_currencies (Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\FrontendCurrencies) on left side of ?? is not nullable.'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/Internal/WooPayments/MultiCurrency/MultiCurrency.php
+
+		-
+			rawMessage: 'Property Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency::$frontend_prices (Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\FrontendPrices) on left side of ?? is not nullable.'
+			identifier: nullCoalesce.property
+			count: 1
+			path: src/Internal/WooPayments/MultiCurrency/MultiCurrency.php
+
+		-
+			rawMessage: 'Property WooCommerce::$session (WC_Session) in isset() is not nullable.'
+			identifier: isset.property
+			count: 5
+			path: src/Internal/WooPayments/MultiCurrency/MultiCurrency.php
+
+		-
+			rawMessage: Right side of && is always true.
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 2
+			path: src/Internal/WooPayments/MultiCurrency/MultiCurrency.php
+
+		-
+			rawMessage: 'Call to function is_null() with Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Interfaces\MultiCurrencyAccountInterface will always evaluate to false.'
+			identifier: function.impossibleType
+			count: 1
+			path: src/Internal/WooPayments/MultiCurrency/Notes/NoteMultiCurrencyAvailable.php
+
+		-
+			rawMessage: Expression on left side of ?? is not nullable.
+			identifier: nullCoalesce.expr
+			count: 1
+			path: src/Internal/WooPayments/MultiCurrency/StorefrontIntegration.php
+
+		-
+			rawMessage: 'Call to an undefined method WC_Session::set_customer_session_cookie().'
+			identifier: method.notFound
+			count: 1
+			path: src/Internal/WooPayments/MultiCurrency/Utils.php
+
+		-
+			rawMessage: 'Call to function method_exists() with WooCommerce and ''is_store_api_request'' will always evaluate to true.'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Internal/WooPayments/MultiCurrency/Utils.php
+
+		-
+			rawMessage: 'Call to an undefined method WC_Data_Store::get_notes_with_name().'
+			identifier: method.notFound
+			count: 1
+			path: src/Internal/WooPayments/Notes/RemoteNoteService.php
+
+		-
+			rawMessage: 'Method Automattic\WooCommerce\Internal\WooPayments\Notes\RemoteNoteService::create_note() never returns Automattic\WooCommerce\Admin\Notes\WC_Admin_Note so it can be removed from the return type.'
+			identifier: return.unusedType
+			count: 1
+			path: src/Internal/WooPayments/Notes/RemoteNoteService.php
+
+		-
+			rawMessage: 'Call to function is_string() with string will always evaluate to true.'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Internal/WooPayments/OnboardingExperiment.php
+
+		-
+			rawMessage: 'Call to function is_array() with array will always evaluate to true.'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Internal/WooPayments/OnboardingService.php
+
+		-
+			rawMessage: 'Call to internal function wc_admin_record_tracks_event().'
+			identifier: function.internal
+			count: 1
+			path: src/Internal/WooPayments/OnboardingService.php
+
+		-
+			rawMessage: Expression on left side of ?? is not nullable.
+			identifier: nullCoalesce.expr
+			count: 1
+			path: src/Internal/WooPayments/OnboardingService.php
+
+		-
+			rawMessage: 'Strict comparison using === between null and array|bool|string will always evaluate to false.'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: src/Internal/WooPayments/OnboardingService.php
+
+		-
+			rawMessage: Ternary operator condition is always true.
+			identifier: ternary.alwaysTrue
+			count: 1
+			path: src/Internal/WooPayments/OnboardingService.php
+
+		-
+			rawMessage: 'Call to function is_a() with WC_Order and ''WC_Order'' will always evaluate to true.'
+			identifier: function.alreadyNarrowedType
+			count: 4
+			path: src/Internal/WooPayments/OrderService.php
+
+		-
+			rawMessage: 'Call to function method_exists() with WC_Order and ''set_payment_mode'' will always evaluate to true.'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Internal/WooPayments/OrderService.php
+
+		-
+			rawMessage: 'Method Automattic\WooCommerce\Internal\WooPayments\OrderService::get_early_fraud_warning_for_order() should return array{efw_id: string, efw_actionable: bool, efw_type: string, created: int}|null but returns array<mixed, mixed>|null.'
+			identifier: return.type
+			count: 1
+			path: src/Internal/WooPayments/OrderService.php
+
+		-
+			rawMessage: 'Offset ''created'' on array{efw_id: string, efw_actionable: true, efw_type: string, created: int} on left side of ?? always exists and is not nullable.'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Internal/WooPayments/OrderService.php
+
+		-
+			rawMessage: 'Parameter #2 $intent of method Automattic\WooCommerce\Internal\WooPayments\OrderService::mark_payment_capture_completed() expects Automattic\WooCommerce\Internal\WooPayments\PaymentApi\Models\ApiPaymentIntention, Automattic\WooCommerce\Internal\WooPayments\PaymentApi\Models\AbstractApiIntention given.'
+			identifier: argument.type
+			count: 2
+			path: src/Internal/WooPayments/OrderService.php
+
+		-
+			rawMessage: 'Parameter #2 $value of method WC_Data::update_meta_data() expects array|string, float given.'
+			identifier: argument.type
+			count: 3
+			path: src/Internal/WooPayments/OrderService.php
+
+		-
+			rawMessage: 'Parameter #2 $value of method WC_Data::update_meta_data() expects array|string, int given.'
+			identifier: argument.type
+			count: 2
+			path: src/Internal/WooPayments/OrderService.php
+
+		-
+			rawMessage: 'Strict comparison using !== between null and string will always evaluate to true.'
+			identifier: notIdentical.alwaysTrue
+			count: 2
+			path: src/Internal/WooPayments/OrderService.php
+
+		-
+			rawMessage: Ternary operator condition is always true.
+			identifier: ternary.alwaysTrue
+			count: 1
+			path: src/Internal/WooPayments/OrderService.php
+
+		-
+			rawMessage: 'Call to function method_exists() with Automattic\WooCommerce\EmailEditor\Engine\PersonalizationTags\Personalization_Tag and ''get_value_type'' will always evaluate to true.'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Internal/WooPayments/OrderSuccessPage.php
+
+		-
+			rawMessage: 'Call to function method_exists() with Automattic\WooCommerce\EmailEditor\Engine\PersonalizationTags\Personalization_Tags_Registry and ''unregister'' will always evaluate to true.'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Internal/WooPayments/OrderSuccessPage.php
+
+		-
+			rawMessage: 'Strict comparison using === between null and WC_Session will always evaluate to false.'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: src/Internal/WooPayments/OrderSuccessPage.php
+
+		-
+			rawMessage: 'Call to function is_array() with array will always evaluate to true.'
+			identifier: function.alreadyNarrowedType
+			count: 6
+			path: src/Internal/WooPayments/PaymentApi/ApiClient.php
+
+		-
+			rawMessage: 'Call to function is_wp_error() with array will always evaluate to false.'
+			identifier: function.impossibleType
+			count: 5
+			path: src/Internal/WooPayments/PaymentApi/ApiClient.php
+
+		-
+			rawMessage: 'Method Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient::get_intent_description() is unused.'
+			identifier: method.unused
+			count: 1
+			path: src/Internal/WooPayments/PaymentApi/ApiClient.php
+
+		-
+			rawMessage: 'Parameter #2 $context of static method Automattic\WooCommerce\Internal\WooPayments\Logger::info() expects array<string, mixed>, array<int|string, array<string, array|bool|int|string>> given.'
+			identifier: argument.type
+			count: 1
+			path: src/Internal/WooPayments/PaymentApi/ApiClient.php
+
+		-
+			rawMessage: Right side of && is always true.
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 1
+			path: src/Internal/WooPayments/PaymentApi/ApiClient.php
+
+		-
+			rawMessage: 'Strict comparison using !== between 0 and string will always evaluate to true.'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: src/Internal/WooPayments/PaymentApi/ApiClient.php
+
+		-
+			rawMessage: 'Strict comparison using !== between false and int|string will always evaluate to true.'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: src/Internal/WooPayments/PaymentApi/ApiClient.php
+
+		-
+			rawMessage: 'Strict comparison using === between null and string will always evaluate to false.'
+			identifier: identical.alwaysFalse
+			count: 3
+			path: src/Internal/WooPayments/PaymentApi/ApiClient.php
+
+		-
+			rawMessage: 'Call to function is_array() with Automattic\Jetpack\Connection\_WP_Remote_Response_Array will always evaluate to false.'
+			identifier: function.impossibleType
+			count: 1
+			path: src/Internal/WooPayments/PaymentApi/Http.php
+
+		-
+			rawMessage: 'Call to method get_error_message() on an unknown class Automattic\Jetpack\Connection\_WP_Remote_Response_Array.'
+			identifier: class.notFound
+			count: 1
+			path: src/Internal/WooPayments/PaymentApi/Http.php
+
+		-
+			rawMessage: Result of || is always true.
+			identifier: booleanOr.alwaysTrue
+			count: 1
+			path: src/Internal/WooPayments/PaymentApi/Http.php
+
+		-
+			rawMessage: Unreachable statement - code above always terminates.
+			identifier: deadCode.unreachable
+			count: 1
+			path: src/Internal/WooPayments/PaymentApi/Http.php
+
+		-
+			rawMessage: 'Parameter #1 $token_id of static method WC_Payment_Tokens::get() expects int, array|string given.'
+			identifier: argument.type
+			count: 1
+			path: src/Internal/WooPayments/PaymentInformation.php
+
+		-
+			rawMessage: Access to an undefined property WC_Cart::$total.
+			identifier: property.notFound
+			count: 1
+			path: src/Internal/WooPayments/PaymentMethodMessagingElement.php
+
+		-
+			rawMessage: Left side of && is always true.
+			identifier: booleanAnd.leftAlwaysTrue
+			count: 2
+			path: src/Internal/WooPayments/PaymentMethodMessagingElement.php
+
+		-
+			rawMessage: Ternary operator condition is always true.
+			identifier: ternary.alwaysTrue
+			count: 2
+			path: src/Internal/WooPayments/PaymentMethodMessagingElement.php
+
+		-
+			rawMessage: 'Call to function is_array() with array will always evaluate to true.'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Internal/WooPayments/PaymentMethodPromotionsService.php
+
+		-
+			rawMessage: 'Call to function is_array() with array<string> will always evaluate to true.'
+			identifier: function.alreadyNarrowedType
+			count: 2
+			path: src/Internal/WooPayments/PaymentMethodPromotionsService.php
+
+		-
+			rawMessage: 'Call to function method_exists() with Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\UpePaymentMethod and ''get_title'' will always evaluate to true.'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Internal/WooPayments/PaymentMethodPromotionsService.php
+
+		-
+			rawMessage: 'Call to internal function wc_admin_record_tracks_event().'
+			identifier: function.internal
+			count: 1
+			path: src/Internal/WooPayments/PaymentMethodPromotionsService.php
+
+		-
+			rawMessage: Negated boolean expression is always false.
+			identifier: booleanNot.alwaysFalse
+			count: 3
+			path: src/Internal/WooPayments/PaymentMethodPromotionsService.php
+
+		-
+			rawMessage: Ternary operator condition is always true.
+			identifier: ternary.alwaysTrue
+			count: 1
+			path: src/Internal/WooPayments/PaymentMethodPromotionsService.php
+
+		-
+			rawMessage: 'Call to an undefined static method T of WCPay\PaymentMethods\Configs\Interfaces\PaymentMethodDefinitionInterface::get_capabilities().'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Internal/WooPayments/PaymentMethods/UpePaymentMethod.php
+
+		-
+			rawMessage: 'Call to an undefined static method T of WCPay\PaymentMethods\Configs\Interfaces\PaymentMethodDefinitionInterface::get_dark_icon_url().'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Internal/WooPayments/PaymentMethods/UpePaymentMethod.php
+
+		-
+			rawMessage: 'Call to an undefined static method T of WCPay\PaymentMethods\Configs\Interfaces\PaymentMethodDefinitionInterface::get_description().'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Internal/WooPayments/PaymentMethods/UpePaymentMethod.php
+
+		-
+			rawMessage: 'Call to an undefined static method T of WCPay\PaymentMethods\Configs\Interfaces\PaymentMethodDefinitionInterface::get_icon_url().'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Internal/WooPayments/PaymentMethods/UpePaymentMethod.php
+
+		-
+			rawMessage: 'Call to an undefined static method T of WCPay\PaymentMethods\Configs\Interfaces\PaymentMethodDefinitionInterface::get_id().'
+			identifier: staticMethod.notFound
+			count: 2
+			path: src/Internal/WooPayments/PaymentMethods/UpePaymentMethod.php
+
+		-
+			rawMessage: 'Call to an undefined static method T of WCPay\PaymentMethods\Configs\Interfaces\PaymentMethodDefinitionInterface::get_limits_per_currency().'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Internal/WooPayments/PaymentMethods/UpePaymentMethod.php
+
+		-
+			rawMessage: 'Call to an undefined static method T of WCPay\PaymentMethods\Configs\Interfaces\PaymentMethodDefinitionInterface::get_settings_icon_url().'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Internal/WooPayments/PaymentMethods/UpePaymentMethod.php
+
+		-
+			rawMessage: 'Call to an undefined static method T of WCPay\PaymentMethods\Configs\Interfaces\PaymentMethodDefinitionInterface::get_settings_label().'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Internal/WooPayments/PaymentMethods/UpePaymentMethod.php
+
+		-
+			rawMessage: 'Call to an undefined static method T of WCPay\PaymentMethods\Configs\Interfaces\PaymentMethodDefinitionInterface::get_stripe_id().'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Internal/WooPayments/PaymentMethods/UpePaymentMethod.php
+
+		-
+			rawMessage: 'Call to an undefined static method T of WCPay\PaymentMethods\Configs\Interfaces\PaymentMethodDefinitionInterface::get_supported_countries().'
+			identifier: staticMethod.notFound
+			count: 2
+			path: src/Internal/WooPayments/PaymentMethods/UpePaymentMethod.php
+
+		-
+			rawMessage: 'Call to an undefined static method T of WCPay\PaymentMethods\Configs\Interfaces\PaymentMethodDefinitionInterface::get_supported_currencies().'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Internal/WooPayments/PaymentMethods/UpePaymentMethod.php
+
+		-
+			rawMessage: 'Call to an undefined static method T of WCPay\PaymentMethods\Configs\Interfaces\PaymentMethodDefinitionInterface::get_testing_instructions().'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Internal/WooPayments/PaymentMethods/UpePaymentMethod.php
+
+		-
+			rawMessage: 'Call to an undefined static method T of WCPay\PaymentMethods\Configs\Interfaces\PaymentMethodDefinitionInterface::get_title().'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Internal/WooPayments/PaymentMethods/UpePaymentMethod.php
+
+		-
+			rawMessage: 'Call to an undefined static method T of WCPay\PaymentMethods\Configs\Interfaces\PaymentMethodDefinitionInterface::get_title_from_charge_details().'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Internal/WooPayments/PaymentMethods/UpePaymentMethod.php
+
+		-
+			rawMessage: PHPDoc tag @template T for class Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\UpePaymentMethod has invalid bound type WCPay\PaymentMethods\Configs\Interfaces\PaymentMethodDefinitionInterface.
+			identifier: class.notFound
+			count: 1
+			path: src/Internal/WooPayments/PaymentMethods/UpePaymentMethod.php
+
+		-
+			rawMessage: 'Parameter $definition of method Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\UpePaymentMethod::__construct() has invalid type WCPay\PaymentMethods\Configs\Interfaces\PaymentMethodDefinitionInterface.'
+			identifier: class.notFound
+			count: 1
+			path: src/Internal/WooPayments/PaymentMethods/UpePaymentMethod.php
+
+		-
+			rawMessage: Property Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\UpePaymentMethod::$definition has unknown class WCPay\PaymentMethods\Configs\Interfaces\PaymentMethodDefinitionInterface as its type.
+			identifier: class.notFound
+			count: 1
+			path: src/Internal/WooPayments/PaymentMethods/UpePaymentMethod.php
+
+		-
+			rawMessage: 'Property Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\UpePaymentMethod<T of WCPay\PaymentMethods\Configs\Interfaces\PaymentMethodDefinitionInterface>::$dark_icon_url (string) in isset() is not nullable.'
+			identifier: isset.property
+			count: 1
+			path: src/Internal/WooPayments/PaymentMethods/UpePaymentMethod.php
+
+		-
+			rawMessage: 'Property Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\UpePaymentMethod<T of WCPay\PaymentMethods\Configs\Interfaces\PaymentMethodDefinitionInterface>::$icon_url (string) in isset() is not nullable.'
+			identifier: isset.property
+			count: 1
+			path: src/Internal/WooPayments/PaymentMethods/UpePaymentMethod.php
+
+		-
+			rawMessage: 'Property WooCommerce::$cart (WC_Cart) in isset() is not nullable.'
+			identifier: isset.property
+			count: 2
+			path: src/Internal/WooPayments/PaymentMethods/UpePaymentMethod.php
+
+		-
+			rawMessage: 'Strict comparison using === between null and int will always evaluate to false.'
+			identifier: identical.alwaysFalse
+			count: 2
+			path: src/Internal/WooPayments/PaymentMethods/UpePaymentMethod.php
+
+		-
+			rawMessage: Access to an undefined property WC_Session::$session_id.
+			identifier: property.notFound
+			count: 1
+			path: src/Internal/WooPayments/PaymentRequestSession.php
+
+		-
+			rawMessage: 'Call to an undefined method WC_Session::delete_session().'
+			identifier: method.notFound
+			count: 1
+			path: src/Internal/WooPayments/PaymentRequestSession.php
+
+		-
+			rawMessage: 'Call to function property_exists() with WP_REST_Response and ''data'' will always evaluate to true.'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Internal/WooPayments/RestApi/ConnectionTokensRestController.php
+
+		-
+			rawMessage: Expression on left side of ?? is not nullable.
+			identifier: nullCoalesce.expr
+			count: 1
+			path: src/Internal/WooPayments/RestApi/CustomerRestController.php
+
+		-
+			rawMessage: 'Call to internal function wc_admin_record_tracks_event().'
+			identifier: function.internal
+			count: 1
+			path: src/Internal/WooPayments/RestApi/DocumentsRestController.php
+
+		-
+			rawMessage: Expression on left side of ?? is not nullable.
+			identifier: nullCoalesce.expr
+			count: 1
+			path: src/Internal/WooPayments/RestApi/DocumentsRestController.php
+
+		-
+			rawMessage: Expression on left side of ?? is not nullable.
+			identifier: nullCoalesce.expr
+			count: 1
+			path: src/Internal/WooPayments/RestApi/OnboardingRestController.php
+
+		-
+			rawMessage: Instanceof between WC_Order_Refund|false|null and WC_Order will always evaluate to false.
+			identifier: instanceof.alwaysFalse
+			count: 1
+			path: src/Internal/WooPayments/RestApi/RefundsRestController.php
+
+		-
+			rawMessage: Result of && is always false.
+			identifier: booleanAnd.alwaysFalse
+			count: 1
+			path: src/Internal/WooPayments/RestApi/RefundsRestController.php
+
+		-
+			rawMessage: 'Call to function is_array() with non-empty-array will always evaluate to true.'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Internal/WooPayments/RestApi/SettingsRestController.php
+
+		-
+			rawMessage: 'Call to internal function wc_admin_record_tracks_event().'
+			identifier: function.internal
+			count: 1
+			path: src/Internal/WooPayments/RestApi/SettingsRestController.php
+
+		-
+			rawMessage: If condition is always true.
+			identifier: if.alwaysTrue
+			count: 1
+			path: src/Internal/WooPayments/RestApi/SettingsRestController.php
+
+		-
+			rawMessage: Left side of && is always true.
+			identifier: booleanAnd.leftAlwaysTrue
+			count: 1
+			path: src/Internal/WooPayments/RestApi/SettingsRestController.php
+
+		-
+			rawMessage: Ternary operator condition is always true.
+			identifier: ternary.alwaysTrue
+			count: 1
+			path: src/Internal/WooPayments/RestApi/SettingsRestController.php
+
+		-
+			rawMessage: Dead catch - Exception is never thrown in the try block.
+			identifier: catch.neverThrown
+			count: 1
+			path: src/Internal/WooPayments/RestApi/WebhookRestController.php
+
+		-
+			rawMessage: 'Call to function is_wp_error() with array will always evaluate to false.'
+			identifier: function.impossibleType
+			count: 2
+			path: src/Internal/WooPayments/Service/DisputeService.php
+
+		-
+			rawMessage: 'Property Automattic\WooCommerce\Internal\WooPayments\Service\ExampleServiceWithDependencies::$plugin_util is never read, only written.'
+			identifier: property.onlyWritten
+			count: 1
+			path: src/Internal/WooPayments/Service/ExampleServiceWithDependencies.php
+
+		-
+			rawMessage: Binary operation "-" between string and string results in an error.
+			identifier: binaryOp.invalid
+			count: 1
+			path: src/Internal/WooPayments/Service/Level3Service.php
+
+		-
+			rawMessage: Binary operation "/" between string and float results in an error.
+			identifier: binaryOp.invalid
+			count: 1
+			path: src/Internal/WooPayments/Service/Level3Service.php
+
+		-
+			rawMessage: 'Parameter #1 $amount of method Automattic\WooCommerce\Internal\WooPayments\Service\Level3Service::prepare_amount() expects float, string given.'
+			identifier: argument.type
+			count: 2
+			path: src/Internal/WooPayments/Service/Level3Service.php
+
+		-
+			rawMessage: 'Parameter #1 $item of method Automattic\WooCommerce\Internal\WooPayments\Service\Level3Service::process_item() expects WC_Order_Item_Fee|WC_Order_Item_Product, WC_Order_Item given.'
+			identifier: argument.type
+			count: 1
+			path: src/Internal/WooPayments/Service/Level3Service.php
+
+		-
+			rawMessage: 'Parameter #1 $string of function substr expects string, int given.'
+			identifier: argument.type
+			count: 1
+			path: src/Internal/WooPayments/Service/Level3Service.php
+
+		-
+			rawMessage: 'Property WooCommerce::$session (WC_Session) in isset() is not nullable.'
+			identifier: isset.property
+			count: 1
+			path: src/Internal/WooPayments/SessionRateLimiter.php
+
+		-
+			rawMessage: 'Call to function is_a() with WC_Session and ''WC_Session'' will always evaluate to true.'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Internal/WooPayments/SessionService.php
+
+		-
+			rawMessage: Negated boolean expression is always false.
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: src/Internal/WooPayments/SessionService.php
+
+		-
+			rawMessage: 'Parameter #1 $text of function esc_html expects string, int given.'
+			identifier: argument.type
+			count: 1
+			path: src/Internal/WooPayments/Status.php
+
+		-
+			rawMessage: Ternary operator condition is always true.
+			identifier: ternary.alwaysTrue
+			count: 1
+			path: src/Internal/WooPayments/Status.php
+
+		-
+			rawMessage: 'Call to function is_string() with string will always evaluate to true.'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Internal/WooPayments/StylesCache.php
+
+		-
+			rawMessage: 'Call to internal function _wp_array_get().'
+			identifier: function.internal
+			count: 1
+			path: src/Internal/WooPayments/StylesCache.php
+
+		-
+			rawMessage: Negated boolean expression is always false.
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: src/Internal/WooPayments/StylesCache.php
+
+		-
+			rawMessage: Negated boolean expression is always false.
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: src/Internal/WooPayments/Tasks.php
+
+		-
+			rawMessage: If condition is always true.
+			identifier: if.alwaysTrue
+			count: 1
+			path: src/Internal/WooPayments/Tasks/TaskDisputes.php
+
+		-
+			rawMessage: Unreachable statement - code above always terminates.
+			identifier: deadCode.unreachable
+			count: 1
+			path: src/Internal/WooPayments/Tasks/TaskDisputes.php
+
+		-
+			rawMessage: 'Call to an undefined method WC_Payment_Token::get_email().'
+			identifier: method.notFound
+			count: 1
+			path: src/Internal/WooPayments/TokenService.php
+
+		-
+			rawMessage: 'Call to an undefined method WC_Payment_Token::get_last4().'
+			identifier: method.notFound
+			count: 1
+			path: src/Internal/WooPayments/TokenService.php
+
+		-
+			rawMessage: 'Call to an undefined method WC_Payment_Token::get_redacted_email().'
+			identifier: method.notFound
+			count: 1
+			path: src/Internal/WooPayments/TokenService.php
+
+		-
+			rawMessage: 'Call to function method_exists() with Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\UpePaymentMethod and ''get_title'' will always evaluate to true.'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Internal/WooPayments/TokenService.php
+
+		-
+			rawMessage: 'Parameter #1 $user_id of function get_user_meta expects int, string given.'
+			identifier: argument.type
+			count: 1
+			path: src/Internal/WooPayments/TokenService.php
+
+		-
+			rawMessage: 'Parameter #1 $user_id of function update_user_meta expects int, string given.'
+			identifier: argument.type
+			count: 1
+			path: src/Internal/WooPayments/TokenService.php
+
+		-
+			rawMessage: 'Parameter #1 $user_id of method Automattic\WooCommerce\Internal\WooPayments\CustomerService::get_customer_id_by_user_id() expects int|null, string given.'
+			identifier: argument.type
+			count: 1
+			path: src/Internal/WooPayments/TokenService.php
+
+		-
+			rawMessage: 'Property WooCommerce::$session (WC_Session) in isset() is not nullable.'
+			identifier: isset.property
+			count: 1
+			path: src/Internal/WooPayments/TokenService.php
+
+		-
+			rawMessage: 'Static property Automattic\WooCommerce\Internal\WooPayments\Tracker::$admin_events (array) in isset() is not nullable.'
+			identifier: isset.property
+			count: 1
+			path: src/Internal/WooPayments/Tracker.php
+
+		-
+			rawMessage: 'Call to function is_a() with WC_Order and ''WC_Order_Refund'' will always evaluate to false.'
+			identifier: function.impossibleType
+			count: 1
+			path: src/Internal/WooPayments/Utils.php
+
+		-
+			rawMessage: 'Call to function is_array() with array will always evaluate to true.'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Internal/WooPayments/Utils.php
+
+		-
+			rawMessage: 'Call to function is_array() with array will always evaluate to true.'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Internal/WooPayments/WebhookProcessingService.php
+
+		-
+			rawMessage: Instanceof between WC_Payment_Token and WC_Payment_Token will always evaluate to true.
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: src/Internal/WooPayments/WebhookProcessingService.php
+
+		-
+			rawMessage: 'Call to function method_exists() with ''AFWC_API'' and ''get_instance'' will always evaluate to false.'
+			identifier: function.impossibleType
+			count: 1
+			path: src/Internal/WooPayments/WooPay/WooPayAdaptedExtensions.php
+
+		-
+			rawMessage: 'Call to function method_exists() with ''AFWC_API'' and ''track_conversion'' will always evaluate to false.'
+			identifier: function.impossibleType
+			count: 1
+			path: src/Internal/WooPayments/WooPay/WooPayAdaptedExtensions.php
+
+		-
+			rawMessage: 'Call to function method_exists() with ''AutomateWoo\\Referrals\\Referral_Manager'' and ''get_advocate_key…'' will always evaluate to false.'
+			identifier: function.impossibleType
+			count: 1
+			path: src/Internal/WooPayments/WooPay/WooPayAdaptedExtensions.php
+
+		-
+			rawMessage: 'Call to function method_exists() with ''WC_Points_Rewards…'' and ''get_users_points'' will always evaluate to false.'
+			identifier: function.impossibleType
+			count: 1
+			path: src/Internal/WooPayments/WooPay/WooPayAdaptedExtensions.php
+
+		-
+			rawMessage: 'Call to function method_exists() with ''WC_Pre_Orders…'' and ''product_is_charged…'' will always evaluate to false.'
+			identifier: function.impossibleType
+			count: 1
+			path: src/Internal/WooPayments/WooPay/WooPayButtonHandler.php
+
+		-
+			rawMessage: 'Call to method get_requires_confirmation() on an unknown class WC_Product_Booking.'
+			identifier: class.notFound
+			count: 1
+			path: src/Internal/WooPayments/WooPay/WooPayButtonHandler.php
+
+		-
+			rawMessage: 'Property Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPayButtonHandler::$account is never read, only written.'
+			identifier: property.onlyWritten
+			count: 1
+			path: src/Internal/WooPayments/WooPay/WooPayButtonHandler.php
+
+		-
+			rawMessage: Unreachable statement - code above always terminates.
+			identifier: deadCode.unreachable
+			count: 1
+			path: src/Internal/WooPayments/WooPay/WooPayButtonHandler.php
+
+		-
+			rawMessage: Instanceof between WC_Cart and WC_Cart will always evaluate to true.
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: src/Internal/WooPayments/WooPay/WooPayDirectCheckout.php
+
+		-
+			rawMessage: 'Call to function is_array() with array will always evaluate to true.'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Internal/WooPayments/WooPay/WooPayScheduler.php
+
+		-
+			rawMessage: 'Call to an undefined method WC_Session::has_session().'
+			identifier: method.notFound
+			count: 1
+			path: src/Internal/WooPayments/WooPay/WooPaySession.php
+
+		-
+			rawMessage: 'Call to function is_array() with Automattic\Jetpack\Connection\_WP_Remote_Response_Array will always evaluate to false.'
+			identifier: function.impossibleType
+			count: 1
+			path: src/Internal/WooPayments/WooPay/WooPaySession.php
+
+		-
+			rawMessage: 'Call to function is_array() with array will always evaluate to true.'
+			identifier: function.alreadyNarrowedType
+			count: 2
+			path: src/Internal/WooPayments/WooPay/WooPaySession.php
+
+		-
+			rawMessage: 'Call to function is_null() with Automattic\WooCommerce\Internal\WooPayments\Gateway will always evaluate to false.'
+			identifier: function.impossibleType
+			count: 1
+			path: src/Internal/WooPayments/WooPay/WooPaySession.php
+
+		-
+			rawMessage: Instanceof between WC_Cart and WC_Cart will always evaluate to true.
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: src/Internal/WooPayments/WooPay/WooPaySession.php
+
+		-
+			rawMessage: Instanceof between WC_Order and WC_Order will always evaluate to true.
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: src/Internal/WooPayments/WooPay/WooPaySession.php
+
+		-
+			rawMessage: 'Method Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPaySession::get_inner_block() never returns null so it can be removed from the return type.'
+			identifier: return.unusedType
+			count: 1
+			path: src/Internal/WooPayments/WooPay/WooPaySession.php
+
+		-
+			rawMessage: 'Method Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPaySession::get_inner_block() should return array|null but empty return statement found.'
+			identifier: return.empty
+			count: 2
+			path: src/Internal/WooPayments/WooPay/WooPaySession.php
+
+		-
+			rawMessage: Negated boolean expression is always false.
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: src/Internal/WooPayments/WooPay/WooPaySession.php
+
+		-
+			rawMessage: 'Parameter #2 $value of method WC_Data::add_meta_data() expects array|string, int given.'
+			identifier: argument.type
+			count: 1
+			path: src/Internal/WooPayments/WooPay/WooPaySession.php
+
+		-
+			rawMessage: 'Property WooCommerce::$customer (WC_Customer) in empty() is not falsy.'
+			identifier: empty.property
+			count: 1
+			path: src/Internal/WooPayments/WooPay/WooPaySession.php
+
+		-
+			rawMessage: 'Property WooCommerce::$session (WC_Session) in isset() is not nullable.'
+			identifier: isset.property
+			count: 1
+			path: src/Internal/WooPayments/WooPay/WooPaySession.php
+
+		-
+			rawMessage: Result of || is always true.
+			identifier: booleanOr.alwaysTrue
+			count: 1
+			path: src/Internal/WooPayments/WooPay/WooPaySession.php
+
+		-
+			rawMessage: Right side of && is always true.
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 1
+			path: src/Internal/WooPayments/WooPay/WooPaySession.php
+
+		-
+			rawMessage: Unreachable statement - code above always terminates.
+			identifier: deadCode.unreachable
+			count: 2
+			path: src/Internal/WooPayments/WooPay/WooPaySession.php
+
+		-
+			rawMessage: 'Call to function is_array() with array will always evaluate to true.'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Internal/WooPayments/WooPay/WooPayUtilities.php
+
+		-
+			rawMessage: 'Property WooCommerce::$session (WC_Session) in isset() is not nullable.'
+			identifier: isset.property
+			count: 1
+			path: src/Internal/WooPayments/WooPay/WooPayUtilities.php
+
+		-
+			rawMessage: 'Call to function is_null() with Automattic\WooCommerce\Internal\WooPayments\Account will always evaluate to false.'
+			identifier: function.impossibleType
+			count: 1
+			path: src/Internal/WooPayments/WooPayTracker.php
+
+		-
+			rawMessage: 'Call to function is_string() with float will always evaluate to false.'
+			identifier: function.impossibleType
+			count: 1
+			path: src/Internal/WooPayments/WooPayTracker.php
+
+		-
+			rawMessage: Instanceof between WP_User and WP_User will always evaluate to true.
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: src/Internal/WooPayments/WooPayTracker.php
+
+		-
+			rawMessage: 'Method Automattic\WooCommerce\Internal\WooPayments\WooPayTracker::tracks_build_event_obj() never returns WP_Error so it can be removed from the return type.'
+			identifier: return.unusedType
+			count: 1
+			path: src/Internal/WooPayments/WooPayTracker.php
+
+		-
+			rawMessage: 'Parameter #1 $event of class Jetpack_Tracks_Event constructor expects object, array<mixed> given.'
+			identifier: argument.type
+			count: 1
+			path: src/Internal/WooPayments/WooPayTracker.php
+
+		-
+			rawMessage: Access to an undefined property WC_Cart::$total.
+			identifier: property.notFound
+			count: 1
+			path: src/Internal/WooPayments/WooPayments.php
+
+		-
+			rawMessage: Action callback returns null but should not return anything.
+			identifier: return.void
+			count: 1
+			path: src/Internal/WooPayments/WooPayments.php
+
+		-
+			rawMessage: 'Call to static method cart_contains_subscription() on an unknown class WC_Subscriptions_Cart.'
+			identifier: class.notFound
+			count: 1
+			path: src/Internal/WooPayments/WooPayments.php
+
+		-
+			rawMessage: 'Call to static method is_subscription() on an unknown class WC_Subscriptions_Product.'
+			identifier: class.notFound
+			count: 1
+			path: src/Internal/WooPayments/WooPayments.php
+
+		-
+			rawMessage: Instanceof between WC_Order and WC_Order will always evaluate to true.
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: src/Internal/WooPayments/WooPayments.php
+
+		-
+			rawMessage: 'Parameter #2 $definition of class Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\UpePaymentMethod constructor expects class-string<T of WCPay\PaymentMethods\Configs\Interfaces\PaymentMethodDefinitionInterface>|null, class-string<Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Interfaces\PaymentMethodDefinitionInterface> given.'
+			identifier: argument.type
+			count: 1
+			path: src/Internal/WooPayments/WooPayments.php
+
+		-
+			rawMessage: 'Parameter #2 $http_client of class Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient constructor expects Automattic\WooCommerce\Internal\WooPayments\PaymentApi\Http, Automattic\WooCommerce\Internal\WooPayments\PaymentApi\HttpInterface given.'
+			identifier: argument.type
+			count: 1
+			path: src/Internal/WooPayments/WooPayments.php
+
+		-
+			rawMessage: 'Static method Automattic\WooCommerce\Internal\WooPayments\WooPayments::should_load_stripe_billing_integration() is unused.'
+			identifier: method.unused
+			count: 1
+			path: src/Internal/WooPayments/WooPayments.php
+
+		-
+			rawMessage: Access to constant MUST_SYNC_DATA_SETTINGS on an unknown class Automattic\Jetpack\Sync\Data_Settings.
+			identifier: class.notFound
+			count: 1
+			path: woopayments/woocommerce-payments.php
+
+		-
+			rawMessage: 'Call to function method_exists() with ''Automattic\\Jetpack\\Sync\\Actions'' and ''do_only_first…'' will always evaluate to false.'
+			identifier: function.impossibleType
+			count: 1
+			path: woopayments/woocommerce-payments.php
+
+		-
+			rawMessage: 'Call to static method do_only_first_initial_sync() on an unknown class Automattic\Jetpack\Sync\Actions.'
+			identifier: class.notFound
+			count: 1
+			path: woopayments/woocommerce-payments.php
+
+		-
+			rawMessage: Function wcs_is_custom_order_tables_usage_enabled not found.
+			identifier: function.notFound
+			count: 1
+			path: woopayments/woocommerce-payments.php
+
+		-
+			rawMessage: Instantiated class WC_Subscriptions_Core_Plugin not found.
+			identifier: class.notFound
+			count: 1
+			path: woopayments/woocommerce-payments.php
+
+		-
+			rawMessage: 'Path in require_once() __DIR__ . ''/vendor/autoload_packages.php'' is not a file or it does not exist.'
+			identifier: requireOnce.fileNotFound
+			count: 1
+			path: woopayments/woocommerce-payments.php
