@@ -51,6 +51,11 @@
 			"file": "woocommerce-payments.php",
 			"line": "require_once $wcs_core_path . 'includes/class-wc-subscriptions-core-plugin.php';",
 			"reason": "The bundled Subscriptions library or a copy of it elsewhere, not a file of the extension."
+		},
+		{
+			"file": "src/Internal/Service/SettingsScreenService.php",
+			"line": "$asset = require $asset_path; // nosemgrep: audit.php.lang.security.file.inclusion-arg -- server generated path is used.",
+			"reason": "A built data file: dist/settings-screen-modules/*.asset.php."
 		}
 	],
 	"paths": [
@@ -180,6 +185,16 @@
 			"line": "if ( dirname( (string) $class->getFileName() ) === __DIR__ . '/unit/helpers' ) {",
 			"reason": "Write `dirname( __DIR__, 3 ) . '/helpers/WooPayments/Stubs'`. The helpers go to two folders, and this means the one with the stand-ins for other plugins.",
 			"in_core": "repair"
+		},
+		{
+			"file": "src/Internal/Service/SettingsScreenService.php",
+			"line": "$asset_path = WCPAY_ABSPATH . $path . '.asset.php';",
+			"reason": "Only commits from before the class AssetLocator. The path comes from FIELDS_MODULE or SUBPAGE_MODULES in the same class. Each of those begins with dist/."
+		},
+		{
+			"file": "src/Internal/Service/SettingsScreenService.php",
+			"line": "wp_register_script_module( $id, plugins_url( $path . '.js', WCPAY_PLUGIN_FILE ), $asset['module_dependencies'], $asset['version'] );",
+			"reason": "Only commits from before the class AssetLocator. The same path."
 		}
 	],
 	"class_names": [

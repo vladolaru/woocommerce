@@ -165,6 +165,7 @@
 		"WCPay\\Internal\\Service\\RefundService": { "name": "Service\\RefundService", "file": "src/Internal/Service/RefundService.php", "how": "rules" },
 		"WCPay\\Internal\\Service\\SessionService": { "name": "Service\\SessionService", "file": "src/Internal/Service/SessionService.php", "how": "rules" },
 		"WCPay\\Internal\\Service\\SettingsRedirectService": { "name": "Service\\SettingsRedirectService", "file": "src/Internal/Service/SettingsRedirectService.php", "how": "rules" },
+		"WCPay\\Internal\\Service\\SettingsScreenService": { "name": "Service\\SettingsScreenService", "file": "src/Internal/Service/SettingsScreenService.php", "how": "rules" },
 		"WCPay\\Internal\\Service\\StripeBillingOrderPaymentGuardService": { "name": "Service\\StripeBillingOrderPaymentGuardService", "file": "src/Internal/Service/StripeBillingOrderPaymentGuardService.php", "how": "rules", "approved": true },
 		"WCPay\\Internal\\Service\\SubscriptionProductGuardService": { "name": "Service\\SubscriptionProductGuardService", "file": "src/Internal/Service/SubscriptionProductGuardService.php", "how": "rules", "approved": true },
 		"WCPay\\Logger": { "name": "Logger", "file": "includes/class-logger.php", "how": "rules" },
