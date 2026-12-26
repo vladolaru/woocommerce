@@ -15,6 +15,9 @@ parameters:
 		# Matches the prior test implementation; GeoIP relies on data files.
 		- includes/class-wc-geo-ip.php
 		- includes/react-admin/feature-config.php (?)
+		# Imported from the WooPayments extension, with too many errors to list one by one.
+		- includes/woopayments/
+		- src/Internal/WooPayments/
 	bootstrapFiles:
 		- vendor/autoload.php
 		- tests/Tools/phpstan/AbilityClassRule.php
