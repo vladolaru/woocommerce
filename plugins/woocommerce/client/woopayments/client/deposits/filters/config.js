@@ -89,14 +89,8 @@ export const advancedFilters = {
 		date: {
 			labels: {
 				add: __( 'Date', 'woocommerce' ),
-				remove: __(
-					'Remove payout date filter',
-					'woocommerce'
-				),
-				rule: __(
-					'Select a payout date filter match',
-					'woocommerce'
-				),
+				remove: __( 'Remove payout date filter', 'woocommerce' ),
+				rule: __( 'Select a payout date filter match', 'woocommerce' ),
 				/* translators: A sentence describing a deposit date filter. See screen shot for context: https://d.pr/i/NcGpwL */
 				title:
 					wooCommerceVersion < 7.8
@@ -131,10 +125,7 @@ export const advancedFilters = {
 		status: {
 			labels: {
 				add: __( 'Status', 'woocommerce' ),
-				remove: __(
-					'Remove payout status filter',
-					'woocommerce'
-				),
+				remove: __( 'Remove payout status filter', 'woocommerce' ),
 				rule: __(
 					'Select a payout status filter match',
 					'woocommerce'
@@ -161,11 +152,7 @@ export const advancedFilters = {
 				{
 					value: 'is_not',
 					/* translators: Sentence fragment, logical, "Is not" refers to searching for deposits that don\'t match a chosen deposit status. Screenshot for context: https://d.pr/i/NcGpwL */
-					label: _x(
-						'Is not',
-						'payout status',
-						'woocommerce'
-					),
+					label: _x( 'Is not', 'payout status', 'woocommerce' ),
 				},
 			],
 			input: {

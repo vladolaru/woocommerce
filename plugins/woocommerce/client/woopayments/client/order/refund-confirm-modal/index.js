@@ -89,10 +89,7 @@ const RefundConfirmationModal = ( {
 		<>
 			{ isRefundConfirmationModalOpen && (
 				<ConfirmationModal
-					title={ __(
-						'Refund order in full',
-						'woocommerce'
-					) }
+					title={ __( 'Refund order in full', 'woocommerce' ) }
 					isDismissible={ false }
 					className="refund-confirmation-modal"
 					actions={

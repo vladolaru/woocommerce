@@ -272,12 +272,8 @@ function handleCancelledStatus(
 				'woocommerce'
 			),
 			components: {
-				doNothingBold: (
-					<b>{ __( 'Do Nothing', 'woocommerce' ) }</b>
-				),
-				cancelOrderBold: (
-					<b>{ __( 'Cancel order', 'woocommerce' ) }</b>
-				),
+				doNothingBold: <b>{ __( 'Do Nothing', 'woocommerce' ) }</b>,
+				cancelOrderBold: <b>{ __( 'Cancel order', 'woocommerce' ) }</b>,
 				howtoIssueRefunds: (
 					<a
 						target="_blank"
@@ -293,10 +289,7 @@ function handleCancelledStatus(
 		renderModal(
 			<OrderStatusConfirmationModal
 				title={ __( 'Cancel order', 'woocommerce' ) }
-				confirmButtonText={ __(
-					'Cancel order',
-					'woocommerce'
-				) }
+				confirmButtonText={ __( 'Cancel order', 'woocommerce' ) }
 				cancelButtonText={ __( 'Do Nothing', 'woocommerce' ) }
 				confirmationMessage={ confirmationMessage }
 				onConfirm={ () => {

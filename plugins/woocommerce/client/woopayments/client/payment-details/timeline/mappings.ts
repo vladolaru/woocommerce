@@ -71,29 +71,17 @@ export const fraudOutcomeRulesetMapping = {
 
 // eslint-disable-next-line @typescript-eslint/naming-convention
 export const paymentFailureMapping = {
-	card_declined: __(
-		'The card was declined by the bank',
-		'woocommerce'
-	),
+	card_declined: __( 'The card was declined by the bank', 'woocommerce' ),
 	expired_card: __( 'The card has expired', 'woocommerce' ),
-	incorrect_cvc: __(
-		'The security code is incorrect',
-		'woocommerce'
-	),
-	incorrect_number: __(
-		'The card number is incorrect',
-		'woocommerce'
-	),
+	incorrect_cvc: __( 'The security code is incorrect', 'woocommerce' ),
+	incorrect_number: __( 'The card number is incorrect', 'woocommerce' ),
 	incorrect_zip: __( 'The postal code is incorrect', 'woocommerce' ),
 	invalid_cvc: __( 'The security code is invalid', 'woocommerce' ),
 	invalid_expiry_month: __(
 		'The expiration month is invalid',
 		'woocommerce'
 	),
-	invalid_expiry_year: __(
-		'The expiration year is invalid',
-		'woocommerce'
-	),
+	invalid_expiry_year: __( 'The expiration year is invalid', 'woocommerce' ),
 	invalid_number: __( 'The card number is invalid', 'woocommerce' ),
 	processing_error: __(
 		'An error occurred while processing the card',
@@ -132,13 +120,7 @@ export const earlyFraudWarningFraudTypeMapping = {
 		'woocommerce'
 	),
 	made_with_lost_card: __( 'Made with lost card', 'woocommerce' ),
-	made_with_stolen_card: __(
-		'Made with stolen card',
-		'woocommerce'
-	),
+	made_with_stolen_card: __( 'Made with stolen card', 'woocommerce' ),
 	misc: __( 'Other', 'woocommerce' ),
-	unauthorized_use_of_card: __(
-		'Unauthorized use of card',
-		'woocommerce'
-	),
+	unauthorized_use_of_card: __( 'Unauthorized use of card', 'woocommerce' ),
 };

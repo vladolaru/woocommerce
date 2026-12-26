@@ -90,10 +90,7 @@ const DisableConfirmationModal = ( { onClose, onConfirm } ) => {
 			<p>
 				{ sprintf(
 					/* translators: %s: WooPayments */
-					__(
-						'Payment methods that need %s:',
-						'woocommerce'
-					),
+					__( 'Payment methods that need %s:', 'woocommerce' ),
 					'WooPayments'
 				) }
 			</p>

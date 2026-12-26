@@ -44,10 +44,7 @@ const ProductDetails: React.FC< ProductDetailsProps > = ( {
 		...( isAdditionalEvidenceTypesEnabled
 			? [
 					{
-						label: __(
-							'Booking/Reservation',
-							'woocommerce'
-						),
+						label: __( 'Booking/Reservation', 'woocommerce' ),
 						value: 'booking_reservation',
 					},
 					{
@@ -61,10 +58,7 @@ const ProductDetails: React.FC< ProductDetailsProps > = ( {
 				]
 			: [
 					{
-						label: __(
-							'Multiple product types',
-							'woocommerce'
-						),
+						label: __( 'Multiple product types', 'woocommerce' ),
 						value: 'multiple',
 					},
 				] ),
@@ -94,10 +88,7 @@ const ProductDetails: React.FC< ProductDetailsProps > = ( {
 					__next40pxDefaultSize
 					label={
 						isAdditionalEvidenceTypesEnabled
-							? __(
-									'PRODUCT OR SERVICE TYPE',
-									'woocommerce'
-								)
+							? __( 'PRODUCT OR SERVICE TYPE', 'woocommerce' )
 							: __( 'PRODUCT TYPE', 'woocommerce' )
 					}
 					value={ productType }
@@ -116,10 +107,7 @@ const ProductDetails: React.FC< ProductDetailsProps > = ( {
 									'PRODUCT OR SERVICE DESCRIPTION',
 									'woocommerce'
 								)
-							: __(
-									'PRODUCT DESCRIPTION',
-									'woocommerce'
-								)
+							: __( 'PRODUCT DESCRIPTION', 'woocommerce' )
 					}
 					value={ productDescription }
 					onChange={ onProductDescriptionChange }

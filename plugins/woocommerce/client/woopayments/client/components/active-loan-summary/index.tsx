@@ -96,10 +96,7 @@ const LoanSummaryLoadingState: React.FC = () => (
 					isLoading={ true }
 					aria-hidden
 					display="inline"
-					placeholder={ __(
-						'First paydown',
-						'woocommerce'
-					) }
+					placeholder={ __( 'First paydown', 'woocommerce' ) }
 				/>
 			</Block>
 		</Flex>
@@ -124,9 +121,7 @@ const ActiveLoanSummary = (): JSX.Element => {
 
 	const title = (
 		<>
-			<FlexItem>
-				{ __( 'Active loan overview', 'woocommerce' ) }
-			</FlexItem>
+			<FlexItem>{ __( 'Active loan overview', 'woocommerce' ) }</FlexItem>
 			<FlexItem>
 				{ ! showLoadingState && activeLoanId && (
 					<Button
@@ -169,15 +164,10 @@ const ActiveLoanSummary = (): JSX.Element => {
 		>
 			<CardBody className="wcpay-loan-summary-body">
 				<Flex align="normal" className="wcpay-loan-summary-row">
-					<Block
-						title={ __( 'Total repaid', 'woocommerce' ) }
-					>
+					<Block title={ __( 'Total repaid', 'woocommerce' ) }>
 						{ createInterpolateElement(
 							sprintf(
-								__(
-									'<big>%s</big> of %s',
-									'woocommerce'
-								),
+								__( '<big>%s</big> of %s', 'woocommerce' ),
 								formatExplicitCurrency(
 									details.paid_amount,
 									details.currency
@@ -232,16 +222,12 @@ const ActiveLoanSummary = (): JSX.Element => {
 					align="normal"
 					className="wcpay-loan-summary-row is-bottom-row"
 				>
-					<Block
-						title={ __( 'Loan disbursed', 'woocommerce' ) }
-					>
+					<Block title={ __( 'Loan disbursed', 'woocommerce' ) }>
 						{ formatDateTimeFromTimestamp(
 							details.advance_paid_out_at
 						) }
 					</Block>
-					<Block
-						title={ __( 'Loan amount', 'woocommerce' ) }
-					>
+					<Block title={ __( 'Loan amount', 'woocommerce' ) }>
 						{ formatExplicitCurrency(
 							details.advance_amount,
 							details.currency
@@ -253,14 +239,10 @@ const ActiveLoanSummary = (): JSX.Element => {
 							details.currency
 						) }
 					</Block>
-					<Block
-						title={ __( 'Withhold rate', 'woocommerce' ) }
-					>
+					<Block title={ __( 'Withhold rate', 'woocommerce' ) }>
 						{ details.withhold_rate * 100 }%
 					</Block>
-					<Block
-						title={ __( 'First paydown', 'woocommerce' ) }
-					>
+					<Block title={ __( 'First paydown', 'woocommerce' ) }>
 						{ formatDateTimeFromTimestamp(
 							details.repayments_begin_at
 						) }

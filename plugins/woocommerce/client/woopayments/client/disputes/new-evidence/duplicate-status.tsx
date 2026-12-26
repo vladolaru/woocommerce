@@ -42,10 +42,7 @@ const DuplicateStatus: React.FC< DuplicateStatusProps > = ( {
 								'A refund has been issued',
 								'woocommerce'
 							),
-							label: __(
-								'It was a duplicate',
-								'woocommerce'
-							),
+							label: __( 'It was a duplicate', 'woocommerce' ),
 							value: 'is_duplicate',
 						},
 						{

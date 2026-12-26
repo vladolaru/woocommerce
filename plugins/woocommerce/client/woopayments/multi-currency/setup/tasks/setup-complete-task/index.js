@@ -79,10 +79,7 @@ const SetupComplete = () => {
 						variant="tertiary"
 						__next40pxDefaultSize
 					>
-						{ __(
-							'View Multi-Currency settings',
-							'woocommerce'
-						) }
+						{ __( 'View Multi-Currency settings', 'woocommerce' ) }
 					</Button>
 				</div>
 			</CollapsibleBody>

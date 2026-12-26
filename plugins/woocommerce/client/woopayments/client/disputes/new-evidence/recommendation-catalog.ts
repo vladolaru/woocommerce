@@ -95,10 +95,7 @@ export const RECOMMENDATIONS_CATALOG: Recommendation[] = [
 	{
 		id: 'c1-shipping-tracking-add',
 		urgency: 'critical',
-		title: __(
-			'Add shipping tracking for every order',
-			'woocommerce'
-		),
+		title: __( 'Add shipping tracking for every order', 'woocommerce' ),
 		body: __(
 			'Shipping tracking that shows delivery is among the strongest evidence for product-not-received disputes.',
 			'woocommerce'
@@ -113,10 +110,7 @@ export const RECOMMENDATIONS_CATALOG: Recommendation[] = [
 	{
 		id: 'c1-shipping-evidence-strengthen',
 		urgency: 'tip',
-		title: __(
-			'Strengthen your shipping evidence',
-			'woocommerce'
-		),
+		title: __( 'Strengthen your shipping evidence', 'woocommerce' ),
 		body: __(
 			'Adding carrier info or a delivery date alongside tracking gives a fuller picture for physical goods disputes.',
 			'woocommerce'
@@ -142,10 +136,7 @@ export const RECOMMENDATIONS_CATALOG: Recommendation[] = [
 		id: 'c2-receipt-provided',
 		urgency: 'positive',
 		title: __( 'Clear proof of purchase', 'woocommerce' ),
-		body: __(
-			'A receipt added support to your defense.',
-			'woocommerce'
-		),
+		body: __( 'A receipt added support to your defense.', 'woocommerce' ),
 		when: {
 			outcome: 'keep_doing',
 			reasonIn: [
@@ -181,10 +172,7 @@ export const RECOMMENDATIONS_CATALOG: Recommendation[] = [
 	{
 		id: 'c2-receipt-include-tip',
 		urgency: 'tip',
-		title: __(
-			'Include a receipt with your evidence',
-			'woocommerce'
-		),
+		title: __( 'Include a receipt with your evidence', 'woocommerce' ),
 		body: __(
 			'Receipts tend to strengthen evidence packages across most dispute types, even when you win without one.',
 			'woocommerce'
@@ -542,10 +530,7 @@ export const RECOMMENDATIONS_CATALOG: Recommendation[] = [
 	{
 		id: 'c9-service-documentation-attach-won',
 		urgency: 'tip',
-		title: __(
-			'Attach proof the service was delivered',
-			'woocommerce'
-		),
+		title: __( 'Attach proof the service was delivered', 'woocommerce' ),
 		body: __(
 			'Records showing the event, reservation, or service was completed help defend service-based disputes.',
 			'woocommerce'
@@ -568,10 +553,7 @@ export const RECOMMENDATIONS_CATALOG: Recommendation[] = [
 	{
 		id: 'c9-service-documentation-attach-lost',
 		urgency: 'tip',
-		title: __(
-			'Attach proof the service was delivered',
-			'woocommerce'
-		),
+		title: __( 'Attach proof the service was delivered', 'woocommerce' ),
 		body: __(
 			'Records showing the event, reservation, or service was completed help defend service-based disputes.',
 			'woocommerce'
@@ -701,10 +683,7 @@ export const RECOMMENDATIONS_CATALOG: Recommendation[] = [
 	{
 		id: 'c11b-signature-provided',
 		urgency: 'positive',
-		title: __(
-			'Signed delivery proof (refund case)',
-			'woocommerce'
-		),
+		title: __( 'Signed delivery proof (refund case)', 'woocommerce' ),
 		body: __(
 			'Signed delivery proof from the original order showed the customer received the product before disputing the refund.',
 			'woocommerce'
@@ -737,10 +716,7 @@ export const RECOMMENDATIONS_CATALOG: Recommendation[] = [
 	{
 		id: 'c11b-signature-consider',
 		urgency: 'tip',
-		title: __(
-			'Consider attaching signed delivery proof',
-			'woocommerce'
-		),
+		title: __( 'Consider attaching signed delivery proof', 'woocommerce' ),
 		body: __(
 			'Signed delivery records from the original order can support refund disputes on physical goods.',
 			'woocommerce'
@@ -759,10 +735,7 @@ export const RECOMMENDATIONS_CATALOG: Recommendation[] = [
 	{
 		id: 'c12-cover-letter-include',
 		urgency: 'tip',
-		title: __(
-			'Include a cover letter with your evidence',
-			'woocommerce'
-		),
+		title: __( 'Include a cover letter with your evidence', 'woocommerce' ),
 		body: __(
 			'The cover letter is how you introduce your case and tie your evidence together.',
 			'woocommerce'

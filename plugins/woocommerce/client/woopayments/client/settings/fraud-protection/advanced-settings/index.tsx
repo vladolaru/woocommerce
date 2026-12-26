@@ -98,17 +98,11 @@ const Breadcrumb = (): JSX.Element => {
 							<span className="dashicons dashicons-arrow-left-alt2" />
 						</Link>
 					</small>
-					{ __(
-						'Advanced fraud protection',
-						'woocommerce'
-					) }
+					{ __( 'Advanced fraud protection', 'woocommerce' ) }
 				</h2>
 			) : (
 				<h2 className="fraud-protection-header-breadcrumb-legacy">
-					{ __(
-						'Advanced fraud protection',
-						'woocommerce'
-					) }
+					{ __( 'Advanced fraud protection', 'woocommerce' ) }
 					<small>
 						<Link
 							type="wp-admin"
@@ -513,10 +507,7 @@ const FraudProtectionAdvancedSettingsPage: React.FC = () => {
 										! isDirty
 									}
 								>
-									{ __(
-										'Save changes',
-										'woocommerce'
-									) }
+									{ __( 'Save changes', 'woocommerce' ) }
 								</Button>
 							</footer>
 						</ErrorBoundary>

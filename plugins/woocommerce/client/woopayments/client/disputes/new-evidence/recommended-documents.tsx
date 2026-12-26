@@ -28,10 +28,7 @@ const RecommendedDocuments: React.FC< RecommendedDocumentsProps > = ( {
 			</div>
 			<div className="wcpay-dispute-evidence-recommended-documents__helper-link">
 				<ExternalLink href="https://woocommerce.com/document/woopayments/fraud-and-disputes/managing-disputes/#challenge-or-accept">
-					{ __(
-						'Learn more about documents',
-						'woocommerce'
-					) }
+					{ __( 'Learn more about documents', 'woocommerce' ) }
 				</ExternalLink>
 			</div>
 			<ul className="wcpay-dispute-evidence-recommended-documents__list">

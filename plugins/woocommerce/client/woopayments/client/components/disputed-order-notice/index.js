@@ -221,12 +221,7 @@ const UrgentDisputeNoticeBody = ( {
 
 	let suffix = sprintf(
 		// Translators: %s is the number of days left to respond to the dispute.
-		_n(
-			'(%s day left)',
-			'(%s days left)',
-			countdownDays,
-			'woocommerce'
-		),
+		_n( '(%s day left)', '(%s days left)', countdownDays, 'woocommerce' ),
 		countdownDays
 	);
 	if ( countdownDays < 1 ) {

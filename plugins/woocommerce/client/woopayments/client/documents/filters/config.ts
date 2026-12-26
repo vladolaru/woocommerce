@@ -59,22 +59,13 @@ export const advancedFilters = {
 	/** translators: A sentence describing filters for Documents. */
 	title:
 		wooCommerceVersion < 7.8
-			? __(
-					'Documents match {{select /}} filters',
-					'woocommerce'
-				)
-			: __(
-					'Documents match <select /> filters',
-					'woocommerce'
-				),
+			? __( 'Documents match {{select /}} filters', 'woocommerce' )
+			: __( 'Documents match <select /> filters', 'woocommerce' ),
 	filters: {
 		date: {
 			labels: {
 				add: __( 'Date', 'woocommerce' ),
-				remove: __(
-					'Remove document date filter',
-					'woocommerce'
-				),
+				remove: __( 'Remove document date filter', 'woocommerce' ),
 				rule: __(
 					'Select a document date filter match',
 					'woocommerce'
@@ -113,10 +104,7 @@ export const advancedFilters = {
 		type: {
 			labels: {
 				add: __( 'Type', 'woocommerce' ),
-				remove: __(
-					'Remove document type filter',
-					'woocommerce'
-				),
+				remove: __( 'Remove document type filter', 'woocommerce' ),
 				rule: __(
 					'Select a document type filter match',
 					'woocommerce'
@@ -143,11 +131,7 @@ export const advancedFilters = {
 				{
 					value: 'is_not',
 					/* translators: Sentence fragment, logical, "Is not" refers to searching for documents that do not match a chosen document type. */
-					label: _x(
-						'Is not',
-						'document type',
-						'woocommerce'
-					),
+					label: _x( 'Is not', 'document type', 'woocommerce' ),
 				},
 			],
 			input: {

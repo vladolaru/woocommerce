@@ -137,10 +137,7 @@ const getAccountStatusNotice = (): AccountStatusNoticeConfig | null => {
 	const notices: Record< string, AccountStatusNoticeConfig > = {
 		rejected: {
 			status: 'error',
-			title: __(
-				'Your account has been rejected',
-				'woocommerce'
-			),
+			title: __( 'Your account has been rejected', 'woocommerce' ),
 			message: __(
 				'Your WooPayments account application was not approved, so payments and payouts are disabled.',
 				'woocommerce'
@@ -249,10 +246,7 @@ const PayoutScheduleNotice = ( { item }: { item: Settings } ) => (
 					'woocommerce'
 				) }{ ' ' }
 		<ExternalLink href="https://woocommerce.com/document/woopayments/payouts/payout-schedule/">
-			{ __(
-				'Learn more about payout schedules',
-				'woocommerce'
-			) }
+			{ __( 'Learn more about payout schedules', 'woocommerce' ) }
 		</ExternalLink>
 	</InlineNotice>
 );
@@ -367,10 +361,7 @@ const getCardDescriptions = (): Record< string, FieldParts > => ( {
 				) }
 				link={ {
 					href: 'https://woocommerce.com/document/woopayments/',
-					label: __(
-						'View our documentation',
-						'woocommerce'
-					),
+					label: __( 'View our documentation', 'woocommerce' ),
 				} }
 			/>
 		),

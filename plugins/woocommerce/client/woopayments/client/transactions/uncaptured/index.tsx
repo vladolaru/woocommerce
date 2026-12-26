@@ -72,10 +72,7 @@ const getColumns = (): Column[] =>
 		{
 			key: 'risk_level',
 			label: __( 'Risk level', 'woocommerce' ),
-			screenReaderLabel: __(
-				'Risk level of transaction',
-				'woocommerce'
-			),
+			screenReaderLabel: __( 'Risk level of transaction', 'woocommerce' ),
 			isLeftAligned: true,
 		},
 		{
@@ -252,10 +249,7 @@ export const AuthorizationsList = (): JSX.Element => {
 		<Page>
 			<TableCard
 				className="authorizations-list woocommerce-report-table has-search"
-				title={ __(
-					'Uncaptured transactions',
-					'woocommerce'
-				) }
+				title={ __( 'Uncaptured transactions', 'woocommerce' ) }
 				isLoading={ isLoading || isSummaryLoading }
 				rowsPerPage={ parseInt( getQuery().per_page ?? '', 10 ) || 25 }
 				totalRows={ totalRows }

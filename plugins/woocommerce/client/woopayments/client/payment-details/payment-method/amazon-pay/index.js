@@ -56,10 +56,7 @@ const AmazonPayDetails = ( { charge = {}, isLoading } ) => {
 			<div className="payment-method-details__column">
 				<Detail
 					isLoading={ isLoading }
-					label={ __(
-						'Amazon Transaction ID',
-						'woocommerce'
-					) }
+					label={ __( 'Amazon Transaction ID', 'woocommerce' ) }
 				>
 					{ transactionId || '–' }
 				</Detail>

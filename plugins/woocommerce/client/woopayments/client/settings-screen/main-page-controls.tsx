@@ -60,10 +60,7 @@ export const getAccountCommunicationsEmailError = (
 	if ( raw.startsWith( unconfirmedEmailPrefix ) ) {
 		const draft = raw.slice( unconfirmedEmailPrefix.length );
 		if ( draft === '' || ! isEmail( draft ) ) {
-			return __(
-				'Please enter a valid email address.',
-				'woocommerce'
-			);
+			return __( 'Please enter a valid email address.', 'woocommerce' );
 		}
 		return __(
 			'Email addresses do not match. Please re-enter your email address.',
@@ -72,10 +69,7 @@ export const getAccountCommunicationsEmailError = (
 	}
 
 	if ( raw !== '' && ! isEmail( raw ) ) {
-		return __(
-			'Please enter a valid email address.',
-			'woocommerce'
-		);
+		return __( 'Please enter a valid email address.', 'woocommerce' );
 	}
 
 	return null;
@@ -179,10 +173,7 @@ export const AccountCommunicationsEmailField = ( {
 		<div>
 			<TextControl
 				id={ emailInputId }
-				label={ __(
-					'Notification email address',
-					'woocommerce'
-				) }
+				label={ __( 'Notification email address', 'woocommerce' ) }
 				type="email"
 				value={ draftEmail }
 				disabled={ isSaving }
@@ -227,10 +218,7 @@ export const AccountCommunicationsEmailField = ( {
 			{ showConfirmInput && (
 				<div className="wcpay-settings-screen__email-confirm">
 					<TextControl
-						label={ __(
-							'Confirm email address',
-							'woocommerce'
-						) }
+						label={ __( 'Confirm email address', 'woocommerce' ) }
 						type="email"
 						value={ confirmEmail }
 						disabled={ isSaving }
@@ -354,10 +342,7 @@ export const ManualCaptureField = ( { data, onChange }: EditProps ) => {
 			) }
 			{ isModalOpen && (
 				<ConfirmationModal
-					title={ __(
-						'Enable manual capture',
-						'woocommerce'
-					) }
+					title={ __( 'Enable manual capture', 'woocommerce' ) }
 					className="manual-capture-confirmation-modal"
 					actions={
 						<>
@@ -376,10 +361,7 @@ export const ManualCaptureField = ( { data, onChange }: EditProps ) => {
 									setIsModalOpen( false );
 								} }
 							>
-								{ __(
-									'Enable manual capture',
-									'woocommerce'
-								) }
+								{ __( 'Enable manual capture', 'woocommerce' ) }
 							</Button>
 						</>
 					}
@@ -557,10 +539,7 @@ export const ProtectionLevelField = ( { data, onChange }: EditProps ) => {
 	return (
 		<div>
 			<RadioControl
-				label={ __(
-					'Set your payment risk level',
-					'woocommerce'
-				) }
+				label={ __( 'Set your payment risk level', 'woocommerce' ) }
 				selected={ showUnconfiguredAdvanced ? 'advanced' : level }
 				disabled={ isError || isSaving }
 				options={ [

@@ -24,9 +24,7 @@ import BannerNotice from 'wcpay/components/banner-notice';
 
 const PaymentMethodsDescription = () => (
 	<>
-		<h2>
-			{ __( 'Payments accepted on checkout', 'woocommerce' ) }
-		</h2>
+		<h2>{ __( 'Payments accepted on checkout', 'woocommerce' ) }</h2>
 		<p>
 			{ __(
 				'Add and edit payments available to customers at checkout. ' +
@@ -108,10 +106,7 @@ const PaymentMethodsSection = () => (
 					<CardBody size={ null }>
 						<div className="payment-methods__header">
 							<h3 className="payment-methods__heading">
-								{ __(
-									'Payment methods',
-									'woocommerce'
-								) }
+								{ __( 'Payment methods', 'woocommerce' ) }
 							</h3>
 						</div>
 						<PaymentMethodsContent />

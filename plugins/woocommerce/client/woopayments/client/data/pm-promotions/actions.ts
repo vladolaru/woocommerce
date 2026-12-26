@@ -93,10 +93,7 @@ export function* activatePmPromotion( identifier: string ): unknown {
 		yield controls.dispatch(
 			'core/notices',
 			'createErrorNotice',
-			__(
-				'Error activating promotion. Please try again.',
-				'woocommerce'
-			)
+			__( 'Error activating promotion. Please try again.', 'woocommerce' )
 		);
 		yield controls.dispatch(
 			STORE_NAME,
@@ -137,10 +134,7 @@ export function* dismissPmPromotion( id: string ): unknown {
 		yield controls.dispatch(
 			'core/notices',
 			'createErrorNotice',
-			__(
-				'Error dismissing promotion. Please try again.',
-				'woocommerce'
-			)
+			__( 'Error dismissing promotion. Please try again.', 'woocommerce' )
 		);
 		yield controls.dispatch(
 			STORE_NAME,

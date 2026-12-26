@@ -47,10 +47,7 @@ export function* getCurrencySettings( currencyCode ) {
 		yield updateCurrencySettings( currencyCode, result );
 	} catch ( e ) {
 		yield dispatch( 'core/notices' ).createErrorNotice(
-			__(
-				'Error retrieving single currency settings.',
-				'woocommerce'
-			)
+			__( 'Error retrieving single currency settings.', 'woocommerce' )
 		);
 	}
 }

@@ -66,10 +66,7 @@ const OrderItemsThresholdCustomForm: React.FC<
 			<div className="fraud-protection-rule-toggle-children-horizontal-form">
 				<div className="fraud-protection-rule-toggle-children-vertical-form">
 					<TextControl
-						label={ __(
-							'Minimum items per order',
-							'woocommerce'
-						) }
+						label={ __( 'Minimum items per order', 'woocommerce' ) }
 						id="fraud-protection-order-items-minimum"
 						placeholder="0"
 						value={ minItemsCount }
@@ -78,10 +75,7 @@ const OrderItemsThresholdCustomForm: React.FC<
 						onKeyDown={ ( e ) =>
 							/^[+-.,e]$/m.test( e.key ) && e.preventDefault()
 						}
-						help={ __(
-							'Leave blank for no limit',
-							'woocommerce'
-						) }
+						help={ __( 'Leave blank for no limit', 'woocommerce' ) }
 						min="1"
 						step="1"
 						__nextHasNoMarginBottom
@@ -90,10 +84,7 @@ const OrderItemsThresholdCustomForm: React.FC<
 				</div>
 				<div className="fraud-protection-rule-toggle-children-vertical-form">
 					<TextControl
-						label={ __(
-							'Maximum items per order',
-							'woocommerce'
-						) }
+						label={ __( 'Maximum items per order', 'woocommerce' ) }
 						id="fraud-protection-order-items-maximum"
 						placeholder="0"
 						type="number"
@@ -102,10 +93,7 @@ const OrderItemsThresholdCustomForm: React.FC<
 						onKeyDown={ ( e ) =>
 							/^[+-.,e]$/m.test( e.key ) && e.preventDefault()
 						}
-						help={ __(
-							'Leave blank for no limit',
-							'woocommerce'
-						) }
+						help={ __( 'Leave blank for no limit', 'woocommerce' ) }
 						min="1"
 						step="1"
 						__nextHasNoMarginBottom
@@ -143,10 +131,7 @@ const OrderItemsThresholdRuleCard: React.FC = () => (
 	>
 		<FraudProtectionRuleToggle
 			setting="order_items_threshold"
-			label={ __(
-				'Enable Order Items Threshold filter',
-				'woocommerce'
-			) }
+			label={ __( 'Enable Order Items Threshold filter', 'woocommerce' ) }
 			description={ __(
 				'This filter compares the amount of items in an order to the minimum and maximum counts that you specify. ' +
 					'When enabled the payment will be blocked.',

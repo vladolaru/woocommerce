@@ -461,10 +461,7 @@ export default ( {
 			className="preview-layout"
 			style={ { ...style, ...themed.root } }
 			role="img"
-			aria-label={ __(
-				'WooPay checkout preview',
-				'woocommerce'
-			) }
+			aria-label={ __( 'WooPay checkout preview', 'woocommerce' ) }
 			{ ...restProps }
 		>
 			{
@@ -495,10 +492,7 @@ export default ( {
 										height="0.625rem"
 										themedStyle={ themed.sectionHeader }
 									>
-										{ __(
-											'Ship to',
-											'woocommerce'
-										) }
+										{ __( 'Ship to', 'woocommerce' ) }
 										<ChevronDown />
 									</SectionHeader>
 									<FieldValue themedStyle={ themed.textBox }>
@@ -520,14 +514,8 @@ export default ( {
 									<FieldValue themedStyle={ themed.textBox }>
 										{ sprintf(
 											/* translators: %s: shipping method name */
-											__(
-												'%s — Free',
-												'woocommerce'
-											),
-											__(
-												'Free shipping',
-												'woocommerce'
-											)
+											__( '%s — Free', 'woocommerce' ),
+											__( 'Free shipping', 'woocommerce' )
 										) }
 									</FieldValue>
 								</ContactField>
@@ -536,10 +524,7 @@ export default ( {
 										height="0.625rem"
 										themedStyle={ themed.sectionHeader }
 									>
-										{ __(
-											'Pay with',
-											'woocommerce'
-										) }
+										{ __( 'Pay with', 'woocommerce' ) }
 										<ChevronDown />
 									</SectionHeader>
 									<FieldValue themedStyle={ themed.textBox }>
@@ -580,10 +565,7 @@ export default ( {
 								height="0.625rem"
 								themedStyle={ themed.sectionHeader }
 							>
-								{ __(
-									'Order summary',
-									'woocommerce'
-								) }
+								{ __( 'Order summary', 'woocommerce' ) }
 							</SectionHeader>
 							<VerticalSpacer height="0.6rem" />
 							<div
@@ -681,25 +663,16 @@ export default ( {
 										strokeWidth="1.5"
 									/>
 								</svg>
-								{ __(
-									'Add a gift card',
-									'woocommerce'
-								) }
+								{ __( 'Add a gift card', 'woocommerce' ) }
 							</div>
 							<VerticalSpacer height="0.24rem" />
 							<OrderRow
-								label={ __(
-									'Subtotal',
-									'woocommerce'
-								) }
+								label={ __( 'Subtotal', 'woocommerce' ) }
 								value="$ 18.00"
 								themedStyle={ themed.textBox }
 							/>
 							<OrderRow
-								label={ __(
-									'Shipping',
-									'woocommerce'
-								) }
+								label={ __( 'Shipping', 'woocommerce' ) }
 								value={ __( 'Free', 'woocommerce' ) }
 								themedStyle={ themed.textBox }
 							/>

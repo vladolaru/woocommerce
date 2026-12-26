@@ -371,10 +371,7 @@ export const reasons: Record<
 // which the UI phrases as such rather than presenting it as one.
 // See https://docs.stripe.com/payments/klarna/disputes#klarna-chargeback-loss-reason-code
 export const klarnaChargebackLossReasons: Record< string, string > = {
-	shipping_policy_violated: __(
-		'Shipping policy violated',
-		'woocommerce'
-	),
+	shipping_policy_violated: __( 'Shipping policy violated', 'woocommerce' ),
 	proof_of_delivery_inadequate: __(
 		'Proof of delivery inadequate',
 		'woocommerce'
@@ -387,10 +384,7 @@ export const klarnaChargebackLossReasons: Record< string, string > = {
 		'Evidence missing customer details',
 		'woocommerce'
 	),
-	merchant_loss_accepted: __(
-		'Merchant loss accepted',
-		'woocommerce'
-	),
+	merchant_loss_accepted: __( 'Merchant loss accepted', 'woocommerce' ),
 	// Stripe documents these two as "Merchant didn't …" without publishing the
 	// raw code, so both spellings are mapped. Anything still unmapped falls back
 	// to a humanized form of the code itself.
@@ -414,10 +408,7 @@ export const klarnaChargebackLossReasons: Record< string, string > = {
 
 // Mapping of disputes status to display string.
 export const displayStatus = {
-	warning_needs_response: __(
-		'Inquiry: Response needed',
-		'woocommerce'
-	),
+	warning_needs_response: __( 'Inquiry: Response needed', 'woocommerce' ),
 	warning_under_review: __( 'Inquiry: Under review', 'woocommerce' ),
 	warning_closed: __( 'Inquiry: Closed', 'woocommerce' ),
 	needs_response: __( 'Response needed', 'woocommerce' ),

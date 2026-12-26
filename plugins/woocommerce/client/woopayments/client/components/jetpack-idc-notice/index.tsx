@@ -19,10 +19,7 @@ const JetpackIdcNotice = () => {
 				isDismissible={ false }
 				className="wcpay-jetpack-idc-notice"
 			>
-				{ __(
-					'Your site is currently in Safe Mode.',
-					'woocommerce'
-				) }
+				{ __( 'Your site is currently in Safe Mode.', 'woocommerce' ) }
 				<span>&nbsp;</span>
 				<a href={ getPaymentSettingsUrl() }>
 					{ __( 'Please take action', 'woocommerce' ) }

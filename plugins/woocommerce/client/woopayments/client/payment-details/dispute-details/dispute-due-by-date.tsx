@@ -41,8 +41,7 @@ const DisputeDueByDate: React.FC< {
 
 					{ daysRemaining === 0 &&
 						__( ' (Last day today)', 'woocommerce' ) }
-					{ daysRemaining < 0 &&
-						__( ' (Past due)', 'woocommerce' ) }
+					{ daysRemaining < 0 && __( ' (Past due)', 'woocommerce' ) }
 				</span>
 			) }
 		</span>

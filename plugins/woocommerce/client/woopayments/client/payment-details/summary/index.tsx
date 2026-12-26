@@ -586,10 +586,7 @@ const PaymentDetailsSummary: React.FC< PaymentDetailsSummaryProps > = ( {
 											'woocommerce'
 										) }
 									>
-										{ `${ __(
-											'Fees',
-											'woocommerce'
-										) }: ` }
+										{ `${ __( 'Fees', 'woocommerce' ) }: ` }
 										{ formatCurrency(
 											-balance.fee,
 											balance.currency
@@ -695,10 +692,7 @@ const PaymentDetailsSummary: React.FC< PaymentDetailsSummaryProps > = ( {
 											'woocommerce'
 										) }
 									>
-										{ `${ __(
-											'Net',
-											'woocommerce'
-										) }: ` }
+										{ `${ __( 'Net', 'woocommerce' ) }: ` }
 										{ /* When the envelope is present, `balance.net`
 										     (from getChargeAmounts) already reflects
 										     paydown — server folded it in. Only

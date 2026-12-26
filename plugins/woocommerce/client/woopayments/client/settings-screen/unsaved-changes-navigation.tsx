@@ -177,22 +177,13 @@ export const useUnsavedChangesNavigation = ( {
 			<AlertDialog.Popup
 				finalFocus={ false }
 				intent="irreversible"
-				title={ __(
-					'Discard unsaved changes?',
-					'woocommerce'
-				) }
+				title={ __( 'Discard unsaved changes?', 'woocommerce' ) }
 				description={ __(
 					'Your changes will be lost if you leave this page.',
 					'woocommerce'
 				) }
-				confirmButtonText={ __(
-					'Discard changes',
-					'woocommerce'
-				) }
-				cancelButtonText={ __(
-					'Keep editing',
-					'woocommerce'
-				) }
+				confirmButtonText={ __( 'Discard changes', 'woocommerce' ) }
+				cancelButtonText={ __( 'Keep editing', 'woocommerce' ) }
 			/>
 		</AlertDialog.Root>
 	);

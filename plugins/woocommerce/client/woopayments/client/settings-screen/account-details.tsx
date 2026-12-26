@@ -116,14 +116,8 @@ export const AccountDetails = () => {
 							icon={ copied ? check : copy }
 							label={
 								copied
-									? __(
-											'Account ID copied',
-											'woocommerce'
-										)
-									: __(
-											'Copy Account ID',
-											'woocommerce'
-										)
+									? __( 'Account ID copied', 'woocommerce' )
+									: __( 'Copy Account ID', 'woocommerce' )
 							}
 							variant="minimal"
 							size="compact"

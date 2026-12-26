@@ -48,10 +48,7 @@ const AVSMismatchRuleCard: React.FC = () => {
 			) }
 			<FraudProtectionRuleToggle
 				setting="avs_verification"
-				label={ __(
-					'Enable AVS Mismatch filter',
-					'woocommerce'
-				) }
+				label={ __( 'Enable AVS Mismatch filter', 'woocommerce' ) }
 				description={ __(
 					'This filter compares the post code submitted by the customer against the post code on ' +
 						'file with the card issuer. The payment will be blocked if the two post codes do not match. ' +

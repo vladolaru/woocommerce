@@ -102,10 +102,7 @@ const ManualCaptureControl = (): JSX.Element => {
 			) }
 			{ isManualDepositConfirmationModalOpen && (
 				<ConfirmationModal
-					title={ __(
-						'Enable manual capture',
-						'woocommerce'
-					) }
+					title={ __( 'Enable manual capture', 'woocommerce' ) }
 					className="manual-capture-confirmation-modal"
 					actions={
 						<>
@@ -116,10 +113,7 @@ const ManualCaptureControl = (): JSX.Element => {
 								onClick={ handleModalConfirmation }
 								isPrimary
 							>
-								{ __(
-									'Enable manual capture',
-									'woocommerce'
-								) }
+								{ __( 'Enable manual capture', 'woocommerce' ) }
 							</Button>
 						</>
 					}

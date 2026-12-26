@@ -55,10 +55,7 @@ const DisputeSummaryRow: React.FC< Props > = ( { dispute } ) => {
 					{ disputeReasonSummary.length > 0 && (
 						<ClickTooltip
 							buttonIcon={ <HelpOutlineIcon /> }
-							buttonLabel={ __(
-								'Learn more',
-								'woocommerce'
-							) }
+							buttonLabel={ __( 'Learn more', 'woocommerce' ) }
 							content={
 								<div className="dispute-reason-tooltip">
 									<p>

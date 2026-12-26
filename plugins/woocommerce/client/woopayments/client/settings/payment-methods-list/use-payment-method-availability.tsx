@@ -180,10 +180,7 @@ const usePaymentMethodAvailability = ( id: string ) => {
 					contactSupportLink: (
 						// @ts-expect-error: children is provided when interpolating the component
 						<ExternalLink
-							title={ __(
-								'Contact Support',
-								'woocommerce'
-							) }
+							title={ __( 'Contact Support', 'woocommerce' ) }
 							href={
 								'https://woocommerce.com/my-account/contact-support/'
 							}

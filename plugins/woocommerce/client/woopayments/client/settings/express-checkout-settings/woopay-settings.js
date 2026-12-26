@@ -102,10 +102,7 @@ const WooPaySettings = ( { section } ) => {
 								isStripeLinkEnabled && ! isWooPayEnabled
 							}
 							onChange={ updateIsWooPayEnabled }
-							label={ __(
-								'Enable WooPay',
-								'woocommerce'
-							) }
+							label={ __( 'Enable WooPay', 'woocommerce' ) }
 							help={
 								/* eslint-disable jsx-a11y/anchor-has-content */
 								isWooPayEnabled
@@ -245,12 +242,7 @@ const WooPaySettings = ( { section } ) => {
 					/>
 					{ wcpaySettings.isWooPayGlobalThemeSupportEligible && (
 						<div className="woopay-global-theme-support">
-							<h4>
-								{ __(
-									'Checkout theme',
-									'woocommerce'
-								) }
-							</h4>
+							<h4>{ __( 'Checkout theme', 'woocommerce' ) }</h4>
 							<div className="woopay-settings__global-theme-checkbox">
 								<CheckboxControl
 									disabled={ ! isWooPayEnabled }
@@ -295,10 +287,7 @@ const WooPaySettings = ( { section } ) => {
 						</div>
 					) }
 					<TextareaControl
-						label={ __(
-							'Checkout policies',
-							'woocommerce'
-						) }
+						label={ __( 'Checkout policies', 'woocommerce' ) }
 						help={ interpolateComponents( {
 							mixedString: __(
 								'Override the default {{privacyLink}}privacy policy{{/privacyLink}}' +
@@ -330,10 +319,7 @@ const WooPaySettings = ( { section } ) => {
 					{ /* eslint-disable-next-line @wordpress/no-base-control-with-label-without-id */ }
 					<BaseControl
 						className="woopay-settings__preview"
-						label={ __(
-							'Preview of checkout',
-							'woocommerce'
-						) }
+						label={ __( 'Preview of checkout', 'woocommerce' ) }
 						__nextHasNoMarginBottom
 					>
 						<WooPayPreview

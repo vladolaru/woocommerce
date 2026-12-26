@@ -62,9 +62,7 @@ const AccountFees = ( props ) => {
 			{ haveDiscounts && (
 				<div className="account-fees">
 					<CardDivider />
-					<h4>
-						{ __( 'Active discounts', 'woocommerce' ) }
-					</h4>
+					<h4>{ __( 'Active discounts', 'woocommerce' ) }</h4>
 				</div>
 			) }
 			{ activeDiscounts }

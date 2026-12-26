@@ -86,19 +86,13 @@ const TaskList = ( { overviewTasksVisibility, tasks } ) => {
 				? {
 						task,
 						dismissedTasks: dismissedTodoTasks,
-						noticeMessage: __(
-							'Task dismissed',
-							'woocommerce'
-						),
+						noticeMessage: __( 'Task dismissed', 'woocommerce' ),
 						optionName: 'woocommerce_dismissed_todo_tasks',
 					}
 				: {
 						task,
 						dismissedTasks: deletedTodoTasks,
-						noticeMessage: __(
-							'Task deleted',
-							'woocommerce'
-						),
+						noticeMessage: __( 'Task deleted', 'woocommerce' ),
 						optionName: 'woocommerce_deleted_todo_tasks',
 					};
 		dismissSelectedTask( params );

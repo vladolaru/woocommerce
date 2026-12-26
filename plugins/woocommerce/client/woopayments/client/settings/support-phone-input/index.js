@@ -43,10 +43,7 @@ const SupportPhoneInput = ( { setInputValid } ) => {
 		}
 	}, [ supportPhoneError, setInputValid ] );
 
-	const labelText = __(
-		'Support phone number (required)',
-		'woocommerce'
-	);
+	const labelText = __( 'Support phone number (required)', 'woocommerce' );
 	return (
 		<>
 			{ supportPhoneError && (

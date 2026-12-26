@@ -180,10 +180,7 @@ const BannerNotice: React.FC< React.PropsWithChildren< Props > > = ( {
 				<Button
 					className="wcpay-banner-notice__dismiss"
 					icon={ CloseIcon }
-					label={ __(
-						'Dismiss this notice',
-						'woocommerce'
-					) }
+					label={ __( 'Dismiss this notice', 'woocommerce' ) }
 					onClick={ handleRemove }
 					showTooltip={ false }
 					__next40pxDefaultSize

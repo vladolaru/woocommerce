@@ -106,23 +106,14 @@ export const advancedFilters = {
 	/** translators: A sentence describing filters for Disputes. */
 	title:
 		wooCommerceVersion < 7.8
-			? __(
-					'Disputes match {{select /}} filters',
-					'woocommerce'
-				)
+			? __( 'Disputes match {{select /}} filters', 'woocommerce' )
 			: __( 'Disputes match <select /> filters', 'woocommerce' ),
 	filters: {
 		date: {
 			labels: {
 				add: __( 'Disputed on date', 'woocommerce' ),
-				remove: __(
-					'Remove dispute date filter',
-					'woocommerce'
-				),
-				rule: __(
-					'Select a dispute date filter match',
-					'woocommerce'
-				),
+				remove: __( 'Remove dispute date filter', 'woocommerce' ),
+				rule: __( 'Select a dispute date filter match', 'woocommerce' ),
 				/* translators: A sentence describing a Dispute date filter. */
 				title:
 					wooCommerceVersion < 7.8
@@ -157,10 +148,7 @@ export const advancedFilters = {
 		status: {
 			labels: {
 				add: __( 'Status', 'woocommerce' ),
-				remove: __(
-					'Remove dispute status filter',
-					'woocommerce'
-				),
+				remove: __( 'Remove dispute status filter', 'woocommerce' ),
 				rule: __(
 					'Select a dispute status filter match',
 					'woocommerce'
@@ -187,11 +175,7 @@ export const advancedFilters = {
 				{
 					value: 'is_not',
 					/* translators: Sentence fragment, logical, "Is not" refers to searching for disputes that don\'t match a chosen dispute status. */
-					label: _x(
-						'Is not',
-						'dispute status',
-						'woocommerce'
-					),
+					label: _x( 'Is not', 'dispute status', 'woocommerce' ),
 				},
 			],
 			input: {

@@ -86,35 +86,23 @@ const PurchasePriceThresholdCustomForm: React.FC<
 				<div className="fraud-protection-rule-toggle-children-vertical-form">
 					<AmountInput
 						id="fraud-protection-purchase-price-minimum"
-						label={ __(
-							'Minimum purchase price',
-							'woocommerce'
-						) }
+						label={ __( 'Minimum purchase price', 'woocommerce' ) }
 						prefix={ currencySymbol }
 						placeholder="0.00"
 						value={ minAmount.toString() }
 						onChange={ handleAmountInputChange( 'min_amount' ) }
-						help={ __(
-							'Leave blank for no limit',
-							'woocommerce'
-						) }
+						help={ __( 'Leave blank for no limit', 'woocommerce' ) }
 					/>
 				</div>
 				<div className="fraud-protection-rule-toggle-children-vertical-form">
 					<AmountInput
 						id="fraud-protection-purchase-price-maximum"
-						label={ __(
-							'Maximum purchase price',
-							'woocommerce'
-						) }
+						label={ __( 'Maximum purchase price', 'woocommerce' ) }
 						prefix={ currencySymbol }
 						placeholder="0.00"
 						value={ maxAmount.toString() }
 						onChange={ handleAmountInputChange( 'max_amount' ) }
-						help={ __(
-							'Leave blank for no limit',
-							'woocommerce'
-						) }
+						help={ __( 'Leave blank for no limit', 'woocommerce' ) }
 					/>
 				</div>
 			</div>

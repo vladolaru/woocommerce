@@ -15,10 +15,7 @@ const FraudProtectionRuleDescription: React.FC< {
 	return (
 		<div className="fraud-protection-rule-description">
 			<strong>
-				{ __(
-					'How does this filter protect me?',
-					'woocommerce'
-				) }
+				{ __( 'How does this filter protect me?', 'woocommerce' ) }
 			</strong>
 			<p>{ children }</p>
 		</div>

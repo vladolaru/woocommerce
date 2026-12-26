@@ -16,10 +16,7 @@ export interface FeeBreakdownLabelContext {
 
 const rowLabels: Record< string, string > = {
 	base: __( 'Base fee', 'woocommerce' ),
-	'additional.international': __(
-		'International card fee',
-		'woocommerce'
-	),
+	'additional.international': __( 'International card fee', 'woocommerce' ),
 	'additional.fx': __( 'Currency conversion fee', 'woocommerce' ),
 	'additional.wcpay-subscription': __(
 		'Subscription transaction fee',

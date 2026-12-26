@@ -141,10 +141,7 @@ export function* getReportsFeesSummary( query ) {
 		yield controls.dispatch(
 			'core/notices',
 			'createErrorNotice',
-			__(
-				'Error retrieving fees report summary.',
-				'woocommerce'
-			)
+			__( 'Error retrieving fees report summary.', 'woocommerce' )
 		);
 		yield updateErrorForReportsFeesSummary( query, e );
 	}
@@ -168,10 +165,7 @@ export function* getReportsBalanceSummary( query ) {
 		yield controls.dispatch(
 			'core/notices',
 			'createErrorNotice',
-			__(
-				'Error retrieving balance report summary.',
-				'woocommerce'
-			)
+			__( 'Error retrieving balance report summary.', 'woocommerce' )
 		);
 		// eslint-disable-next-line no-console
 		console.error( 'Balance summary resolver failed:', {

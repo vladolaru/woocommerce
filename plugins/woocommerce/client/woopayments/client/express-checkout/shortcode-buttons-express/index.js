@@ -603,10 +603,7 @@ jQuery( ( $ ) => {
 								// fallback for initialization (and initialization _only_), before an address is provided by the ECE.
 								{
 									id: 'pending',
-									displayName: __(
-										'Pending',
-										'woocommerce'
-									),
+									displayName: __( 'Pending', 'woocommerce' ),
 									amount: 0,
 								},
 							]

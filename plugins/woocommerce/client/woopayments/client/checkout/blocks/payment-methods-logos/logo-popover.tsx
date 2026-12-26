@@ -119,10 +119,7 @@ export const LogoPopover: React.FC<
 				left: 'auto',
 			} }
 			role="dialog"
-			aria-label={ __(
-				'Supported Credit Card Brands',
-				'woocommerce'
-			) }
+			aria-label={ __( 'Supported Credit Card Brands', 'woocommerce' ) }
 			data-testid={ dataTestId }
 		>
 			{ children }

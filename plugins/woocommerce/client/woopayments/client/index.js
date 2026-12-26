@@ -165,10 +165,7 @@ addFilter(
 			container: OnboardingPage,
 			path: '/payments/onboarding',
 			wpOpenMenu: menuID,
-			breadcrumbs: [
-				rootLink,
-				__( 'Onboarding', 'woocommerce' ),
-			],
+			breadcrumbs: [ rootLink, __( 'Onboarding', 'woocommerce' ) ],
 			navArgs: {
 				id: 'wc-payments-onboarding',
 			},
@@ -216,10 +213,7 @@ addFilter(
 			wpOpenMenu: menuID,
 			breadcrumbs: [
 				rootLink,
-				[
-					'/payments/payouts',
-					__( 'Payouts', 'woocommerce' ),
-				],
+				[ '/payments/payouts', __( 'Payouts', 'woocommerce' ) ],
 				__( 'Payout details', 'woocommerce' ),
 			],
 			navArgs: {
@@ -232,10 +226,7 @@ addFilter(
 			container: TransactionsPage,
 			path: '/payments/transactions',
 			wpOpenMenu: menuID,
-			breadcrumbs: [
-				rootLink,
-				__( 'Transactions', 'woocommerce' ),
-			],
+			breadcrumbs: [ rootLink, __( 'Transactions', 'woocommerce' ) ],
 			navArgs: {
 				id: 'wc-payments-transactions',
 			},
@@ -276,10 +267,7 @@ addFilter(
 			wpOpenMenu: menuID,
 			breadcrumbs: [
 				rootLink,
-				[
-					'/payments/disputes',
-					__( 'Disputes', 'woocommerce' ),
-				],
+				[ '/payments/disputes', __( 'Disputes', 'woocommerce' ) ],
 				__( 'Dispute details', 'woocommerce' ),
 			],
 			navArgs: {
@@ -295,10 +283,7 @@ addFilter(
 			wpOpenMenu: menuID,
 			breadcrumbs: [
 				rootLink,
-				[
-					'/payments/disputes',
-					__( 'Disputes', 'woocommerce' ),
-				],
+				[ '/payments/disputes', __( 'Disputes', 'woocommerce' ) ],
 				__( 'Challenge dispute', 'woocommerce' ),
 			],
 			navArgs: {
@@ -328,10 +313,7 @@ addFilter(
 			container: CardReadersPage,
 			path: '/payments/card-readers',
 			wpOpenMenu: menuID,
-			breadcrumbs: [
-				rootLink,
-				__( 'Card readers', 'woocommerce' ),
-			],
+			breadcrumbs: [ rootLink, __( 'Card readers', 'woocommerce' ) ],
 			navArgs: {
 				id: 'wc-payments-card-readers',
 			},
@@ -341,10 +323,7 @@ addFilter(
 			container: CapitalPage,
 			path: '/payments/loans',
 			wpOpenMenu: menuID,
-			breadcrumbs: [
-				rootLink,
-				__( 'Capital Loans', 'woocommerce' ),
-			],
+			breadcrumbs: [ rootLink, __( 'Capital Loans', 'woocommerce' ) ],
 			navArgs: {
 				id: 'wc-payments-capital',
 			},
@@ -355,10 +334,7 @@ addFilter(
 				container: DocumentsPage,
 				path: '/payments/documents',
 				wpOpenMenu: menuID,
-				breadcrumbs: [
-					rootLink,
-					__( 'Documents', 'woocommerce' ),
-				],
+				breadcrumbs: [ rootLink, __( 'Documents', 'woocommerce' ) ],
 				navArgs: {
 					id: 'wc-payments-documents',
 				},

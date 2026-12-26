@@ -171,10 +171,7 @@ export const DepositOverview: React.FC< DepositOverviewProps > = ( {
 				<SummaryList // For non-automatic (instant or manual) deposits
 					label={
 						isWithdrawal
-							? __(
-									'Withdrawal overview',
-									'woocommerce'
-								)
+							? __( 'Withdrawal overview', 'woocommerce' )
 							: __( 'Payout overview', 'woocommerce' )
 					}
 				>
@@ -184,14 +181,8 @@ export const DepositOverview: React.FC< DepositOverviewProps > = ( {
 							key="depositAmount"
 							label={
 								isWithdrawal
-									? __(
-											'Withdrawal amount',
-											'woocommerce'
-										)
-									: __(
-											'Payout amount',
-											'woocommerce'
-										)
+									? __( 'Withdrawal amount', 'woocommerce' )
+									: __( 'Payout amount', 'woocommerce' )
 							}
 							value={ formatExplicitCurrency(
 								deposit.amount + deposit.fee,
@@ -221,10 +212,7 @@ export const DepositOverview: React.FC< DepositOverviewProps > = ( {
 											'Net withdrawal amount',
 											'woocommerce'
 										)
-									: __(
-											'Net payout amount',
-											'woocommerce'
-										)
+									: __( 'Net payout amount', 'woocommerce' )
 							}
 							value={ formatExplicitCurrency(
 								deposit.amount,
@@ -241,9 +229,7 @@ export const DepositOverview: React.FC< DepositOverviewProps > = ( {
 					isDismissible={ false }
 					key="payout-failure-notice"
 				>
-					<strong>
-						{ __( 'Failure reason: ', 'woocommerce' ) }
-					</strong>
+					<strong>{ __( 'Failure reason: ', 'woocommerce' ) }</strong>
 					{ payoutFailureMessages[ deposit.failure_code ] ||
 						deposit.failure_message ||
 						__( 'Unknown', 'woocommerce' ) }
@@ -260,19 +246,14 @@ export const DepositOverview: React.FC< DepositOverviewProps > = ( {
 				<CardBody>
 					<div className="woopayments-payout-details-header">
 						<div className="woopayments-payout-details-header__item">
-							<h2>
-								{ __( 'Bank account', 'woocommerce' ) }
-							</h2>
+							<h2>{ __( 'Bank account', 'woocommerce' ) }</h2>
 							<div className="woopayments-payout-details-header__value">
 								{ deposit.bankAccount }
 							</div>
 						</div>
 						<div className="woopayments-payout-details-header__item">
 							<h2>
-								{ __(
-									'Bank reference ID',
-									'woocommerce'
-								) }
+								{ __( 'Bank reference ID', 'woocommerce' ) }
 							</h2>
 							<div className="woopayments-payout-details-header__value">
 								{ deposit.bank_reference_key ? (
@@ -292,10 +273,7 @@ export const DepositOverview: React.FC< DepositOverviewProps > = ( {
 									</>
 								) : (
 									<div className="woopayments-payout-details-header__value">
-										{ __(
-											'Not available',
-											'woocommerce'
-										) }
+										{ __( 'Not available', 'woocommerce' ) }
 									</div>
 								) }
 							</div>

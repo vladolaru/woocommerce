@@ -92,10 +92,7 @@ export const payoutFailureMessages: Record< PayoutFailureCode, string > = {
 		'The bank account holder name on file appears to be incorrect.',
 		'woocommerce'
 	),
-	account_closed: __(
-		'The bank account has been closed.',
-		'woocommerce'
-	),
+	account_closed: __( 'The bank account has been closed.', 'woocommerce' ),
 	no_account: __(
 		'The bank account details on file are probably incorrect. No bank account could be located with those details.',
 		'woocommerce'
@@ -104,10 +101,7 @@ export const payoutFailureMessages: Record< PayoutFailureCode, string > = {
 		'The card issuer has declined the transaction as it will exceed the card limit. Please switch to a different card or payment method. Contact the issuing bank for clarification.',
 		'woocommerce'
 	),
-	account_frozen: __(
-		'The bank account has been frozen.',
-		'woocommerce'
-	),
+	account_frozen: __( 'The bank account has been frozen.', 'woocommerce' ),
 	issuer_unavailable: __(
 		'The issuing bank is currently unavailable. Our system will automatically try again on your next payout date, or you can switch to a different payout method.',
 		'woocommerce'

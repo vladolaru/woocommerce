@@ -51,10 +51,7 @@ export const DiscoverIcon = iconComponent(
 	DiscoverAsset,
 	__( 'Discover', 'woocommerce' )
 );
-export const JCBIcon = iconComponent(
-	JCBAsset,
-	__( 'JCB', 'woocommerce' )
-);
+export const JCBIcon = iconComponent( JCBAsset, __( 'JCB', 'woocommerce' ) );
 export const MastercardIcon = iconComponent(
 	MasterCardAsset,
 	__( 'Mastercard', 'woocommerce' )
@@ -63,10 +60,7 @@ export const UnionPayIcon = iconComponent(
 	UnionPayAsset,
 	__( 'UnionPay', 'woocommerce' )
 );
-export const VisaIcon = iconComponent(
-	VisaAsset,
-	__( 'Visa', 'woocommerce' )
-);
+export const VisaIcon = iconComponent( VisaAsset, __( 'Visa', 'woocommerce' ) );
 export const WooIcon = iconComponent(
 	WooAsset,
 	__( 'WooPay', 'woocommerce' ),

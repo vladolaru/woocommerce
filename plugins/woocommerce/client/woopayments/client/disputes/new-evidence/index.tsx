@@ -622,10 +622,7 @@ export default ( { query }: { query: { id: string } } ) => {
 		// Prevent submit if upload is in progress
 		if ( isUploadingEvidence() ) {
 			createInfoNotice(
-				__(
-					'Please wait until file upload is finished',
-					'woocommerce'
-				)
+				__( 'Please wait until file upload is finished', 'woocommerce' )
 			);
 			return 'unsaved';
 		}
@@ -872,10 +869,7 @@ export default ( { query }: { query: { id: string } } ) => {
 						</FlexItem>
 						<FlexItem>
 							<div>
-								{ __(
-									'Loading dispute…',
-									'woocommerce'
-								) }
+								{ __( 'Loading dispute…', 'woocommerce' ) }
 							</div>
 						</FlexItem>
 					</Flex>
@@ -1057,10 +1051,7 @@ export default ( { query }: { query: { id: string } } ) => {
 					ownUploadErrorCodes.includes( errorCode )
 					? getErrorMessage( err )
 					: sprintf(
-							__(
-								'Failed to upload file. (%s)',
-								'woocommerce'
-							),
+							__( 'Failed to upload file. (%s)', 'woocommerce' ),
 							getErrorMessage( err )
 						)
 			);
@@ -1187,10 +1178,7 @@ export default ( { query }: { query: { id: string } } ) => {
 		return (
 			<>
 				<h2 className="wcpay-dispute-evidence-new__stepper-title">
-					{ __(
-						'Tell us about the dispute',
-						'woocommerce'
-					) }
+					{ __( 'Tell us about the dispute', 'woocommerce' ) }
 				</h2>
 				<p className="wcpay-dispute-evidence-new__stepper-subheading">
 					{ __(
@@ -1467,10 +1455,7 @@ export default ( { query }: { query: { id: string } } ) => {
 								data-testid="save-for-later-button"
 								__next40pxDefaultSize
 							>
-								{ __(
-									'Save for later',
-									'woocommerce'
-								) }
+								{ __( 'Save for later', 'woocommerce' ) }
 							</Button>
 						) }
 						{ ! readOnly && (
@@ -1522,10 +1507,7 @@ export default ( { query }: { query: { id: string } } ) => {
 								data-testid="save-for-later-button"
 								__next40pxDefaultSize
 							>
-								{ __(
-									'Save for later',
-									'woocommerce'
-								) }
+								{ __( 'Save for later', 'woocommerce' ) }
 							</Button>
 						) }
 						<Button
@@ -1562,10 +1544,7 @@ export default ( { query }: { query: { id: string } } ) => {
 								data-testid="save-for-later-button"
 								__next40pxDefaultSize
 							>
-								{ __(
-									'Save for later',
-									'woocommerce'
-								) }
+								{ __( 'Save for later', 'woocommerce' ) }
 							</Button>
 						) }
 						<Button

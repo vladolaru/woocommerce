@@ -154,10 +154,7 @@ const NotificationsEmailInput: React.FC< NotificationsEmailInputProps > = ( {
 				<>
 					<TextControl
 						className="settings__notifications-email-confirm-input"
-						label={ __(
-							'Confirm email address',
-							'woocommerce'
-						) }
+						label={ __( 'Confirm email address', 'woocommerce' ) }
 						value={ confirmEmail }
 						onChange={ setConfirmEmail }
 						onBlur={ () => setHasConfirmBlurred( true ) }

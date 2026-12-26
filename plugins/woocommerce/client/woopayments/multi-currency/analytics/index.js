@@ -33,10 +33,7 @@ addFilter(
 						'{{title}}Customer Currency{{/title}} {{rule /}} {{filter /}}',
 						'woocommerce'
 					),
-					filter: __(
-						'Select a customer currency',
-						'woocommerce'
-					),
+					filter: __( 'Select a customer currency', 'woocommerce' ),
 				},
 				rules: [
 					{
@@ -86,10 +83,7 @@ addFilter(
 				key: 'customer_currency',
 				label: __( 'Customer currency', 'woocommerce' ),
 				required: false,
-				screenReaderLabel: __(
-					'Customer currency',
-					'woocommerce'
-				),
+				screenReaderLabel: __( 'Customer currency', 'woocommerce' ),
 			},
 		];
 

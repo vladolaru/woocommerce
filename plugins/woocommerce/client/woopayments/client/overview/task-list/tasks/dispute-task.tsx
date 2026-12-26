@@ -131,10 +131,7 @@ export const getDisputeResolutionTask = (
 				);
 	} else if ( activeDisputeCount === 1 ) {
 		disputeTask.title = isDueToday
-			? __(
-					'Respond to an active dispute – Last day',
-					'woocommerce'
-				)
+			? __( 'Respond to an active dispute – Last day', 'woocommerce' )
 			: __( 'Respond to an active dispute', 'woocommerce' );
 	} else if ( amountEntries.length === 1 ) {
 		const [ currency, amount ] = amountEntries[ 0 ];

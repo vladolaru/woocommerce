@@ -114,10 +114,7 @@ export const useExpressCheckout = ( {
 					shippingRates = [
 						{
 							id: 'pending',
-							displayName: __(
-								'Pending',
-								'woocommerce'
-							),
+							displayName: __( 'Pending', 'woocommerce' ),
 							amount: 0,
 						},
 					];

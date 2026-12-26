@@ -24,10 +24,8 @@ const EnabledCurrenciesModal = ( { className } ) => {
 	const availableCurrencyCodes = Object.keys( availableCurrencies );
 	const enabledCurrenciesList = useRef( null );
 
-	const {
-		enabledCurrencies,
-		submitEnabledCurrenciesUpdate,
-	} = useEnabledCurrencies();
+	const { enabledCurrencies, submitEnabledCurrenciesUpdate } =
+		useEnabledCurrencies();
 	const enabledCurrencyCodes = Object.keys( enabledCurrencies );
 
 	const defaultCurrency = useDefaultCurrency();
@@ -51,7 +49,7 @@ const EnabledCurrenciesModal = ( { className } ) => {
 						.toLocaleLowerCase()
 						.indexOf( searchText.toLocaleLowerCase() ) > -1
 				);
-		  } );
+			} );
 
 	const setInitialSelectedCurrencies = useCallback( () => {
 		setSelectedCurrencies(
@@ -78,14 +76,11 @@ const EnabledCurrenciesModal = ( { className } ) => {
 		} ) );
 	};
 
-	const [
-		isEnabledCurrenciesModalOpen,
-		setIsEnabledCurrenciesModalOpen,
-	] = useState( false );
+	const [ isEnabledCurrenciesModalOpen, setIsEnabledCurrenciesModalOpen ] =
+		useState( false );
 
-	const [ enabledCurrenciesListWidth, setCurrenciesListWidth ] = useState(
-		false
-	);
+	const [ enabledCurrenciesListWidth, setCurrenciesListWidth ] =
+		useState( false );
 
 	const handleEnabledCurrenciesAddButtonClick = useCallback( () => {
 		setIsEnabledCurrenciesModalOpen( true );
@@ -134,10 +129,7 @@ const EnabledCurrenciesModal = ( { className } ) => {
 			{ isEnabledCurrenciesModalOpen && (
 				<ConfirmationModal
 					focusOnMount="firstContentElement"
-					title={ __(
-						'Add enabled currencies',
-						'woocommerce'
-					) }
+					title={ __( 'Add enabled currencies', 'woocommerce' ) }
 					onRequestClose={ handleAddSelectedCancelClick }
 					className="add-enabled-currencies-modal"
 					actions={
@@ -154,10 +146,7 @@ const EnabledCurrenciesModal = ( { className } ) => {
 								onClick={ handleAddSelectedClick }
 								__next40pxDefaultSize
 							>
-								{ __(
-									'Update selected',
-									'woocommerce'
-								) }
+								{ __( 'Update selected', 'woocommerce' ) }
 							</Button>
 						</>
 					}
@@ -176,13 +165,13 @@ const EnabledCurrenciesModal = ( { className } ) => {
 					<h3>
 						{ searchText
 							? /* translators: %1: filtered currencies count */
-							  sprintf(
+								sprintf(
 									__(
 										'Search results (%1$d currencies)',
 										'woocommerce'
 									),
 									filteredCurrencyCodes.length
-							  )
+								)
 							: __( 'All currencies', 'woocommerce' ) }
 					</h3>
 					<div

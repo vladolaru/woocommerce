@@ -59,10 +59,7 @@ const PaymentDetails: React.FC< PaymentDetailsProps > = ( {
 				<TestModeNotice currentPage="payments" isDetailsView={ true } />
 				<Card>
 					<CardBody>
-						{ __(
-							'Payment details not loaded',
-							'woocommerce'
-						) }
+						{ __( 'Payment details not loaded', 'woocommerce' ) }
 					</CardBody>
 				</Card>
 			</Page>

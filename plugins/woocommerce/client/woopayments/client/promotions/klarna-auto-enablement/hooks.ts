@@ -78,10 +78,7 @@ export const useKlarnaAutoEnablementNotice = () => {
 				explicitDismiss: true,
 				actions: [
 					{
-						label: __(
-							'View Klarna settings',
-							'woocommerce'
-						),
+						label: __( 'View Klarna settings', 'woocommerce' ),
 						url: klarnaSettingsUrl,
 					},
 				],

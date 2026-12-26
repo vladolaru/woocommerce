@@ -97,10 +97,7 @@ const FraudProtectionRuleToggle: React.FC<
 					{ Boolean( isFRTReviewFeatureActive ) && (
 						<div>
 							<strong>
-								{ __(
-									'Filter action',
-									'woocommerce'
-								) }
+								{ __( 'Filter action', 'woocommerce' ) }
 							</strong>
 
 							<RadioControl

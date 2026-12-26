@@ -362,10 +362,7 @@ export const handleWooPayEmailInput = async (
 				}
 
 				throw new Error(
-					__(
-						'Request for signature failed.',
-						'woocommerce'
-					)
+					__( 'Request for signature failed.', 'woocommerce' )
 				);
 			} )
 			.then( ( data ) => {
@@ -373,9 +370,7 @@ export const handleWooPayEmailInput = async (
 					return data.signature;
 				}
 
-				throw new Error(
-					__( 'Signature not found.', 'woocommerce' )
-				);
+				throw new Error( __( 'Signature not found.', 'woocommerce' ) );
 			} )
 			.then( ( signature ) => {
 				const emailExistsQuery = new URLSearchParams();

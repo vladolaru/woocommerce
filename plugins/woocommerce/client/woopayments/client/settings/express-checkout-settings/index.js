@@ -48,10 +48,7 @@ const methods = {
 					<>
 						<div>
 							<h2>
-								{ __(
-									'Checkout appearance',
-									'woocommerce'
-								) }
+								{ __( 'Checkout appearance', 'woocommerce' ) }
 							</h2>
 						</div>
 					</>

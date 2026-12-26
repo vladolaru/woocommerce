@@ -23,10 +23,7 @@ export const ConnectedReaders = (): JSX.Element => {
 				tabs={ [
 					{
 						name: 'connected-readers',
-						title: __(
-							'Connected readers',
-							'woocommerce'
-						),
+						title: __( 'Connected readers', 'woocommerce' ),
 						className: 'connected-readers-list',
 					},
 				] }

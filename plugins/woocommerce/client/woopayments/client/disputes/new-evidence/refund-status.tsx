@@ -43,10 +43,7 @@ const RefundStatus: React.FC< RefundStatusProps > = ( {
 							value: 'refund_has_been_issued',
 						},
 						{
-							label: __(
-								'Refund was not owed',
-								'woocommerce'
-							),
+							label: __( 'Refund was not owed', 'woocommerce' ),
 							value: 'refund_was_not_owed',
 						},
 					] }

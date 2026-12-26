@@ -123,10 +123,7 @@ export const FileUploadControl = ( {
 				{ isDone && ! disabled ? (
 					<Button
 						className="delete-uploaded-file-button"
-						aria-label={ __(
-							'Remove file',
-							'woocommerce'
-						) }
+						aria-label={ __( 'Remove file', 'woocommerce' ) }
 						icon={ <TrashIcon size={ 18 } /> }
 						onClick={ () => onFileRemove( fieldKey ) }
 					/>

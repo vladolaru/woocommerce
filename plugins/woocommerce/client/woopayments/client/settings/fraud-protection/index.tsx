@@ -15,12 +15,7 @@ const FraudProtection: React.FC = () => {
 	return (
 		<Card className="fraud-protection">
 			<CardBody className="wcpay-card-body">
-				<h4>
-					{ __(
-						'Set your payment risk level',
-						'woocommerce'
-					) }
-				</h4>
+				<h4>{ __( 'Set your payment risk level', 'woocommerce' ) }</h4>
 				<ProtectionLevels />
 			</CardBody>
 		</Card>

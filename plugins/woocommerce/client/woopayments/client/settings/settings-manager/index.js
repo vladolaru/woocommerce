@@ -46,10 +46,7 @@ const GeneralSettingsDescription = () => (
 		<p>
 			{ sprintf(
 				/* translators: %s: WooPayments */
-				__(
-					'Enable or disable %s on your store.',
-					'woocommerce'
-				),
+				__( 'Enable or disable %s on your store.', 'woocommerce' ),
 				'WooPayments'
 			) }
 		</p>
@@ -87,10 +84,7 @@ const DepositsDescription = () => {
 				) }
 			</p>
 			<ExternalLink href="https://woocommerce.com/document/woopayments/payouts/payout-schedule/">
-				{ __(
-					'Learn more about payout schedules',
-					'woocommerce'
-				) }
+				{ __( 'Learn more about payout schedules', 'woocommerce' ) }
 			</ExternalLink>
 		</>
 	);
@@ -107,10 +101,7 @@ const FraudProtectionDescription = () => {
 				) }
 			</p>
 			<ExternalLink href="https://woocommerce.com/document/woopayments/fraud-and-disputes/fraud-protection/">
-				{ __(
-					'Learn more about fraud protection',
-					'woocommerce'
-				) }
+				{ __( 'Learn more about fraud protection', 'woocommerce' ) }
 			</ExternalLink>
 		</>
 	);
@@ -209,10 +200,7 @@ const SettingsManager = () => {
 			);
 		} else if ( wcpaySettings.accountStatus.hasSubmittedVatData ) {
 			dispatch( 'core/notices' ).createInfoNotice(
-				__(
-					'Tax details are already submitted.',
-					'woocommerce'
-				)
+				__( 'Tax details are already submitted.', 'woocommerce' )
 			);
 		}
 	}, [] );

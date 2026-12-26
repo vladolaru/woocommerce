@@ -96,12 +96,7 @@ const RedirectToTransactionDetails: React.FC< { query: { id: string } } > = ( {
 				</FlexItem>
 				<FlexItem>
 					<div>
-						<b>
-							{ __(
-								'One moment please',
-								'woocommerce'
-							) }
-						</b>
+						<b>{ __( 'One moment please', 'woocommerce' ) }</b>
 					</div>
 					<div>{ __( 'Redirecting…', 'woocommerce' ) }</div>
 				</FlexItem>

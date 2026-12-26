@@ -112,10 +112,7 @@ export function* getDisputesSummary( query ) {
 		yield controls.dispatch(
 			'core/notices',
 			'createErrorNotice',
-			__(
-				'Error retrieving the summary of disputes.',
-				'woocommerce'
-			)
+			__( 'Error retrieving the summary of disputes.', 'woocommerce' )
 		);
 	}
 }

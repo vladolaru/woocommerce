@@ -59,9 +59,7 @@ export const fetchUserTokens = async (
 		body: formData,
 	} );
 	if ( ! response.ok ) {
-		throw new Error(
-			__( 'Failed to fetch user tokens', 'woocommerce' )
-		);
+		throw new Error( __( 'Failed to fetch user tokens', 'woocommerce' ) );
 	}
 
 	const result = await response.json();
@@ -196,10 +194,7 @@ export const PaymentMethodSelect = ( {
 		return (
 			<select name={ inputName } defaultValue={ 0 } key={ 'no-customer' }>
 				<option value={ 0 } key={ 'no-customer' } disabled>
-					{ __(
-						'Please select a customer first',
-						'woocommerce'
-					) }
+					{ __( 'Please select a customer first', 'woocommerce' ) }
 				</option>
 			</select>
 		);
@@ -218,10 +213,7 @@ export const PaymentMethodSelect = ( {
 		<select name={ inputName } defaultValue={ value } key={ userId }>
 			{ value === 0 && (
 				<option value={ 0 } key={ 'select' } disabled>
-					{ __(
-						'Please select a payment method',
-						'woocommerce'
-					) }
+					{ __( 'Please select a payment method', 'woocommerce' ) }
 				</option>
 			) }
 			{ cachedTokens

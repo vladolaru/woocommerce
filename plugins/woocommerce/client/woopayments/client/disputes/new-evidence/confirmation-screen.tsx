@@ -68,9 +68,7 @@ const ConfirmationScreen: React.FC< ConfirmationScreenProps > = ( {
 
 					{ /* What's next section */ }
 					<div className="wcpay-dispute-evidence-confirmation__next-steps">
-						<h3>
-							{ __( 'What’s next?', 'woocommerce' ) }
-						</h3>
+						<h3>{ __( 'What’s next?', 'woocommerce' ) }</h3>
 						<ul>
 							<li>
 								{ isVisaComplianceDispute
@@ -117,9 +115,7 @@ const ConfirmationScreen: React.FC< ConfirmationScreenProps > = ( {
 						</ul>
 					</div>
 					<div className="wcpay-dispute-evidence-confirmation__resources">
-						<h3>
-							{ __( 'Useful resources', 'woocommerce' ) }
-						</h3>
+						<h3>{ __( 'Useful resources', 'woocommerce' ) }</h3>
 						<ul>
 							<li>
 								{ createInterpolateElement(
@@ -209,10 +205,7 @@ const ConfirmationScreen: React.FC< ConfirmationScreenProps > = ( {
 								);
 							} }
 						>
-							{ __(
-								'Return to disputes',
-								'woocommerce'
-							) }
+							{ __( 'Return to disputes', 'woocommerce' ) }
 						</Button>
 						<Button
 							variant="primary"
@@ -226,10 +219,7 @@ const ConfirmationScreen: React.FC< ConfirmationScreenProps > = ( {
 								);
 							} }
 						>
-							{ __(
-								'View submitted dispute',
-								'woocommerce'
-							) }
+							{ __( 'View submitted dispute', 'woocommerce' ) }
 						</Button>
 					</div>
 				</div>

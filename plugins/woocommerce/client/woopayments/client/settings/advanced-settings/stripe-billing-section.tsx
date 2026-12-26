@@ -153,10 +153,7 @@ const StripeBillingSection: React.FC = () => {
 			<StripeBillingToggle onChange={ stripeBillingSettingToggle } />
 			{ isStripeBillingManualCaptureConflictModalOpen && (
 				<ConfirmationModal
-					title={ __(
-						'Enable Stripe Billing',
-						'woocommerce'
-					) }
+					title={ __( 'Enable Stripe Billing', 'woocommerce' ) }
 					actions={
 						<>
 							<Button

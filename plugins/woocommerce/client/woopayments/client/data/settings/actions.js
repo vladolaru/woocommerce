@@ -305,10 +305,7 @@ export function* submitStripeBillingSubscriptionMigration() {
 		} );
 	} catch ( e ) {
 		yield dispatch( 'core/notices' ).createErrorNotice(
-			__(
-				'Error starting the Stripe Billing migration.',
-				'woocommerce'
-			)
+			__( 'Error starting the Stripe Billing migration.', 'woocommerce' )
 		);
 	}
 

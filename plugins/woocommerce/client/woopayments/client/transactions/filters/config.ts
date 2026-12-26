@@ -143,14 +143,8 @@ export const getAdvancedFilters = (
 		/** translators: A sentence describing filters for Transactions. */
 		title:
 			wooCommerceVersion < 7.8
-				? __(
-						'Transactions match {{select /}} filters',
-						'woocommerce'
-					)
-				: __(
-						'Transactions match <select /> filters',
-						'woocommerce'
-					),
+				? __( 'Transactions match {{select /}} filters', 'woocommerce' )
+				: __( 'Transactions match <select /> filters', 'woocommerce' ),
 		filters: {
 			date: {
 				labels: {
@@ -174,10 +168,7 @@ export const getAdvancedFilters = (
 									'<title>Date</title> <rule /> <filter />',
 									'woocommerce'
 								),
-					filter: __(
-						'Select a transaction date',
-						'woocommerce'
-					),
+					filter: __( 'Select a transaction date', 'woocommerce' ),
 				},
 				rules: [
 					{
@@ -219,10 +210,7 @@ export const getAdvancedFilters = (
 									'<title>Customer currency</title> <rule /> <filter />',
 									'woocommerce'
 								),
-					filter: __(
-						'Select a customer currency',
-						'woocommerce'
-					),
+					filter: __( 'Select a customer currency', 'woocommerce' ),
 				},
 				rules: [
 					{
@@ -252,10 +240,7 @@ export const getAdvancedFilters = (
 			source: {
 				labels: {
 					add: __( 'Payment method', 'woocommerce' ),
-					remove: __(
-						'Remove payment method filter',
-						'woocommerce'
-					),
+					remove: __( 'Remove payment method filter', 'woocommerce' ),
 					rule: __(
 						'Select a payment method filter match',
 						'woocommerce'
@@ -264,29 +249,18 @@ export const getAdvancedFilters = (
 						'<title>Payment method</title> <rule /> <filter />',
 						'woocommerce'
 					),
-					filter: __(
-						'Select a payment method',
-						'woocommerce'
-					),
+					filter: __( 'Select a payment method', 'woocommerce' ),
 				},
 				rules: [
 					{
 						value: 'is',
 						/* translators: Sentence fragment, logical, "Is" refers to searching for transactions matching a chosen payment method. */
-						label: _x(
-							'Is',
-							'payment method',
-							'woocommerce'
-						),
+						label: _x( 'Is', 'payment method', 'woocommerce' ),
 					},
 					{
 						value: 'is_not',
 						/* translators: Sentence fragment, logical, "Is not" refers to searching for transactions that don\'t match a chosen payment method. */
-						label: _x(
-							'Is not',
-							'payment method',
-							'woocommerce'
-						),
+						label: _x( 'Is not', 'payment method', 'woocommerce' ),
 					},
 				],
 				input: {
@@ -316,20 +290,13 @@ export const getAdvancedFilters = (
 									'<title>Type</title> <rule /> <filter />',
 									'woocommerce'
 								),
-					filter: __(
-						'Select a transaction type',
-						'woocommerce'
-					),
+					filter: __( 'Select a transaction type', 'woocommerce' ),
 				},
 				rules: [
 					{
 						value: 'is',
 						/* translators: Sentence fragment, logical, "Is" refers to searching for transactions matching a chosen transaction type. */
-						label: _x(
-							'Is',
-							'transaction type',
-							'woocommerce'
-						),
+						label: _x( 'Is', 'transaction type', 'woocommerce' ),
 					},
 					{
 						value: 'is_not',
@@ -377,20 +344,12 @@ export const getAdvancedFilters = (
 					{
 						value: 'is',
 						/* translators: Sentence fragment, logical, "Is" refers to searching for transactions matching a chosen transaction type. */
-						label: _x(
-							'Is',
-							'Source device',
-							'woocommerce'
-						),
+						label: _x( 'Is', 'Source device', 'woocommerce' ),
 					},
 					{
 						value: 'is_not',
 						/* translators: Sentence fragment, logical, "Is not" refers to searching for transactions that don\'t match a chosen transaction type. */
-						label: _x(
-							'Is not',
-							'Source device',
-							'woocommerce'
-						),
+						label: _x( 'Is not', 'Source device', 'woocommerce' ),
 					},
 				],
 				input: {
@@ -428,20 +387,12 @@ export const getAdvancedFilters = (
 					{
 						value: 'is',
 						/* translators: Sentence fragment, logical, "Is" refers to searching for transactions matching a chosen transaction sales channel type. */
-						label: _x(
-							'Is',
-							'Sales channel',
-							'woocommerce'
-						),
+						label: _x( 'Is', 'Sales channel', 'woocommerce' ),
 					},
 					{
 						value: 'is_not',
 						/* translators: Sentence fragment, logical, "Is not" refers to searching for transactions that don\'t match a chosen transaction sales channel type. */
-						label: _x(
-							'Is not',
-							'Sales channel',
-							'woocommerce'
-						),
+						label: _x( 'Is not', 'Sales channel', 'woocommerce' ),
 					},
 				],
 				input: {
@@ -480,11 +431,7 @@ export const getAdvancedFilters = (
 					{
 						value: 'is',
 						/* translators: Sentence fragment, logical, "Is" refers to searching for transactions matching a chosen transaction customer country. */
-						label: _x(
-							'Is',
-							'Customer Country',
-							'woocommerce'
-						),
+						label: _x( 'Is', 'Customer Country', 'woocommerce' ),
 					},
 					{
 						value: 'is_not',
@@ -537,11 +484,7 @@ export const getAdvancedFilters = (
 					{
 						value: 'is_not',
 						/* translators: Sentence fragment, logical, "Is not" refers to searching for transactions that don\'t match a chosen transaction risk level. */
-						label: _x(
-							'Is not',
-							'Risk Level',
-							'woocommerce'
-						),
+						label: _x( 'Is not', 'Risk Level', 'woocommerce' ),
 					},
 				],
 				input: {

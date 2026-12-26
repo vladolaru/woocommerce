@@ -214,10 +214,7 @@ export const FeesReport = ( {
 	if ( hasError ) {
 		return (
 			<ReportState
-				title={ __(
-					'Fees report unavailable',
-					'woocommerce'
-				) }
+				title={ __( 'Fees report unavailable', 'woocommerce' ) }
 				description={
 					<>
 						<span>
@@ -320,10 +317,7 @@ export const FeesReport = ( {
 						className="wcpay-reports-fees__view-actions"
 					>
 						<DataViews.Search
-							label={ __(
-								'Search fees',
-								'woocommerce'
-							) }
+							label={ __( 'Search fees', 'woocommerce' ) }
 						/>
 						<DataViews.FiltersToggle />
 						<DataViews.ViewConfig />
@@ -340,10 +334,7 @@ export const FeesReport = ( {
 					   empty states do not shift focus — keep this in sync if you add focus
 					   management later. */
 					<ReportState
-						title={ __(
-							'No fees to display',
-							'woocommerce'
-						) }
+						title={ __( 'No fees to display', 'woocommerce' ) }
 						className="wcpay-reports-state--empty wcpay-reports-state--fees-empty"
 						description={ __(
 							'Fees will appear here.',

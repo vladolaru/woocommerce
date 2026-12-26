@@ -88,10 +88,7 @@ const getRecommendedDocumentFields = (
 				// Base field that applies to all matrix entries
 				const baseField: RecommendedDocument = {
 					key: DOCUMENT_FIELD_KEYS.CUSTOMER_COMMUNICATION,
-					label: __(
-						'Customer communication',
-						'woocommerce'
-					),
+					label: __( 'Customer communication', 'woocommerce' ),
 					description: __(
 						'Any correspondence with the customer regarding this purchase.',
 						'woocommerce'
@@ -165,10 +162,7 @@ const getRecommendedDocumentFields = (
 						// For refund_was_not_owed: Order receipt, Customer communication, Store refund policy, Other documents
 						{
 							key: DOCUMENT_FIELD_KEYS.REFUND_POLICY,
-							label: __(
-								'Store refund policy',
-								'woocommerce'
-							),
+							label: __( 'Store refund policy', 'woocommerce' ),
 							description: __(
 								"A screenshot of your store's refund policy.",
 								'woocommerce'
@@ -180,10 +174,7 @@ const getRecommendedDocumentFields = (
 						// For refund_has_been_issued: Current selection (Order receipt, Customer communication, Customer signature, Store refund policy, Item condition, Other documents)
 						{
 							key: DOCUMENT_FIELD_KEYS.CUSTOMER_SIGNATURE,
-							label: __(
-								"Customer's signature",
-								'woocommerce'
-							),
+							label: __( "Customer's signature", 'woocommerce' ),
 							description: __(
 								"Any relevant documents showing the customer's signature, such as signed proof of delivery.",
 								'woocommerce'
@@ -192,10 +183,7 @@ const getRecommendedDocumentFields = (
 						},
 						{
 							key: DOCUMENT_FIELD_KEYS.REFUND_POLICY,
-							label: __(
-								'Store refund policy',
-								'woocommerce'
-							),
+							label: __( 'Store refund policy', 'woocommerce' ),
 							description: __(
 								"A screenshot of your store's refund policy.",
 								'woocommerce'
@@ -204,10 +192,7 @@ const getRecommendedDocumentFields = (
 						},
 						{
 							key: DOCUMENT_FIELD_KEYS.SERVICE_DOCUMENTATION,
-							label: __(
-								'Item condition',
-								'woocommerce'
-							),
+							label: __( 'Item condition', 'woocommerce' ),
 							description: __(
 								'A screenshot of the item condition.',
 								'woocommerce'
@@ -233,10 +218,7 @@ const getRecommendedDocumentFields = (
 						},
 						{
 							key: DOCUMENT_FIELD_KEYS.REFUND_POLICY,
-							label: __(
-								'Store refund policy',
-								'woocommerce'
-							),
+							label: __( 'Store refund policy', 'woocommerce' ),
 							description: __(
 								"A screenshot of your store's refund policy.",
 								'woocommerce'
@@ -245,10 +227,7 @@ const getRecommendedDocumentFields = (
 						},
 						{
 							key: DOCUMENT_FIELD_KEYS.CANCELLATION_POLICY,
-							label: __(
-								'Terms of service',
-								'woocommerce'
-							),
+							label: __( 'Terms of service', 'woocommerce' ),
 							description: __(
 								"A screenshot of your store's terms of service.",
 								'woocommerce'
@@ -259,10 +238,7 @@ const getRecommendedDocumentFields = (
 				: [
 						{
 							key: DOCUMENT_FIELD_KEYS.REFUND_POLICY,
-							label: __(
-								'Store refund policy',
-								'woocommerce'
-							),
+							label: __( 'Store refund policy', 'woocommerce' ),
 							description: __(
 								"A screenshot of your store's refund policy.",
 								'woocommerce'
@@ -274,10 +250,7 @@ const getRecommendedDocumentFields = (
 		subscription_canceled: [
 			{
 				key: DOCUMENT_FIELD_KEYS.ACCESS_ACTIVITY_LOG,
-				label: __(
-					'Proof of active subscription',
-					'woocommerce'
-				),
+				label: __( 'Proof of active subscription', 'woocommerce' ),
 				description: __(
 					'Any documents showing the billing history, subscription status, or cancellation logs, for example.',
 					'woocommerce'
@@ -384,10 +357,7 @@ const getRecommendedDocumentFields = (
 			},
 			{
 				key: DOCUMENT_FIELD_KEYS.ACCESS_ACTIVITY_LOG,
-				label: __(
-					'Proof of active subscription',
-					'woocommerce'
-				),
+				label: __( 'Proof of active subscription', 'woocommerce' ),
 				description: __(
 					'Such as billing history, subscription status, or cancellation logs.',
 					'woocommerce'
@@ -398,10 +368,7 @@ const getRecommendedDocumentFields = (
 		general: [
 			{
 				key: DOCUMENT_FIELD_KEYS.ACCESS_ACTIVITY_LOG,
-				label: __(
-					'Proof of active subscription',
-					'woocommerce'
-				),
+				label: __( 'Proof of active subscription', 'woocommerce' ),
 				description: __(
 					'Such as billing history, subscription status, or cancellation logs.',
 					'woocommerce'

@@ -58,9 +58,7 @@ const GeneralSettings = () => {
 					<EnableWooPaymentsCheckbox />
 					{ ! isTestModeOnboarding && (
 						<>
-							<h4>
-								{ __( 'Test mode', 'woocommerce' ) }
-							</h4>
+							<h4>{ __( 'Test mode', 'woocommerce' ) }</h4>
 							<CheckboxControl
 								checked={ isDevModeEnabled || isEnabled }
 								disabled={ isDevModeEnabled }

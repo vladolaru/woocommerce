@@ -20,10 +20,7 @@ const IPAddressMismatchRuleCard: React.FC = () => (
 	>
 		<FraudProtectionRuleToggle
 			setting="ip_address_mismatch"
-			label={ __(
-				'Enable IP Address Mismatch filter',
-				'woocommerce'
-			) }
+			label={ __( 'Enable IP Address Mismatch filter', 'woocommerce' ) }
 			description={ interpolateComponents( {
 				mixedString: __(
 					"This filter screens for customer's {{ipAddressLink}}IP address{{/ipAddressLink}} to see if it is in a different " +

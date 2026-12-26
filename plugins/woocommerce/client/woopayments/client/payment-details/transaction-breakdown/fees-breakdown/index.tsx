@@ -153,10 +153,7 @@ const FeesBreakdown: React.FC< {
 		<div
 			className="wcpay-transaction-breakdown__fees-container"
 			role="table"
-			aria-label={ __(
-				'Transaction fees breakdown',
-				'woocommerce'
-			) }
+			aria-label={ __( 'Transaction fees breakdown', 'woocommerce' ) }
 		>
 			{ fees }
 		</div>

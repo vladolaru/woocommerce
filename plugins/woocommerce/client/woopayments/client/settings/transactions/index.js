@@ -57,9 +57,7 @@ const Transactions = ( { setTransactionInputsValid } ) => {
 	return (
 		<Card className="transactions">
 			<CardBody className="wcpay-card-body">
-				<h4>
-					{ __( 'Transaction preferences', 'woocommerce' ) }
-				</h4>
+				<h4>{ __( 'Transaction preferences', 'woocommerce' ) }</h4>
 				<CheckboxControl
 					checked={ isSavedCardsEnabled }
 					onChange={ setIsSavedCardsEnabled }
@@ -97,15 +95,9 @@ const Transactions = ( { setTransactionInputsValid } ) => {
 						className="transactions__account-statement-input"
 						help={
 							settings.account_country === 'JP' &&
-							__(
-								'Use only latin characters.',
-								'woocommerce'
-							)
+							__( 'Use only latin characters.', 'woocommerce' )
 						}
-						label={ __(
-							'Customer bank statement',
-							'woocommerce'
-						) }
+						label={ __( 'Customer bank statement', 'woocommerce' ) }
 						value={ accountStatementDescriptor }
 						onChange={ setAccountStatementDescriptor }
 						maxLength={ ACCOUNT_STATEMENT_MAX_LENGTH }

@@ -32,10 +32,7 @@ const WooPayDisableFeedback = ( { onRequestClose } ) => {
 		>
 			<Loadable isLoading={ isLoading }>
 				<iframe
-					title={ __(
-						'WooPay Disable Feedback',
-						'woocommerce'
-					) }
+					title={ __( 'WooPay Disable Feedback', 'woocommerce' ) }
 					src="https://woocommerce.survey.fm/woopay-disabled-merchants-feedback-triggered"
 					className="woopay-disable-feedback-iframe"
 					onLoad={ () => {

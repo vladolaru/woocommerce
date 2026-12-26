@@ -10,15 +10,9 @@ import interpolateComponents from '@automattic/interpolate-components';
 export default {
 	button: {
 		// CTA label to use when there isn't a working WPCOM/Jetpack connection.
-		jetpack_not_connected: __(
-			'Connect your store',
-			'woocommerce'
-		),
+		jetpack_not_connected: __( 'Connect your store', 'woocommerce' ),
 		// CTA label to use when there is a working WPCOM/Jetpack connection but no Stripe account connected.
-		account_not_connected: __(
-			'Verify business details',
-			'woocommerce'
-		),
+		account_not_connected: __( 'Verify business details', 'woocommerce' ),
 		// CTA label to use when there is a working WPCOM/Jetpack connection and a Stripe account connected,
 		// but only partially onboarded (not valid).
 		account_invalid: __(
@@ -62,10 +56,7 @@ export default {
 		'woocommerce'
 	),
 	sandboxMode: {
-		title: __(
-			"I'm setting up a store for someone else.",
-			'woocommerce'
-		),
+		title: __( "I'm setting up a store for someone else.", 'woocommerce' ),
 		description: sprintf(
 			/* translators: %s: WooPayments */
 			__(
@@ -134,10 +125,7 @@ export default {
 			),
 		},
 		whatIsKyc: {
-			heading: __(
-				'What is “Know Your Customer”?',
-				'woocommerce'
-			),
+			heading: __( 'What is “Know Your Customer”?', 'woocommerce' ),
 			description: __(
 				"“Know Your Customer” standards are used by banks and other financial institutions to confirm that customers are who they say they are. By confirming their customers' identities, banks and financial institutions can help keep transactions safe from fraud and other suspicious activities.",
 				'woocommerce'
@@ -224,10 +212,7 @@ export default {
 		businessInfo: {
 			heading: __( 'Business info:', 'woocommerce' ),
 			fields: [
-				__(
-					'Country where your business is based',
-					'woocommerce'
-				),
+				__( 'Country where your business is based', 'woocommerce' ),
 				__( 'Type of business', 'woocommerce' ),
 				__( 'Industry', 'woocommerce' ),
 				__( 'Company address', 'woocommerce' ),
@@ -241,10 +226,7 @@ export default {
 		'woocommerce'
 	),
 	step1: {
-		heading: __(
-			'Create and connect your account',
-			'woocommerce'
-		),
+		heading: __( 'Create and connect your account', 'woocommerce' ),
 		description: __(
 			'To ensure safe and secure transactions, a WordPress.com account is required.',
 			'woocommerce'

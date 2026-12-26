@@ -190,10 +190,7 @@ export function* getFraudOutcomeTransactionsSummary( status, query ) {
 		yield controls.dispatch(
 			'core/notices',
 			'createErrorNotice',
-			__(
-				'Error retrieving on review transactions.',
-				'woocommerce'
-			)
+			__( 'Error retrieving on review transactions.', 'woocommerce' )
 		);
 		yield updateErrorForFraudOutcomeTransactionsSummary( status, query, e );
 	}

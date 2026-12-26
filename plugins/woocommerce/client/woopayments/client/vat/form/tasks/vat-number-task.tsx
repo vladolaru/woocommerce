@@ -56,10 +56,7 @@ const getVatTaxIDName = () => {
 		case 'NZ':
 			return __( 'IRD Number', 'woocommerce' );
 		case 'SG':
-			return __(
-				'UEN or GST Registration Number',
-				'woocommerce'
-			);
+			return __( 'UEN or GST Registration Number', 'woocommerce' );
 		default:
 			return __( 'VAT Number', 'woocommerce' );
 	}
@@ -153,10 +150,7 @@ const getMappedVatErrorMessage = ( error: VatError ): string => {
 		case 'wcpay_invalid_tax_number':
 			return sprintf(
 				/* translators: %s: tax ID name, e.g. VAT Number, Corporate Number */
-				__(
-					'The provided %s failed validation.',
-					'woocommerce'
-				),
+				__( 'The provided %s failed validation.', 'woocommerce' ),
 				taxIdName
 			);
 		case 'wcpay_unsupported_tax_docs_country':

@@ -120,10 +120,7 @@ const getDepositTimelineItem = (
 		headline = sprintf(
 			isPositive
 				? // translators: %s - formatted amount
-					__(
-						'%s will be added to a future payout.',
-						'woocommerce'
-					)
+					__( '%s will be added to a future payout.', 'woocommerce' )
 				: // translators: %s - formatted amount
 					__(
 						'%s will be deducted from a future payout.',
@@ -175,10 +172,7 @@ const getFinancingPaydownTimelineItem = ( event, formattedAmount, body ) => {
 		} );
 	} else {
 		headline = sprintf(
-			__(
-				'%s will be subtracted from a future payout.',
-				'woocommerce'
-			),
+			__( '%s will be subtracted from a future payout.', 'woocommerce' ),
 			formattedAmount
 		);
 	}
@@ -463,10 +457,7 @@ export const composeFXString = ( event ) => {
 const refundReasonLabels = {
 	duplicate: __( 'Duplicate', 'woocommerce' ),
 	fraudulent: __( 'Fraudulent', 'woocommerce' ),
-	requested_by_customer: __(
-		'Requested by customer',
-		'woocommerce'
-	),
+	requested_by_customer: __( 'Requested by customer', 'woocommerce' ),
 };
 
 const getRefundReason = ( event ) => {
@@ -486,10 +477,7 @@ const getRefundTrackingDetails = ( event ) => {
 	return event.acquirer_reference_number_status === 'available'
 		? sprintf(
 				/* translators: %s is a trcking reference number */
-				__(
-					'Acquirer Reference Number (ARN) %s',
-					'woocommerce'
-				),
+				__( 'Acquirer Reference Number (ARN) %s', 'woocommerce' ),
 				event.acquirer_reference_number
 			)
 		: '';
@@ -499,20 +487,11 @@ const getRefundTrackingDetails = ( event ) => {
 const getRefundFailureReason = ( event ) => {
 	switch ( event.failure_reason ) {
 		case 'expired_or_canceled_card':
-			return __(
-				'the card being expired or canceled.',
-				'woocommerce'
-			);
+			return __( 'the card being expired or canceled.', 'woocommerce' );
 		case 'lost_or_stolen_card':
-			return __(
-				'the card being lost or stolen.',
-				'woocommerce'
-			);
+			return __( 'the card being lost or stolen.', 'woocommerce' );
 		case 'unknown':
-			return __(
-				'the card being lost or stolen.',
-				'woocommerce'
-			);
+			return __( 'the card being lost or stolen.', 'woocommerce' );
 		default:
 			return __( 'an unknown reason.', 'woocommerce' );
 	}
@@ -1041,10 +1020,7 @@ const mapEventToTimelineItems = (
 					event,
 					sprintf(
 						/* translators: %1$s is the payment amount, %2$s is the failure reason message */
-						__(
-							'A payment of %1$s failed: %2$s.',
-							'woocommerce'
-						),
+						__( 'A payment of %1$s failed: %2$s.', 'woocommerce' ),
 						formatExplicitCurrency( event.amount, event.currency ),
 						paymentFailureMessage
 					),
@@ -1052,10 +1028,7 @@ const mapEventToTimelineItems = (
 				),
 			];
 		case 'dispute_needs_response':
-			let reasonHeadline = __(
-				'Payment disputed',
-				'woocommerce'
-			);
+			let reasonHeadline = __( 'Payment disputed', 'woocommerce' );
 			if ( disputeReasons[ event.reason ] ) {
 				reasonHeadline = sprintf(
 					/* translators: %s is a monetary amount */
@@ -1148,10 +1121,7 @@ const mapEventToTimelineItems = (
 				withDisputeQualifier(
 					getMainTimelineItem(
 						event,
-						__(
-							'Challenge evidence submitted.',
-							'woocommerce'
-						),
+						__( 'Challenge evidence submitted.', 'woocommerce' ),
 						<CheckmarkIcon className="is-success" />
 					)
 				),
@@ -1216,10 +1186,7 @@ const mapEventToTimelineItems = (
 			const networkCostAmount = isCrossCurrencyNetworkCost
 				? sprintf(
 						// translators: %s - formatted network cost amount with currency code
-						__(
-							'%s in your account currency',
-							'woocommerce'
-						),
+						__( '%s in your account currency', 'woocommerce' ),
 						formattedNetworkCost
 					)
 				: formattedNetworkCost;
@@ -1406,10 +1373,7 @@ const mapEventToTimelineItems = (
 				return [
 					getStatusChangeTimelineItem(
 						event,
-						__(
-							'Early fraud warning resolved',
-							'woocommerce'
-						)
+						__( 'Early fraud warning resolved', 'woocommerce' )
 					),
 					getMainTimelineItem(
 						event,

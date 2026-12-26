@@ -28,10 +28,7 @@ const formatPaymentMethodDetails = ( charge ) => {
 		pay_later: __( 'pay_later', 'woocommerce' ),
 		pay_now: __( 'pay_now', 'woocommerce' ),
 		pay_with_financing: __( 'pay_with_financing', 'woocommerce' ),
-		pay_in_installments: __(
-			'pay_in_installments',
-			'woocommerce'
-		),
+		pay_in_installments: __( 'pay_in_installments', 'woocommerce' ),
 	};
 
 	const { name, email, formatted_address: formattedAddress } = billingDetails;

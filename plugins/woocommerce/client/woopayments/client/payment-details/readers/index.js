@@ -37,10 +37,7 @@ const PaymentCardReaderChargeDetails = ( props ) => {
 				<TestModeNotice currentPage="payments" isDetailsView={ true } />
 				<Card>
 					<CardBody>
-						{ __(
-							'Readers details not loaded',
-							'woocommerce'
-						) }
+						{ __( 'Readers details not loaded', 'woocommerce' ) }
 					</CardBody>
 				</Card>
 			</Page>

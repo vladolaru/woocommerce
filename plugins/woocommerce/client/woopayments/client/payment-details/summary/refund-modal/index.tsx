@@ -138,10 +138,7 @@ const RefundModal: React.FC< RefundModalProps > = ( {
 			</p>
 			<RadioControl
 				className="wcpay-refund-modal__reason"
-				label={ __(
-					'Select a reason (Optional)',
-					'woocommerce'
-				) }
+				label={ __( 'Select a reason (Optional)', 'woocommerce' ) }
 				selected={ reason || undefined }
 				options={ [
 					{
@@ -153,10 +150,7 @@ const RefundModal: React.FC< RefundModalProps > = ( {
 						value: 'fraudulent',
 					},
 					{
-						label: __(
-							'Requested by customer',
-							'woocommerce'
-						),
+						label: __( 'Requested by customer', 'woocommerce' ),
 						value: 'requested_by_customer',
 					},
 					{

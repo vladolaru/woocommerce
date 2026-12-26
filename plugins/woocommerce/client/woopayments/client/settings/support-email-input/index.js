@@ -34,10 +34,7 @@ const SupportEmailInput = ( { setInputValid } ) => {
 
 	const clientValidationError =
 		hasBlurred && hasInvalidFormat
-			? __(
-					'Please enter a valid email address.',
-					'woocommerce'
-				)
+			? __( 'Please enter a valid email address.', 'woocommerce' )
 			: null;
 
 	// Server error takes precedence over client validation error

@@ -59,10 +59,7 @@ export function* getAllDepositsOverviews() {
 		yield controls.dispatch(
 			'core/notices',
 			'createErrorNotice',
-			__(
-				"Error retrieving all payouts' overviews.",
-				'woocommerce'
-			)
+			__( "Error retrieving all payouts' overviews.", 'woocommerce' )
 		);
 		yield updateErrorForAllDepositsOverviews( e );
 	}

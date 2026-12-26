@@ -137,10 +137,7 @@ const DisputeReadinessCard = () => {
 				<CardHeader className="wcpay-dispute-readiness-card__header">
 					<div className="wcpay-dispute-readiness-card__header-text">
 						<div className="wcpay-dispute-readiness-card__title">
-							{ __(
-								'Dispute readiness',
-								'woocommerce'
-							) }
+							{ __( 'Dispute readiness', 'woocommerce' ) }
 						</div>
 						<p className="wcpay-dispute-readiness-card__description">
 							{ sprintf(
@@ -223,10 +220,7 @@ const DisputeReadinessCard = () => {
 			</Card>
 			{ statementDescriptorSignal?.reviewPrompt && (
 				<Modal
-					title={ __(
-						'Review statement descriptor',
-						'woocommerce'
-					) }
+					title={ __( 'Review statement descriptor', 'woocommerce' ) }
 					className="wcpay-dispute-readiness-card__statement-descriptor-modal"
 					onRequestClose={ () =>
 						setStatementDescriptorSignal( null )

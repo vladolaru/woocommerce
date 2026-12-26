@@ -57,10 +57,7 @@ export function* getAuthorizations( query: Query ): Generator< unknown > {
 		yield controls.dispatch(
 			'core/notices',
 			'createErrorNotice',
-			__(
-				'Error retrieving uncaptured transactions.',
-				'woocommerce'
-			)
+			__( 'Error retrieving uncaptured transactions.', 'woocommerce' )
 		);
 		yield updateErrorForAuthorizations( query, error as ApiError );
 	}
@@ -115,10 +112,7 @@ export function* getAuthorizationsSummary( query: Query ): any {
 		yield controls.dispatch(
 			'core/notices',
 			'createErrorNotice',
-			__(
-				'Error retrieving uncaptured transactions.',
-				'woocommerce'
-			)
+			__( 'Error retrieving uncaptured transactions.', 'woocommerce' )
 		);
 		yield updateErrorForAuthorizationsSummary( query, e as Error );
 	}

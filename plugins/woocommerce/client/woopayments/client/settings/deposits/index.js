@@ -248,10 +248,7 @@ const Deposits = () => {
 									);
 								} }
 							>
-								{ __(
-									'Manage in Stripe',
-									'woocommerce'
-								) }
+								{ __( 'Manage in Stripe', 'woocommerce' ) }
 							</ExternalLink>
 						) }
 					</p>

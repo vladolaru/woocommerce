@@ -114,10 +114,7 @@ const EmbeddedKyc: React.FC< Props > = ( {
 						isDismissible={ false }
 						actions={ [
 							{
-								label: __(
-									'Learn more',
-									'woocommerce'
-								),
+								label: __( 'Learn more', 'woocommerce' ),
 								variant: 'primary',
 								url: 'https://woocommerce.com/document/woopayments/startup-guide/#requirements',
 								urlTarget: '_blank',

@@ -342,10 +342,7 @@ export const BalanceReport = ( {
 		if ( completedActiveRequest ) {
 			reloadRequestedRef.current = false;
 
-			const message = __(
-				'Balance report loaded.',
-				'woocommerce'
-			);
+			const message = __( 'Balance report loaded.', 'woocommerce' );
 			if ( speakTimerRef.current ) {
 				clearTimeout( speakTimerRef.current );
 			}

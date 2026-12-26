@@ -24,10 +24,7 @@ const TestAccountNotice = () => {
 				className="wcpay-settings-screen__test-account-notice"
 			>
 				<strong>
-					{ __(
-						'You’re using a test account',
-						'woocommerce'
-					) }
+					{ __( 'You’re using a test account', 'woocommerce' ) }
 				</strong>
 				<p>
 					{ __(

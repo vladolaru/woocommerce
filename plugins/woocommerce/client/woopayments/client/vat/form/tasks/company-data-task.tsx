@@ -109,10 +109,7 @@ export const CompanyDataTask = ( {
 	return (
 		<WizardTaskItem
 			index={ 2 }
-			title={ __(
-				'Confirm your business details',
-				'woocommerce'
-			) }
+			title={ __( 'Confirm your business details', 'woocommerce' ) }
 		>
 			<CollapsibleBody>
 				<TextControl

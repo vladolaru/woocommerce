@@ -22,10 +22,7 @@ export const formatFeeType = (
 		base: __( 'Base fee', 'woocommerce' ),
 		tax: __( 'Tax on fee', 'woocommerce' ),
 		additional: {
-			international: __(
-				'International payment fee',
-				'woocommerce'
-			),
+			international: __( 'International payment fee', 'woocommerce' ),
 			fx: __( 'Currency conversion fee', 'woocommerce' ),
 		},
 	};
@@ -47,8 +44,8 @@ export const formatFeeType = (
 	if ( type === 'additional' && additionalType ) {
 		const additionalFees = feeTypes.additional as Record< string, string >;
 		return (
-			( additionalFees[ additionalType ] ||
-				__( 'Fee', 'woocommerce' ) ) + suffix
+			( additionalFees[ additionalType ] || __( 'Fee', 'woocommerce' ) ) +
+			suffix
 		);
 	}
 

@@ -905,10 +905,7 @@ const getProductNotReceivedMatrix = (): {
 		},
 		{
 			key: DOCUMENT_FIELD_KEYS.SERVICE_DOCUMENTATION,
-			label: __(
-				'Reservation or booking confirmation',
-				'woocommerce'
-			),
+			label: __( 'Reservation or booking confirmation', 'woocommerce' ),
 			description: __(
 				'Any documents showing the service completion, attendance or reservation confirmation.',
 				'woocommerce'
@@ -1132,10 +1129,7 @@ const getProductUnacceptableMatrix = (): {
 	booking_reservation: [
 		{
 			key: DOCUMENT_FIELD_KEYS.SERVICE_DOCUMENTATION,
-			label: __(
-				'Event or booking documentation',
-				'woocommerce'
-			),
+			label: __( 'Event or booking documentation', 'woocommerce' ),
 			description: __(
 				'Screenshots or documents showing the event or reservation details (date, location, description, and terms) and confirmation it occurred or remained valid as described.',
 				'woocommerce'
@@ -1213,10 +1207,7 @@ const getProductUnacceptableMatrix = (): {
 	event: [
 		{
 			key: DOCUMENT_FIELD_KEYS.SERVICE_DOCUMENTATION,
-			label: __(
-				'Event or booking documentation',
-				'woocommerce'
-			),
+			label: __( 'Event or booking documentation', 'woocommerce' ),
 			description: __(
 				'Screenshots or documents showing the event or reservation details (date, location, description, and terms) and confirmation it occurred or remained valid as described.',
 				'woocommerce'
@@ -1754,10 +1745,7 @@ const getFraudulentMatrix = (): {
 		},
 		{
 			key: DOCUMENT_FIELD_KEYS.ACCESS_ACTIVITY_LOG,
-			label: __(
-				'Prior undisputed transaction history',
-				'woocommerce'
-			),
+			label: __( 'Prior undisputed transaction history', 'woocommerce' ),
 			description: __(
 				'Proof of past undisputed transactions from the same customer, with matching billing and device details.',
 				'woocommerce'
@@ -1807,10 +1795,7 @@ const getFraudulentMatrix = (): {
 		},
 		{
 			key: DOCUMENT_FIELD_KEYS.SERVICE_DOCUMENTATION,
-			label: __(
-				'Prior undisputed transaction history',
-				'woocommerce'
-			),
+			label: __( 'Prior undisputed transaction history', 'woocommerce' ),
 			description: __(
 				'Proof of past undisputed transactions from the same customer, with matching billing and device details.',
 				'woocommerce'
@@ -1831,10 +1816,7 @@ const getFraudulentMatrix = (): {
 	booking_reservation: [
 		{
 			key: DOCUMENT_FIELD_KEYS.ACCESS_ACTIVITY_LOG,
-			label: __(
-				'Prior undisputed transaction history',
-				'woocommerce'
-			),
+			label: __( 'Prior undisputed transaction history', 'woocommerce' ),
 			description: __(
 				'Proof of past undisputed transactions from the same customer, with matching billing and device details.',
 				'woocommerce'
@@ -1855,10 +1837,7 @@ const getFraudulentMatrix = (): {
 	offline_service: [
 		{
 			key: DOCUMENT_FIELD_KEYS.ACCESS_ACTIVITY_LOG,
-			label: __(
-				'Prior undisputed transaction history',
-				'woocommerce'
-			),
+			label: __( 'Prior undisputed transaction history', 'woocommerce' ),
 			description: __(
 				'Proof of past undisputed transactions from the same customer, with matching billing and device details.',
 				'woocommerce'
@@ -1879,10 +1858,7 @@ const getFraudulentMatrix = (): {
 	event: [
 		{
 			key: DOCUMENT_FIELD_KEYS.ACCESS_ACTIVITY_LOG,
-			label: __(
-				'Prior undisputed transaction history',
-				'woocommerce'
-			),
+			label: __( 'Prior undisputed transaction history', 'woocommerce' ),
 			description: __(
 				'Proof of past undisputed transactions from the same customer, with matching billing and device details.',
 				'woocommerce'
@@ -1903,10 +1879,7 @@ const getFraudulentMatrix = (): {
 	other: [
 		{
 			key: DOCUMENT_FIELD_KEYS.ACCESS_ACTIVITY_LOG,
-			label: __(
-				'Prior undisputed transaction history',
-				'woocommerce'
-			),
+			label: __( 'Prior undisputed transaction history', 'woocommerce' ),
 			description: __(
 				'Proof of past undisputed transactions from the same customer, with matching billing and device details.',
 				'woocommerce'

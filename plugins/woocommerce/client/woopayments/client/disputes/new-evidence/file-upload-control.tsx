@@ -105,10 +105,7 @@ const FileUploadControl: React.FC< FileUploadControlProps > = ( {
 							onClick={ openFileDialog }
 							disabled={ disabled || isBusy }
 							isBusy={ isBusy }
-							aria-label={ __(
-								'Upload file',
-								'woocommerce'
-							) }
+							aria-label={ __( 'Upload file', 'woocommerce' ) }
 							variant="primary"
 						/>
 					) }

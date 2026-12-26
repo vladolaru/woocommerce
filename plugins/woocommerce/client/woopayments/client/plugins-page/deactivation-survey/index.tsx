@@ -68,10 +68,7 @@ const PluginDisableSurvey = ( {
 				</div>
 			) }
 			<iframe
-				title={ __(
-					'WooPayments Disable Survey',
-					'woocommerce'
-				) }
+				title={ __( 'WooPayments Disable Survey', 'woocommerce' ) }
 				src="https://automattic.survey.fm/woopayments-exit-feedback"
 				className="woopayments-disable-survey-iframe"
 				style={ {

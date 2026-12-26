@@ -39,10 +39,7 @@ const ExpirationDescription = ( {
 	} else if ( endTime ) {
 		description = sprintf(
 			/* translators: %1: End date of the promotion */
-			__(
-				'Discounted base fee expires on %1$s.',
-				'woocommerce'
-			),
+			__( 'Discounted base fee expires on %1$s.', 'woocommerce' ),
 			formatDateTimeFromString( endTime )
 		);
 	} else {

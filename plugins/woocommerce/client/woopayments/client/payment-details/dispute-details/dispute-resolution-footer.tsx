@@ -114,10 +114,7 @@ const DisputeUnderReviewFooter: React.FC< {
 								);
 							} }
 						>
-							{ __(
-								'View submitted evidence',
-								'woocommerce'
-							) }
+							{ __( 'View submitted evidence', 'woocommerce' ) }
 						</Button>
 					</Link>
 				</FlexItem>
@@ -204,10 +201,7 @@ const DisputeWonFooter: React.FC< {
 								);
 							} }
 						>
-							{ __(
-								'View dispute details',
-								'woocommerce'
-							) }
+							{ __( 'View dispute details', 'woocommerce' ) }
 						</Button>
 					</Link>
 				</FlexItem>
@@ -419,10 +413,7 @@ const DisputeLostFooter: React.FC< {
 									);
 								} }
 							>
-								{ __(
-									'View dispute details',
-									'woocommerce'
-								) }
+								{ __( 'View dispute details', 'woocommerce' ) }
 							</Button>
 						</Link>
 					</FlexItem>
@@ -490,10 +481,7 @@ const InquiryUnderReviewFooter: React.FC< {
 								);
 							} }
 						>
-							{ __(
-								'View submitted evidence',
-								'woocommerce'
-							) }
+							{ __( 'View submitted evidence', 'woocommerce' ) }
 						</Button>
 					</Link>
 				</FlexItem>
@@ -518,10 +506,7 @@ const InquiryClosedFooter: React.FC< {
 				<FlexItem>
 					{ sprintf(
 						/* Translators: %s - formatted date */
-						__(
-							'This inquiry was closed on %s.',
-							'woocommerce'
-						),
+						__( 'This inquiry was closed on %s.', 'woocommerce' ),
 						closedDateFormatted
 					) }{ ' ' }
 					<ExternalLink href="https://woocommerce.com/document/woopayments/fraud-and-disputes/preventing-disputes/">

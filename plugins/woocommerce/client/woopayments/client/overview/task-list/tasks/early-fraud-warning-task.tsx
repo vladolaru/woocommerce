@@ -43,16 +43,10 @@ const buildEarlyFraudWarningTask = (
 		key: buildTaskKey( warning.charge_id ),
 		title: sprintf(
 			/* translators: %s: order number, e.g. 12 or INV-42 */
-			__(
-				'Review order #%s flagged for potential fraud',
-				'woocommerce'
-			),
+			__( 'Review order #%s flagged for potential fraud', 'woocommerce' ),
 			orderNumber
 		),
-		content: __(
-			'Refunding it now can prevent a dispute.',
-			'woocommerce'
-		),
+		content: __( 'Refunding it now can prevent a dispute.', 'woocommerce' ),
 		level: 2,
 		completed: false,
 		expanded: true,

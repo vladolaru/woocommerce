@@ -61,10 +61,7 @@ const useExpressCheckoutProductHandler = ( api ) => {
 				! data[ requiredField ]
 			) {
 				alert(
-					__(
-						'Please fill out all required fields',
-						'woocommerce'
-					)
+					__( 'Please fill out all required fields', 'woocommerce' )
 				);
 				return false;
 			}
@@ -76,24 +73,14 @@ const useExpressCheckoutProductHandler = ( api ) => {
 					.split( ',' )
 					.every( ( email ) => isEmail( email.trim() ) )
 			) {
-				alert(
-					__(
-						'Please type only valid emails',
-						'woocommerce'
-					)
-				);
+				alert( __( 'Please type only valid emails', 'woocommerce' ) );
 				return false;
 			}
 		}
 
 		if ( data.hasOwnProperty( 'wc_gc_giftcard_to' ) ) {
 			if ( ! isEmail( data.wc_gc_giftcard_to ) ) {
-				alert(
-					__(
-						'Please type only valid emails',
-						'woocommerce'
-					)
-				);
+				alert( __( 'Please type only valid emails', 'woocommerce' ) );
 				return false;
 			}
 		}

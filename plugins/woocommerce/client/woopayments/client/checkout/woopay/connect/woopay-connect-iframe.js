@@ -49,10 +49,7 @@ export const appendWooPayConnectIframe = async ( container ) => {
 
 	const iframe = document.createElement( 'iframe' );
 	iframe.id = 'woopay-connect-iframe';
-	iframe.title = __(
-		'WooPay Connect Direct Checkout',
-		'woocommerce'
-	);
+	iframe.title = __( 'WooPay Connect Direct Checkout', 'woocommerce' );
 	Object.assign( iframe.style, {
 		height: '0',
 		width: '0',

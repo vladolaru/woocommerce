@@ -217,10 +217,7 @@ registerBlockType( 'woocommerce-payments/multi-currency-switcher', {
 			<div { ...blockProps }>
 				<InspectorControls key="setting">
 					<PanelBody
-						title={ __(
-							'Multi-Currency settings',
-							'woocommerce'
-						) }
+						title={ __( 'Multi-Currency settings', 'woocommerce' ) }
 					>
 						<ExternalLink
 							href={
@@ -235,10 +232,7 @@ registerBlockType( 'woocommerce-payments/multi-currency-switcher', {
 					</PanelBody>
 					<PanelBody title={ __( 'Layout', 'woocommerce' ) }>
 						<CheckboxControl
-							label={ __(
-								'Display flags',
-								'woocommerce'
-							) }
+							label={ __( 'Display flags', 'woocommerce' ) }
 							checked={ flag }
 							onChange={ onChangeFlag }
 							__nextHasNoMarginBottom
@@ -262,10 +256,7 @@ registerBlockType( 'woocommerce-payments/multi-currency-switcher', {
 						/>
 
 						<RangeControl
-							label={ __(
-								'Border radius',
-								'woocommerce'
-							) }
+							label={ __( 'Border radius', 'woocommerce' ) }
 							value={ borderRadius }
 							onChange={ onChangeBorderRadius }
 							min={ 1 }
@@ -274,9 +265,7 @@ registerBlockType( 'woocommerce-payments/multi-currency-switcher', {
 							__next40pxDefaultSize
 						/>
 					</PanelBody>
-					<PanelBody
-						title={ __( 'Typography', 'woocommerce' ) }
-					>
+					<PanelBody title={ __( 'Typography', 'woocommerce' ) }>
 						<RangeControl
 							label={ __( 'Size', 'woocommerce' ) }
 							value={ fontSize }
@@ -287,10 +276,7 @@ registerBlockType( 'woocommerce-payments/multi-currency-switcher', {
 							__next40pxDefaultSize
 						/>
 						<RangeControl
-							label={ __(
-								'Line height',
-								'woocommerce'
-							) }
+							label={ __( 'Line height', 'woocommerce' ) }
 							value={ fontLineHeight }
 							onChange={ onChangeFontLineHeight }
 							min={ 1 }
@@ -300,9 +286,7 @@ registerBlockType( 'woocommerce-payments/multi-currency-switcher', {
 							__next40pxDefaultSize
 						/>
 					</PanelBody>
-					<PanelBody
-						title={ __( 'Color settings', 'woocommerce' ) }
-					>
+					<PanelBody title={ __( 'Color settings', 'woocommerce' ) }>
 						<ColorPaletteControl
 							onChange={ onChangeFontColor }
 							value={ fontColor }

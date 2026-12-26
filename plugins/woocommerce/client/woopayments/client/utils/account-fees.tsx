@@ -193,10 +193,7 @@ export const formatMethodFeesTooltip = (
 			{ hasFees( accountFees.fx ) ? (
 				<div>
 					<div>
-						{ __(
-							'Currency conversion fee',
-							'woocommerce'
-						) }
+						{ __( 'Currency conversion fee', 'woocommerce' ) }
 					</div>
 					<div>{ getFeeDescriptionString( accountFees.fx ) }</div>
 				</div>
@@ -204,9 +201,7 @@ export const formatMethodFeesTooltip = (
 				''
 			) }
 			<div>
-				<div>
-					{ __( 'Total per transaction', 'woocommerce' ) }
-				</div>
+				<div>{ __( 'Total per transaction', 'woocommerce' ) }</div>
 				<div className={ 'wcpay-fees-tooltip__bold' }>
 					{ getFeeDescriptionString( total ) }
 				</div>

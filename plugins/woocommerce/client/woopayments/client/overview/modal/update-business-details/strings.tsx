@@ -23,10 +23,7 @@ export default {
 		'woocommerce'
 	),
 
-	updateBusinessDetails: __(
-		'Update business details',
-		'woocommerce'
-	),
+	updateBusinessDetails: __( 'Update business details', 'woocommerce' ),
 
 	cancel: __( 'Cancel', 'woocommerce' ),
 };

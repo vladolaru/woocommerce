@@ -21,10 +21,7 @@ export const ReportsHeader: React.FC< ReportsHeaderProps > = ( {
 			</h1>
 			<div className="wcpay-reports-header__intro">
 				<p>
-					{ __(
-						'View your reconciliation reports.',
-						'woocommerce'
-					) }
+					{ __( 'View your reconciliation reports.', 'woocommerce' ) }
 				</p>
 			</div>
 			{ activeTab === 'fees' && (

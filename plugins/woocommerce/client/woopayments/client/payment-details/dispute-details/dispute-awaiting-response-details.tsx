@@ -223,10 +223,7 @@ const DisputeAwaitingResponseDetails: React.FC< Props > = ( {
 					'woocommerce'
 				);
 			}
-			return __(
-				'Learn more about payment inquiries',
-				'woocommerce'
-			);
+			return __( 'Learn more about payment inquiries', 'woocommerce' );
 		}
 		if ( isVisaComplianceDispute ) {
 			return __(
@@ -234,10 +231,7 @@ const DisputeAwaitingResponseDetails: React.FC< Props > = ( {
 				'woocommerce'
 			);
 		}
-		return __(
-			'Learn more about responding to disputes',
-			'woocommerce'
-		);
+		return __( 'Learn more about responding to disputes', 'woocommerce' );
 	};
 
 	const handleModalClose = () => {
@@ -513,10 +507,7 @@ const DisputeAwaitingResponseDetails: React.FC< Props > = ( {
 										onClick={ handleModalClose }
 										__next40pxDefaultSize
 									>
-										{ __(
-											'Cancel',
-											'woocommerce'
-										) }
+										{ __( 'Cancel', 'woocommerce' ) }
 									</Button>
 									<Button
 										variant="primary"

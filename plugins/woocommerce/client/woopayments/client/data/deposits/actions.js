@@ -111,10 +111,7 @@ export function* submitInstantDeposit( currency ) {
 
 		yield dispatch( 'core/notices' ).createSuccessNotice(
 			sprintf(
-				__(
-					'Instant payout for %s in transit.',
-					'woocommerce'
-				),
+				__( 'Instant payout for %s in transit.', 'woocommerce' ),
 				formatCurrency( deposit.amount )
 			),
 			{

@@ -18,10 +18,7 @@ export const FALLBACK_EVIDENCE_FIELD_LABELS: Record< string, string > = {
 	cancellation_rebuttal: __( 'Cancellation logs', 'woocommerce' ),
 	// Base fields auto-merged by the wizard but absent from `evidenceMatrix`.
 	// Labels match the wizard's, so outcome-view rows align with wizard rows.
-	customer_communication: __(
-		'Customer communication',
-		'woocommerce'
-	),
+	customer_communication: __( 'Customer communication', 'woocommerce' ),
 	customer_signature: __( "Customer's signature", 'woocommerce' ),
 	// High-impact fields whose wizard labels are context-specific (e.g.
 	// `shipping_documentation` = "Return tracking" in CNP cells). The
@@ -46,14 +43,8 @@ export const FALLBACK_EVIDENCE_FIELD_LABELS: Record< string, string > = {
 	shipping_address: __( 'Shipping address', 'woocommerce' ),
 	shipping_carrier: __( 'Shipping carrier', 'woocommerce' ),
 	shipping_date: __( 'Shipping date', 'woocommerce' ),
-	shipping_documentation: __(
-		'Shipping documentation',
-		'woocommerce'
-	),
-	shipping_tracking_number: __(
-		'Shipping tracking number',
-		'woocommerce'
-	),
+	shipping_documentation: __( 'Shipping documentation', 'woocommerce' ),
+	shipping_tracking_number: __( 'Shipping tracking number', 'woocommerce' ),
 	// Catch-all. Wizard cells label this differently per status branch in
 	// some composite cells (e.g. "Other documents" vs "Proof of acceptance"),
 	// so collision detection in `findMatrixLabel` triggers this fallback.

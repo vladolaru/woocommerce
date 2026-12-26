@@ -120,15 +120,9 @@ const getSourceDeviceIcon = ( txn: Transaction ) => {
 	let tooltipDescription = '';
 
 	if ( txn.source_device === 'ios' ) {
-		tooltipDescription = __(
-			'Tap to Pay on iPhone',
-			'woocommerce'
-		);
+		tooltipDescription = __( 'Tap to Pay on iPhone', 'woocommerce' );
 	} else if ( txn.source_device === 'android' ) {
-		tooltipDescription = __(
-			'Tap to Pay on Android',
-			'woocommerce'
-		);
+		tooltipDescription = __( 'Tap to Pay on Android', 'woocommerce' );
 	}
 
 	return (
@@ -177,10 +171,7 @@ const getColumns = (
 		{
 			key: 'customer_currency',
 			label: __( 'Paid Currency', 'woocommerce' ),
-			screenReaderLabel: __(
-				'Customer Currency',
-				'woocommerce'
-			),
+			screenReaderLabel: __( 'Customer Currency', 'woocommerce' ),
 			isSortable: true,
 			visible: false,
 		},
@@ -205,10 +196,7 @@ const getColumns = (
 		{
 			key: 'amount',
 			label: __( 'Amount', 'woocommerce' ),
-			screenReaderLabel: __(
-				'Amount in Payout Currency',
-				'woocommerce'
-			),
+			screenReaderLabel: __( 'Amount in Payout Currency', 'woocommerce' ),
 			isNumeric: true,
 			isSortable: true,
 		},
@@ -236,10 +224,7 @@ const getColumns = (
 		includeSubscription && {
 			key: 'subscriptions',
 			label: __( 'Subscription #', 'woocommerce' ),
-			screenReaderLabel: __(
-				'Subscription number',
-				'woocommerce'
-			),
+			screenReaderLabel: __( 'Subscription number', 'woocommerce' ),
 		},
 		{
 			key: 'source',
@@ -715,10 +700,7 @@ export const TransactionsList = (
 	};
 
 	if ( ! wcpaySettings.featureFlags.customSearch ) {
-		searchPlaceholder = __(
-			'Search by customer name',
-			'woocommerce'
-		);
+		searchPlaceholder = __( 'Search by customer name', 'woocommerce' );
 	}
 
 	const isCurrencyFiltered = typeof getQuery().store_currency_is === 'string';

@@ -429,10 +429,7 @@ addFilter(
 		// Shallow copy to avoid mutating the original.
 		const modifiedItems = [ ...cartData.items ];
 
-		const recurringTotalLabel = __(
-			'Recurring total',
-			'woocommerce'
-		);
+		const recurringTotalLabel = __( 'Recurring total', 'woocommerce' );
 
 		subscriptions.forEach( ( subscription ) => {
 			const matchingItemsCount = cartData.items.filter(
@@ -491,10 +488,7 @@ addFilter(
 					item_data: [
 						...( item.item_data || [] ),
 						{
-							name: __(
-								'Recurring total',
-								'woocommerce'
-							),
+							name: __( 'Recurring total', 'woocommerce' ),
 							/* translators: %1$s: recurring price with period (e.g. "$7.58 / month"), %2$s: date (e.g. "May 9, 2026") */
 							value: sprintf(
 								__( '%1$s on %2$s', 'woocommerce' ),

@@ -9,17 +9,11 @@ import { __ } from '@wordpress/i18n';
 export const displayType = {
 	charge: __( 'Charge', 'woocommerce' ),
 	payment: __( 'Payment', 'woocommerce' ),
-	payment_failure_refund: __(
-		'Payment failure refund',
-		'woocommerce'
-	),
+	payment_failure_refund: __( 'Payment failure refund', 'woocommerce' ),
 	payment_refund: __( 'Payment refund', 'woocommerce' ),
 	refund: __( 'Refund', 'woocommerce' ),
 	refund_failure: __( 'Refund failure', 'woocommerce' ),
-	partial_capture_reversal: __(
-		'Uncaptured amount released',
-		'woocommerce'
-	),
+	partial_capture_reversal: __( 'Uncaptured amount released', 'woocommerce' ),
 	dispute: __( 'Dispute', 'woocommerce' ),
 	dispute_reversal: __( 'Dispute reversal', 'woocommerce' ),
 	card_reader_fee: __( 'Reader fee', 'woocommerce' ),

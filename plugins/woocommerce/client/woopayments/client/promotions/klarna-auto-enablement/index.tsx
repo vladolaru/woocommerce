@@ -30,10 +30,7 @@ import './notice.scss';
 const KlarnaAutoEnablementNotice: React.FC = () => {
 	const { notice, dismiss } = useKlarnaAutoEnablementNotice();
 
-	const title = __(
-		'Klarna was turned on automatically',
-		'woocommerce'
-	);
+	const title = __( 'Klarna was turned on automatically', 'woocommerce' );
 	const description = notice
 		? sprintf(
 				/* translators: %s: WooPayments version, e.g. 11.4.0. */

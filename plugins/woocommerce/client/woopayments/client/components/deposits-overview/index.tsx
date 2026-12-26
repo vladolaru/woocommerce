@@ -57,18 +57,12 @@ const DepositsLoadingState: React.FC = () => (
 			<Loadable
 				isLoading
 				aria-hidden
-				placeholder={ __(
-					'View full payout history',
-					'woocommerce'
-				) }
+				placeholder={ __( 'View full payout history', 'woocommerce' ) }
 			/>
 			<Loadable
 				isLoading
 				aria-hidden
-				placeholder={ __(
-					'Change payout schedule',
-					'woocommerce'
-				) }
+				placeholder={ __( 'Change payout schedule', 'woocommerce' ) }
 			/>
 		</CardFooter>
 	</>
@@ -213,10 +207,7 @@ const DepositsOverview: React.FC = () => {
 							onClick={ navigateToDepositsHistory }
 							__next40pxDefaultSize
 						>
-							{ __(
-								'View full payout history',
-								'woocommerce'
-							) }
+							{ __( 'View full payout history', 'woocommerce' ) }
 						</Button>
 					) }
 
@@ -237,10 +228,7 @@ const DepositsOverview: React.FC = () => {
 							}
 							__next40pxDefaultSize
 						>
-							{ __(
-								'Change payout schedule',
-								'woocommerce'
-							) }
+							{ __( 'Change payout schedule', 'woocommerce' ) }
 						</Button>
 					) }
 				</CardFooter>

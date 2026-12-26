@@ -20,10 +20,7 @@ export const thumbsDownLabel = __(
 	'woocommerce'
 );
 
-export const thumbsUpAriaLabel = __(
-	'This report was helpful',
-	'woocommerce'
-);
+export const thumbsUpAriaLabel = __( 'This report was helpful', 'woocommerce' );
 
 export const thumbsDownAriaLabel = __(
 	'This report was not helpful',
@@ -35,10 +32,7 @@ export const reportFeedbackRatingAriaLabel = __(
 	'woocommerce'
 );
 
-export const closeAriaLabel = __(
-	'Dismiss feedback survey',
-	'woocommerce'
-);
+export const closeAriaLabel = __( 'Dismiss feedback survey', 'woocommerce' );
 export const cancelLabel = __( 'Cancel', 'woocommerce' );
 export const sendLabel = __( 'Send', 'woocommerce' );
 export const submitErrorMessage = __(

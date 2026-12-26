@@ -59,10 +59,7 @@ const SetupLivePaymentsModal: React.FC< Props > = ( {
 
 	return (
 		<Modal
-			title={ __(
-				'Activate payments on your store',
-				'woocommerce'
-			) }
+			title={ __( 'Activate payments on your store', 'woocommerce' ) }
 			className="wcpay-setup-real-payments-modal"
 			isDismissible={ true }
 			onRequestClose={ trackAndClose }

@@ -43,14 +43,8 @@ export default {
 		'You will have to re-confirm your business and banking details.',
 		'woocommerce'
 	),
-	step3: __(
-		'Once confirmed, this cannot be undone.',
-		'woocommerce'
-	),
-	confirmation: __(
-		'Are you sure you want to continue?',
-		'woocommerce'
-	),
+	step3: __( 'Once confirmed, this cannot be undone.', 'woocommerce' ),
+	confirmation: __( 'Are you sure you want to continue?', 'woocommerce' ),
 	cancel: __( 'Cancel', 'woocommerce' ),
 	reset: __( 'Yes, reset account', 'woocommerce' ),
 };

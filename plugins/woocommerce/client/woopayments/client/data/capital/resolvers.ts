@@ -33,10 +33,7 @@ export function* getActiveLoanSummary(): unknown {
 		yield controls.dispatch(
 			'core/notices',
 			'createErrorNotice',
-			__(
-				'Error retrieving the active loan summary.',
-				'woocommerce'
-			)
+			__( 'Error retrieving the active loan summary.', 'woocommerce' )
 		);
 		yield updateErrorForActiveLoanSummary( e as ApiError );
 	}
@@ -55,10 +52,7 @@ export function* getLoans(): unknown {
 		yield controls.dispatch(
 			'core/notices',
 			'createErrorNotice',
-			__(
-				'Error retrieving the active loan summary.',
-				'woocommerce'
-			)
+			__( 'Error retrieving the active loan summary.', 'woocommerce' )
 		);
 		yield updateErrorForLoans( e as ApiError );
 	}

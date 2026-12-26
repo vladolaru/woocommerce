@@ -101,10 +101,7 @@ const PaymentTransactionBreakdown: React.FC<
 			<CardHeader>
 				<Loadable
 					isLoading={ isLoading }
-					value={ __(
-						'Transaction breakdown',
-						'woocommerce'
-					) }
+					value={ __( 'Transaction breakdown', 'woocommerce' ) }
 				/>
 			</CardHeader>
 			<CardBody className="wcpay-transaction-breakdown">
@@ -112,10 +109,7 @@ const PaymentTransactionBreakdown: React.FC<
 					<Flex direction="column">
 						<Flex align="top" wrap={ true }>
 							<FlexItem>
-								{ __(
-									'Authorized payment',
-									'woocommerce'
-								) }
+								{ __( 'Authorized payment', 'woocommerce' ) }
 							</FlexItem>
 							<FlexItem className="wcpay-transaction-breakdown__authorized_payment_amount">
 								<Flex direction="column" align="end">
@@ -135,10 +129,7 @@ const PaymentTransactionBreakdown: React.FC<
 							wrap={ true }
 						>
 							<FlexItem>
-								{ __(
-									'Total transaction fee',
-									'woocommerce'
-								) }
+								{ __( 'Total transaction fee', 'woocommerce' ) }
 							</FlexItem>
 							<FlexItem className="wcpay-transaction-breakdown__total_transaction_fee_amount">
 								-&nbsp;

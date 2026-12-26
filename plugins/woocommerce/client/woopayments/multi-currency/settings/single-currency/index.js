@@ -228,10 +228,7 @@ const SingleCurrencySettings = () => {
 							<Card className="single-currency-settings-currency-settings">
 								<CardBody className="wcpay-card-body">
 									<h4>
-										{ __(
-											'Exchange rate',
-											'woocommerce'
-										) }
+										{ __( 'Exchange rate', 'woocommerce' ) }
 									</h4>
 
 									<fieldset>

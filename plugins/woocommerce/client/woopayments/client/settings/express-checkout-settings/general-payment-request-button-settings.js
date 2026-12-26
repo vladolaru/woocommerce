@@ -40,28 +40,19 @@ const makeButtonSizeText = ( string ) =>
 const buttonSizeOptions = [
 	{
 		label: makeButtonSizeText(
-			__(
-				'Small {{helpText}}(40 px){{/helpText}}',
-				'woocommerce'
-			)
+			__( 'Small {{helpText}}(40 px){{/helpText}}', 'woocommerce' )
 		),
 		value: 'small',
 	},
 	{
 		label: makeButtonSizeText(
-			__(
-				'Medium {{helpText}}(48 px){{/helpText}}',
-				'woocommerce'
-			)
+			__( 'Medium {{helpText}}(48 px){{/helpText}}', 'woocommerce' )
 		),
 		value: 'medium',
 	},
 	{
 		label: makeButtonSizeText(
-			__(
-				'Large {{helpText}}(55 px){{/helpText}}',
-				'woocommerce'
-			)
+			__( 'Large {{helpText}}(55 px){{/helpText}}', 'woocommerce' )
 		),
 		value: 'large',
 	},

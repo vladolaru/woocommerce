@@ -20,10 +20,7 @@ document.addEventListener(
 		const number = copyNumberButton.querySelector( 'span' ).innerText;
 
 		if ( ! navigator.clipboard ) {
-			prompt(
-				__( 'Copy the test number:', 'woocommerce' ),
-				number
-			);
+			prompt( __( 'Copy the test number:', 'woocommerce' ), number );
 			return;
 		}
 		navigator.clipboard.writeText( number );
@@ -31,10 +28,7 @@ document.addEventListener(
 		window.wp?.data
 			?.dispatch( 'core/notices' )
 			?.createInfoNotice(
-				__(
-					'Test number copied to your clipboard!',
-					'woocommerce'
-				),
+				__( 'Test number copied to your clipboard!', 'woocommerce' ),
 				{
 					// the unique `id` prevents the JS from creating multiple notices with the same text before they're dismissed.
 					id: 'woopayments/test-number-copied',

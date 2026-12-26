@@ -18,10 +18,7 @@ const AddressMismatchRuleCard: React.FC = () => (
 	>
 		<FraudProtectionRuleToggle
 			setting="address_mismatch"
-			label={ __(
-				'Enable Address Mismatch filter',
-				'woocommerce'
-			) }
+			label={ __( 'Enable Address Mismatch filter', 'woocommerce' ) }
 			description={ __(
 				'This filter screens for differences between the shipping information and the ' +
 					'billing information (country). When enabled the payment will be blocked.',

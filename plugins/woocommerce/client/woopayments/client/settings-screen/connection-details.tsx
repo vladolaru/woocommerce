@@ -233,10 +233,7 @@ export const ConnectionDetails = ( { data, onChange }: EditProps ) => {
 				</>
 			);
 		}
-		return __(
-			'WooPayments is accepting real payments.',
-			'woocommerce'
-		);
+		return __( 'WooPayments is accepting real payments.', 'woocommerce' );
 	};
 
 	const getPaymentsRow = () => {

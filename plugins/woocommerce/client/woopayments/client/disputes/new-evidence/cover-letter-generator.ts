@@ -54,8 +54,7 @@ export const formatMerchantAddress = (
 export const formatDeliveryDate = (
 	dateString: string | undefined
 ): string => {
-	if ( ! dateString )
-		return __( '<Delivery/Service Date>', 'woocommerce' );
+	if ( ! dateString ) return __( '<Delivery/Service Date>', 'woocommerce' );
 
 	const unixTimestamp = Math.floor( new Date( dateString ).getTime() / 1000 );
 	return formatDateTimeFromTimestamp( unixTimestamp, {
@@ -162,18 +161,12 @@ export const generateAttachments = (
 			// For fraudulent disputes, this shows as "Prior undisputed transaction history"
 			// and should appear before Customer communication.
 			key: DOCUMENT_FIELD_KEYS.ACCESS_ACTIVITY_LOG,
-			label: __(
-				'Prior undisputed transaction history',
-				'woocommerce'
-			),
+			label: __( 'Prior undisputed transaction history', 'woocommerce' ),
 			onlyForReasons: [ 'fraudulent' ],
 			labelForReasons: [
 				{
 					reasons: [ 'fraudulent' ],
-					label: __(
-						'Login or usage records',
-						'woocommerce'
-					),
+					label: __( 'Login or usage records', 'woocommerce' ),
 					productTypes: [ 'digital_product_or_service' ],
 				},
 			],
@@ -284,28 +277,19 @@ export const generateAttachments = (
 				{
 					// For product_not_received disputes with offline_service product type
 					reasons: [ 'product_not_received' ],
-					label: __(
-						'Proof of service completion',
-						'woocommerce'
-					),
+					label: __( 'Proof of service completion', 'woocommerce' ),
 					productTypes: [ 'offline_service' ],
 				},
 				{
 					// For product_not_received disputes with event product type
 					reasons: [ 'product_not_received' ],
-					label: __(
-						'Attendance confirmation',
-						'woocommerce'
-					),
+					label: __( 'Attendance confirmation', 'woocommerce' ),
 					productTypes: [ 'event' ],
 				},
 				{
 					// For product_not_received disputes with other product type
 					reasons: [ 'product_not_received' ],
-					label: __(
-						'Service completion records',
-						'woocommerce'
-					),
+					label: __( 'Service completion records', 'woocommerce' ),
 					productTypes: [ 'other' ],
 				},
 				{
@@ -326,10 +310,7 @@ export const generateAttachments = (
 				{
 					// For product_unacceptable disputes with digital_product_or_service/offline_service type
 					reasons: [ 'product_unacceptable' ],
-					label: __(
-						'Proof of delivered service',
-						'woocommerce'
-					),
+					label: __( 'Proof of delivered service', 'woocommerce' ),
 					productTypes: [
 						'digital_product_or_service',
 						'offline_service',
@@ -401,10 +382,7 @@ export const generateAttachments = (
 			labelForReasons: [
 				{
 					reasons: [ 'duplicate' ],
-					label: __(
-						'Proof of active subscription',
-						'woocommerce'
-					),
+					label: __( 'Proof of active subscription', 'woocommerce' ),
 				},
 				{
 					reasons: [
@@ -412,10 +390,7 @@ export const generateAttachments = (
 						'product_unacceptable',
 						'subscription_canceled',
 					],
-					label: __(
-						'Login or usage records',
-						'woocommerce'
-					),
+					label: __( 'Login or usage records', 'woocommerce' ),
 					productTypes: [ 'digital_product_or_service' ],
 				},
 			],
@@ -439,10 +414,7 @@ export const generateAttachments = (
 			labelForReasons: [
 				{
 					reasons: [ 'product_not_received' ],
-					label: __(
-						'Cancellation confirmation',
-						'woocommerce'
-					),
+					label: __( 'Cancellation confirmation', 'woocommerce' ),
 				},
 			],
 			// For subscription_canceled with digital_product_or_service, cancellation logs
@@ -633,10 +605,7 @@ export const generateAttachments = (
 	if ( attachments.length === 0 ) {
 		return `${ sprintf(
 			/* translators: %s: attachment letter */
-			__(
-				'• <Attachment description> (Attachment %s)',
-				'woocommerce'
-			),
+			__( '• <Attachment description> (Attachment %s)', 'woocommerce' ),
 			'A'
 		) }
 ${ sprintf(
@@ -1131,11 +1100,9 @@ export const generateCoverLetter = (
 			__( '<Business Phone Number>', 'woocommerce' ),
 		today: formatLetterDate( getNowInSeconds() ),
 		acquiringBank: bankName || __( '<Bank Name>', 'woocommerce' ),
-		caseNumber:
-			dispute?.id || __( '<Case Number>', 'woocommerce' ),
+		caseNumber: dispute?.id || __( '<Case Number>', 'woocommerce' ),
 		transactionId:
-			dispute?.charge?.id ||
-			__( '<Transaction ID>', 'woocommerce' ),
+			dispute?.charge?.id || __( '<Transaction ID>', 'woocommerce' ),
 		transactionDate: dispute?.created
 			? formatDateTimeFromTimestamp( dispute.created, {
 					separator: ', ',
@@ -1152,8 +1119,7 @@ export const generateCoverLetter = (
 				: dispute?.charge?.level3?.line_items
 						?.map( ( item: any ) => item.product_description )
 						.filter( Boolean )
-						.join( ', ' ) ||
-					__( '<Product>', 'woocommerce' ),
+						.join( ', ' ) || __( '<Product>', 'woocommerce' ),
 		orderDate: dispute?.charge?.created
 			? formatDateTimeFromTimestamp( dispute.charge.created, {
 					separator: ', ',
@@ -1178,10 +1144,7 @@ export const generateCoverLetter = (
 	);
 	const header = generateHeader( data );
 	const recipient = generateRecipient( data );
-	const greeting = __(
-		'Dear Dispute Resolution Team,',
-		'woocommerce'
-	);
+	const greeting = __( 'Dear Dispute Resolution Team,', 'woocommerce' );
 	const body = generateBody( data, dispute, attachmentsList );
 	const closing = generateClosing( data );
 
