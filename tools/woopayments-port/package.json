@@ -1,0 +1,31 @@
+{
+	"name": "@woocommerce/woopayments-port",
+	"private": true,
+	"description": "Imports the WooPayments extension into WooCommerce core and ports its pull requests afterwards.",
+	"license": "GPL-2.0-or-later",
+	"scripts": {
+		"changelog": "XDEBUG_MODE=off composer install --quiet && composer exec -- changelogger",
+		"lint": "composer install --no-interaction --prefer-dist && composer lint && composer phpstan",
+		"test:php": "composer install --no-interaction --prefer-dist && composer test"
+	},
+	"devDependencies": {
+		"typescript": "catalog:tooling"
+	},
+	"config": {
+		"ci": {
+			"lint": {
+				"command": "lint",
+				"changes": [ "**/*" ]
+			},
+			"tests": [
+				{
+					"name": "PHP: WooPayments port tool",
+					"testType": "unit:php",
+					"command": "test:php",
+					"changes": [ "**/*" ],
+					"events": [ "pull_request", "push" ]
+				}
+			]
+		}
+	}
+}

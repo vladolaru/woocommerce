@@ -1,0 +1,4 @@
+{
+	"path": "tests/unit/test-class-wc-payments-account-fees.php",
+	"shows": "A test gets the name and namespace of the class it tests, and core's test base. What else the file declares goes along."
+}

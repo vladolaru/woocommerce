@@ -1,0 +1,13 @@
+{
+	"root": "Automattic\\WooCommerce\\Internal\\WooPayments",
+	"source": "Classes that were in the extension at commit 85da8d411fec6de155043890bb5ea6bed3945e1c and were gone when the main table was made. The imported history still has them.",
+	"classes": {
+		"WCPay\\Internal\\Experiment\\ReviewPromptExperiment": { "name": "Experiment\\ReviewPromptExperiment", "file": "src/Internal/Experiment/ReviewPromptExperiment.php", "how": "rules", "approved": true },
+		"WC_Payments_Email_Post_Kyc_Activation": { "name": "Emails\\EmailPostKycActivation", "file": "includes/emails/class-wc-payments-email-post-kyc-activation.php", "how": "rules", "approved": true },
+		"WC_Payments_Incentives_Service": { "name": "IncentivesService", "file": "includes/class-wc-payments-incentives-service.php", "how": "rules", "approved": true },
+		"WC_Payments_Post_Kyc_Activation_Email_Service": { "name": "PostKycActivationEmailService", "file": "includes/class-wc-payments-post-kyc-activation-email-service.php", "how": "rules", "approved": true },
+		"WC_Payments_Post_Kyc_Activation_Notice": { "name": "Admin\\AttachRate\\PostKycActivationNotice", "file": "includes/admin/attach-rate/class-wc-payments-post-kyc-activation-notice.php", "how": "rules", "approved": true },
+		"WC_Payments_Subscriptions_Empty_State_Manager": { "name": "Subscriptions\\SubscriptionsEmptyStateManager", "file": "includes/subscriptions/class-wc-payments-subscriptions-empty-state-manager.php", "how": "rules", "approved": true },
+		"WC_Payments_Test_To_Live_Notice": { "name": "Admin\\AttachRate\\TestToLiveNotice", "file": "includes/admin/attach-rate/class-wc-payments-test-to-live-notice.php", "how": "rules", "approved": true }
+	}
+}

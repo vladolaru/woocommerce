@@ -1,0 +1,4 @@
+{
+	"path": "includes/class-wc-payments.php",
+	"shows": "A static callback passed to a hook function keeps the old name as a text. A callback on an object is left alone."
+}

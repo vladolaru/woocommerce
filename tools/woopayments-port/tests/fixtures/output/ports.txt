@@ -1,0 +1,246 @@
+$ tools/woopayments-port/bin/woopayments-port port 4 --dry-run
+port #4  Add a service
+1 Check    ok    extension id-1 (origin/develop of ../woocommerce-payments), onto core id-2 on branch work
+2 Convert  ok    4 files, 1 new class name
+3 Apply    ok    dry run, nothing changed here: the change would apply
+4 Report
+   The extension's change, converted: git show id-3
+   New names: WC_Payments_Fee_Service -> Automattic\WooCommerce\Internal\WooPayments\FeeService (by the rules; review it like code, it cannot change later)
+[exit code 0]
+
+$ tools/woopayments-port/bin/woopayments-port port 4
+port #4  Add a service
+1 Check    ok    extension id-1 (origin/develop of ../woocommerce-payments), onto core id-2 on branch work
+2 Convert  ok    4 files, 1 new class name
+3 Apply    ok    commit id-4 on branch work
+4 Report
+   The extension's change, converted: git show id-3
+   New names: WC_Payments_Fee_Service -> Automattic\WooCommerce\Internal\WooPayments\FeeService (by the rules; review it like code, it cannot change later)
+   Text for the pull request: /folder/core/.git/woopayments-port-4.md
+   Next: tools/woopayments-port/bin/woopayments-port verify HEAD
+[exit code 0]
+
+$ tools/woopayments-port/bin/woopayments-port verify HEAD
+verify HEAD, port of #4  Add a service
+1 Read     ok    core id-4 says it is the port of extension id-1
+2 Convert  ok    3 files, 1 new class name
+3 Compare  ok    3 files: 3 the extension's, 0 merged, 0 to read
+4 Report
+   The commit also changes the tool's own tables or settings: tools/woopayments-port/data/name-table-pr-4.json
+   Names: WC_Payments_Fee_Service -> Automattic\WooCommerce\Internal\WooPayments\FeeService
+   Not checked: whether the change works in core, and anything about the tool in this checkout.
+[exit code 0]
+
+$ tools/woopayments-port/bin/woopayments-port port 4
+port 4
+1 Check    stop  full-id-1 is already in this core history, as full-id-4. Use --force to port it again.
+[exit code 3]
+
+$ tools/woopayments-port/bin/woopayments-port port 5
+port #5  Change retired code
+1 Check    ok    extension id-5 (origin/develop of ../woocommerce-payments), onto core id-4 on branch work
+2 Convert  ok    nothing to port: this change does not touch any code that core carries
+   Not ported, files the built-in has removed; decide whether it needs an equivalent change: includes/retired/class-wc-payments-retired.php
+[exit code 0]
+
+$ tools/woopayments-port/bin/woopayments-port port 6 --json
+{
+    "title": "port #6  Bump a package",
+    "exit_code": 0,
+    "stages": [
+        {
+            "stage": "Check",
+            "status": "ok",
+            "headline": "extension id-6 (origin/develop of ../woocommerce-payments), onto core id-4 on branch work",
+            "details": [],
+            "extension_commit": "full-id-6",
+            "extension_before": "full-id-5",
+            "is_merged": true,
+            "pull_request": 6,
+            "core_commit": "full-id-4",
+            "branch": "work",
+            "commit_message": "Bump a package (https://redirect.github.com/Automattic/woocommerce-payments/pull/6)\n\nWooPayments-PR: https://redirect.github.com/Automattic/woocommerce-payments/pull/6\nWooPayments-Commit: full-id-6\nWooPayments-Tool: woopayments-port 2.0.0\n"
+        },
+        {
+            "stage": "Convert",
+            "status": "ok",
+            "headline": "nothing to port: this change does not touch any code that core carries",
+            "details": [
+                "Not ported, dependency manifests; decide whether core needs the same change: package.json"
+            ],
+            "files": [],
+            "new_names": [],
+            "unnamed": [],
+            "not_ported": {
+                "dependency manifests; decide whether core needs the same change": [
+                    "package.json"
+                ]
+            },
+            "for_a_person": [],
+            "broken": []
+        }
+    ]
+}
+[exit code 0]
+
+$ tools/woopayments-port/bin/woopayments-port port 7 --dry-run
+port #7  Use a third country
+1 Check    ok    extension id-7 (origin/develop of ../woocommerce-payments), onto core id-8 on branch work
+2 Convert  ok    2 files
+3 Apply    stop  dry run, nothing changed here: 1 of 2 files would collide with core's own changes
+4 Report
+   Collided: plugins/woocommerce/src/Internal/WooPayments/Account.php
+   The extension's change, converted: git show id-9
+[exit code 4]
+
+$ tools/woopayments-port/bin/woopayments-port port 7
+port #7  Use a third country
+1 Check    ok    extension id-7 (origin/develop of ../woocommerce-payments), onto core id-8 on branch work
+2 Convert  ok    2 files
+3 Apply    stop  1 of 2 files collide with core's own changes
+4 Report
+   Collided: plugins/woocommerce/src/Internal/WooPayments/Account.php
+   The extension's change, converted: git show id-9
+   Text for the pull request: /folder/core/.git/woopayments-port-7.md
+   Next: fix the files that collided, git add them, then: git cherry-pick --continue      To give up: git cherry-pick --abort
+[exit code 4]
+
+$ tools/woopayments-port/bin/woopayments-port port 3
+port 3
+1 Check    stop  A cherry-pick is under way in this checkout. Finish it, or give it up with: git cherry-pick --abort
+[exit code 3]
+
+$ tools/woopayments-port/bin/woopayments-port verify HEAD
+verify HEAD, port of #7  Use a third country
+1 Read     ok    core id-10 says it is the port of extension id-7
+2 Convert  ok    2 files
+3 Compare  read  2 files: 1 the extension's, 0 merged, 1 to read
+4 Report
+   Read: plugins/woocommerce/src/Internal/WooPayments/Account.php (a person or git decided)
+   Not checked: whether the change works in core, and anything about the tool in this checkout.
+[exit code 1]
+
+$ tools/woopayments-port/bin/woopayments-port verify HEAD --json
+{
+    "title": "verify HEAD, port of #7  Use a third country",
+    "exit_code": 1,
+    "stages": [
+        {
+            "stage": "Read",
+            "status": "ok",
+            "headline": "core id-10 says it is the port of extension id-7",
+            "details": [],
+            "core_commit": "full-id-10",
+            "extension_commit": "full-id-7",
+            "is_merged": true,
+            "pull_request": 7,
+            "ported_before": []
+        },
+        {
+            "stage": "Convert",
+            "status": "ok",
+            "headline": "2 files",
+            "details": [],
+            "files": [
+                {
+                    "change": "added",
+                    "core": "plugins/woocommerce/changelog/woopayments-7",
+                    "extension": null
+                },
+                {
+                    "change": "changed",
+                    "core": "plugins/woocommerce/src/Internal/WooPayments/Account.php",
+                    "extension": "includes/class-wc-payments-account.php"
+                }
+            ],
+            "new_names": [],
+            "unnamed": [],
+            "not_ported": [],
+            "for_a_person": [],
+            "broken": []
+        },
+        {
+            "stage": "Compare",
+            "status": "read",
+            "headline": "2 files: 1 the extension's, 0 merged, 1 to read",
+            "details": [],
+            "the_extensions": [
+                "plugins/woocommerce/changelog/woopayments-7"
+            ],
+            "merged": [],
+            "to_read": {
+                "plugins/woocommerce/src/Internal/WooPayments/Account.php": "a person or git decided"
+            },
+            "tables": []
+        },
+        {
+            "stage": "Report",
+            "status": "",
+            "headline": "",
+            "details": [
+                "Read: plugins/woocommerce/src/Internal/WooPayments/Account.php (a person or git decided)",
+                "Not checked: whether the change works in core, and anything about the tool in this checkout."
+            ],
+            "names": []
+        }
+    ]
+}
+[exit code 1]
+
+$ tools/woopayments-port/bin/woopayments-port port 3
+port 3
+1 Check    stop  This checkout is on trunk, and a port is a commit for a branch of its own. Make one: git switch -c woopayments-port/3
+[exit code 3]
+
+$ tools/woopayments-port/bin/woopayments-port verify HEAD
+verify HEAD
+1 Read     stop  id-2 is not a port: it has no line WooPayments-Commit, so read all of it like any other change.
+[exit code 3]
+
+$ tools/woopayments-port/bin/woopayments-port port 8
+port #8  Change (8)
+1 Check    ok    extension id-11 (origin/develop of ../woocommerce-payments), onto core id-10 on branch work
+2 Convert  ok    3 files
+3 Apply    ok    commit id-12 on branch work
+4 Report
+   The extension's change, converted: git show id-13
+   Not ported, repository plumbing that core does not carry: docs/1.md
+                                                             docs/2.md
+   The tool does not correct these places. Each is a path in a script or stylesheet that does not lead to the same file in core, a heredoc in PHP that holds the old name of a class, or an address in a PHP test that the rules do not convert. Correct them by hand:
+     client/a.scss line 1: a { background: url( '../assets/b.svg' ); }
+       leads to assets/b.svg in the extension
+   Text for the pull request: /folder/core/.git/woopayments-port-8.md
+   Next: tools/woopayments-port/bin/woopayments-port verify HEAD
+[exit code 0]
+
+$ tools/woopayments-port/bin/woopayments-port port 4 --force
+port #4  Add a service
+1 Check    ok    extension id-1 (origin/develop of ../woocommerce-payments), onto core id-12 on branch work
+2 Convert  ok    3 files, 1 new class name
+3 Apply    ok    commit id-14 on branch work
+4 Report
+   The extension's change, converted: git show id-15
+   New names: WC_Payments_Fee_Service -> Automattic\WooCommerce\Internal\WooPayments\FeeService (in the name table before this port, and nobody has approved it there)
+   Text for the pull request: /folder/core/.git/woopayments-port-4.md
+   Next: tools/woopayments-port/bin/woopayments-port verify HEAD
+[exit code 0]
+
+$ tools/woopayments-port/bin/woopayments-port verify HEAD
+verify HEAD, port of #4  Add a service
+1 Read     ok    core id-14 says it is the port of extension id-1
+2 Convert  ok    3 files, 1 new class name
+3 Compare  ok    3 files: 3 the extension's, 0 merged, 0 to read
+4 Report
+   Read why this change is ported again; it was in core already, as: full-id-4
+   Names: WC_Payments_Fee_Service -> Automattic\WooCommerce\Internal\WooPayments\FeeService
+   Not checked: whether the change works in core, and anything about the tool in this checkout.
+[exit code 1]
+
+$ tools/woopayments-port/bin/woopayments-port list
+Extension: origin/develop of ../woocommerce-payments, at id-11 of the-day. To see newer changes, run `git fetch origin` there.
+3 ported, 1 not ported, 1 only in code the built-in has removed, 1 without code for core, 1 ported more than once.
+  not ported  id-16 Use another country (#3)
+  removed     id-5 Change retired code (#5)
+  twice       id-1 in core as full-id-14, full-id-4
+[exit code 1]
+

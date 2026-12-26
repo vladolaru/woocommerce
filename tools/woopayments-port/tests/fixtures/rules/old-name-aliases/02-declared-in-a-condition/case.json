@@ -1,0 +1,4 @@
+{
+	"path": "includes/class-wc-payments-account.php",
+	"shows": "When the class itself is only declared under a condition, the line checks that it was. An interface has its own check."
+}

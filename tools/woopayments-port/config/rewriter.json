@@ -1,0 +1,50 @@
+{
+	"namespace": "Automattic\\WooCommerce\\Internal\\WooPayments",
+	"class_folder": "plugins/woocommerce/src/Internal/WooPayments",
+	"test_namespace": "Automattic\\WooCommerce\\Tests\\Internal\\WooPayments",
+	"test_folder": "plugins/woocommerce/tests/php/src/Internal/WooPayments",
+	"core_test_classes": {
+		"WP_UnitTestCase": "WC_Unit_Test_Case"
+	},
+	"core_test_properties": [
+		"http_requests",
+		"http_responder",
+		"did_init",
+		"host",
+		"use_caching",
+		"cache_request_fields",
+		"cache_dir",
+		"cache_group",
+		"cache",
+		"cache_changed",
+		"skip_cache_next"
+	],
+	"old_namespaces": [
+		"WCPay",
+		"WooCommerce\\Payments"
+	],
+	"main_file": "woocommerce-payments.php",
+	"core_templates": "plugins/woocommerce/templates/",
+	"core_version_file": "plugins/woocommerce/includes/class-woocommerce.php",
+	"autoloader": "/vendor/autoload_packages.php",
+	"root_path_constants": [
+		"WCPAY_ABSPATH",
+		"WCPAY_PLUGIN_DIR"
+	],
+	"asset_class": "WCPay\\Internal\\PluginManagement\\AssetLocator",
+	"asset_folders": [
+		"dist/",
+		"assets/",
+		"includes/subscriptions/assets/"
+	],
+	"asset_arguments": {
+		"get_url": "1",
+		"get_path": "1",
+		"get_asset_url": "1",
+		"get_asset_path": "1",
+		"get_file_version": "1",
+		"register_script_with_dependencies": "2"
+	},
+	"old_names_class": "Legacy\\OldNames",
+	"old_names_runtime_constant": "WCPAY_BUILTIN_RUNTIME"
+}

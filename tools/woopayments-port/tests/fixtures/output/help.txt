@@ -1,0 +1,226 @@
+$ tools/woopayments-port/bin/woopayments-port
+Moves changes of the WooPayments extension into WooCommerce core. It never pushes and never opens a pull request.
+
+  doctor         Checks that everything the tool needs is here, and says what to do about each problem.
+  port           Ports one extension pull request, merged or not, onto the current branch, as one commit made by git cherry-pick.
+  list           Lists the extension commits since the import that are not in core yet, and any that are there twice.
+  verify         Says which files of a ported core commit are exactly the extension's, which ones git merged, and which ones a person must read.
+  explain        Shows every change the rules make to one file: the line, the rule, the text before and after.
+  rewrite        Rewrites the whole extension at one or more commits, or at the newest one, and prints the resulting git tree of each. It also lists what will not work in core: broken paths outside PHP, old class names in heredocs, and addresses in tests that no rule converts.
+  import         Makes the first import, with the extension's history, on a new branch that is not connected to core yet.
+  pull-requests  Adds the extension's newest pull request numbers to data/pull-numbers.json, read from GitHub.
+
+tools/woopayments-port/bin/woopayments-port <command> --help shows a command's options. README.md says how to use them.
+[exit code 0]
+
+$ tools/woopayments-port/bin/woopayments-port something
+There is no command something.
+
+Moves changes of the WooPayments extension into WooCommerce core. It never pushes and never opens a pull request.
+
+  doctor         Checks that everything the tool needs is here, and says what to do about each problem.
+  port           Ports one extension pull request, merged or not, onto the current branch, as one commit made by git cherry-pick.
+  list           Lists the extension commits since the import that are not in core yet, and any that are there twice.
+  verify         Says which files of a ported core commit are exactly the extension's, which ones git merged, and which ones a person must read.
+  explain        Shows every change the rules make to one file: the line, the rule, the text before and after.
+  rewrite        Rewrites the whole extension at one or more commits, or at the newest one, and prints the resulting git tree of each. It also lists what will not work in core: broken paths outside PHP, old class names in heredocs, and addresses in tests that no rule converts.
+  import         Makes the first import, with the extension's history, on a new branch that is not connected to core yet.
+  pull-requests  Adds the extension's newest pull request numbers to data/pull-numbers.json, read from GitHub.
+
+tools/woopayments-port/bin/woopayments-port <command> --help shows a command's options. README.md says how to use them.
+[exit code 2]
+
+$ tools/woopayments-port/bin/woopayments-port doctor --help
+Checks that everything the tool needs is here, and says what to do about each problem.
+
+Usage: tools/woopayments-port/bin/woopayments-port doctor
+
+  --extension <value>    Folder of your clone of the extension. Default: WOOPAYMENTS_PORT_EXTENSION, or ../woocommerce-payments.
+  --json                 Print the result as JSON.
+  --help                 Show this help.
+[exit code 0]
+
+$ tools/woopayments-port/bin/woopayments-port port --help
+Ports one extension pull request, merged or not, onto the current branch, as one commit made by git cherry-pick.
+
+Usage: tools/woopayments-port/bin/woopayments-port port <pull request number, commit or branch> [options]
+
+  --dry-run              Convert the change and ask git whether it would apply, but change nothing here.
+  --force                Port a change again that is already in this core history.
+  --extension <value>    Folder of your clone of the extension. Default: WOOPAYMENTS_PORT_EXTENSION, or ../woocommerce-payments.
+  --json                 Print the result as JSON.
+  --help                 Show this help.
+[exit code 0]
+
+$ tools/woopayments-port/bin/woopayments-port list --help
+Lists the extension commits since the import that are not in core yet, and any that are there twice.
+
+Usage: tools/woopayments-port/bin/woopayments-port list [options]
+
+  --extension <value>    Folder of your clone of the extension. Default: WOOPAYMENTS_PORT_EXTENSION, or ../woocommerce-payments.
+  --json                 Print the result as JSON.
+  --help                 Show this help.
+[exit code 0]
+
+$ tools/woopayments-port/bin/woopayments-port verify --help
+Says which files of a ported core commit are exactly the extension's, which ones git merged, and which ones a person must read.
+
+Usage: tools/woopayments-port/bin/woopayments-port verify <core commit> [options]
+
+  --extension <value>    Folder of your clone of the extension. Default: WOOPAYMENTS_PORT_EXTENSION, or ../woocommerce-payments.
+  --json                 Print the result as JSON.
+  --help                 Show this help.
+[exit code 0]
+
+$ tools/woopayments-port/bin/woopayments-port explain --help
+Shows every change the rules make to one file: the line, the rule, the text before and after.
+
+Usage: tools/woopayments-port/bin/woopayments-port explain <extension path or core path> [<extension commit>] [options]
+
+  --extension <value>    Folder of your clone of the extension. Default: WOOPAYMENTS_PORT_EXTENSION, or ../woocommerce-payments.
+  --json                 Print the result as JSON.
+  --help                 Show this help.
+[exit code 0]
+
+$ tools/woopayments-port/bin/woopayments-port rewrite --help
+Rewrites the whole extension at one or more commits, or at the newest one, and prints the resulting git tree of each. It also lists what will not work in core: broken paths outside PHP, old class names in heredocs, and addresses in tests that no rule converts.
+
+Usage: tools/woopayments-port/bin/woopayments-port rewrite [<extension commit>...] [options]
+
+  --export <value>       Also write the files to this new folder, to look at them (one commit only).
+  --extension <value>    Folder of your clone of the extension. Default: WOOPAYMENTS_PORT_EXTENSION, or ../woocommerce-payments.
+  --json                 Print the result as JSON.
+  --help                 Show this help.
+[exit code 0]
+
+$ tools/woopayments-port/bin/woopayments-port import --help
+Makes the first import, with the extension's history, on a new branch that is not connected to core yet.
+
+Usage: tools/woopayments-port/bin/woopayments-port import [options]
+
+  --dry-run              Make the import outside the checkout, show it and list what stops the real one, but add no branch.
+  --practice             Make the branch although something stops the real import. Its last commit says that it is for practice, so it has another id. With --dry-run: show that import.
+  --branch <value>       Name of the new branch. Default: woopayments-import.
+  --markdown             Print the text for the pull request description.
+  --only-convert         For the tool itself: convert the extension commits given, and keep the results for the import.
+  --extension <value>    Folder of your clone of the extension. Default: WOOPAYMENTS_PORT_EXTENSION, or ../woocommerce-payments.
+  --json                 Print the result as JSON.
+  --help                 Show this help.
+[exit code 0]
+
+$ tools/woopayments-port/bin/woopayments-port pull-requests --help
+Adds the extension's newest pull request numbers to data/pull-numbers.json, read from GitHub.
+
+Usage: tools/woopayments-port/bin/woopayments-port pull-requests [options]
+
+  --dry-run              Read from GitHub and say what would be added, but write nothing.
+  --extension <value>    Folder of your clone of the extension. Default: WOOPAYMENTS_PORT_EXTENSION, or ../woocommerce-payments.
+  --json                 Print the result as JSON.
+  --help                 Show this help.
+[exit code 0]
+
+$ tools/woopayments-port/bin/woopayments-port port 3 --something
+There is no option --something.
+
+Ports one extension pull request, merged or not, onto the current branch, as one commit made by git cherry-pick.
+
+Usage: tools/woopayments-port/bin/woopayments-port port <pull request number, commit or branch> [options]
+
+  --dry-run              Convert the change and ask git whether it would apply, but change nothing here.
+  --force                Port a change again that is already in this core history.
+  --extension <value>    Folder of your clone of the extension. Default: WOOPAYMENTS_PORT_EXTENSION, or ../woocommerce-payments.
+  --json                 Print the result as JSON.
+  --help                 Show this help.
+[exit code 2]
+
+$ tools/woopayments-port/bin/woopayments-port port 3 --extension
+--extension needs a value.
+
+Ports one extension pull request, merged or not, onto the current branch, as one commit made by git cherry-pick.
+
+Usage: tools/woopayments-port/bin/woopayments-port port <pull request number, commit or branch> [options]
+
+  --dry-run              Convert the change and ask git whether it would apply, but change nothing here.
+  --force                Port a change again that is already in this core history.
+  --extension <value>    Folder of your clone of the extension. Default: WOOPAYMENTS_PORT_EXTENSION, or ../woocommerce-payments.
+  --json                 Print the result as JSON.
+  --help                 Show this help.
+[exit code 2]
+
+$ tools/woopayments-port/bin/woopayments-port port 3 4
+Give exactly one pull request number, commit or branch.
+
+Ports one extension pull request, merged or not, onto the current branch, as one commit made by git cherry-pick.
+
+Usage: tools/woopayments-port/bin/woopayments-port port <pull request number, commit or branch> [options]
+
+  --dry-run              Convert the change and ask git whether it would apply, but change nothing here.
+  --force                Port a change again that is already in this core history.
+  --extension <value>    Folder of your clone of the extension. Default: WOOPAYMENTS_PORT_EXTENSION, or ../woocommerce-payments.
+  --json                 Print the result as JSON.
+  --help                 Show this help.
+[exit code 2]
+
+$ tools/woopayments-port/bin/woopayments-port port 3 --dry-run=yes
+There is no option --dry-run=yes.
+
+Ports one extension pull request, merged or not, onto the current branch, as one commit made by git cherry-pick.
+
+Usage: tools/woopayments-port/bin/woopayments-port port <pull request number, commit or branch> [options]
+
+  --dry-run              Convert the change and ask git whether it would apply, but change nothing here.
+  --force                Port a change again that is already in this core history.
+  --extension <value>    Folder of your clone of the extension. Default: WOOPAYMENTS_PORT_EXTENSION, or ../woocommerce-payments.
+  --json                 Print the result as JSON.
+  --help                 Show this help.
+[exit code 2]
+
+$ tools/woopayments-port/bin/woopayments-port verify
+Give exactly one core commit.
+
+Says which files of a ported core commit are exactly the extension's, which ones git merged, and which ones a person must read.
+
+Usage: tools/woopayments-port/bin/woopayments-port verify <core commit> [options]
+
+  --extension <value>    Folder of your clone of the extension. Default: WOOPAYMENTS_PORT_EXTENSION, or ../woocommerce-payments.
+  --json                 Print the result as JSON.
+  --help                 Show this help.
+[exit code 2]
+
+$ tools/woopayments-port/bin/woopayments-port explain
+Give one path, and the extension commit if it is not the newest.
+
+Shows every change the rules make to one file: the line, the rule, the text before and after.
+
+Usage: tools/woopayments-port/bin/woopayments-port explain <extension path or core path> [<extension commit>] [options]
+
+  --extension <value>    Folder of your clone of the extension. Default: WOOPAYMENTS_PORT_EXTENSION, or ../woocommerce-payments.
+  --json                 Print the result as JSON.
+  --help                 Show this help.
+[exit code 2]
+
+$ tools/woopayments-port/bin/woopayments-port explain a b c
+Give one path, and the extension commit if it is not the newest.
+
+Shows every change the rules make to one file: the line, the rule, the text before and after.
+
+Usage: tools/woopayments-port/bin/woopayments-port explain <extension path or core path> [<extension commit>] [options]
+
+  --extension <value>    Folder of your clone of the extension. Default: WOOPAYMENTS_PORT_EXTENSION, or ../woocommerce-payments.
+  --json                 Print the result as JSON.
+  --help                 Show this help.
+[exit code 2]
+
+$ tools/woopayments-port/bin/woopayments-port rewrite a b --export c
+Give only one extension commit with --export.
+
+Rewrites the whole extension at one or more commits, or at the newest one, and prints the resulting git tree of each. It also lists what will not work in core: broken paths outside PHP, old class names in heredocs, and addresses in tests that no rule converts.
+
+Usage: tools/woopayments-port/bin/woopayments-port rewrite [<extension commit>...] [options]
+
+  --export <value>       Also write the files to this new folder, to look at them (one commit only).
+  --extension <value>    Folder of your clone of the extension. Default: WOOPAYMENTS_PORT_EXTENSION, or ../woocommerce-payments.
+  --json                 Print the result as JSON.
+  --help                 Show this help.
+[exit code 2]
+

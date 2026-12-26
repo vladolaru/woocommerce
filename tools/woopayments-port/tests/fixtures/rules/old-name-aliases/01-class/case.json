@@ -1,0 +1,4 @@
+{
+	"path": "includes/class-wc-payments-account.php",
+	"shows": "The line does nothing unless the constant is defined, or when the old name exists already."
+}
