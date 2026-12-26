@@ -7,6 +7,7 @@
 
 namespace Automattic\WooCommerce\Tests\Internal\WooPayments;
 
+use Automattic\WooCommerce\Admin\Notes\Note;
 use Automattic\WooCommerce\Admin\Notes\Notes;
 use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\GetAccount;
 use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\GetAccountLoginData;
@@ -3930,6 +3931,36 @@ class AccountTest extends WooPaymentsUnitTestCase {
 		$this->wcpay_account->handle_loan_approved_inbox_note( $account );
 		$note_id = NoteLoanApproved::NOTE_NAME;
 		$this->assertSame( [], ( WC_Data_Store::load( 'admin-note' ) )->get_notes_with_name( $note_id ) );
+	}
+
+	public function test_inbox_notes_wait_for_init_when_account_refreshes_early() {
+		$account = [
+			'is_live'                   => true,
+			'instant_deposits_eligible' => true,
+			'capital'                   => [ 'has_active_loan' => false ],
+		];
+		require_once WCPAY_ABSPATH . '../src/Internal/WooPayments/Notes/NoteInstantDepositsEligible.php';
+		require_once WCPAY_ABSPATH . '../src/Internal/WooPayments/Notes/NoteLoanApproved.php';
+		$note_store = WC_Data_Store::load( 'admin-note' );
+		$loan_note  = new Note();
+		$loan_note->set_name( NoteLoanApproved::NOTE_NAME );
+		$loan_note->set_title( 'Outdated loan note' );
+		$loan_note->set_content( 'Outdated loan note' );
+		$loan_note->save();
+
+		// The base test case restores both after the test.
+		unset( $GLOBALS['wp_actions']['init'], $GLOBALS['wp_filter']['init'] );
+
+		$this->wcpay_account->handle_instant_deposits_inbox_note( $account );
+		$this->wcpay_account->handle_loan_approved_inbox_note( $account );
+
+		$this->assertCount( 0, $note_store->get_notes_with_name( NoteInstantDepositsEligible::NOTE_NAME ) );
+		$this->assertCount( 1, $note_store->get_notes_with_name( NoteLoanApproved::NOTE_NAME ) );
+
+		do_action( 'init' ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment -- Fires the core action.
+
+		$this->assertCount( 1, $note_store->get_notes_with_name( NoteInstantDepositsEligible::NOTE_NAME ) );
+		$this->assertCount( 0, $note_store->get_notes_with_name( NoteLoanApproved::NOTE_NAME ) );
 	}
 
 	public function get_cached_account_loan_data() {
