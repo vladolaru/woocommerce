@@ -60,6 +60,8 @@ const OrderItemsThresholdCustomForm: React.FC<
 		setIsDirty( true );
 	};
 
+	const rangeNoticeId = 'fraud-protection-order-items-range-notice';
+
 	return (
 		<div className="fraud-protection-rule-toggle-children-container">
 			<strong>{ __( 'Limits', 'woocommerce' ) }</strong>
@@ -76,6 +78,11 @@ const OrderItemsThresholdCustomForm: React.FC<
 							/^[+-.,e]$/m.test( e.key ) && e.preventDefault()
 						}
 						help={ __( 'Leave blank for no limit', 'woocommerce' ) }
+						{ ...( isItemRangeEmpty
+							? {
+									'aria-describedby': `fraud-protection-order-items-minimum__help ${ rangeNoticeId }`,
+								}
+							: {} ) }
 						min="1"
 						step="1"
 						__nextHasNoMarginBottom
@@ -94,6 +101,11 @@ const OrderItemsThresholdCustomForm: React.FC<
 							/^[+-.,e]$/m.test( e.key ) && e.preventDefault()
 						}
 						help={ __( 'Leave blank for no limit', 'woocommerce' ) }
+						{ ...( isItemRangeEmpty
+							? {
+									'aria-describedby': `fraud-protection-order-items-maximum__help ${ rangeNoticeId }`,
+								}
+							: {} ) }
 						min="1"
 						step="1"
 						__nextHasNoMarginBottom
@@ -102,7 +114,10 @@ const OrderItemsThresholdCustomForm: React.FC<
 				</div>
 			</div>
 			{ isItemRangeEmpty && (
-				<div className="fraud-protection-rule-toggle-children-notice">
+				<div
+					id={ rangeNoticeId }
+					className="fraud-protection-rule-toggle-children-notice"
+				>
 					<FraudProtectionRuleCardNotice type="warning">
 						{ __(
 							'An item range must be set for this filter to take effect.',
