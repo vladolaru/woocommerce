@@ -17,7 +17,7 @@ final class Rewritten {
 	 * @param array<string, list<Edit>>                                       $edits        The changes, keyed by extension path.
 	 * @param list<string>                                                    $classes      The old names of its classes.
 	 * @param array<string, array{name: string, file: string, how: string}>   $proposed     Name table rows for the classes that had none, keyed by old name.
-	 * @param list<array{file: string, line: int, code: string, why: string}> $broken       Places that a person must correct: paths in scripts and stylesheets, class names in heredocs, and addresses in tests.
+	 * @param list<array{file: string, line: int, code: string, why: string}> $broken       Places that a person must correct: paths in scripts and stylesheets, class names in heredocs and unknown doc tags, and addresses in tests.
 	 */
 	public function __construct(
 		public readonly array $paths,

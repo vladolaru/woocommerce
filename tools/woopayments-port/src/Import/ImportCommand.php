@@ -10,6 +10,7 @@ use Automattic\WooCommerce\WooPaymentsPort\Cli\Result;
 use Automattic\WooCommerce\WooPaymentsPort\ExitCode;
 use Automattic\WooCommerce\WooPaymentsPort\Git\Git;
 use Automattic\WooCommerce\WooPaymentsPort\Requirements;
+use Automattic\WooCommerce\WooPaymentsPort\Rewrite\NamesInDocTags;
 use Automattic\WooCommerce\WooPaymentsPort\Rewrite\OtherFiles;
 use Automattic\WooCommerce\WooPaymentsPort\Rewrite\Rules\TextDomains;
 use Automattic\WooCommerce\WooPaymentsPort\Stages\Convert;
@@ -41,7 +42,13 @@ final class ImportCommand implements Command {
 		'**PHPUnit:** keep the carried PHP tests, `plugins/woocommerce/tests/php/src/Internal/WooPayments`, out of core\'s suites in `phpunit.xml` until they have a start-up of their own, or bring that start-up in the same pull request: otherwise the first of them that reads `WCPAY_ABSPATH` ends the process, and core\'s own PHPUnit jobs fail for every later pull request.',
 		'**PHPStan, PHPCS and ESLint:** decide how each one treats the carried folders, because all three fail on them; PHPStan then fails for every later pull request that changes PHP, and whoever edits a carried PHP file gets its old errors.',
 		'**`.gitignore`:** make an exception for `plugins/woocommerce/src/Internal/WooPayments/Vendor/`, because on a Mac core\'s rule `vendor/` hides new files there.',
+		'**New functions:** decide whether `plugins/woocommerce/bin/check-new-functions.php` skips `plugins/woocommerce/includes/woopayments/`, because core allows no new global functions and this check finds the carried ones.',
+		'**Email templates:** decide how PHPCS treats the carried templates with `ipp-receipt` in their names, because they lie among core\'s own in `plugins/woocommerce/templates/emails/` and it finds errors in them.',
+		'**Markdown:** decide whether Markdown lint skips the carried folders, because it finds mistakes in most of their Markdown files.',
 	);
+
+	/** What is known about the second item. A fact and no advice. The README has it too. */
+	public const MEASURED = 'Measured in a rehearsal: the carried PHP code passes its own rules inside core (the extension\'s PHPCS ruleset, adapted for the conversion, finds nothing, and PHPStan at the extension\'s level finds nothing beyond a baseline of its own), so leaving it out of core\'s rules need not mean leaving it unchecked.';
 
 	/** {@inheritdoc} */
 	public function run( Input $input, Toolkit $tool ): Result {
@@ -103,6 +110,7 @@ final class ImportCommand implements Command {
 			'removed'             => $plan->removed,
 			'broken'              => $plan->broken,
 			'slugs'               => $slugs,
+			'old_names_in_tags'   => self::old_names_in_doc_tags( $plan ),
 			'besides'             => self::BESIDES,
 		);
 		return new Result( $is_dry_run && '' !== $problems ? ExitCode::FINDINGS : ExitCode::OK, $text, $facts, $this->markdown( $plan, $tool, count( $files ), $problems, $is_practice ) );
@@ -137,14 +145,24 @@ final class ImportCommand implements Command {
 			. "  rules     $plan->rules applies the rules and moves no file\n"
 			. "  commits   $plan->later rewritten commits after that\n"
 			. "  removals  $plan->result removes " . count( $plan->removed ) . " files that core does not carry\n"
+			. '  doc tags  ' . self::old_names_in_doc_tags( $plan ) . " lines have a doc tag that no rule reads, with an old class name\n"
 			. ( $plan->broken ? "\n" . ConvertResult::BROKEN . "\n" . OtherFiles::text( $plan->broken ) : '' );
 	}
 
 	/**
-	 * What the pull request needs besides, as list items.
+	 * How many lines have an old class name in a doc tag that no rule reads. The list of places for a person names them.
+	 *
+	 * @param ImportPlan $plan The import.
+	 */
+	private static function old_names_in_doc_tags( ImportPlan $plan ): int {
+		return count( array_filter( $plan->broken, static fn( array $place ): bool => str_starts_with( $place['why'], NamesInDocTags::WHY ) ) );
+	}
+
+	/**
+	 * What the pull request needs besides, as list items, and what is known about it.
 	 */
 	private static function besides(): string {
-		return implode( '', array_map( static fn( string $item ): string => "- $item\n", self::BESIDES ) );
+		return implode( '', array_map( static fn( string $item ): string => "- $item\n", self::BESIDES ) ) . "\n" . self::MEASURED . "\n";
 	}
 
 	/**

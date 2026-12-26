@@ -56,7 +56,9 @@ final class ImportTest extends ScenarioTestCase {
 		$this->tool( ExitCode::OK, 'import' );
 		$merge = array( 'merge', '-q', '--no-ff', '--allow-unrelated-histories', '-m', 'Import WooPayments' );
 		$this->on->git( ...array( ...$merge, 'woopayments-import' ) );
-		$this->assertStringContainsString( "Identical to the tool's output", $this->tool( ExitCode::OK, 'verify', 'HEAD' ) );
+		$output = $this->tool( ExitCode::OK, 'verify', 'HEAD' );
+		$this->assertStringStartsWith( 'This check makes the whole import again. The first one after an update of the tool converts everything again, which takes about 20 minutes.', $output );
+		$this->assertStringContainsString( "Identical to the tool's output", $output );
 		$this->assertSame( $clone, Folders::read( $this->on->clone ) );
 
 		// A line that the merge itself changes, in a file of the import and in a file of core.
@@ -887,9 +889,10 @@ final class ImportTest extends ScenarioTestCase {
 			$this->on->extension,
 			'Break a path',
 			array(
-				'client/a.scss' => "a { background: url( '../assets/b.svg' ); }\n",
-				'client/b.js'   => "one( 'woocommerce-payments' );\ntwo( \"woocommerce-payments\" );\nthree( 'woocommerce-payments/a' );\n",
-				'assets/b.svg'  => '<svg/>',
+				'client/a.scss'  => "a { background: url( '../assets/b.svg' ); }\n",
+				'client/b.js'    => "one( 'woocommerce-payments' );\ntwo( \"woocommerce-payments\" );\nthree( 'woocommerce-payments/a' );\n",
+				'assets/b.svg'   => '<svg/>',
+				'includes/c.php' => "<?php\n/**\n * @new-tag WC_Payments_Account\n */\n",
 			)
 		);
 		$tip = $this->on->git_in( $this->on->extension, 'rev-parse', 'HEAD' );
@@ -903,7 +906,8 @@ final class ImportTest extends ScenarioTestCase {
 		$this->assertSame( array( $this->on->commits['base'], $tip, 'mine', '' ), array( $facts['base'], $facts['tip'], $facts['branch'], $facts['problems'] ) );
 		$this->assertSame( array( $parent( 'mine' ), $parent( 'mine~1' ), $parent( 'mine~7' ), $parent( 'mine~8' ), $parent( 'mine^{tree}' ) ), array( $facts['last_commit'], $facts['line'], $facts['rules'], $facts['history'], $facts['tree'] ) );
 		$this->assertSame( explode( "\n", $this->on->git( 'ls-tree', '-r', '--name-only', 'mine' ) ), $facts['files_added_to_core'] );
-		$this->assertSame( array( 'leads to assets/b.svg in the extension' ), array_column( (array) $facts['broken'], 'why' ) );
+		$this->assertSame( array( 'leads to assets/b.svg in the extension', 'no rule reads this doc tag, and it holds old class names: WC_Payments_Account' ), array_column( (array) $facts['broken'], 'why' ) );
+		$this->assertSame( 1, $facts['old_names_in_tags'] );
 		$this->assertSame( 2, ( (array) $facts['slugs'] )['plugins/woocommerce/client/woopayments/client/b.js'] ?? 0 );
 		$this->assertStringStartsWith( 'woopayments-port ', is_string( $facts['tool'] ) ? $facts['tool'] : '' );
 		$output = $this->tool( ExitCode::OK, 'import' );
@@ -915,6 +919,8 @@ final class ImportTest extends ScenarioTestCase {
 				"  rules     {$parent( 'mine~7' )} applies",
 				"  commits   6 rewritten commits after that\n",
 				"  removals  {$parent( 'mine' )} removes 1 files",
+				"\n  doc tags  1 lines have a doc tag that no rule reads, with an old class name\n",
+				"  includes/c.php line 3: * @new-tag WC_Payments_Account\n",
 				"\n    leads to assets/b.svg in the extension",
 				'Lines that still say `woocommerce-payments`, ' . array_sum( array_filter( (array) $facts['slugs'], 'is_int' ) ) . ' in ' . count( (array) $facts['slugs'] ) . ' files.',
 				"\n  plugins/woocommerce/client/woopayments/client/b.js: 2\n",
@@ -976,6 +982,7 @@ final class ImportTest extends ScenarioTestCase {
 		foreach ( ImportCommand::BESIDES as $item ) {
 			foreach ( array( $text, $this->tool( ExitCode::OK, 'import', '--dry-run' ), $readme ) as $place ) {
 				$this->assertStringContainsString( "\n- $item\n", $place );
+				$this->assertStringContainsString( "\n\n" . ImportCommand::MEASURED . "\n", $place );
 			}
 		}
 		$list = 'tools/woopayments-port/config/exceptions.json';

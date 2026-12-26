@@ -85,7 +85,7 @@ final class Rewriter {
 				$found      = Edit::in_order( Edit::without_deleted( array_merge( ...array_map( static fn( Rules\Rule $rule ): array => $rule->edits( $source, $file_names, $context ), $rules ) ) ) );
 				if ( ! $this->layout->is_removed( $path ) ) {
 					$missing->note( $source, $file_names );
-					array_push( $left, ...NamesInHeredocs::in( $source, $names ), ...Rules\TestAddresses::left( $source, $context ) );
+					array_push( $left, ...NamesInHeredocs::in( $source, $names ), ...NamesInDocTags::in( $source, $names ), ...Rules\TestAddresses::left( $source, $context ) );
 				}
 			}
 			if ( isset( $tree->other_code[ $path ] ) && 1 === preg_match( ScriptFile::PATHS, $path ) ) {

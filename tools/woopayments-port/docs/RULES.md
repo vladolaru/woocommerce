@@ -317,7 +317,7 @@ Also covered:
 
 ## `doc-comment-names`
 
-Writes the new name in the types of tags such as `@param` and `@return`, and in tags that point to a class, such as `@see`, so static analysis and editors keep working. Free text is left alone.
+Writes the new name in the types of tags such as `@param`, `@return` and `@template`, and in tags that point to a class, such as `@see`, so static analysis and editors keep working. Free text is left alone. A tag that the rule does not know, with an old class name behind it, is listed for a person.
 
 Types and links change. The sentence is free text and stays.
 
@@ -356,6 +356,8 @@ class WC_Payments {
 Also covered:
 
 - [`02-other-tags`](../tests/fixtures/rules/doc-comment-names/02-other-tags): Types in `@method`, `@property` and `@template` change too. The name of a template stays, also when a class has the same name.
+- [`03-templates`](../tests/fixtures/rules/doc-comment-names/03-templates): What a template must be, and what it is by default. The text behind that stays.
+- [`04-class-and-hooked`](../tests/fixtures/rules/doc-comment-names/04-class-and-hooked): The class that a comment is about, and the methods that a hook calls. WooCommerce's own stay.
 
 ## `names-in-strings`
 

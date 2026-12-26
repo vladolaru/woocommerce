@@ -17,7 +17,7 @@ final class DocCommentNames implements Rule {
 
 	/** {@inheritdoc} */
 	public static function purpose(): string {
-		return 'Writes the new name in the types of tags such as `@param` and `@return`, and in tags that point to a class, such as `@see`, so static analysis and editors keep working. Free text is left alone.';
+		return 'Writes the new name in the types of tags such as `@param`, `@return` and `@template`, and in tags that point to a class, such as `@see`, so static analysis and editors keep working. Free text is left alone. A tag that the rule does not know, with an old class name behind it, is listed for a person.';
 	}
 
 	/** {@inheritdoc} */

@@ -6,7 +6,7 @@
 	"import_tip": "88a3ad0278051f36201ac57210bf264927ba50b0",
 	"known_result": {
 		"commit": "85da8d411fec6de155043890bb5ea6bed3945e1c",
-		"tree": "0ce1dd594fa1a915dbdac8865045ed409d0556d7"
+		"tree": "b95fd78726308780f96b3166b0e35053755a5436"
 	},
 	"prerequisites": [
 		"prerequisites/container-class-names.patch"

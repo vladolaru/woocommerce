@@ -17,6 +17,9 @@ use Automattic\WooCommerce\WooPaymentsPort\Toolkit;
  */
 final class ImportVerifier {
 
+	/** Said before the check of the merge starts, because it can take long. */
+	private const BEFORE = "This check makes the whole import again. The first one after an update of the tool converts everything again, which takes about 20 minutes. After that it takes seconds.\n";
+
 	private const FOR_PRACTICE = 'This import is for practice. It must not get into core.';
 
 	/**
@@ -97,6 +100,7 @@ final class ImportVerifier {
 	 * @return array{string, string, list<string>, list<string>, list<string>} The tree, what was checked, what is wrong, what a person must do, and the files with a conflict.
 	 */
 	private function merge( Workshop $workshop, array $parents ): array {
+		fwrite( STDERR, self::BEFORE );
 		$is_practice = $this->is_practice( $parents[1] );
 		$names       = $this->tool->names_at( $parents[0] );
 		$plan        = ( new ImportPlanner( $this->tool, $names, $is_practice ) )->plan();

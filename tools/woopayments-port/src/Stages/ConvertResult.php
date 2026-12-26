@@ -11,7 +11,7 @@ use Automattic\WooCommerce\WooPaymentsPort\Rewrite\OtherFiles;
 final class ConvertResult extends StageResult {
 
 	/** What to say above the list of places that a person must correct. */
-	public const BROKEN = 'The tool does not correct these places. Each is a path in a script or stylesheet that does not lead to the same file in core, a heredoc in PHP that holds the old name of a class, or an address in a PHP test that the rules do not convert. Correct them by hand:';
+	public const BROKEN = 'The tool does not correct these places. Each is a path in a script or stylesheet that does not lead to the same file in core, a heredoc or an unknown doc tag in PHP that holds the old name of a class, or an address in a PHP test that the rules do not convert. Correct them by hand:';
 
 	/**
 	 * Holds the result.

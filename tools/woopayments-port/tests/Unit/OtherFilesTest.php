@@ -8,8 +8,8 @@ use Automattic\WooCommerce\WooPaymentsPort\Tests\Support\TinyExtension;
 use PHPUnit\Framework\TestCase;
 
 /**
- * What people repair in core, because the rules only list it: broken references outside PHP, old class names in heredocs, and
- * addresses in tests.
+ * What people repair in core, because the rules only list it: broken references outside PHP, old class names in heredocs and
+ * in unknown doc tags, and addresses in tests.
  */
 final class OtherFilesTest extends TestCase {
 
@@ -60,6 +60,40 @@ final class OtherFilesTest extends TestCase {
 			array_map( array_values( ... ), $result->broken )
 		);
 		$this->assertArrayHasKey( 'plugins/woocommerce/tests/php/src/Internal/WooPayments/test-new.php', $result->kept );
+	}
+
+	/**
+	 * An old class name behind a doc tag that no rule reads is on the list, once for each line. Free text is not on it, nor is
+	 * a tag that holds free text, a tag that a rule reads, another plugin's class, and a short name that stays right.
+	 */
+	public function test_old_class_names_in_unknown_doc_tags(): void {
+		$tags   = array(
+			'@new-tag \\WC_Payments_Account<\\WCPay\\Logger>',
+			'@phpstan-new-tag Name of WC_Payments_Account, and WC_Payments_Account again',
+			'@new-tag WCPay\\Logger',
+			'@new-tag Other',
+			'@new-tag Logger, WC_Order, $WC_Payments_Account, wc_payments_account',
+			'@param WC_Payments_Account $a WC_Payments_Account.',
+			'@todo WC_Payments_Account',
+			'@deprecated Use WC_Payments_Account.',
+			'WC_Payments_Account',
+		);
+		$result = TinyExtension::rewrite(
+			array(
+				'includes/class-wc-payments-account.php' => "<?php\nclass WC_Payments_Account {}\n",
+				'includes/class-logger.php'              => "<?php\nnamespace WCPay;\nuse WC_Payments_Account as Other;\n/**\n * " . implode( "\n * ", $tags ) . "\n */\nclass Logger {}\n",
+			)
+		);
+		$why    = 'no rule reads this doc tag, and it holds old class names: ';
+		$this->assertSame(
+			array(
+				array( 'includes/class-logger.php', 5, "* $tags[0]", $why . '\WC_Payments_Account, \WCPay\Logger' ),
+				array( 'includes/class-logger.php', 6, "* $tags[1]", $why . 'WC_Payments_Account' ),
+				array( 'includes/class-logger.php', 7, "* $tags[2]", $why . 'WCPay\Logger' ),
+				array( 'includes/class-logger.php', 8, "* $tags[3]", $why . 'Other' ),
+			),
+			array_map( array_values( ... ), $result->broken )
+		);
 	}
 
 	/**
