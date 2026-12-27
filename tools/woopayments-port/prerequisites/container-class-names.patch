@@ -2,7 +2,7 @@ The extension's container must find a service under every name of its class. `im
 Only the three files that run in a store: tests, README and changelog can change without breaking the built-in.
 
 diff --git a/src/Container.php b/src/Container.php
-index 461ed4147..6a2cef1f4 100644
+index 461ed4147..f560f900a 100644
 --- a/src/Container.php
 +++ b/src/Container.php
 @@ -7,6 +7,7 @@
@@ -22,7 +22,7 @@ index 461ed4147..6a2cef1f4 100644
  		} catch ( \Throwable $e ) {
  			throw new ContainerException( $e->getMessage(), $e->getCode(), $e ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
  		}
-@@ -113,7 +114,25 @@ class Container implements ContainerInterface {
+@@ -113,7 +114,24 @@ class Container implements ContainerInterface {
  	 * @return bool
  	 */
  	public function has( $id ) {
@@ -42,10 +42,9 @@ index 461ed4147..6a2cef1f4 100644
 +		}
 +
 +		$declared_name = ( new ReflectionClass( $id ) )->getName();
-+		$is_alias      = 0 !== strcasecmp( ltrim( $id, '\\' ), $declared_name );
 +
 +		// WooCommerce has aliases of its own, and its container knows them.
-+		return $is_alias && ! $this->container->has( $id ) ? $declared_name : $id;
++		return $declared_name === $id || $this->container->has( $id ) ? $id : $declared_name;
  	}
  
  	/**
@@ -115,7 +114,7 @@ index d27fc934e..8e09e844b 100644
  
  	/**
 diff --git a/src/Internal/DependencyManagement/DelegateContainer/WooContainer.php b/src/Internal/DependencyManagement/DelegateContainer/WooContainer.php
-index 730d52d0b..76c5e094b 100644
+index 730d52d0b..b746d8dbd 100644
 --- a/src/Internal/DependencyManagement/DelegateContainer/WooContainer.php
 +++ b/src/Internal/DependencyManagement/DelegateContainer/WooContainer.php
 @@ -7,6 +7,8 @@
@@ -131,7 +130,7 @@ index 730d52d0b..76c5e094b 100644
  	 * @return bool
  	 */
  	public function has( $id ) {
-+		// WooCommerce's container says yes to anything in its namespace, registered or not. Don't ask it about our classes.
++		// Our own classes are never WooCommerce's to provide. The namespace is looked up, so that it can't go out of date.
 +		$own_namespace = ( new ReflectionClass( Container::class ) )->getNamespaceName() . '\\';
 +		if ( 0 === stripos( ltrim( $id, '\\' ), $own_namespace ) ) {
 +			return false;

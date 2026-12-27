@@ -46,6 +46,11 @@
 			"file": "includes/payment-methods/Configs/Utils/PaymentMethodUtils.php",
 			"line": "$locale_info = include WC()->plugin_path() . '/i18n/locale-info.php';",
 			"reason": "A data file of WooCommerce."
+		},
+		{
+			"file": "src/Internal/Service/SettingsScreenService.php",
+			"line": "$asset = require $asset_path; // nosemgrep: audit.php.lang.security.file.inclusion-arg -- server generated path is used.",
+			"reason": "A built data file: dist/settings-screen-modules/*.asset.php."
 		}
 	],
 	"paths": [
@@ -546,6 +551,26 @@
 			"line": "if ( dirname( (string) $class->getFileName() ) === __DIR__ . '/unit/helpers' ) {",
 			"reason": "Write `dirname( __DIR__, 3 ) . '/helpers/WooPayments/Stubs'`. The helpers go to two folders, and this means the one with the stand-ins for other plugins.",
 			"in_core": "repair"
+		},
+		{
+			"file": "src/Internal/Service/SettingsScreenService.php",
+			"line": "$asset_path = AssetLocator::get_path( $path . '.asset.php' );",
+			"reason": "The path comes from FIELDS_MODULE or SUBPAGE_MODULES in the same class, and each of those begins with dist/."
+		},
+		{
+			"file": "src/Internal/Service/SettingsScreenService.php",
+			"line": "wp_register_script_module( $id, AssetLocator::get_url( $path . '.js' ), $asset['module_dependencies'], $asset['version'] );",
+			"reason": "The same path."
+		},
+		{
+			"file": "src/Internal/Service/SettingsScreenService.php",
+			"line": "$asset_path = WCPAY_ABSPATH . $path . '.asset.php';",
+			"reason": "Only commits from before the class AssetLocator."
+		},
+		{
+			"file": "src/Internal/Service/SettingsScreenService.php",
+			"line": "wp_register_script_module( $id, plugins_url( $path . '.js', WCPAY_PLUGIN_FILE ), $asset['module_dependencies'], $asset['version'] );",
+			"reason": "Only commits from before the class AssetLocator."
 		}
 	],
 	"class_names": [
@@ -652,9 +677,146 @@
 			"file": "tests/unit/test-wcpay-init-subscriptions-core.php",
 			"line": "has_filter( 'wc_subscriptions_object_data', 'wcpay_prepare_subscriptions_copied_data' ),",
 			"reason": "The same."
+		},
+		{
+			"file": "tests/fixtures/child-processes/subscriptions-core-guard-hooks.php",
+			"line": "if ( is_array( $callback['function'] ) && $callback['function'][0] instanceof WC_Payments_Subscriptions_Core_Payment_Guard ) {",
+			"reason": "No test uses this file any more. Only two commits have it without the class: the merge that removes the bundled subscriptions engine, and the one after it."
+		},
+		{
+			"file": "tests/fixtures/child-processes/subscriptions-core-guard-hooks.php",
+			"line": "wcpay_init_subscriptions_core();",
+			"reason": "It starts the extension's main file, which core does not get. The last commit of the import does not have this file."
+		},
+		{
+			"file": "tests/fixtures/child-processes/subscriptions-disabler-meta-box.php",
+			"line": "( new WC_Payments_Subscriptions_Disabler() )->remove_related_orders_meta_box( 'shop_order', null );",
+			"reason": "The same."
+		},
+		{
+			"file": "tests/unit/multi-currency/notes/test-class-note-multi-currency-available-test.php",
+			"line": "wcpay_multi_currency_deactivated();",
+			"reason": "Call `MultiCurrency::remove_woo_admin_notes();` and import the class. That is all this function does, and core does not get the function.",
+			"in_core": "repair"
+		},
+		{
+			"file": "tests/unit/test-class-wc-payments-bundled-subscriptions-deprecations.php",
+			"line": "wcpay_init_subscriptions_core();",
+			"reason": "In the test that goes in core: see its row under \"test_code\"."
+		},
+		{
+			"file": "tests/unit/test-class-wc-payments-bundled-subscriptions-deprecations.php",
+			"line": "$this->assertFalse( has_action( 'plugins_loaded', 'wcpay_init_subscriptions_core' ) );",
+			"reason": "The same."
+		},
+		{
+			"file": "tests/unit/test-class-wc-payments-bundled-subscriptions-deprecations.php",
+			"line": "$this->assertSame( [ 'key' => '\"quoted\"' ], wcpay_prepare_subscriptions_copied_data( [ 'key' => '\"quoted\"' ] ) );",
+			"reason": "The same."
 		}
 	],
-	"left_out_classes": [],
+	"left_out_classes": [
+		{
+			"file": "includes/admin/class-wc-payments-admin-settings.php",
+			"lines": [
+				"use WCPay\\Internal\\PluginManagement\\PluginsScreen;"
+			],
+			"instead": [],
+			"reason": "Its only use is in add_plugin_links(), below."
+		},
+		{
+			"file": "includes/admin/class-wc-payments-admin-settings.php",
+			"lines": [
+				"* Adds the \"Settings\" link to the plugin's row on the Plugins screen.",
+				"*",
+				"* @deprecated 11.5.0 Use PluginsScreen::add_settings_link() instead.",
+				"*",
+				"* @param array $links The existing links.",
+				"* @return array The links, with ours first."
+			],
+			"instead": [
+				"* Added the \"Settings\" link to the row of the WooPayments extension on the Plugins screen.",
+				"*",
+				"* @deprecated 11.5.0 The WooPayments in WooCommerce has no row there. Returns the links unchanged.",
+				"*",
+				"* @param array $links The existing links.",
+				"* @return array The same links."
+			],
+			"reason": "What the method does in core."
+		},
+		{
+			"file": "includes/admin/class-wc-payments-admin-settings.php",
+			"lines": [
+				"wc_deprecated_function( __METHOD__, '11.5.0', 'PluginsScreen::add_settings_link' );",
+				"",
+				"return wcpay_get_container()->get( PluginsScreen::class )->add_settings_link( $links );"
+			],
+			"instead": [
+				"wc_deprecated_function( __METHOD__, '11.5.0' );",
+				"",
+				"return $links;"
+			],
+			"reason": "Other code can use this public method as a filter callback, so it stays and gives back what it gets."
+		},
+		{
+			"file": "includes/admin/class-wc-payments-admin.php",
+			"lines": [
+				"use WCPay\\Internal\\PluginManagement\\PluginsScreen;"
+			],
+			"instead": [],
+			"reason": "Its only use is in load_plugins_page_wrapper(), below."
+		},
+		{
+			"file": "includes/admin/class-wc-payments-admin.php",
+			"lines": [
+				"* Outputs the element that the deactivation survey renders into.",
+				"*",
+				"* @deprecated 11.5.0 Use PluginsScreen::render_survey_container() instead."
+			],
+			"instead": [
+				"* Printed the element for the survey that the WooPayments extension shows when a merchant deactivates it.",
+				"*",
+				"* @deprecated 11.5.0 The WooPayments in WooCommerce is no plugin that a merchant deactivates, so it has no such survey. Prints nothing."
+			],
+			"reason": "What the method does in core."
+		},
+		{
+			"file": "includes/admin/class-wc-payments-admin.php",
+			"lines": [
+				"wc_deprecated_function( __METHOD__, '11.5.0', 'PluginsScreen::render_survey_container' );",
+				"",
+				"wcpay_get_container()->get( PluginsScreen::class )->render_survey_container();"
+			],
+			"instead": [
+				"wc_deprecated_function( __METHOD__, '11.5.0' );"
+			],
+			"reason": "Other code can use this public method as an action callback, so it stays. Without the survey's script the element has no use."
+		},
+		{
+			"file": "src/Internal/DependencyManagement/ServiceProvider/GenericServiceProvider.php",
+			"lines": [
+				"use WCPay\\Internal\\PluginManagement\\PluginsScreen;"
+			],
+			"instead": [],
+			"reason": "The container does not provide the class."
+		},
+		{
+			"file": "src/Internal/DependencyManagement/ServiceProvider/GenericServiceProvider.php",
+			"lines": [
+				"PluginsScreen::class,"
+			],
+			"instead": [],
+			"reason": "The same."
+		},
+		{
+			"file": "src/Internal/DependencyManagement/ServiceProvider/GenericServiceProvider.php",
+			"lines": [
+				"$container->addShared( PluginsScreen::class );"
+			],
+			"instead": [],
+			"reason": "The same."
+		}
+	],
 	"text_domains": [
 		{
 			"file": "client/reports/date-filter/dataviews-date-range-preset-portal.tsx",
@@ -820,6 +982,18 @@
 			"in_core": "wrong"
 		},
 		{
+			"file": "tests/unit/test-class-wc-payments.php",
+			"line": "$this->assertSame( '99.0.0-beta.1', get_option( 'woocommerce_woocommerce_payments_version' ) );",
+			"reason": "The same version. Read it while the test has its own file headers in place, and compare with that.",
+			"in_core": "wrong"
+		},
+		{
+			"file": "tests/unit/test-class-wc-payments.php",
+			"line": "$this->assertSame( [ WooPay_Session::class, 'add_woopay_store_api_session_handler' ], $callbacks[0] );",
+			"reason": "Write the old name as a text, `'WCPay\\WooPay\\WooPay_Session'`. The hook keeps it on purpose.",
+			"in_core": "repair"
+		},
+		{
 			"file": "tests/unit/src/Internal/PluginManagement/TranslationsLoaderTest.php",
 			"line": "$this->response_body = wp_json_encode( [ 'data' => [ 'woocommerce-payments' => [ 'x' ] ] ] );",
 			"reason": "The class reads the text domain from the main file, which is WooCommerce's in core. Write `woocommerce`.",
@@ -836,6 +1010,24 @@
 			"line": "class WCPAY_UnitTestCase extends WP_UnitTestCase {",
 			"reason": "Make this class abstract. It has no tests, and in core PHPUnit warns about that.",
 			"in_core": "wrong"
+		},
+		{
+			"file": "tests/unit/src/Internal/Service/SubscriptionProductGuardServiceTest.php",
+			"line": "$placeholder = wc_get_product( $variable_id );",
+			"reason": "Forget the product after this line, with `$this->forget_product( $variable_id );`. Core keeps a product for the whole request, and the test asks for it twice.",
+			"in_core": "wrong"
+		},
+		{
+			"file": "tests/unit/test-class-wc-payments-bundled-subscriptions-deprecations.php",
+			"line": "public function test_the_built_in_engine_loader_is_gone() {",
+			"reason": "Drop this test. It is about a deprecated function of the extension's main file, which core does not get.",
+			"in_core": "repair"
+		},
+		{
+			"file": "tests/fixtures/child-processes/gateway-subscription-hooks.php",
+			"line": "define( 'WCPAY_PLUGIN_FILE', $argv[2] . '/woocommerce-payments.php' );",
+			"reason": "Define `WC_PLUGIN_FILE` as `$argv[2] . '/woocommerce.php'`, and this as the same. The code of the built-in reads the first.",
+			"in_core": "repair"
 		}
 	],
 	"removable_conditions": [

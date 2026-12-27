@@ -231,7 +231,7 @@ This path ends with you knowing what the tool does and why you can rely on it. T
    tools/woopayments-port/bin/woopayments-port explain includes/class-wc-payments-account.php dd56d4ab8b1084ee117e848e60df5ec3ffbb5177
    ```
 
-5. **Get the known result** (seconds). Version 2.0.0 prints tree `6475a904af26a0f9caaf9ee732e6fa85e3a72d36` here, on any machine. `doctor` checks this too:
+5. **Get the known result** (seconds). Version 2.0.0 prints tree `ab75702a2b9251636f25d6ab5970364e68deacdb` here, on any machine. `doctor` checks this too:
 
    ```sh
    tools/woopayments-port/bin/woopayments-port rewrite 85da8d411fec6de155043890bb5ea6bed3945e1c
