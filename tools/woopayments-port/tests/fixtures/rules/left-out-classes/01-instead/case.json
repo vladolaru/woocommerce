@@ -1,0 +1,40 @@
+{
+	"path": "includes/class-wc-payments.php",
+	"shows": "A public method stays, because other code may call it. What it did with the class goes, and so does what its comment says about that.",
+	"left_out_classes": [
+		{
+			"file": "includes/class-wc-payments.php",
+			"lines": [
+				"* Adds a link to the list.",
+				"*",
+				"* @deprecated 11.5.0 Use WC_Payments_Retired::add_link() instead.",
+				"*",
+				"* @param array $links The links.",
+				"* @return array The links, with ours first."
+			],
+			"instead": [
+				"* Does nothing.",
+				"*",
+				"* @deprecated 11.5.0 There is no such list in WooCommerce.",
+				"*",
+				"* @param array $links The links.",
+				"* @return array The same links."
+			],
+			"reason": "For the example."
+		},
+		{
+			"file": "includes/class-wc-payments.php",
+			"lines": [
+				"wc_deprecated_function( __METHOD__, '11.5.0', 'WC_Payments_Retired::add_link' );",
+				"",
+				"return ( new WC_Payments_Retired() )->add_link( $links );"
+			],
+			"instead": [
+				"wc_deprecated_function( __METHOD__, '11.5.0' );",
+				"",
+				"return $links;"
+			],
+			"reason": "For the example."
+		}
+	]
+}

@@ -1,0 +1,5 @@
+{
+	"path": "includes/exceptions/class-collector.php",
+	"shows": "Types in `@method`, `@property` and `@template` change too. The name of a template stays, also when a class has the same name.",
+	"names": { "WCPay\\Exceptions\\Collector": "Exceptions\\Collector" }
+}

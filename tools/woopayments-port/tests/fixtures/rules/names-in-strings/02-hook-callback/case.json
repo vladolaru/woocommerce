@@ -1,0 +1,4 @@
+{
+	"path": "includes/class-wc-payments.php",
+	"shows": "A class name in a hook callback stays, for the reason given at hook-callbacks. Nothing changes."
+}

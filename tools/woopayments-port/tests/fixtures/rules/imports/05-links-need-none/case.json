@@ -1,0 +1,4 @@
+{
+	"path": "includes/class-wc-payments.php",
+	"shows": "A comment that only points to a class of WooCommerce gets no import. Nothing changes."
+}

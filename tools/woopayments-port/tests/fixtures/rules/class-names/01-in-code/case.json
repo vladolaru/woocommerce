@@ -1,0 +1,4 @@
+{
+	"path": "includes/class-wc-payments.php",
+	"shows": "Every use of a renamed class changes. `self` and a class of WooCommerce core stay as they are, because an import covers the second."
+}

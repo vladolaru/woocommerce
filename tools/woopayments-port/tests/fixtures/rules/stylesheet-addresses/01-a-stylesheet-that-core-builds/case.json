@@ -1,0 +1,4 @@
+{
+	"path": "assets/css/admin.css",
+	"shows": "Core's build writes this stylesheet to `assets/css/`. The fonts are beside that folder, as in the extension, so their address stays. The images have a folder of their own. An address that led to nothing in the extension stays too."
+}

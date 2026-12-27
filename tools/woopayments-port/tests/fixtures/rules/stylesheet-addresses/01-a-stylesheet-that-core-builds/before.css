@@ -1,0 +1,20 @@
+@font-face {
+	font-family: 'WCPay';
+	src: url( '../fonts/WCPay.eot?#iefix' ) format( 'embedded-opentype' );
+}
+
+.visa {
+	background: url( '../images/cards/visa.svg' );
+}
+
+.query {
+	background: url( '../images/cards/visa.svg?v=1#a' );
+}
+
+.gone {
+	background: url( '../images/cards/gone.svg' );
+}
+
+.other {
+	background: url( 'data:image/svg+xml;utf8,<svg/>' );
+}

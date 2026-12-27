@@ -1,0 +1,4 @@
+{
+	"path": "includes/class-wc-payments.php",
+	"shows": "Functions keep their namespace, and constants of other packages are left alone."
+}

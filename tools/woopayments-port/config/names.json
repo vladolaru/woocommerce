@@ -1,0 +1,51 @@
+{
+	"folder_namespaces": [
+		{
+			"folder": "Compat\\Subscriptions",
+			"namespace": "Compatibility\\Subscriptions",
+			"reason": "Written out."
+		},
+		{
+			"folder": "Internal",
+			"namespace": "Logging",
+			"reason": "Only two classes were directly in WCPay\\Internal, and both log. The layer Internal itself is left out, because the root namespace already has one."
+		},
+		{
+			"folder": "Platform_Checkout",
+			"namespace": "WooPay",
+			"reason": "The former name of WooPay."
+		},
+		{
+			"folder": "Reports",
+			"namespace": "RestApi\\Reports",
+			"reason": "The classes in it are REST controllers."
+		},
+		{
+			"folder": "WcPaymentApi",
+			"namespace": "PaymentApi",
+			"reason": "The prefix goes, as in class names."
+		},
+		{
+			"folder": "WcPaymentApi\\Models",
+			"namespace": "PaymentApi\\Models",
+			"reason": "The prefix goes, as in class names."
+		},
+		{
+			"folder": "WoopayUser",
+			"namespace": "WooPay",
+			"reason": "Joins the other WooPay classes."
+		}
+	],
+	"words": {
+		"PM": "PaymentMethod"
+	},
+	"joined_words": [
+		{
+			"words": [
+				"Woo",
+				"Payments"
+			],
+			"as": "WooPayments"
+		}
+	]
+}

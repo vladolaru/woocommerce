@@ -1,0 +1,4 @@
+{
+	"path": "includes/class-wc-payments-account.php",
+	"shows": "A class without a namespace gets one, below the file comment."
+}
