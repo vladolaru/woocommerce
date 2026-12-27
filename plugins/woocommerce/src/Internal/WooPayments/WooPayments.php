@@ -741,7 +741,6 @@ class WooPayments {
 
 		self::$duplicate_payment_prevention_service->init( self::$card_gateway, self::$order_service );
 
-		wcpay_get_container()->get( \Automattic\WooCommerce\Internal\WooPayments\PluginManagement\TranslationsLoader::class )->init_hooks();
 		wcpay_get_container()->get( \Automattic\WooCommerce\Internal\WooPayments\Service\StripeBillingOrderPaymentGuardService::class )->init_hooks();
 		wcpay_get_container()->get( \Automattic\WooCommerce\Internal\WooPayments\Service\SubscriptionProductGuardService::class )->init_hooks();
 	}
@@ -799,16 +798,7 @@ class WooPayments {
 	 */
 	public static function get_plugin_headers() {
 		if ( null === self::$plugin_headers ) {
-			self::$plugin_headers = get_file_data(
-				WCPAY_PLUGIN_FILE,
-				[
-					// Mirrors the functionality on WooCommerce core: https://github.com/woocommerce/woocommerce/blob/ff2eadeccec64aa76abd02c931bf607dd819bbf0/includes/wc-core-functions.php#L1916 .
-					'WCRequires' => 'WC requires at least',
-
-					'RequiresWP' => 'Requires at least',
-					'Version'    => 'Version',
-				]
-			);
+			self::$plugin_headers = Legacy\ExtensionHeader::VALUES;
 		}
 		return self::$plugin_headers;
 	}
@@ -822,7 +812,9 @@ class WooPayments {
 	 * @return string
 	 */
 	public static function get_code_version(): string {
-		return self::get_plugin_headers()['Version'];
+		list( $major, $minor ) = array_map( 'intval', explode( '.', self::get_plugin_headers()['Version'] ) );
+		$next_release          = $minor < 9 ? $major . '.' . ( $minor + 1 ) . '.0' : ( $major + 1 ) . '.0.0';
+		return $next_release . '-wc.' . WC_VERSION;
 	}
 
 	/**
