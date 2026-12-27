@@ -1,0 +1,30 @@
+{
+	"path": "includes/class-wc-payments.php",
+	"shows": "With nothing in core instead, the lines go, and so do the blank lines that would be left over.",
+	"left_out_classes": [
+		{
+			"file": "includes/class-wc-payments.php",
+			"lines": [
+				"use WC_Payments_Retired;"
+			],
+			"instead": [],
+			"reason": "For the example."
+		},
+		{
+			"file": "includes/class-wc-payments.php",
+			"lines": [
+				"WC_Payments_Retired::class,"
+			],
+			"instead": [],
+			"reason": "For the example."
+		},
+		{
+			"file": "includes/class-wc-payments.php",
+			"lines": [
+				"$this->add( WC_Payments_Retired::class );"
+			],
+			"instead": [],
+			"reason": "For the example."
+		}
+	]
+}

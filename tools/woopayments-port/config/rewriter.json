@@ -1,0 +1,65 @@
+{
+	"namespace": "Automattic\\WooCommerce\\Internal\\WooPayments",
+	"class_folder": "plugins/woocommerce/src/Internal/WooPayments",
+	"test_namespace": "Automattic\\WooCommerce\\Tests\\Internal\\WooPayments",
+	"test_folder": "plugins/woocommerce/tests/php/src/Internal/WooPayments",
+	"core_test_classes": {
+		"WP_UnitTestCase": "WC_Unit_Test_Case"
+	},
+	"core_test_properties": [
+		"http_requests",
+		"http_responder",
+		"did_init",
+		"host",
+		"use_caching",
+		"cache_request_fields",
+		"cache_dir",
+		"cache_group",
+		"cache",
+		"cache_changed",
+		"skip_cache_next"
+	],
+	"old_namespaces": [
+		"WCPay",
+		"WooCommerce\\Payments"
+	],
+	"main_file": "woocommerce-payments.php",
+	"core_templates": "plugins/woocommerce/templates/",
+	"core_version_file": "plugins/woocommerce/includes/class-woocommerce.php",
+	"header_class": "Legacy\\ExtensionHeader",
+	"header_values": {
+		"WCRequires": "WC requires at least",
+		"RequiresWP": "Requires at least",
+		"Version": "Version"
+	},
+	"about_declared_by_the_start": "What the extension's main file declares and the carried code uses. Core does not carry that file, so the code that starts the built-in must declare these. The README says what each constant holds.",
+	"declared_by_the_start": [
+		"constant WCPAY_ABSPATH",
+		"constant WCPAY_PLUGIN_FILE",
+		"constant WCPAY_MIN_WC_ADMIN_VERSION"
+	],
+	"root_path_constants": [
+		"WCPAY_ABSPATH",
+		"WCPAY_PLUGIN_DIR"
+	],
+	"asset_class": "WCPay\\Internal\\PluginManagement\\AssetLocator",
+	"about_asset_places": "Where core serves scripts, styles, images and fonts from: how a path begins in the extension, and how it begins in WooCommerce's folder. The class above gets this table. The rows under \"moves\" in config/layout.json put the files where core's build takes them from.",
+	"asset_places": {
+		"dist/": "assets/client/woopayments/",
+		"assets/css/": "assets/css/woopayments-",
+		"assets/fonts/": "assets/fonts/",
+		"assets/images/": "assets/images/woopayments/",
+		"includes/subscriptions/assets/css/": "assets/css/woopayments-subscriptions-",
+		"includes/subscriptions/assets/js/": "assets/js/admin/woopayments-subscriptions-"
+	},
+	"asset_arguments": {
+		"get_url": "1",
+		"get_path": "1",
+		"get_asset_url": "1",
+		"get_asset_path": "1",
+		"get_file_version": "1",
+		"register_script_with_dependencies": "2"
+	},
+	"old_names_class": "Legacy\\OldNames",
+	"old_names_runtime_constant": "WCPAY_BUILTIN_RUNTIME"
+}

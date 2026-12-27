@@ -1,0 +1,32 @@
+<?xml version="1.0"?>
+<ruleset name="WooPayments port tool">
+	<file>bin</file>
+	<file>src</file>
+	<file>tests</file>
+	<exclude-pattern>*/tests/fixtures/*</exclude-pattern>
+	<arg name="extensions" value="php"/>
+	<config name="testVersion" value="8.1-"/>
+
+	<rule ref="WooCommerce-Core">
+		<!-- Classes are loaded with PSR-4, which gives a file the name of its class. The class comment says what the file is. -->
+		<exclude name="WordPress.Files.FileName"/>
+		<exclude name="Squiz.Commenting.FileComment.Missing"/>
+
+		<!-- This is a command line tool that runs without WordPress: it has no HTML output, no WP_Filesystem and no wp_json_encode(), and it starts git and PHP. -->
+		<exclude name="WordPress.Security.EscapeOutput"/>
+		<exclude name="WordPress.WP.AlternativeFunctions"/>
+		<exclude name="WordPress.PHP.DiscouragedPHPFunctions"/>
+
+		<!-- Every failure is a Stopped or UsageError, caught in one place (Cli\Application), so a tag on each method would say nothing. -->
+		<exclude name="Squiz.Commenting.FunctionCommentThrowTag.Missing"/>
+
+		<!-- The comments use PHPStan's types, such as list<string>. This check only knows PHP's own; PHPStan checks them instead. -->
+		<exclude name="Squiz.Commenting.FunctionComment.IncorrectTypeHint"/>
+	</rule>
+	<rule ref="Squiz.Commenting.FunctionComment">
+		<properties>
+			<property name="skipIfInheritdoc" value="true"/>
+		</properties>
+	</rule>
+	<rule ref="PHPCompatibility"/>
+</ruleset>

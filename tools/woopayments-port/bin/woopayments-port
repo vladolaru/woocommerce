@@ -1,0 +1,26 @@
+#!/usr/bin/env php
+<?php
+/**
+ * Entry point of the WooPayments port tool. Run it without arguments for help.
+ *
+ * @package WooCommerce\WooPaymentsPort
+ */
+
+declare( strict_types=1 );
+
+if ( PHP_VERSION_ID < 80100 ) {
+	fwrite( STDERR, 'This tool needs PHP 8.1 or newer; this is PHP ' . PHP_VERSION . ".\n" );
+	exit( 3 );
+}
+if ( ! is_file( dirname( __DIR__ ) . '/vendor/autoload.php' ) ) {
+	fwrite( STDERR, 'The tool is not installed yet. Run: composer install --working-dir=' . escapeshellarg( dirname( __DIR__ ) ) . "\n" );
+	exit( 3 );
+}
+require dirname( __DIR__ ) . '/vendor/autoload.php';
+
+// Parsing the extension needs about 900 MB. The syntax trees hold cycles, so collecting them only between commits is much faster.
+ini_set( 'memory_limit', '2G' ); // phpcs:ignore WordPress.PHP.IniSet.memory_limit_Disallowed -- WordPress and its function for this are not loaded here.
+gc_disable();
+
+$words = $_SERVER['argv'] ?? array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- The command line, checked by each command.
+exit( ( new Automattic\WooCommerce\WooPaymentsPort\Cli\Application( (string) realpath( dirname( __DIR__ ) ) ) )->run( is_array( $words ) ? array_values( array_filter( array_slice( $words, 1 ), 'is_string' ) ) : array() ) );

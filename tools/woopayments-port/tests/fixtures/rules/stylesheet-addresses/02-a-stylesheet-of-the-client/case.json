@@ -1,0 +1,4 @@
+{
+	"path": "client/a/style.scss",
+	"shows": "The client's build reads the source, so the address counts from there. An address without a dot in front is a name of that build and stays."
+}

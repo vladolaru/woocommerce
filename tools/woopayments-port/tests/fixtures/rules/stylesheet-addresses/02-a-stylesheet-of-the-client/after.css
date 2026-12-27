@@ -1,0 +1,8 @@
+.a {
+	background: no-repeat url( ../../../../assets/images/woopayments/cards/visa.svg );
+	mask: url( 'assets/images/cards/visa.svg?asset' );
+}
+
+.b {
+	background: url("./b.svg#c");
+}

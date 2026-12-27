@@ -1,0 +1,4 @@
+{
+	"path": "src/Internal/PluginManagement/AssetLocator.php",
+	"shows": "The whole class. A name that is in none of the rows counts from WooCommerce's folder: tests name their own files like that."
+}
