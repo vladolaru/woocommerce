@@ -1,0 +1,70 @@
+<?php
+/**
+ * Tests for retired activation notices.
+ *
+ * @package WooCommerce\Payments\Tests
+ */
+
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Admin\AttachRate;
+
+use Automattic\WooCommerce\Internal\WooPayments\Admin\AttachRate\AdminNotices;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+use WP_Scripts;
+use WP_Styles;
+
+/**
+ * Extensions can still depend on the retired notices' asset handles.
+ */
+class RetiredKycNoticesTest extends WooPaymentsUnitTestCase {
+
+	/**
+	 * The handles are registered on any admin screen, whatever the user's capabilities, before extensions enqueue.
+	 *
+	 * @dataProvider retired_asset_handles_provider
+	 */
+	public function test_extensions_can_depend_on_retired_asset_handles( string $handle ): void {
+		wp_set_current_user( self::factory()->user->create( [ 'role' => 'subscriber' ] ) );
+		remove_all_actions( 'admin_enqueue_scripts' );
+		( new AdminNotices( WooPayments::get_gateway(), WooPayments::get_account_service() ) )->init_global_hooks();
+		$previous_scripts = wp_scripts();
+		$previous_styles  = wp_styles();
+		try {
+			$GLOBALS['wp_scripts'] = new WP_Scripts();
+			$GLOBALS['wp_styles']  = new WP_Styles();
+			$registered_on_enqueue = null;
+			add_action(
+				'admin_enqueue_scripts',
+				static function () use ( $handle, &$registered_on_enqueue ) {
+					$registered_on_enqueue = [ wp_script_is( $handle, 'registered' ), wp_style_is( $handle, 'registered' ) ];
+					wp_register_script( 'kyc-test-extension', 'https://example.test/extension.js', [ $handle ], '1.0', true );
+					wp_register_style( 'kyc-test-extension', 'https://example.test/extension.css', [ $handle ], '1.0' );
+				}
+			);
+
+			do_action( 'admin_enqueue_scripts', 'index.php' );
+			ob_start();
+			wp_scripts()->do_items( [ 'kyc-test-extension' ], 1 );
+			wp_styles()->do_items( [ 'kyc-test-extension' ] );
+			$output = ob_get_clean();
+
+			$this->assertSame( [ true, true ], $registered_on_enqueue );
+			$this->assertStringContainsString( 'https://example.test/extension.js', $output );
+			$this->assertStringContainsString( 'https://example.test/extension.css', $output );
+			$this->assertFalse( wp_scripts()->registered[ $handle ]->src );
+			$this->assertFalse( wp_styles()->registered[ $handle ]->src );
+		} finally {
+			$GLOBALS['wp_scripts'] = $previous_scripts;
+			$GLOBALS['wp_styles']  = $previous_styles;
+		}
+	}
+
+	public function retired_asset_handles_provider(): array {
+		return [
+			[ 'WCPAY_TEST_TO_LIVE_NOTICE' ],
+			[ 'WCPAY_POST_KYC_ACTIVATION_NOTICE' ],
+			[ 'wcpay-subscription-product-onboarding-modal' ],
+			[ 'wcpay-subscription-product-onboarding-toast' ],
+		];
+	}
+}

@@ -1,0 +1,151 @@
+<?php
+/**
+ * Class Fraud_Prevention_Models_Rule_Test
+ *
+ * @package WooCommerce\Payments\Tests
+ */
+
+namespace Automattic\WooCommerce\Tests\Internal\WooPayments\FraudPrevention\Models;
+
+use Automattic\WooCommerce\Internal\WooPayments\FraudPrevention\Models\Rule;
+use Automattic\WooCommerce\Internal\WooPayments\FraudPrevention\Models\Check;
+use Automattic\WooCommerce\Internal\WooPayments\Exceptions\FraudRulesetException;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+
+/**
+ * Fraud_Prevention_Models_Rule_Test unit tests.
+ */
+class RuleTest extends WooPaymentsUnitTestCase {
+	/**
+	 * Simple check mock.
+	 *
+	 * @var array
+	 */
+	private $mock_check = [
+		'operator' => Check::OPERATOR_EQUALS,
+		'key'      => 'key_mock',
+		'value'    => 1000,
+	];
+
+	/**
+	 * Simple rule mock.
+	 *
+	 * @var array
+	 */
+	private $mock_rule = [
+		'key'     => 'rule_mock',
+		'outcome' => Rule::FRAUD_OUTCOME_ALLOW,
+	];
+
+	public function set_up() {
+		parent::set_up();
+
+		$this->mock_rule['check'] = $this->mock_check;
+	}
+
+	public function test_it_creates_a_rule_instance_from_array() {
+		$rule = Rule::from_array( $this->mock_rule );
+
+		$this->assertSame( 'rule_mock', $rule->key );
+		$this->assertSame( 'allow', $rule->outcome );
+		$this->assertInstanceOf( Check::class, $rule->check );
+		$this->assertSame( 'key_mock', $rule->check->key );
+		$this->assertSame( 'equals', $rule->check->operator );
+		$this->assertSame( 1000, $rule->check->value );
+	}
+
+	public function test_it_fails_to_create_a_rule_instance_from_array_missing_check() {
+		$this->expectException( FraudRulesetException::class );
+		$this->expectExceptionMessage( 'Rule definition not valid.' );
+
+		Rule::from_array(
+			[
+				'key'     => 'rule_mock',
+				'outcome' => Rule::FRAUD_OUTCOME_ALLOW,
+			]
+		);
+	}
+
+	public function test_it_fails_to_create_a_rule_instance_from_array_check_is_not_array() {
+		$this->expectException( FraudRulesetException::class );
+
+		Rule::from_array(
+			[
+				'key'     => 'rule_mock',
+				'outcome' => Rule::FRAUD_OUTCOME_ALLOW,
+				'check'   => null,
+			]
+		);
+	}
+
+	public function test_it_fails_to_create_a_rule_instance_from_array_check_is_empty() {
+		$this->expectException( FraudRulesetException::class );
+
+		Rule::from_array(
+			[
+				'key'     => 'rule_mock',
+				'outcome' => Rule::FRAUD_OUTCOME_ALLOW,
+				'check'   => [],
+			]
+		);
+	}
+
+	public function test_it_fails_to_create_a_rule_instance_from_array_outcome_is_invalid() {
+		$this->expectException( FraudRulesetException::class );
+
+		Rule::from_array(
+			[
+				'key'     => 'rule_mock',
+				'outcome' => 'invalid-outcome',
+				'check'   => $this->mock_check,
+			]
+		);
+	}
+
+	public function test_it_fails_to_create_a_rule_instance_from_array_check_is_invalid() {
+		$this->expectException( FraudRulesetException::class );
+
+		Rule::from_array(
+			[
+				'key'     => 'rule_mock',
+				'outcome' => Rule::FRAUD_OUTCOME_ALLOW,
+				'check'   => [
+					'operator' => Check::OPERATOR_IN,
+					'key'      => 'key_mock',
+				],
+			]
+		);
+	}
+
+	/**
+	 * @dataProvider provide_fraud_outcome_status
+	 */
+	public function test_it_validates_fraud_outcome_status( $option_value, $return_value ) {
+		$result = Rule::is_valid_fraud_outcome_status( $option_value );
+
+		$this->assertSame( $return_value, $result );
+	}
+
+	public function provide_fraud_outcome_status() {
+		return [
+			[ 'invalid-outcome', false ],
+			[ Rule::FRAUD_OUTCOME_ALLOW, true ],
+			[ Rule::FRAUD_OUTCOME_BLOCK, true ],
+			[ Rule::FRAUD_OUTCOME_REVIEW, true ],
+		];
+	}
+
+	public function test_it_converts_a_rule_to_array() {
+		$check = Check::from_array( $this->mock_check );
+		$rule  = new Rule( 'rule_mock', Rule::FRAUD_OUTCOME_ALLOW, $check );
+
+		$this->assertEquals( $this->mock_rule, $rule->to_array() );
+	}
+
+	public function test_it_fails_to_instantiate_rule_class() {
+		$this->expectException( FraudRulesetException::class );
+
+		$check = Check::from_array( $this->mock_check );
+		new Rule( 'rule_mock', 'invalid-outcome', $check );
+	}
+}
