@@ -117,6 +117,10 @@ class SourceScanner {
 			return false;
 		}
 		$relative = substr( $file, strlen( $this->root ) );
+		// Imported from the WooPayments extension. The model treats its product classes like those of any extension.
+		if ( 0 === strpos( $relative, 'src/Internal/WooPayments/' ) ) {
+			return false;
+		}
 		foreach ( array( 'includes/', 'src/', 'packages/', 'templates/' ) as $folder ) {
 			if ( 0 === strpos( $relative, $folder ) ) {
 				return false === strpos( $relative, '/vendor/' ) && false === strpos( $relative, '/node_modules/' );

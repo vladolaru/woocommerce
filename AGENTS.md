@@ -373,6 +373,12 @@ This is part of the WooCommerce monorepo:
 
 **Dependency changes and `pnpm-lock.yaml`.** Adding, updating or removing a dependency can make pnpm rewrite unrelated lockfile lines. Before committing a lockfile change, follow "Dependency Changes" in `.ai/skills/woocommerce-dev-cycle/code-quality.md`; it says when to trim the diff to your entries and when to commit pnpm's output as written.
 
+## WooPayments
+
+- Its code came from the repository `Automattic/woocommerce-payments`, with its history. Later changes there are ported one by one with `tools/woopayments-port`. Its README says how.
+- **Old and new places:** `tools/woopayments-port/config/layout.json` says where each folder went. `tools/woopayments-port/data/name-table*.json` have the old and the new name of each class.
+- **Who wrote a line:** run `git config blame.ignoreRevsFile .git-blame-ignore-revs` once in your clone. GitHub reads that file by itself.
+
 ## Historical Context
 
 **Why two code styles?** The `plugins/woocommerce/includes/` directory predates modern PHP practices. New code uses PSR-4 and dependency injection in `plugins/woocommerce/src/`.

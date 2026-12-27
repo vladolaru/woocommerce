@@ -1,0 +1,363 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`Multi-Currency enabled currencies list Enabled currencies list renders correctly 1`] = `
+.emotion-0 {
+  background-color: #fff;
+  color: #1e1e1e;
+  position: relative;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.1);
+  outline: none;
+  border-radius: calc(8px - 1px);
+}
+
+.emotion-2 {
+  height: 100%;
+}
+
+.emotion-4 {
+  box-sizing: border-box;
+  height: auto;
+  max-height: 100%;
+  padding: calc(4px * 4) calc(4px * 6);
+}
+
+.emotion-4:first-of-type {
+  border-top-left-radius: calc(8px - 1px);
+  border-top-right-radius: calc(8px - 1px);
+}
+
+.emotion-4:last-of-type {
+  border-bottom-left-radius: calc(8px - 1px);
+  border-bottom-right-radius: calc(8px - 1px);
+}
+
+.emotion-6 {
+  border: 0;
+  margin: 0;
+  border-bottom: 1px solid currentColor;
+  height: 0;
+  width: auto;
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  border-color: rgba(0, 0, 0, 0.1);
+}
+
+.emotion-14 {
+  background: transparent;
+  display: block;
+  margin: 0!important;
+  pointer-events: none;
+  position: absolute;
+  will-change: box-shadow;
+  border-radius: inherit;
+  bottom: 0;
+  box-shadow: 0 0px 0px 0 rgba(0, 0, 0, 0);
+  opacity: 1;
+  left: 0;
+  right: 0;
+  top: 0;
+  border-radius: 8px;
+}
+
+@media not ( prefers-reduced-motion ) {
+  .emotion-14 {
+    -webkit-transition: box-shadow 200ms cubic-bezier(0.08, 0.52, 0.52, 1);
+    transition: box-shadow 200ms cubic-bezier(0.08, 0.52, 0.52, 1);
+  }
+}
+
+<div>
+  <div
+    class="settings-section multi-currency-settings-enabled-currencies-section"
+  >
+    <div
+      class="settings-section__details"
+    >
+      <h2>
+        Enabled currencies
+      </h2>
+      <p>
+        Accept payments in multiple currencies. Prices are converted based on exchange rates and rounding rules. 
+        <a
+          class="components-external-link"
+          href="https://woocommerce.com/document/woopayments/currencies/multi-currency-setup/#enabled-currencies"
+          rel="external noreferrer noopener"
+          target="_blank"
+        >
+          <span
+            class="components-external-link__contents"
+          >
+            Learn more
+          </span>
+          <span
+            aria-label="(opens in a new tab)"
+            class="components-external-link__icon"
+          >
+            ↗
+          </span>
+        </a>
+      </p>
+    </div>
+    <div
+      class="settings-section__controls"
+    >
+      <div
+        class="components-surface components-card wcpay-multi-currency__enabled-currencies emotion-0 emotion-1"
+        data-wp-c16t="true"
+        data-wp-component="Card"
+      >
+        <div
+          class="emotion-2 emotion-1"
+        >
+          <div
+            class="components-card__body components-card-body wcpay-multi-currency__enabled-currencies-header emotion-4 emotion-1"
+            data-wp-c16t="true"
+            data-wp-component="CardBody"
+          >
+            <div>
+              Name
+            </div>
+            <div>
+              Exchange rate
+            </div>
+            <div />
+          </div>
+          <hr
+            aria-orientation="horizontal"
+            class="components-divider components-card__divider components-card-divider emotion-6 emotion-7"
+            data-wp-c16t="true"
+            data-wp-component="CardDivider"
+            role="separator"
+          />
+          <div
+            class="components-card__body components-card-body wcpay-multi-currency__enabled-currencies-list-body emotion-4 emotion-1"
+            data-wp-c16t="true"
+            data-wp-component="CardBody"
+          >
+            <ul
+              class="enabled-currencies-list"
+            >
+              <li
+                class="enabled-currency usd"
+              >
+                <div
+                  class="enabled-currency__container"
+                >
+                  <div
+                    class="enabled-currency__flag"
+                  >
+                    🇺🇸
+                  </div>
+                  <div
+                    class="enabled-currency__label"
+                  >
+                    United States (US) dollar
+                  </div>
+                  <div
+                    class="enabled-currency__code"
+                  >
+                    (
+                    $ USD
+                    )
+                  </div>
+                </div>
+                <div
+                  class="enabled-currency__rate"
+                >
+                  Default currency
+                </div>
+                <div
+                  class="enabled-currency__actions"
+                />
+              </li>
+              <li
+                class="enabled-currency cad"
+              >
+                <div
+                  class="enabled-currency__container"
+                >
+                  <div
+                    class="enabled-currency__flag"
+                  >
+                    🇨🇦
+                  </div>
+                  <div
+                    class="enabled-currency__label"
+                  >
+                    Canadian dollar
+                  </div>
+                  <div
+                    class="enabled-currency__code"
+                  >
+                    (
+                    $ CAD
+                    )
+                  </div>
+                </div>
+                <div
+                  class="enabled-currency__rate"
+                >
+                  1 USD → 1.42 CAD
+                </div>
+                <div
+                  class="enabled-currency__actions"
+                >
+                  <button
+                    aria-label="Edit Canadian dollar"
+                    class="components-button enabled-currency__action edit is-next-40px-default-size is-link"
+                    type="button"
+                  >
+                    manage
+                  </button>
+                  <button
+                    aria-label="Remove Canadian dollar as an enabled currency"
+                    class="components-button enabled-currency__action delete is-next-40px-default-size is-link"
+                    type="button"
+                  >
+                    <span
+                      class="dashicon dashicons dashicons-trash"
+                    />
+                  </button>
+                </div>
+              </li>
+              <li
+                class="enabled-currency gbp"
+              >
+                <div
+                  class="enabled-currency__container"
+                >
+                  <div
+                    class="enabled-currency__flag"
+                  >
+                    🇬🇧
+                  </div>
+                  <div
+                    class="enabled-currency__label"
+                  >
+                    Pound sterling
+                  </div>
+                  <div
+                    class="enabled-currency__code"
+                  >
+                    (
+                    £ GBP
+                    )
+                  </div>
+                </div>
+                <div
+                  class="enabled-currency__rate"
+                >
+                  1 USD → 0.71 GBP
+                </div>
+                <div
+                  class="enabled-currency__actions"
+                >
+                  <button
+                    aria-label="Edit Pound sterling"
+                    class="components-button enabled-currency__action edit is-next-40px-default-size is-link"
+                    type="button"
+                  >
+                    manage
+                  </button>
+                  <button
+                    aria-label="Remove Pound sterling as an enabled currency"
+                    class="components-button enabled-currency__action delete is-next-40px-default-size is-link"
+                    type="button"
+                  >
+                    <span
+                      class="dashicon dashicons dashicons-trash"
+                    />
+                  </button>
+                </div>
+              </li>
+              <li
+                class="enabled-currency eur"
+              >
+                <div
+                  class="enabled-currency__container"
+                >
+                  <div
+                    class="enabled-currency__flag"
+                  >
+                    🇪🇺
+                  </div>
+                  <div
+                    class="enabled-currency__label"
+                  >
+                    Euro
+                  </div>
+                  <div
+                    class="enabled-currency__code"
+                  >
+                    (
+                    € EUR
+                    )
+                  </div>
+                </div>
+                <div
+                  class="enabled-currency__rate"
+                >
+                  1 USD → 0.83 EUR
+                </div>
+                <div
+                  class="enabled-currency__actions"
+                >
+                  <button
+                    aria-label="Edit Euro"
+                    class="components-button enabled-currency__action edit is-next-40px-default-size is-link"
+                    type="button"
+                  >
+                    manage
+                  </button>
+                  <button
+                    aria-label="Remove Euro as an enabled currency"
+                    class="components-button enabled-currency__action delete is-next-40px-default-size is-link"
+                    type="button"
+                  >
+                    <span
+                      class="dashicon dashicons dashicons-trash"
+                    />
+                  </button>
+                </div>
+              </li>
+            </ul>
+          </div>
+          <hr
+            aria-orientation="horizontal"
+            class="components-divider components-card__divider components-card-divider emotion-6 emotion-7"
+            data-wp-c16t="true"
+            data-wp-component="CardDivider"
+            role="separator"
+          />
+          <div
+            class="components-card__body components-card-body wcpay-multi-currency__available-currencies-container emotion-4 emotion-1"
+            data-wp-c16t="true"
+            data-wp-component="CardBody"
+          >
+            <button
+              class="components-button wcpay-multi-currency__available-currencies-modal is-next-40px-default-size is-secondary"
+              data-testid="enabled-currencies-add-button"
+              type="button"
+            >
+              Add/remove currencies
+            </button>
+          </div>
+        </div>
+        <div
+          aria-hidden="true"
+          class="components-elevation emotion-14 emotion-1"
+          data-wp-c16t="true"
+          data-wp-component="Elevation"
+        />
+        <div
+          aria-hidden="true"
+          class="components-elevation emotion-14 emotion-1"
+          data-wp-c16t="true"
+          data-wp-component="Elevation"
+        />
+      </div>
+    </div>
+  </div>
+</div>
+`;
