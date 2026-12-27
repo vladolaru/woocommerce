@@ -91,7 +91,7 @@ module.exports = {
 	transform: {
 		'^.+\\.m?jsx?$': 'babel-jest',
 		'^.+\\.tsx?$': 'ts-jest',
-		'^.+\\.(jpg|svg|png|gif)(\\?.*)?$': '<rootDir>/tests/js/fileMock.js',
+		'^.+\\.(jpg|svg|png|gif)(\\?.*)?$': '<rootDir>/jest-image-stub.js',
 	},
 	transformIgnorePatterns: [
 		// The optional `.pnpm/*/node_modules/` prefix lets these packages match
