@@ -79,6 +79,13 @@ class UtilsTest extends WooPaymentsUnitTestCase {
 		$this->assertFalse( $this->utils->is_page_with_vars( [ 'test' ], [ 'test' ] ) );
 	}
 
+	public function test_is_page_with_vars_return_false_before_the_request_is_parsed() {
+		global $wp;
+		$wp = null; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+
+		$this->assertFalse( $this->utils->is_page_with_vars( [ 'checkout' ], [ 'order-received' ] ) );
+	}
+
 	public function test_is_page_with_vars_return_true() {
 		global $wp;
 

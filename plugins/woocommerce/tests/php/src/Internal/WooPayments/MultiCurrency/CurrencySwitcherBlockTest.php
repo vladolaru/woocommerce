@@ -14,6 +14,7 @@ use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\CurrencySwitcherBl
 use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency;
 use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Interfaces\MultiCurrencyLocalizationInterface;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
+use WP_Block_Type_Registry;
 
 /**
  * CurrencySwitcherBlock unit tests.
@@ -67,6 +68,14 @@ class CurrencySwitcherBlockTest extends WooPaymentsUnitTestCase {
 			$this->mock_compatibility
 		);
 		$this->currency_switcher_block->init_hooks();
+	}
+
+	public function test_init_block_widget_can_run_twice() {
+		// WordPress reports a second registration as incorrect usage, which fails the test.
+		$this->currency_switcher_block->init_block_widget();
+		$this->currency_switcher_block->init_block_widget();
+
+		$this->assertTrue( WP_Block_Type_Registry::get_instance()->is_registered( 'woocommerce-payments/multi-currency-switcher' ) );
 	}
 
 	/**
