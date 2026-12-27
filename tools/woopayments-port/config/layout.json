@@ -264,6 +264,10 @@
 		{
 			"path": "assets/css/success-rtl.css",
 			"reason": "The same."
+		},
+		{
+			"path": "includes/subscriptions/assets/css/plugin-page-rtl.css",
+			"reason": "Core's build makes woopayments-subscriptions-plugin-page-rtl.css."
 		}
 	]
 }
