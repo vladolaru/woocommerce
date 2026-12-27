@@ -23,7 +23,7 @@ final class NameTable {
 	private const FROM_PORTS = 'name-table-pr-';
 
 	/** What to do when the rules find no usable name. */
-	public const BY_HAND = 'Name it by hand: put a row for it into data/name-table.json, with "how" set to "by hand" and the reason in "why", and commit the file. A test class goes into data/name-table-tests.json, with its full name behind a backslash. For a port, that goes into trunk first, in a pull request of its own, so that someone reviews the name by itself: `verify` takes the names from the commit that it checks, and only lists them. Then run the command again.';
+	public const BY_HAND = 'Name it by hand: put a row for it into data/name-table.json, with "how" set to "by hand" and the reason in "why", and commit the file. A test class goes into data/name-table-tests.json, with its full name behind a backslash. For a port, that goes first into the branch that the port is for, in a pull request of its own, so that someone reviews the name by itself: `verify` takes the names from the commit that it checks, and only lists them. Then run the command again.';
 
 	/**
 	 * Holds the rows.

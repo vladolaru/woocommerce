@@ -65,8 +65,8 @@ Merge them in the extension's repository, then set "import_tip" in config/extens
 
 THE PULL REQUEST OF THE IMPORT NEEDS MORE THAN THIS. The tool decides none of it, core's maintainers do:
 
-- **PHPUnit:** keep the carried PHP tests, `plugins/woocommerce/tests/php/src/Internal/WooPayments`, out of core's suites in `phpunit.xml` until they have a start-up of their own, or bring that start-up in the same pull request: otherwise the first of them that reads `WCPAY_ABSPATH` ends the process, and core's own PHPUnit jobs fail for every later pull request.
-- **PHPStan, PHPCS and ESLint:** decide how each one treats the carried folders, because all three fail on them; PHPStan then fails for every later pull request that changes PHP, and whoever edits a carried PHP file gets its old errors.
+- **PHPUnit:** keep the carried PHP tests, `plugins/woocommerce/tests/php/src/Internal/WooPayments`, out of core's suites in `phpunit.xml` until they have a start-up of their own, or bring that start-up in the same pull request: otherwise the first of them that reads `WCPAY_ABSPATH` ends the process, and core's own PHPUnit jobs fail for every later pull request into the same branch.
+- **PHPStan, PHPCS and ESLint:** decide how each one treats the carried folders, because all three fail on them; PHPStan then fails for every later pull request into the same branch that changes PHP, and whoever edits a carried PHP file gets its old errors.
 - **`.gitignore`:** make an exception for `plugins/woocommerce/src/Internal/WooPayments/Vendor/`, because on a Mac core's rule `vendor/` hides new files there.
 - **New functions:** decide whether `plugins/woocommerce/bin/check-new-functions.php` skips `plugins/woocommerce/includes/woopayments/`, because core allows no new global functions and this check finds the carried ones.
 - **Email templates:** decide how PHPCS treats the carried templates with `ipp-receipt` in their names, because they lie among core's own in `plugins/woocommerce/templates/emails/` and it finds errors in them.
@@ -88,8 +88,8 @@ Without --dry-run the tool would create the branch woopayments-import at full-id
 
 THE PULL REQUEST OF THE IMPORT NEEDS MORE THAN THIS. The tool decides none of it, core's maintainers do:
 
-- **PHPUnit:** keep the carried PHP tests, `plugins/woocommerce/tests/php/src/Internal/WooPayments`, out of core's suites in `phpunit.xml` until they have a start-up of their own, or bring that start-up in the same pull request: otherwise the first of them that reads `WCPAY_ABSPATH` ends the process, and core's own PHPUnit jobs fail for every later pull request.
-- **PHPStan, PHPCS and ESLint:** decide how each one treats the carried folders, because all three fail on them; PHPStan then fails for every later pull request that changes PHP, and whoever edits a carried PHP file gets its old errors.
+- **PHPUnit:** keep the carried PHP tests, `plugins/woocommerce/tests/php/src/Internal/WooPayments`, out of core's suites in `phpunit.xml` until they have a start-up of their own, or bring that start-up in the same pull request: otherwise the first of them that reads `WCPAY_ABSPATH` ends the process, and core's own PHPUnit jobs fail for every later pull request into the same branch.
+- **PHPStan, PHPCS and ESLint:** decide how each one treats the carried folders, because all three fail on them; PHPStan then fails for every later pull request into the same branch that changes PHP, and whoever edits a carried PHP file gets its old errors.
 - **`.gitignore`:** make an exception for `plugins/woocommerce/src/Internal/WooPayments/Vendor/`, because on a Mac core's rule `vendor/` hides new files there.
 - **New functions:** decide whether `plugins/woocommerce/bin/check-new-functions.php` skips `plugins/woocommerce/includes/woopayments/`, because core allows no new global functions and this check finds the carried ones.
 - **Email templates:** decide how PHPCS treats the carried templates with `ipp-receipt` in their names, because they lie among core's own in `plugins/woocommerce/templates/emails/` and it finds errors in them.
@@ -116,8 +116,8 @@ Imports the WooPayments extension up to commit `full-id-1`, with its history: 8 
 - Run the result in a store, with its tests. The tool does not show that the code works.
 
 **What this pull request needs besides the tool's output**, as decisions for core's maintainers
-- **PHPUnit:** keep the carried PHP tests, `plugins/woocommerce/tests/php/src/Internal/WooPayments`, out of core's suites in `phpunit.xml` until they have a start-up of their own, or bring that start-up in the same pull request: otherwise the first of them that reads `WCPAY_ABSPATH` ends the process, and core's own PHPUnit jobs fail for every later pull request.
-- **PHPStan, PHPCS and ESLint:** decide how each one treats the carried folders, because all three fail on them; PHPStan then fails for every later pull request that changes PHP, and whoever edits a carried PHP file gets its old errors.
+- **PHPUnit:** keep the carried PHP tests, `plugins/woocommerce/tests/php/src/Internal/WooPayments`, out of core's suites in `phpunit.xml` until they have a start-up of their own, or bring that start-up in the same pull request: otherwise the first of them that reads `WCPAY_ABSPATH` ends the process, and core's own PHPUnit jobs fail for every later pull request into the same branch.
+- **PHPStan, PHPCS and ESLint:** decide how each one treats the carried folders, because all three fail on them; PHPStan then fails for every later pull request into the same branch that changes PHP, and whoever edits a carried PHP file gets its old errors.
 - **`.gitignore`:** make an exception for `plugins/woocommerce/src/Internal/WooPayments/Vendor/`, because on a Mac core's rule `vendor/` hides new files there.
 - **New functions:** decide whether `plugins/woocommerce/bin/check-new-functions.php` skips `plugins/woocommerce/includes/woopayments/`, because core allows no new global functions and this check finds the carried ones.
 - **Email templates:** decide how PHPCS treats the carried templates with `ipp-receipt` in their names, because they lie among core's own in `plugins/woocommerce/templates/emails/` and it finds errors in them.
@@ -125,7 +125,7 @@ Imports the WooPayments extension up to commit `full-id-1`, with its history: 8 
 
 Measured in a rehearsal: the carried PHP code passes its own rules inside core (the extension's PHPCS ruleset, adapted for the conversion, finds nothing, and PHPStan at the extension's level finds nothing beyond a baseline of its own), so leaving it out of core's rules need not mean leaving it unchecked.
 
-**How to merge**: with a merge commit, never squashed or rebased. `docs/MERGING.md` in the tool's folder says why.
+**How to merge**: with a merge commit, never squashed or rebased. When this goes into a long-lived branch, the same holds for the merge of that branch into trunk. `docs/MERGING.md` in the tool's folder says why.
 
 <!-- Begin testing instructions -->
 
@@ -179,10 +179,12 @@ To core's AGENTS.md, for engineers and agents:
 - **Old and new places:** `tools/woopayments-port/config/layout.json` says where each folder went. `tools/woopayments-port/data/name-table*.json` have the old and the new name of each class.
 - **Who wrote a line:** run `git config blame.ignoreRevsFile .git-blame-ignore-revs` once in your clone. GitHub reads that file by itself.
 
+If this goes into a long-lived branch, tools/woopayments-port/config/extension.json must name that branch under "pull_request_branches_in_core". `port` makes no commit on the branches there. They are now: trunk, wcpay-rehearsal/2-core-trunk, wcpay-rehearsal/2-trunk.
+
 THE PULL REQUEST OF THE IMPORT NEEDS MORE THAN THIS. The tool decides none of it, core's maintainers do:
 
-- **PHPUnit:** keep the carried PHP tests, `plugins/woocommerce/tests/php/src/Internal/WooPayments`, out of core's suites in `phpunit.xml` until they have a start-up of their own, or bring that start-up in the same pull request: otherwise the first of them that reads `WCPAY_ABSPATH` ends the process, and core's own PHPUnit jobs fail for every later pull request.
-- **PHPStan, PHPCS and ESLint:** decide how each one treats the carried folders, because all three fail on them; PHPStan then fails for every later pull request that changes PHP, and whoever edits a carried PHP file gets its old errors.
+- **PHPUnit:** keep the carried PHP tests, `plugins/woocommerce/tests/php/src/Internal/WooPayments`, out of core's suites in `phpunit.xml` until they have a start-up of their own, or bring that start-up in the same pull request: otherwise the first of them that reads `WCPAY_ABSPATH` ends the process, and core's own PHPUnit jobs fail for every later pull request into the same branch.
+- **PHPStan, PHPCS and ESLint:** decide how each one treats the carried folders, because all three fail on them; PHPStan then fails for every later pull request into the same branch that changes PHP, and whoever edits a carried PHP file gets its old errors.
 - **`.gitignore`:** make an exception for `plugins/woocommerce/src/Internal/WooPayments/Vendor/`, because on a Mac core's rule `vendor/` hides new files there.
 - **New functions:** decide whether `plugins/woocommerce/bin/check-new-functions.php` skips `plugins/woocommerce/includes/woopayments/`, because core allows no new global functions and this check finds the carried ones.
 - **Email templates:** decide how PHPCS treats the carried templates with `ipp-receipt` in their names, because they lie among core's own in `plugins/woocommerce/templates/emails/` and it finds errors in them.
@@ -216,7 +218,7 @@ Identical to the tool's output, file by file.
 [exit code 0]
 
 $ tools/woopayments-port/bin/woopayments-port verify HEAD
-This check makes the whole import again. The first one after an update of the tool converts everything again, which takes about 20 minutes. After that it takes seconds.
+This check makes the whole import again. The first one after an update of the tool, of PHP or of TypeScript converts everything again, which takes about 20 minutes. After that it takes seconds.
 Core commit id-7. It merges the import into core. Checked: every commit of the import up to full-id-4, and that the merge adds nothing to core commit full-id-8 and the import.
 Identical to the tool's output, file by file.
 [exit code 0]

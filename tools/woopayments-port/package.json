@@ -4,7 +4,6 @@
 	"description": "Imports the WooPayments extension into WooCommerce core and ports its pull requests afterwards.",
 	"license": "GPL-2.0-or-later",
 	"scripts": {
-		"changelog": "XDEBUG_MODE=off composer install --quiet && composer exec -- changelogger",
 		"lint": "composer install --no-interaction --prefer-dist && composer lint && composer phpstan",
 		"test:php": "composer install --no-interaction --prefer-dist && composer test"
 	},

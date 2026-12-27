@@ -38,15 +38,16 @@ final class Schema {
 	private const FILES = array(
 		'extension.json'            => array(
 			...ImportForms::EXTENSION, // Import only.
-			'repository'       => 'text',
-			'url'              => 'text',
-			'branch'           => 'text',
-			'import_tip'       => 'id',
-			'known_result'     => array(
+			'repository'                    => 'text',
+			'url'                           => 'text',
+			'branch'                        => 'text',
+			'import_tip'                    => 'id',
+			'known_result'                  => array(
 				'commit' => 'id',
 				'tree'   => 'id',
 			),
-			'released_in_core' => 'true or false',
+			'pull_request_branches_in_core' => array( '[]' => 'text' ),
+			'released_in_core'              => 'true or false',
 		),
 		'layout.json'               => array(
 			...ImportForms::LAYOUT, // Import only.

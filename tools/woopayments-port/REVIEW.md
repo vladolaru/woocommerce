@@ -9,7 +9,7 @@
 5. [docs/RULES.md](docs/RULES.md) for the conversion, and then `src/Rewrite/` with [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) beside it.
 6. [src/Import/](src/Import) last. It runs once and is then deleted.
 
-The rest of this page has three lists, one for each kind of pull request that comes from this folder. Copy the one that fits into your review. Before you run `verify`, stay on trunk, so that trunk's version of this folder does the checking. Get the pull request's commits with `git fetch origin pull/<number>/head`; `git log FETCH_HEAD` shows their ids.
+The rest of this page has four lists: one for each kind of pull request that comes from this folder, and one for the long-lived branch when it goes into trunk. Copy the one that fits into your review. [docs/MERGING.md](docs/MERGING.md) has the whole route. Before you run `verify`, check out the branch that the pull request goes into, so that its version of this folder does the checking: the long-lived branch, and trunk once that branch is in it. Get the pull request's commits with `git fetch origin pull/<number>/head`; `git log FETCH_HEAD` shows their ids.
 
 ## A change to the tool
 
@@ -29,13 +29,14 @@ The rest of this page has three lists, one for each kind of pull request that co
 - [ ] I reviewed the names, in the order that the README gives.
 - [ ] I read [docs/RULES.md](docs/RULES.md), its list of what the rules do not see, and `config/exceptions.json`, and I know who repairs the lines marked `"in_core": "repair"`.
 - [ ] I checked out the commit that merges the import, on the pull request's branch and not the one that GitHub makes later, and `verify HEAD` says "Identical to the tool's output". It makes the whole import again and checks the merge too. The merge's first parent is core before the import, the second is the last commit of the import.
-- [ ] The branch has no commit before that merge that trunk does not have. `git log --first-parent trunk..<that merge>` shows only the merge.
+- [ ] The pull request has no commit before that merge that its target does not have. `git log --first-parent origin/<the long-lived branch>..<that merge>` shows only the merge.
+- [ ] `pull_request_branches_in_core` in `config/extension.json` names the long-lived branch, so that nobody ports straight onto it.
 - [ ] `.git-blame-ignore-revs` names the commit "rules" of the import, and `AGENTS.md` has the notes. `import` printed both.
-- [ ] Commits after that merge are only merges of trunk, what the README lists under "What the import pull request needs besides the tool's output", and repairs by people. I read them as normal code, and the paths outside PHP that the description lists are among them. So are the two patches in `docs/` whose names start with `after-the-import`.
-- [ ] **Core's own PHPUnit jobs pass on this branch and run as many tests as on trunk.** The carried tests are out of core's suites, or their own start-up is here too. How PHPStan, PHPCS and ESLint treat the carried folders is decided, and `.gitignore` has the exception for `Vendor/`.
-- [ ] It will be merged as [docs/MERGING.md](docs/MERGING.md) says, and an administrator has allowed that for this one pull request.
-- [ ] What the README lists under "What the generated files expect from core" is in place.
-- [ ] The result was run in a store, and its tests passed there. **This tool does not show that.**
+- [ ] Commits after that merge are only merges of the long-lived branch, what the README lists under "What the import pull request needs besides the tool's output", and repairs by people. I read them as normal code, and the paths outside PHP that the description lists are among them. So are the two patches in `docs/` whose names start with `after-the-import`.
+- [ ] **Core's own PHPUnit jobs pass on this pull request and run as many tests as without it.** The carried tests are out of core's suites, or their own start-up is here too. How PHPStan, PHPCS and ESLint treat the carried folders is decided, and `.gitignore` has the exception for `Vendor/`.
+- [ ] It will be merged with a merge commit, as [docs/MERGING.md](docs/MERGING.md) says, and the settings of the long-lived branch allow that.
+
+What the README lists under "What the generated files expect from core", and the run in a store, can follow on the long-lived branch. The last list asks for both.
 
 ## A port
 
@@ -45,8 +46,24 @@ The rest of this page has three lists, one for each kind of pull request that co
 - [ ] New names, if any, are good names. They cannot change after a release, and nothing else asks for an approval.
 - [ ] Any other change to the tool's tables and settings that `verify` lists has a reason.
 - [ ] I read the other commits of the pull request like any other change. `verify` says nothing about them.
-- [ ] The squashed message will keep the `WooPayments-...` lines.
+- [ ] It goes into the long-lived branch, or into trunk once that branch is there. The squashed message will keep the `WooPayments-...` lines.
 - [ ] I read what the description lists under "What a person did or must check" and as not ported. The changelog entry suits merchants, or is not for them.
 - [ ] Nothing in the change is on the list of what the rules do not see, in [docs/RULES.md](docs/RULES.md).
 - [ ] Core did not change something elsewhere that this change relies on. Git finds only changes to the same lines.
 - [ ] The change works in core. **This tool does not show that.**
+
+## The branch into trunk
+
+GitHub cannot show this pull request whole. [docs/MERGING.md](docs/MERGING.md#the-branch-into-trunk) has the commands that take its place.
+
+- [ ] `git log --first-parent origin/trunk..<the branch>` shows only pull requests that were reviewed on their own, and merges of trunk.
+- [ ] `git merge-base <the branch> origin/trunk` is a recent commit, and the pull request has no conflict.
+- [ ] `verify` on the merge of the import says "Identical to the tool's output", with the tool as it was then if it has changed since. `verify` on GitHub's merge of the import's pull request prints the command.
+- [ ] `list` on the branch shows no change of the extension that should be in this release and is not ported.
+- [ ] I read what the branch changes in files that trunk has already: `git diff --diff-filter=a origin/trunk...<the branch>`.
+- [ ] CI ran on this pull request. Its files are fewer than the 3,000 that GitHub lists, or the jobs that CI can have missed were run by hand.
+- [ ] The changelog check fails only because of the size, and its two commands pass by hand.
+- [ ] Core's PHPUnit jobs run as many of core's tests as on trunk, and the carried tests pass in a suite of their own.
+- [ ] What the README lists under "What the generated files expect from core" is in place.
+- [ ] The result was run in a store. **This tool does not show that.**
+- [ ] **It will be merged with a merge commit.** An administrator has allowed that for this pull request, and it does not go through the merge queue, which squashes.

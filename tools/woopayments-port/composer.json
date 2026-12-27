@@ -10,7 +10,6 @@
 		"nikic/php-parser": "^5.6"
 	},
 	"require-dev": {
-		"automattic/jetpack-changelogger": "3.3.0",
 		"phpstan/phpstan": "^2.1",
 		"phpunit/phpunit": "^9.6",
 		"woocommerce/woocommerce-sniffs": "^1.0"
@@ -48,17 +47,6 @@
 		"sort-packages": true,
 		"allow-plugins": {
 			"dealerdirect/phpcodesniffer-composer-installer": true
-		}
-	},
-	"extra": {
-		"changelogger": {
-			"changelog": "CHANGELOG.md",
-			"types": {
-				"fix": "Fixes an existing bug",
-				"add": "Adds functionality",
-				"update": "Updates existing functionality",
-				"dev": "Development related task"
-			}
 		}
 	}
 }

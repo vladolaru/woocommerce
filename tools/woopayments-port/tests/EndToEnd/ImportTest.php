@@ -9,6 +9,7 @@ use Automattic\WooCommerce\WooPaymentsPort\Names\NameTable;
 use Automattic\WooCommerce\WooPaymentsPort\Tests\Support\Folders;
 use Automattic\WooCommerce\WooPaymentsPort\Tests\Support\Scenario;
 use Automattic\WooCommerce\WooPaymentsPort\Tests\Support\TinyExtension;
+use Automattic\WooCommerce\WooPaymentsPort\Toolkit;
 
 /**
  * The first import, from the command to the merge. Goes away with src/Import, once the import is in core.
@@ -57,7 +58,7 @@ final class ImportTest extends ScenarioTestCase {
 		$merge = array( 'merge', '-q', '--no-ff', '--allow-unrelated-histories', '-m', 'Import WooPayments' );
 		$this->on->git( ...array( ...$merge, 'woopayments-import' ) );
 		$output = $this->tool( ExitCode::OK, 'verify', 'HEAD' );
-		$this->assertStringStartsWith( 'This check makes the whole import again. The first one after an update of the tool converts everything again, which takes about 20 minutes.', $output );
+		$this->assertStringStartsWith( 'This check makes the whole import again. The first one after an update of the tool, of PHP or of TypeScript converts everything again, which takes about 20 minutes.', $output );
 		$this->assertStringContainsString( "Identical to the tool's output", $output );
 		$this->assertSame( $clone, Folders::read( $this->on->clone ) );
 
@@ -72,14 +73,22 @@ final class ImportTest extends ScenarioTestCase {
 			$this->on->git( 'commit', '-q', '-a', '--amend', '--no-edit' );
 		}
 
-		// Another commit in the place of the import's last one, with the same message.
+		// Another commit in the place of the import's last one, with the same message. The text names 20 of its 21 files.
 		$right = $this->on->git( 'rev-parse', 'woopayments-import' );
 		$this->on->git( 'switch', '-q', 'woopayments-import' );
-		file_put_contents( "{$this->on->core}/" . self::ACCOUNT, "<?php\n" );
-		$this->on->git( 'commit', '-q', '-a', '--amend', '--no-edit' );
+		$slipped = array_map( static fn( int $number ): string => "plugins/woocommerce/woopayments/z-$number.txt", range( 11, 30 ) );
+		Folders::write( $this->on->core, array( self::ACCOUNT => "<?php\n" ) + array_fill_keys( $slipped, "Slipped in.\n" ) );
+		$this->on->git( 'add', 'plugins' );
+		$this->on->git( 'commit', '-q', '--amend', '--no-edit' );
 		$this->on->git( 'switch', '-q', '-c', 'forged', 'trunk^1' );
 		$this->on->git( ...array( ...$merge, 'woopayments-import' ) );
-		$this->assertStringContainsString( "Problem: The import that was merged ends with {$this->on->git( 'rev-parse', 'HEAD^2' )}. The tool makes $right.\n", $this->tool( ExitCode::FINDINGS, 'verify', 'HEAD' ) );
+		$forged = $this->on->git( 'rev-parse', 'HEAD^2' );
+		$output = $this->tool( ExitCode::FINDINGS, 'verify', 'HEAD' );
+		$this->assertStringContainsString( "Problem: The import that was merged ends with $forged, made by " . Toolkit::VERSION . '. The tool in this checkout, ' . Toolkit::VERSION . ", makes $right.\nFiles that differ: 21\n  " . self::ACCOUNT . "\n", $output );
+		$this->assertStringContainsString( "\n  $slipped[18]\n  and 1 more; --json lists all\n", $output );
+		$this->assertSame( array( self::ACCOUNT, ...$slipped ), $this->facts( ExitCode::FINDINGS, 'verify', 'HEAD' )['other_files'] );
+		$this->assertStringContainsString( 'The merge adds nothing of its own, but what it brings in is not what this tool makes', $output );
+		$this->assertStringNotContainsString( "tool's output", $output );
 
 		// A part that the import does not have.
 		$this->on->git( 'commit', '-q', '--allow-empty', '-m', "Something\n\nWooPayments-Import: other {$this->on->commits['base']}" );
@@ -703,19 +712,28 @@ final class ImportTest extends ScenarioTestCase {
 	}
 
 	/**
-	 * The merge that GitHub makes for the pull request is not the merge of the import. `verify` names that one, and nothing more.
+	 * The merge that GitHub makes for the pull request is not the merge of the import, and neither is the one that brings a
+	 * long-lived branch into trunk later. `verify` names the merge of the import, and nothing more.
 	 */
-	public function test_the_merge_of_the_pull_request(): void {
+	public function test_the_merges_around_the_import(): void {
+		$this->on->git( 'switch', '-q', '-c', 'long-lived' );
+		$this->on->set( 'pull_request_branches_in_core', array( 'trunk', 'long-lived' ) );
 		$this->on->git( 'switch', '-q', '-c', 'pull-request' );
-		$this->tool( ExitCode::OK, 'import' );
+		$this->assertStringContainsString( ' They are now: trunk, long-lived.', $this->tool( ExitCode::OK, 'import' ) );
 		$this->on->git( 'merge', '-q', '--no-ff', '--allow-unrelated-histories', '-m', 'Import WooPayments', 'woopayments-import' );
 		$import = $this->on->git( 'rev-parse', 'HEAD' );
 		$this->on->commit( $this->on->core, 'Repair a line', array( 'plugins/woocommerce/a.txt' => "a\n" ) );
-		$this->on->git( 'switch', '-q', 'trunk' );
+		$this->on->git( 'switch', '-q', 'long-lived' );
 		$this->on->git( 'merge', '-q', '--no-ff', '-m', 'Merge pull request #1', 'pull-request' );
 		$short = fn( string $name ): string => substr( $this->on->git( 'rev-parse', $name ), 0, 12 );
-		$this->assertSame( "Stopped: {$short( 'HEAD' )} merges a pull request, and the import came in with it. Check the merge of the import itself: tools/woopayments-port/bin/woopayments-port verify {$short( $import )}\n", $this->tool( ExitCode::STOPPED, 'verify', 'HEAD' ) );
+		$says  = fn(): string => "Stopped: {$short( 'HEAD' )} merges a branch, and the import came in with it. Check the merge of the import itself: tools/woopayments-port/bin/woopayments-port verify {$short( $import )}\n";
+		$this->assertSame( $says(), $this->tool( ExitCode::STOPPED, 'verify', 'HEAD' ) );
 		$this->tool( ExitCode::OK, 'verify', $short( $import ) );
+
+		$this->on->commit( $this->on->core, 'Work on the branch', array( 'plugins/woocommerce/d.txt' => "d\n" ) );
+		$this->on->git( 'switch', '-q', 'trunk' );
+		$this->on->git( 'merge', '-q', '--no-ff', '-m', 'Merge the long-lived branch', 'long-lived' );
+		$this->assertSame( $says(), $this->tool( ExitCode::STOPPED, 'verify', 'HEAD' ) );
 
 		// Any other merge after the import gets the answer for merges, also when its branch merged trunk.
 		$this->on->git( 'switch', '-q', '-c', 'next' );
@@ -727,6 +745,62 @@ final class ImportTest extends ScenarioTestCase {
 		$this->on->git( 'switch', '-q', 'trunk' );
 		$this->on->git( 'merge', '-q', '--no-ff', '-m', 'Merge pull request #2', 'next' );
 		$this->assertStringContainsString( ' has 2 parents, and a port has one', $this->tool( ExitCode::STOPPED, 'verify', 'HEAD' ) );
+	}
+
+	/**
+	 * A tool that changed after the import makes another one. `verify` says so, names the files, and points to the tool as it was,
+	 * which still finds the import in order. Where only the history differs, it says that.
+	 */
+	public function test_the_merge_of_the_import_after_an_update_of_the_tool(): void {
+		$this->tool( ExitCode::OK, 'import' );
+		$this->on->git( 'merge', '-q', '--no-ff', '--allow-unrelated-histories', '-m', 'Import WooPayments', 'woopayments-import' );
+		$merge    = $this->on->git( 'rev-parse', 'HEAD' );
+		$template = 'tools/woopayments-port/templates/OldNames.php.template';
+		$good     = $this->content( $template );
+		$this->on->commit( $this->on->core, 'Update the tool', array( $template => "$good// Newer.\n" ) );
+		$output = $this->tool( ExitCode::FINDINGS, 'verify', $merge );
+		$this->assertStringContainsString( "\nFiles that differ: 1\n  plugins/woocommerce/src/Internal/WooPayments/Legacy/OldNames.php\n", $output );
+		$this->assertStringContainsString( 'also when the version is the same', $output );
+		$this->assertStringNotContainsString( "tool's output", $output );
+		$this->assertSame( 1, preg_match( '/: (git -C .* diff [0-9a-f]{12} [0-9a-f]{12})\n/', $output, $command ) );
+		$this->assertStringContainsString( "\n-// Newer.\n", $this->on->process( array( 'sh', '-c', $command[1] ?? '' ) )[1] );
+		$this->assertSame( array( 'plugins/woocommerce/src/Internal/WooPayments/Legacy/OldNames.php' ), $this->facts( ExitCode::FINDINGS, 'verify', $merge )['other_files'] );
+		$this->on->git( 'switch', '-q', '--detach', $merge );
+		$this->tool( ExitCode::OK, 'verify', 'HEAD' );
+
+		$this->on->git( 'switch', '-q', 'woopayments-import' );
+		$this->on->git( 'commit', '-q', '--amend', '-m', "Another message\n\nWooPayments-Import: removals {$this->on->commits['base']}" );
+		$this->on->git( 'switch', '-q', '-c', 'again', "$merge^1" );
+		$this->on->git( 'merge', '-q', '--no-ff', '--allow-unrelated-histories', '-m', 'Import WooPayments', 'woopayments-import' );
+		$output = $this->tool( ExitCode::FINDINGS, 'verify', 'HEAD' );
+		$this->assertStringContainsString( ', made by no tool that it names. ', $output );
+		$this->assertStringContainsString( 'No file differs at the end of the two.', $output );
+	}
+
+	/**
+	 * What was converted once is used again until something changes that decides the result. What `composer install` writes with
+	 * each new commit of core does not decide it; the code of the tool does.
+	 */
+	public function test_the_stored_results(): void {
+		$tool = "{$this->on->core}/tools/woopayments-port";
+		unlink( "$tool/vendor" );
+		mkdir( "$tool/vendor" );
+		foreach ( (array) glob( TinyExtension::PACKAGE . '/vendor/*' ) as $entry ) {
+			$name = basename( (string) $entry );
+			'composer' === $name ? Folders::write( "$tool/vendor/composer", Folders::read( (string) $entry ) ) : symlink( (string) realpath( (string) $entry ), "$tool/vendor/$name" );
+		}
+		$stores = function (): int {
+			$this->tool( ExitCode::OK, 'import', '--dry-run' );
+			return count( (array) glob( dirname( $this->on->core ) . '/workshops/*/converted/*' ) );
+		};
+		$this->assertSame( 1, $stores() );
+		$installed = "$tool/vendor/composer/installed.php";
+		$this->assertNotFalse( file_put_contents( $installed, preg_replace( "/'reference' => [^,]+,/", "'reference' => '" . str_repeat( 'a', 40 ) . "',", (string) file_get_contents( $installed ), 1, $count ) ) );
+		$this->assertSame( 1, $count );
+		$this->assertSame( 1, $stores() );
+		$rule = 'tools/woopayments-port/src/Rewrite/Rules/TextDomains.php';
+		$this->on->commit( $this->on->core, 'Change a rule', array( $rule => $this->content( $rule ) . "// Changed.\n" ) );
+		$this->assertSame( 2, $stores() );
 	}
 
 	/**

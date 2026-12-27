@@ -11,7 +11,7 @@ You are probably here because a pull request was made with it. **Review this fol
 > - **Every name must be approved.** A row of the name table without `"approved": true` waits. Most rows wait: the rules gave those names, and nobody has read them yet.
 > - **No line of product code may be wrong in core.** `config/exceptions.json` marks such lines with `"in_core": "wrong"`.
 >
-> **The pull request of the import needs more than the tool's output.** Without that, most of core's own tests stop running on the day of the merge. [The list](#what-the-import-pull-request-needs-besides-the-tools-output) is short.
+> **The pull request of the import needs more than the tool's output.** Without that, most of core's own tests stop running on the branch that takes the import. [The list](#what-the-import-pull-request-needs-besides-the-tools-output) is short.
 
 ## What it does
 
@@ -50,7 +50,7 @@ What the conversion does:
 - It **corrects only PHP** otherwise. It lists the paths in scripts and stylesheets that no longer lead to the same file, the heredocs and unknown doc tags in PHP that hold an old class name, and the addresses in PHP tests that no rule converts. People repair those in core.
 - It **does not** judge, reformat or improve code. It does not know what a change means.
 
-**This tool converts text. It cannot show that the result works.** Loading the code in a store and passing its tests there is a separate step, before anything is merged.
+**This tool converts text. It cannot show that the result works.** Loading the code in a store and passing its tests there is a separate step, before the code gets into trunk.
 
 ## What it never does
 
@@ -86,7 +86,7 @@ Every command has `--help` and `--json`. `--json` gives the same as the text, an
 | --- | --- |
 | `doctor` | Can the tool run here? It says what to do about each problem. Until the import is in core, it also lists what stops it; that is no problem of your setup. |
 | `port <pull request, commit or branch>` | Ports one extension pull request as one commit on the current branch: a merged one by its number or commit, one that is not merged by its branch. `--dry-run` converts it and asks git whether it would apply. `--force` ports a change again. |
-| `list` | Which extension changes has nobody ported yet, is any in core twice, and which ports are of a branch that is not on the extension's main line? It says how new your clone of the extension is. The `WooPayments-Commit` lines in the messages of core's history are all that it reads. The text of a port's pull request carries a copy of them for people, and no command reads that copy. |
+| `list` | Which extension changes has nobody ported yet into what is checked out here, is any there twice, and which ports are of a branch that is not on the extension's main line? It says how new your clone of the extension is. The `WooPayments-Commit` lines in the messages of core's history are all that it reads. The text of a port's pull request carries a copy of them for people, and no command reads that copy. |
 | `verify <core commit>` | Which files of this port must a person read? See [What `verify` says](#what-verify-says). It also checks the commits of the import and the merge that brings them in. |
 | `explain <file>` | Why did this line change? Every change in one file, with the rule, before and after. |
 | `rewrite <extension commit>` | Converts the whole extension, prints the git tree, and lists what a person must repair. `--export <folder>` writes the files so you can look at them. |
@@ -104,9 +104,9 @@ Every command has `--help` and `--json`. `--json` gives the same as the text, an
 ## Port a pull request
 
 1. Fetch both repositories. `list` shows what is not ported. Port in its order when you can.
-2. Make a branch from core's trunk: `git switch -c woopayments-port/<number>`.
+2. Check out the branch that takes the ports, up to date: [the long-lived branch](docs/MERGING.md#the-route) while there is one, and trunk after it is merged there. Make a branch from it: `git switch -c woopayments-port/<number>`.
 3. Run `port <number>`. Read what stands under "Report", above all the lines that start with "For a person".
-4. Run `verify HEAD`, push the branch and open the pull request yourself. The printed file has the text for it, in the sections of core's template. Fill in the testing steps: the tool does not know them.
+4. Run `verify HEAD`, push the branch and open the pull request yourself, into the branch from step 2. The printed file has the text for it, in the sections of core's template. Fill in the testing steps: the tool does not know them.
 
 **An open pull request** is ported by its branch: `port origin/<branch>`, or `port <commit>`. For a branch in a fork, first run `git fetch origin pull/<number>/head` in your clone of the extension, and give the commit that `git rev-parse FETCH_HEAD` prints there. The port is one commit with everything since the branch left the extension's main line. It has the message and the author of the branch's last commit, and a line `WooPayments-Since` says where the branch started.
 
@@ -120,7 +120,7 @@ Every command has `--help` and `--json`. `--json` gives the same as the text, an
 
 **Core's copy of the client is not reformatted after the import,** because that makes later ports collide. Whether and when core's Prettier and ESLint cover the carried client is a separate decision for core. When it is taken, the extension has to be formatted the same way, or ports end.
 
-[docs/MERGING.md](docs/MERGING.md) says how to merge a port and the import, and what breaks otherwise.
+[docs/MERGING.md](docs/MERGING.md) has the whole route: how the import, the ports and trunk's new commits get into the long-lived branch, how that branch gets into trunk, and what breaks otherwise.
 
 ## When a port stops
 
@@ -132,7 +132,7 @@ This part is for engineers and their agents. The line that says `stop` names the
 | --- | --- |
 | There is no clone of the extension, or it does not have a commit or a pull request | Clone it, fetch there, or name the right folder. A pull request is found by the `(#123)` at the end of a commit's subject on `origin/develop`; when it has none, give the commit instead of the number. One that is not merged has no number there: give its branch, as `origin/<branch>`. The commit of a deleted branch needs `git fetch origin <its full id>`. |
 | The commit shares no history with the extension's main branch | It is not a branch of the extension. Give another one. |
-| This checkout is on trunk, or no branch is checked out | Run the printed `git switch -c`. Any other branch is yours, so `port` commits to whichever one is checked out, without asking. |
+| This checkout is on a branch that takes pull requests only, or no branch is checked out | Run the printed `git switch -c`. `pull_request_branches_in_core` in `config/extension.json` lists these branches: trunk, and the long-lived branch. Any other branch is yours, so `port` commits to it without asking. |
 | Uncommitted changes, or a merge, rebase, revert or cherry-pick is under way | Commit, stash, finish or abort it with git. The tool must not mix a port with your work. |
 | The change is already in this core history | Usually there is nothing to do. `--force` ports it again, for example after a revert. |
 | This checkout has only the newest part of core's history | Run `git fetch --unshallow`. |
@@ -143,7 +143,7 @@ This part is for engineers and their agents. The line that says `stop` names the
 
 The message lists every place at once, with the file, the line, the code and what to do.
 
-- **"The tool has no rule for the code", or the code "uses" something that no file in core declares.** The better way is to write the code another way in the extension: it keeps working there, and the next person has no exception to read. The other way is to add the line to the list in `config/exceptions.json` that the message names, with a reason, in a core pull request of its own that is merged first. An exception holds for one line of one file. When that line changes, the tool stops again.
+- **"The tool has no rule for the code", or the code "uses" something that no file in core declares.** The better way is to write the code another way in the extension: it keeps working there, and the next person has no exception to read. The other way is to add the line to the list in `config/exceptions.json` that the message names, with a reason, in a pull request of its own that is merged first, into the branch that the port is for. An exception holds for one line of one file. When that line changes, the tool stops again.
 - **A class gets no name, or a name that is taken.** Choose one and add a row to `data/name-table.json`, or for a test to `data/name-table-tests.json`, with `"how": "by hand"` and `why`. Merge that first, in a pull request of its own.
 - **Anything else** names a file that is written in an unusual way, or a setting that is wrong. The message says what to correct.
 
@@ -154,7 +154,7 @@ If none of this helps, port the change by hand. Read the extension's change, mak
 Core and the extension changed the same place. This is normal. A `git cherry-pick` is now under way, and everything from here is plain git; the tool plays no part in it.
 
 1. `git status` shows the files. The files that did not collide are staged already.
-2. `git show <commit>`, with the commit that the report prints, shows the extension's change in core's shape. `git log -p trunk -- <file>` shows what core did to the file.
+2. `git show <commit>`, with the commit that the report prints, shows the extension's change in core's shape. `git log -p HEAD -- <file>` shows what core did to the file.
 3. Edit each file so that it does what both sides want, and `git add` it. When one side deleted or moved a file, there are no marks in it: decide where the change belongs and make it there. The marks can hold lines of an earlier extension change that is not ported yet. Leave those out.
 4. `git cherry-pick --continue`. Or `git cherry-pick --abort`, and everything is as it was.
 5. `verify HEAD` lists each file that you resolved as one to read. **That is the right answer, not a mistake to correct.** Say in the pull request what you decided for each.
@@ -193,11 +193,11 @@ What it does not tell:
 - Whether the extension's change is right, and whether it works in core. Git compares lines, not meaning.
 - Anything about the other commits of the pull request. GitHub shows them.
 - Whether the message and the author are the extension's.
-- Whether the tool in your checkout is the reviewed one. So check from trunk: `git fetch origin pull/<number>/head`, find the port's commit with `git log FETCH_HEAD`, and give that to `verify`. It takes the names from the commit that it checks, and the rules and settings from your checkout.
+- Whether the tool in your checkout is the reviewed one. So check out the branch that the pull request goes into, and run `verify` there: `git fetch origin pull/<number>/head`, find the port's commit with `git log FETCH_HEAD`, and give that to `verify`. It takes the names from the commit that it checks, and the rules and settings from your checkout.
 
 A name row that an *earlier* commit changed is part of what the port was made on. `verify` still shows the name that each new class got.
 
-For **the import**, `verify` makes the import again. "Identical to the tool's output" on the merge of the import means: every commit of the import is what the tool makes, with its message, author and date; the merge had no conflict and adds nothing; and nothing stops the real import. The first check after an update of the tool converts everything again, about 20 minutes. After that it takes seconds. The import works in a private folder, `~/.cache/woopayments-port` or the one in `WOOPAYMENTS_PORT_WORKSHOP`. You can delete it at any time. `doctor`, `port`, `list` and `verify` on a port do not use it.
+For **the import**, `verify` makes the import again. "Identical to the tool's output" on the merge of the import means: every commit of the import is what the tool makes, with its message, author and date; the merge had no conflict and adds nothing; and nothing stops the real import. The first check after an update of the tool, of PHP or of TypeScript converts everything again, about 20 minutes. After that it takes seconds. After an update of the tool, `verify` can also say that the tool makes another import now. It names the files that differ, and how to check the import with the tool as it was. The import works in a private folder, `~/.cache/woopayments-port` or the one in `WOOPAYMENTS_PORT_WORKSHOP`. You can delete it at any time. `doctor`, `port`, `list` and `verify` on a port do not use it.
 
 ## Known limits
 
@@ -248,7 +248,7 @@ Review the others in this order:
 2. `config/names.json`: the folders that get another namespace, each with a reason. One line there decides many names.
 3. The rest of the table, by namespace. You do not need to check how a name was made. Ask whether it reads well next to its neighbors.
 
-To change a name before the import, edit its row, set `how` to `by hand` and add `why`. For a class that a port would add, put such a row into `data/name-table.json`, or for a test into `data/name-table-tests.json`, in a pull request of its own, and port after that is in trunk. The reviewers then see it as the decision that it is.
+To change a name before the import, edit its row, set `how` to `by hand` and add `why`. For a class that a port would add, put such a row into `data/name-table.json`, or for a test into `data/name-table-tests.json`, in a pull request of its own, and port after that is merged. The reviewers then see it as the decision that it is.
 
 ## Lines that are wrong in core
 
@@ -295,10 +295,10 @@ Both patches count on `WCPAY_ABSPATH` being the folder `plugins/woocommerce/woop
 
 ## What the import pull request needs besides the tool's output
 
-The tool decides none of this. These are decisions for core's maintainers, and they belong **in the pull request of the import**, in commits after the merge that brings it in. A day later is too late: without the first one, most of core's own tests stop running, for everybody. `import` prints the same list at its end. In a rehearsal, CI did not show the last three, so run those checks by hand too.
+The tool decides none of this. These are decisions for core's maintainers, and they belong **in the pull request of the import**, in commits after the merge that brings it in. A day later is too late: without the first one, most of core's own tests stop running for everybody who works on the branch that took it. `import` prints the same list at its end. In a rehearsal, CI did not show the last three, so run those checks by hand too.
 
-- **PHPUnit:** keep the carried PHP tests, `plugins/woocommerce/tests/php/src/Internal/WooPayments`, out of core's suites in `phpunit.xml` until they have a start-up of their own, or bring that start-up in the same pull request: otherwise the first of them that reads `WCPAY_ABSPATH` ends the process, and core's own PHPUnit jobs fail for every later pull request.
-- **PHPStan, PHPCS and ESLint:** decide how each one treats the carried folders, because all three fail on them; PHPStan then fails for every later pull request that changes PHP, and whoever edits a carried PHP file gets its old errors.
+- **PHPUnit:** keep the carried PHP tests, `plugins/woocommerce/tests/php/src/Internal/WooPayments`, out of core's suites in `phpunit.xml` until they have a start-up of their own, or bring that start-up in the same pull request: otherwise the first of them that reads `WCPAY_ABSPATH` ends the process, and core's own PHPUnit jobs fail for every later pull request into the same branch.
+- **PHPStan, PHPCS and ESLint:** decide how each one treats the carried folders, because all three fail on them; PHPStan then fails for every later pull request into the same branch that changes PHP, and whoever edits a carried PHP file gets its old errors.
 - **`.gitignore`:** make an exception for `plugins/woocommerce/src/Internal/WooPayments/Vendor/`, because on a Mac core's rule `vendor/` hides new files there.
 - **New functions:** decide whether `plugins/woocommerce/bin/check-new-functions.php` skips `plugins/woocommerce/includes/woopayments/`, because core allows no new global functions and this check finds the carried ones.
 - **Email templates:** decide how PHPCS treats the carried templates with `ipp-receipt` in their names, because they lie among core's own in `plugins/woocommerce/templates/emails/` and it finds errors in them.
@@ -308,7 +308,7 @@ Measured in a rehearsal: the carried PHP code passes its own rules inside core (
 
 ## After the import
 
-The import runs once. When it is merged and nobody needs to check it with `verify` any more, delete its code. Ports do not use it:
+The import runs once. When it is in trunk and nobody needs to check it with `verify` any more, delete its code. Until the long-lived branch is merged into trunk, its reviewers need it. Ports do not use it:
 
 - `src/Import/`, `tests/EndToEnd/ImportTest.php`, `tests/fixtures/output/import.txt`, the test of `HistoryStream` in `tests/Unit/ToolTest.php`, and `prerequisites/`;
 - each line in `src/` that ends with `// Import only.`, with the `use` line it needs;
@@ -325,7 +325,7 @@ The import runs once. When it is merged and nobody needs to check it with `verif
 4. Run `composer docs`, then `composer check`.
 5. Run `rewrite <commit> --export <folder>` before and after your change and compare the folders. This shows the effect on the real extension. When the known result changes, `doctor` says so; put the new tree into `config/extension.json` and above.
 
-After the import is in core, a rule change also changes files that no pull request touched, and the next port will contain those changes. So change rules before the import, or port the effect in a commit of its own.
+After the import, a rule change also changes files that no pull request touched, and the next port will contain those changes. So change rules before the import, or port the effect in a commit of its own.
 
 ## Configuration and data
 
@@ -333,7 +333,7 @@ Changes to these files are decisions. Review them like code. The tests check tha
 
 | File | What it is | Who must review it |
 | --- | --- | --- |
-| `config/extension.json` | The extension's repository, the commits of the import, the known result, the patches the extension needs first, what must be there or gone first (each with the reason), and whether a WooCommerce release has the built-in yet (this decides what a changelog entry looks like). | Whoever makes the import or the release. |
+| `config/extension.json` | The extension's repository, the commits of the import, the known result, the patches the extension needs first, what must be there or gone first (each with the reason), the branches of core that take pull requests only (`port` makes no commit on them), and whether a WooCommerce release has the built-in yet (this decides what a changelog entry looks like). | Whoever makes the import or the release. |
 | `config/layout.json` | Which files come into core, where they go, and which files core removes, each with a reason. Any row of `open`, the places that are not settled yet, stops the import. | An engineer who knows the built-in. |
 | `config/names.json` | The lists behind the naming rules. | Everyone who reviews names. |
 | `config/rewriter.json` | Namespaces and constants, core's test base class and its properties, the extension's class for scripts, styles and images with its folders and methods, and where core has its templates and its version. | An engineer who knows the extension's start-up. |
@@ -349,7 +349,13 @@ Changes to these files are decisions. Review them like code. The tests check tha
 
 ## Dependencies
 
-The pull request that adds this tool must also add `tools/woopayments-port` to `pnpm-workspace.yaml` in core's top folder, because the tools there are listed one by one and CI runs no check of a folder that is not on the list. It must also bring the `pnpm-lock.yaml` that `pnpm install` then writes, and that change makes CI run the jobs of every project once.
+The pull request that adds this tool needs three things besides this folder:
+
+- **`tools/woopayments-port` in `pnpm-workspace.yaml`** in core's top folder, because the tools there are listed one by one and CI runs no check of a folder that is not on the list.
+- **The `pnpm-lock.yaml`** that `pnpm install` then writes. That change makes CI run the jobs of every project once.
+- **The name of the long-lived branch** in `config/extension.json`, under `pull_request_branches_in_core`.
+
+**There is no `changelog/` folder here on purpose:** this is a development tool that does not ship and is deleted when the ports end, and a port that adds a row to the name table must not need a second changelog entry for that. Core's check asks for an entry only in a package that has the changelog tool in its `composer.json`. Core's Markdown lint passes without a line in `.markdownlintignore`.
 
 The test job in `package.json` has the type `unit` and not `unit:php`. For `unit:php`, core's CI puts PHP 7.4 on the machine, and only tests inside `wp-env` can choose another version. This tool needs 8.1 and no WordPress. For `unit`, CI installs no PHP, and the job runs on the newer one that the machine has.
 

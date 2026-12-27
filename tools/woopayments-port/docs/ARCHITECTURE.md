@@ -88,7 +88,7 @@ Of the rules, only `TextDomains` changes scripts, and none changes stylesheets. 
 - **No branches, no `--continue`, no undo.** Git has commands for these, and everyone knows them.
 - **No search for moved files in `verify`.** Two paths on the list are easier to trust than a guess.
 - **No check of the rest of a pull request.** GitHub shows its commits, and a person reviews them.
-- **No proof that the tool in your checkout is the reviewed one.** A changed tool agrees with itself. Check from trunk.
+- **No proof that the tool in your checkout is the reviewed one.** A changed tool agrees with itself. Check from the branch that the pull request goes into.
 - **No guessing about changelog entries,** such as whether the text suits merchants. The tool copies or stays silent; people decide.
 - **No Prettier.** Its output changes with its version and settings, and a port must be the same everywhere. Nobody reformats core's copy either: later ports would collide with the changed lines.
 - **No list of exceptions that match nothing any more.** Such a row does nothing: it holds for one line of one file, and that line is gone.
