@@ -16,6 +16,7 @@ use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request;
 use Automattic\WooCommerce\Internal\WooPayments\DatabaseCache;
 use Automattic\WooCommerce\Internal\WooPayments\InlineScriptPayloads\WooPaymentsPaymentMethodDefinitions;
 use Automattic\WooCommerce\Internal\WooPayments\InlineScriptPayloads\WooPaymentsPaymentMethodsConfig;
+use Automattic\WooCommerce\Internal\WooPayments\PluginManagement\AssetLocator;
 use Automattic\WooCommerce\Internal\WooPayments\Service\KlarnaAutoEnablementService;
 use Automattic\WooCommerce\Internal\WooPayments\Logger;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\LinkDefinition;
@@ -684,7 +685,7 @@ class Admin {
 
 		Utils::enqueue_style(
 			'wcpay-admin-css',
-			plugins_url( 'assets/css/admin.css', WCPAY_PLUGIN_FILE ),
+			AssetLocator::get_url( 'assets/css/admin.css' ),
 			[],
 			WooPayments::get_file_version( 'assets/css/admin.css' ),
 			'all'
@@ -722,7 +723,7 @@ class Admin {
 
 		Utils::register_style(
 			'WCPAY_DASH_APP',
-			plugins_url( 'dist/index.css', WCPAY_PLUGIN_FILE ),
+			AssetLocator::get_url( 'dist/index.css' ),
 			[ 'wc-components' ],
 			WooPayments::get_file_version( 'dist/index.css' ),
 			'all'
@@ -733,7 +734,7 @@ class Admin {
 
 		Utils::register_style(
 			'WCPAY_TOS',
-			plugins_url( 'dist/tos.css', WCPAY_PLUGIN_FILE ),
+			AssetLocator::get_url( 'dist/tos.css' ),
 			[],
 			WooPayments::get_file_version( 'dist/tos.css' ),
 			'all'
@@ -743,7 +744,7 @@ class Admin {
 
 		Utils::register_style(
 			'WCPAY_ADMIN_ORDER_ACTIONS',
-			plugins_url( 'dist/order.css', WCPAY_PLUGIN_FILE ),
+			AssetLocator::get_url( 'dist/order.css' ),
 			[],
 			WooPayments::get_file_version( 'dist/order.css' ),
 			'all'
@@ -763,7 +764,7 @@ class Admin {
 
 		Utils::register_style(
 			'WCPAY_ADMIN_SETTINGS',
-			plugins_url( 'dist/settings.css', WCPAY_PLUGIN_FILE ),
+			AssetLocator::get_url( 'dist/settings.css' ),
 			[ 'wc-components' ],
 			WooPayments::get_file_version( 'dist/settings.css' ),
 			'all'
@@ -774,7 +775,7 @@ class Admin {
 
 		Utils::register_style(
 			'WCPAY_PLUGINS_PAGE',
-			plugins_url( 'dist/plugins-page.css', WCPAY_PLUGIN_FILE ),
+			AssetLocator::get_url( 'dist/plugins-page.css' ),
 			[ 'wp-components', 'wc-components' ],
 			WooPayments::get_file_version( 'dist/plugins-page.css' ),
 			'all'
@@ -785,7 +786,7 @@ class Admin {
 
 		Utils::register_style(
 			'WCPAY_WC_PAYMENTS_SETTINGS_SPOTLIGHT',
-			plugins_url( 'dist/wc-payments-settings-spotlight.css', WCPAY_PLUGIN_FILE ),
+			AssetLocator::get_url( 'dist/wc-payments-settings-spotlight.css' ),
 			[],
 			WooPayments::get_file_version( 'dist/wc-payments-settings-spotlight.css' ),
 			'all'
@@ -1411,7 +1412,7 @@ class Admin {
 		?>
 		<div class="wc-payment-gateway-method-name-woopay-wrapper">
 			<?php echo esc_html_e( 'Paid with', 'woocommerce' ) . ' '; ?>
-			<img alt="WooPay" src="<?php echo esc_url_raw( plugins_url( 'assets/images/payment-methods/woo-short.svg', WCPAY_PLUGIN_FILE ) ); ?>">
+			<img alt="WooPay" src="<?php echo esc_url_raw( AssetLocator::get_url( 'assets/images/payment-methods/woo-short.svg' ) ); ?>">
 			<?php
 			if ( $order->get_meta( 'last4' ) ) {
 				echo esc_html_e( 'Card ending in', 'woocommerce' ) . ' ';

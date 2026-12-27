@@ -7,6 +7,7 @@
 
 namespace Automattic\WooCommerce\Internal\WooPayments\Admin\AttachRate;
 
+use Automattic\WooCommerce\Internal\WooPayments\PluginManagement\AssetLocator;
 use Automattic\WooCommerce\Internal\WooPayments\Account;
 use Automattic\WooCommerce\Internal\WooPayments\Gateway;
 use Automattic\WooCommerce\Internal\WooPayments\Utils;
@@ -140,7 +141,7 @@ abstract class AbstractAdminNotice {
 		wp_set_script_translations( $handle, 'woocommerce' );
 		Utils::register_style(
 			$handle,
-			plugins_url( 'dist/' . $dist_name . '.css', WCPAY_PLUGIN_FILE ),
+			AssetLocator::get_url( 'dist/' . $dist_name . '.css' ),
 			[],
 			WooPayments::get_file_version( 'dist/' . $dist_name . '.css' ),
 			'all'

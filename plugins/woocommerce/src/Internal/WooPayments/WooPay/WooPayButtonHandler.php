@@ -16,6 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 // TODO: Not sure which of these are needed yet.
 use Automattic\WooCommerce\Internal\WooPayments\Exceptions\InvalidPriceException;
+use Automattic\WooCommerce\Internal\WooPayments\PluginManagement\AssetLocator;
 use Automattic\WooCommerce\Internal\WooPayments\Logger;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentInformation;
 use Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPaySession;
@@ -217,7 +218,7 @@ class WooPayButtonHandler {
 		// dist/woopay.css styles the WooPay "save my info" form, which loads it on checkout (WooPay_Save_User).
 		Utils::register_style(
 			'WCPAY_WOOPAY',
-			plugins_url( 'dist/woopay.css', WCPAY_PLUGIN_FILE ),
+			AssetLocator::get_url( 'dist/woopay.css' ),
 			[],
 			WCPAY_VERSION_NUMBER,
 			'all'

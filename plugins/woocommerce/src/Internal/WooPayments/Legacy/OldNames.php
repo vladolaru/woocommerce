@@ -294,6 +294,7 @@ final class OldNames {
 		'WCPay\\Internal\\Experiment\\Experiment' => 'Automattic\\WooCommerce\\Internal\\WooPayments\\Experiment\\Experiment',
 		'WCPay\\Internal\\Logger' => 'Automattic\\WooCommerce\\Internal\\WooPayments\\Logging\\Logger',
 		'WCPay\\Internal\\LoggerContext' => 'Automattic\\WooCommerce\\Internal\\WooPayments\\Logging\\LoggerContext',
+		'WCPay\\Internal\\PluginManagement\\AssetLocator' => 'Automattic\\WooCommerce\\Internal\\WooPayments\\PluginManagement\\AssetLocator',
 		'WCPay\\Internal\\PluginManagement\\TranslationsLoader' => 'Automattic\\WooCommerce\\Internal\\WooPayments\\PluginManagement\\TranslationsLoader',
 		'WCPay\\Internal\\Proxy\\HooksProxy' => 'Automattic\\WooCommerce\\Internal\\WooPayments\\Proxy\\HooksProxy',
 		'WCPay\\Internal\\Proxy\\LegacyProxy' => 'Automattic\\WooCommerce\\Internal\\WooPayments\\Proxy\\LegacyProxy',

@@ -7,6 +7,7 @@
 
 namespace Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions;
 
+use Automattic\WooCommerce\Internal\WooPayments\PluginManagement\AssetLocator;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Interfaces\PaymentMethodDefinitionInterface;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Constants\PaymentMethodCapability;
 use Automattic\WooCommerce\Internal\WooPayments\Constants\CountryCode;
@@ -167,15 +168,15 @@ class AfterpayDefinition implements PaymentMethodDefinitionInterface {
 	 */
 	public static function get_icon_url( ?string $account_country = null ): string {
 		if ( CountryCode::UNITED_KINGDOM === $account_country ) {
-			return plugins_url( 'assets/images/payment-methods/clearpay.svg', WCPAY_PLUGIN_FILE );
+			return AssetLocator::get_url( 'assets/images/payment-methods/clearpay.svg' );
 		}
 
 		// US stores show plain "Afterpay" text, but Block asked us to keep the Cash App Afterpay logos.
 		if ( CountryCode::UNITED_STATES === $account_country ) {
-			return plugins_url( 'assets/images/payment-methods/afterpay-cashapp-logo.svg', WCPAY_PLUGIN_FILE );
+			return AssetLocator::get_url( 'assets/images/payment-methods/afterpay-cashapp-logo.svg' );
 		}
 
-		return plugins_url( 'assets/images/payment-methods/afterpay-badge.svg', WCPAY_PLUGIN_FILE );
+		return AssetLocator::get_url( 'assets/images/payment-methods/afterpay-badge.svg' );
 	}
 
 	/**
@@ -187,14 +188,14 @@ class AfterpayDefinition implements PaymentMethodDefinitionInterface {
 	 */
 	public static function get_dark_icon_url( ?string $account_country = null ): string {
 		if ( CountryCode::UNITED_KINGDOM === $account_country ) {
-			return plugins_url( 'assets/images/payment-methods/clearpay.svg', WCPAY_PLUGIN_FILE );
+			return AssetLocator::get_url( 'assets/images/payment-methods/clearpay.svg' );
 		}
 
 		if ( CountryCode::UNITED_STATES === $account_country ) {
-			return plugins_url( 'assets/images/payment-methods/afterpay-cashapp-logo-dark.svg', WCPAY_PLUGIN_FILE );
+			return AssetLocator::get_url( 'assets/images/payment-methods/afterpay-cashapp-logo-dark.svg' );
 		}
 
-		return plugins_url( 'assets/images/payment-methods/afterpay-badge.svg', WCPAY_PLUGIN_FILE );
+		return AssetLocator::get_url( 'assets/images/payment-methods/afterpay-badge.svg' );
 	}
 
 	/**
@@ -206,14 +207,14 @@ class AfterpayDefinition implements PaymentMethodDefinitionInterface {
 	 */
 	public static function get_settings_icon_url( ?string $account_country = null ): string {
 		if ( CountryCode::UNITED_KINGDOM === $account_country ) {
-			return plugins_url( 'assets/images/payment-methods/clearpay.svg', WCPAY_PLUGIN_FILE );
+			return AssetLocator::get_url( 'assets/images/payment-methods/clearpay.svg' );
 		}
 
 		if ( CountryCode::UNITED_STATES === $account_country ) {
-			return plugins_url( 'assets/images/payment-methods/afterpay-cashapp-badge.svg', WCPAY_PLUGIN_FILE );
+			return AssetLocator::get_url( 'assets/images/payment-methods/afterpay-cashapp-badge.svg' );
 		}
 
-		return plugins_url( 'assets/images/payment-methods/afterpay-logo.svg', WCPAY_PLUGIN_FILE );
+		return AssetLocator::get_url( 'assets/images/payment-methods/afterpay-logo.svg' );
 	}
 
 	/**

@@ -7,6 +7,7 @@
 
 namespace Automattic\WooCommerce\Internal\WooPayments;
 
+use Automattic\WooCommerce\Internal\WooPayments\PluginManagement\AssetLocator;
 use WC_AJAX;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -56,7 +57,7 @@ class PaymentMethodMessagingElement {
 		WooPayments::register_script_with_dependencies( 'WCPAY_BNPL_SITE_MESSAGING', 'dist/bnpl-site-messaging', [ 'stripe' ] );
 		wp_register_style(
 			'wcpay-bnpl-site-messaging',
-			plugins_url( 'dist/bnpl-site-messaging.css', WCPAY_PLUGIN_FILE ),
+			AssetLocator::get_url( 'dist/bnpl-site-messaging.css' ),
 			[],
 			WooPayments::get_file_version( 'dist/bnpl-site-messaging.css' )
 		);

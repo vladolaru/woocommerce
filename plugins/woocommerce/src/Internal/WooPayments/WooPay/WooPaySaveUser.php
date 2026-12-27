@@ -9,6 +9,7 @@ namespace Automattic\WooCommerce\Internal\WooPayments\WooPay;
 
 defined( 'ABSPATH' ) || exit;
 
+use Automattic\WooCommerce\Internal\WooPayments\PluginManagement\AssetLocator;
 use Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPaySession;
 use Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPayUtilities;
 use Automattic\WooCommerce\Internal\WooPayments\Utils;
@@ -60,7 +61,7 @@ class WooPaySaveUser {
 			return;
 		}
 
-		$style_url = plugins_url( 'dist/woopay.css', WCPAY_PLUGIN_FILE );
+		$style_url = AssetLocator::get_url( 'dist/woopay.css' );
 
 		Utils::register_style(
 			'WCPAY_WOOPAY',

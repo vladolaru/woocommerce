@@ -15,6 +15,7 @@ use Automattic\WooCommerce\Internal\WooPayments\DuplicatePaymentPreventionServic
 use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\GetIntention;
 use Automattic\WooCommerce\Internal\WooPayments\Constants\IntentStatus;
 use Automattic\WooCommerce\Internal\WooPayments\Constants\OrderStatus;
+use Automattic\WooCommerce\Internal\WooPayments\PluginManagement\AssetLocator;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\LinkDefinition;
 use WC_Abstract_Order;
 use WC_Email;
@@ -123,7 +124,7 @@ class OrderSuccessPage {
 			<div class="card">
 				<div class="card-header">
 					<div class="logo-container">
-						<img src="<?php echo esc_url_raw( plugins_url( 'assets/images/payment-methods/multibanco-instructions.svg', WCPAY_PLUGIN_FILE ) ); ?>" alt="<?php esc_attr_e( 'Multibanco', 'woocommerce' ); ?>">
+						<img src="<?php echo esc_url_raw( AssetLocator::get_url( 'assets/images/payment-methods/multibanco-instructions.svg' ) ); ?>" alt="<?php esc_attr_e( 'Multibanco', 'woocommerce' ); ?>">
 					</div>
 					<div class="payment-details">
 						<div class="payment-header">
@@ -350,7 +351,7 @@ class OrderSuccessPage {
 		ob_start();
 		?>
 		<div class="wc-payment-gateway-method-logo-wrapper wc-payment-card-logo">
-			<img alt="<?php echo esc_attr( $title ); ?>" src="<?php echo esc_url_raw( plugins_url( "assets/images/cards/{$card_brand}.svg", WCPAY_PLUGIN_FILE ) ); ?>">
+			<img alt="<?php echo esc_attr( $title ); ?>" src="<?php echo esc_url_raw( AssetLocator::get_url( "assets/images/cards/{$card_brand}.svg" ) ); ?>">
 			<?php
 			if ( $order->get_meta( 'last4' ) ) {
 				echo esc_html_e( '•••', 'woocommerce' ) . ' ';
@@ -374,7 +375,7 @@ class OrderSuccessPage {
 		ob_start();
 		?>
 		<div class="wc-payment-gateway-method-logo-wrapper woopay">
-			<img alt="WooPay" src="<?php echo esc_url_raw( plugins_url( 'assets/images/payment-methods/woo-short.svg', WCPAY_PLUGIN_FILE ) ); ?>">
+			<img alt="WooPay" src="<?php echo esc_url_raw( AssetLocator::get_url( 'assets/images/payment-methods/woo-short.svg' ) ); ?>">
 			<?php
 			if ( $order->get_meta( 'last4' ) ) {
 				echo esc_html_e( 'Card ending in', 'woocommerce' ) . ' ';
@@ -567,7 +568,7 @@ class OrderSuccessPage {
 
 		Utils::enqueue_style(
 			'wcpay-success-css',
-			plugins_url( 'assets/css/success.css', WCPAY_PLUGIN_FILE ),
+			AssetLocator::get_url( 'assets/css/success.css' ),
 			[],
 			WooPayments::get_file_version( 'assets/css/success.css' ),
 			'all',
@@ -808,7 +809,7 @@ class OrderSuccessPage {
 									<div
 										style="background-color: #f6f7f7; border: 1px solid rgba( 109, 109, 109, 0.16 ); border-radius: 4px; box-sizing: border-box; padding: 10px;">
 										<img style="margin: 0; height: 35px; width: 35px;"
-											src="<?php echo esc_url_raw( plugins_url( 'assets/images/payment-methods/multibanco-instructions.svg', WCPAY_PLUGIN_FILE ) ); ?>"
+											src="<?php echo esc_url_raw( AssetLocator::get_url( 'assets/images/payment-methods/multibanco-instructions.svg' ) ); ?>"
 											alt="<?php esc_attr_e( 'Multibanco', 'woocommerce' ); ?>">
 									</div>
 								</td>

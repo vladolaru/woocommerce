@@ -7,6 +7,7 @@
 
 namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Service;
 
+use Automattic\WooCommerce\Internal\WooPayments\PluginManagement\AssetLocator;
 use Automattic\WooCommerce\Internal\WooPayments\Service\SettingsScreenService;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
 use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
@@ -768,7 +769,7 @@ class SettingsScreenServiceTest extends WooPaymentsUnitTestCase {
 			$this->markTestSkipped( 'Requires WordPress Entity Fields API.' );
 		}
 
-		$asset_path     = WCPAY_ABSPATH . 'dist/settings-screen-modules/settings-screen-fields.asset.php';
+		$asset_path     = AssetLocator::get_path( 'dist/settings-screen-modules/settings-screen-fields.asset.php' );
 		$reset_registry = static function (): void {
 			$ref = new \ReflectionProperty( \WP_Entity_Fields_Registry::class, 'instance' );
 			$ref->setAccessible( true );
@@ -810,9 +811,9 @@ class SettingsScreenServiceTest extends WooPaymentsUnitTestCase {
 			}
 		);
 
-		$js_path    = WCPAY_ABSPATH . 'dist/settings-screen.js';
-		$asset_path = WCPAY_ABSPATH . 'dist/settings-screen.asset.php';
-		$css_path   = WCPAY_ABSPATH . 'dist/settings-screen.css';
+		$js_path    = AssetLocator::get_path( 'dist/settings-screen.js' );
+		$asset_path = AssetLocator::get_path( 'dist/settings-screen.asset.php' );
+		$css_path   = AssetLocator::get_path( 'dist/settings-screen.css' );
 
 		try {
 			$this->with_module_assets(
@@ -1205,11 +1206,11 @@ class SettingsScreenServiceTest extends WooPaymentsUnitTestCase {
 		$GLOBALS[ $routes_key ] = [];
 		require_once WCPAY_ABSPATH . 'tests/php/src/Internal/WooPayments/fixtures/settings-screen/settings-screen-route-stub.php';
 
-		$js_path      = WCPAY_ABSPATH . 'dist/settings-screen.js';
-		$asset_path   = WCPAY_ABSPATH . 'dist/settings-screen.asset.php';
+		$js_path      = AssetLocator::get_path( 'dist/settings-screen.js' );
+		$asset_path   = AssetLocator::get_path( 'dist/settings-screen.asset.php' );
 		$module_paths = [
-			WCPAY_ABSPATH . 'dist/settings-screen-modules/settings-screen-route.asset.php',
-			WCPAY_ABSPATH . 'dist/settings-screen-modules/settings-screen-stage.asset.php',
+			AssetLocator::get_path( 'dist/settings-screen-modules/settings-screen-route.asset.php' ),
+			AssetLocator::get_path( 'dist/settings-screen-modules/settings-screen-stage.asset.php' ),
 		];
 
 		try {

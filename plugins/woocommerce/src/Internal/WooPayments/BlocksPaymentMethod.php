@@ -9,6 +9,7 @@ namespace Automattic\WooCommerce\Internal\WooPayments;
 
 use Automattic\WooCommerce\Blocks\Payments\Integrations\AbstractPaymentMethodType;
 use Automattic\WooCommerce\Internal\WooPayments\FraudPrevention\FraudPreventionService;
+use Automattic\WooCommerce\Internal\WooPayments\PluginManagement\AssetLocator;
 use Automattic\WooCommerce\Internal\WooPayments\Checkout;
 use Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPayUtilities;
 
@@ -63,7 +64,7 @@ class BlocksPaymentMethod extends AbstractPaymentMethodType {
 		if ( ( is_cart() || is_checkout() || is_product() || has_block( 'woocommerce/checkout' ) || has_block( 'woocommerce/cart' ) || is_admin() ) ) {
 			Utils::enqueue_style(
 				'wc-blocks-checkout-style',
-				plugins_url( 'dist/blocks-checkout.css', WCPAY_PLUGIN_FILE ),
+				AssetLocator::get_url( 'dist/blocks-checkout.css' ),
 				[],
 				WooPayments::get_file_version( 'dist/checkout.css' ),
 				'all'

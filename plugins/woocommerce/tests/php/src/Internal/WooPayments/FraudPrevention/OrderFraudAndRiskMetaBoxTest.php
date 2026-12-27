@@ -10,6 +10,7 @@ namespace Automattic\WooCommerce\Tests\Internal\WooPayments\FraudPrevention;
 use Automattic\WooCommerce\Internal\WooPayments\Constants\FraudMetaBoxType;
 use Automattic\WooCommerce\Internal\WooPayments\FraudPrevention\OrderFraudAndRiskMetaBox;
 use Automattic\WooCommerce\Internal\WooPayments\OrderService;
+use Automattic\WooCommerce\Internal\WooPayments\PluginManagement\AssetLocator;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
 use PHPUnit_Framework_MockObject_MockObject;
 use WC_Order;
@@ -118,35 +119,35 @@ class OrderFraudAndRiskMetaBoxTest extends WooPaymentsUnitTestCase {
 		return [
 			'Fraud_Meta_Box_Type_ALLOW'            => [
 				'meta_box_type'   => FraudMetaBoxType::ALLOW,
-				'expected_output' => '<p class="wcpay-fraud-risk-meta-allow"><img src="' . plugins_url( 'assets/images/icons/check-green.svg', WCPAY_PLUGIN_FILE ) . '" alt="Green check mark"> No action taken</p><p>The payment for this order passed your risk filtering.</p>',
+				'expected_output' => '<p class="wcpay-fraud-risk-meta-allow"><img src="' . AssetLocator::get_url( 'assets/images/icons/check-green.svg' ) . '" alt="Green check mark"> No action taken</p><p>The payment for this order passed your risk filtering.</p>',
 			],
 			'Fraud_Meta_Box_Type_PAYMENT_STARTED'  => [
 				'meta_box_type'   => FraudMetaBoxType::PAYMENT_STARTED,
-				'expected_output' => '<p class="wcpay-fraud-risk-meta-review"><img src="' . plugins_url( 'assets/images/icons/shield-stroke-orange.svg', WCPAY_PLUGIN_FILE ) . '" alt="Orange shield outline"> No action taken</p><p>The payment for this order has not yet been passed to the fraud and risk filters to determine its outcome status.</p>',
+				'expected_output' => '<p class="wcpay-fraud-risk-meta-review"><img src="' . AssetLocator::get_url( 'assets/images/icons/shield-stroke-orange.svg' ) . '" alt="Orange shield outline"> No action taken</p><p>The payment for this order has not yet been passed to the fraud and risk filters to determine its outcome status.</p>',
 			],
 			'Fraud_Meta_Box_Type_REVIEW'           => [
 				'meta_box_type'   => FraudMetaBoxType::REVIEW,
-				'expected_output' => '<p class="wcpay-fraud-risk-meta-review"><img src="' . plugins_url( 'assets/images/icons/shield-stroke-orange.svg', WCPAY_PLUGIN_FILE ) . '" alt="Orange shield outline"> Held for review</p><p>The payment for this order was held for review by your risk filtering. You can review the details and determine whether to approve or block the payment.</p><p><a href="http://example.org/wp-admin/admin.php?page=wc-admin&#038;path=%2Fpayments%2Ftransactions%2Fdetails&#038;id=pi_mock&#038;status_is=review&#038;type_is=meta_box" target="_blank" rel="noopener noreferrer">Review payment</a></p>',
+				'expected_output' => '<p class="wcpay-fraud-risk-meta-review"><img src="' . AssetLocator::get_url( 'assets/images/icons/shield-stroke-orange.svg' ) . '" alt="Orange shield outline"> Held for review</p><p>The payment for this order was held for review by your risk filtering. You can review the details and determine whether to approve or block the payment.</p><p><a href="http://example.org/wp-admin/admin.php?page=wc-admin&#038;path=%2Fpayments%2Ftransactions%2Fdetails&#038;id=pi_mock&#038;status_is=review&#038;type_is=meta_box" target="_blank" rel="noopener noreferrer">Review payment</a></p>',
 			],
 			'Fraud_Meta_Box_Type_REVIEW_ALLOWED'   => [
 				'meta_box_type'   => FraudMetaBoxType::REVIEW_ALLOWED,
-				'expected_output' => '<p class="wcpay-fraud-risk-meta-allow"><img src="' . plugins_url( 'assets/images/icons/check-green.svg', WCPAY_PLUGIN_FILE ) . '" alt="Green check mark"> Approved</p><p>The payment for this order was held for review by your risk filtering and manually approved.</p>',
+				'expected_output' => '<p class="wcpay-fraud-risk-meta-allow"><img src="' . AssetLocator::get_url( 'assets/images/icons/check-green.svg' ) . '" alt="Green check mark"> Approved</p><p>The payment for this order was held for review by your risk filtering and manually approved.</p>',
 			],
 			'Fraud_Meta_Box_Type_REVIEW_BLOCKED'   => [
 				'meta_box_type'   => FraudMetaBoxType::REVIEW_BLOCKED,
-				'expected_output' => '<p class="wcpay-fraud-risk-meta-blocked"><img src="' . plugins_url( 'assets/images/icons/shield-stroke-red.svg', WCPAY_PLUGIN_FILE ) . '" alt="Orange shield outline"> Held for review</p><p>This transaction was held for review by your risk filters, and the charge was manually blocked after review.</p><p><a href="http://example.org/wp-admin/admin.php?page=wc-admin&#038;path=%2Fpayments%2Ftransactions%2Fdetails&#038;id=pi_mock" target="_blank" rel="noopener noreferrer">Review payment</a></p>',
+				'expected_output' => '<p class="wcpay-fraud-risk-meta-blocked"><img src="' . AssetLocator::get_url( 'assets/images/icons/shield-stroke-red.svg' ) . '" alt="Orange shield outline"> Held for review</p><p>This transaction was held for review by your risk filters, and the charge was manually blocked after review.</p><p><a href="http://example.org/wp-admin/admin.php?page=wc-admin&#038;path=%2Fpayments%2Ftransactions%2Fdetails&#038;id=pi_mock" target="_blank" rel="noopener noreferrer">Review payment</a></p>',
 			],
 			'Fraud_Meta_Box_Type_REVIEW_EXPIRED'   => [
 				'meta_box_type'   => FraudMetaBoxType::REVIEW_EXPIRED,
-				'expected_output' => '<p class="wcpay-fraud-risk-meta-review"><img src="' . plugins_url( 'assets/images/icons/shield-stroke-orange.svg', WCPAY_PLUGIN_FILE ) . '" alt="Orange shield outline"> Held for review</p><p>The payment for this order was held for review by your risk filtering. The authorization for the charge appears to have expired.</p><p><a href="http://example.org/wp-admin/admin.php?page=wc-admin&#038;path=%2Fpayments%2Ftransactions%2Fdetails&#038;id=pi_mock" target="_blank" rel="noopener noreferrer">Review payment</a></p>',
+				'expected_output' => '<p class="wcpay-fraud-risk-meta-review"><img src="' . AssetLocator::get_url( 'assets/images/icons/shield-stroke-orange.svg' ) . '" alt="Orange shield outline"> Held for review</p><p>The payment for this order was held for review by your risk filtering. The authorization for the charge appears to have expired.</p><p><a href="http://example.org/wp-admin/admin.php?page=wc-admin&#038;path=%2Fpayments%2Ftransactions%2Fdetails&#038;id=pi_mock" target="_blank" rel="noopener noreferrer">Review payment</a></p>',
 			],
 			'Fraud_Meta_Box_Type_REVIEW_FAILED'    => [
 				'meta_box_type'   => FraudMetaBoxType::REVIEW_FAILED,
-				'expected_output' => '<p class="wcpay-fraud-risk-meta-review"><img src="' . plugins_url( 'assets/images/icons/shield-stroke-orange.svg', WCPAY_PLUGIN_FILE ) . '" alt="Orange shield outline"> Held for review</p><p>The payment for this order was held for review by your risk filtering. The authorization for the charge appears to have failed.</p><p><a href="http://example.org/wp-admin/admin.php?page=wc-admin&#038;path=%2Fpayments%2Ftransactions%2Fdetails&#038;id=pi_mock" target="_blank" rel="noopener noreferrer">Review payment</a></p>',
+				'expected_output' => '<p class="wcpay-fraud-risk-meta-review"><img src="' . AssetLocator::get_url( 'assets/images/icons/shield-stroke-orange.svg' ) . '" alt="Orange shield outline"> Held for review</p><p>The payment for this order was held for review by your risk filtering. The authorization for the charge appears to have failed.</p><p><a href="http://example.org/wp-admin/admin.php?page=wc-admin&#038;path=%2Fpayments%2Ftransactions%2Fdetails&#038;id=pi_mock" target="_blank" rel="noopener noreferrer">Review payment</a></p>',
 			],
 			'Fraud_Meta_Box_Type_TERMINAL_PAYMENT' => [
 				'meta_box_type'   => FraudMetaBoxType::TERMINAL_PAYMENT,
-				'expected_output' => '<p class="wcpay-fraud-risk-meta-allow"><img src="' . plugins_url( 'assets/images/icons/check-green.svg', WCPAY_PLUGIN_FILE ) . '" alt="Green check mark"> No action taken</p><p>The payment for this order was done in person and has bypassed your risk filtering.</p>',
+				'expected_output' => '<p class="wcpay-fraud-risk-meta-allow"><img src="' . AssetLocator::get_url( 'assets/images/icons/check-green.svg' ) . '" alt="Green check mark"> No action taken</p><p>The payment for this order was done in person and has bypassed your risk filtering.</p>',
 			],
 		];
 	}
@@ -203,7 +204,7 @@ class OrderFraudAndRiskMetaBoxTest extends WooPaymentsUnitTestCase {
 		$this->order_fraud_and_risk_meta_box->display_order_fraud_and_risk_meta_box_message( $order );
 
 		// Assert: Check to make sure the expected string has been output.
-		$this->expectOutputString( $this->compose_fraud_and_risk_actions_block( '<p class="wcpay-fraud-risk-meta-blocked"><img src="' . plugins_url( 'assets/images/icons/shield-stroke-red.svg', WCPAY_PLUGIN_FILE ) . '" alt="Red shield outline"> Blocked</p><p>The payment for this order was blocked by your risk filtering. There is no pending authorization, and the order can be cancelled to reduce any held stock.</p><p><a href="http://example.org/wp-admin/admin.php?page=wc-admin&#038;path=%2Fpayments%2Ftransactions%2Fdetails&#038;id=' . $order->get_id() . '&#038;status_is=block&#038;type_is=meta_box" target="_blank" rel="noopener noreferrer">View more details</a></p>' ) );
+		$this->expectOutputString( $this->compose_fraud_and_risk_actions_block( '<p class="wcpay-fraud-risk-meta-blocked"><img src="' . AssetLocator::get_url( 'assets/images/icons/shield-stroke-red.svg' ) . '" alt="Red shield outline"> Blocked</p><p>The payment for this order was blocked by your risk filtering. There is no pending authorization, and the order can be cancelled to reduce any held stock.</p><p><a href="http://example.org/wp-admin/admin.php?page=wc-admin&#038;path=%2Fpayments%2Ftransactions%2Fdetails&#038;id=' . $order->get_id() . '&#038;status_is=block&#038;type_is=meta_box" target="_blank" rel="noopener noreferrer">View more details</a></p>' ) );
 	}
 
 	public function test_display_order_fraud_and_risk_meta_box_message_block_with_ruleset_results() {
@@ -243,7 +244,7 @@ class OrderFraudAndRiskMetaBoxTest extends WooPaymentsUnitTestCase {
 		$this->order_fraud_and_risk_meta_box->display_order_fraud_and_risk_meta_box_message( $order );
 
 		// Assert: Check to make sure the expected string, including the fired risk filters, has been output.
-		$this->expectOutputString( $this->compose_fraud_and_risk_actions_block( '<p class="wcpay-fraud-risk-meta-blocked"><img src="' . plugins_url( 'assets/images/icons/shield-stroke-red.svg', WCPAY_PLUGIN_FILE ) . '" alt="Red shield outline"> Blocked</p><p>The payment for this order was blocked by your risk filtering. There is no pending authorization, and the order can be cancelled to reduce any held stock.</p><p>Triggered risk filters:</p><ul class="wcpay-fraud-risk-triggered-filters"><li>Block if the country resolved from customer IP is not listed in your selling countries</li><li>Block if the purchase price is not in your defined range</li></ul><p><a href="http://example.org/wp-admin/admin.php?page=wc-admin&#038;path=%2Fpayments%2Ftransactions%2Fdetails&#038;id=' . $order->get_id() . '&#038;status_is=block&#038;type_is=meta_box" target="_blank" rel="noopener noreferrer">View more details</a></p>' ) );
+		$this->expectOutputString( $this->compose_fraud_and_risk_actions_block( '<p class="wcpay-fraud-risk-meta-blocked"><img src="' . AssetLocator::get_url( 'assets/images/icons/shield-stroke-red.svg' ) . '" alt="Red shield outline"> Blocked</p><p>The payment for this order was blocked by your risk filtering. There is no pending authorization, and the order can be cancelled to reduce any held stock.</p><p>Triggered risk filters:</p><ul class="wcpay-fraud-risk-triggered-filters"><li>Block if the country resolved from customer IP is not listed in your selling countries</li><li>Block if the purchase price is not in your defined range</li></ul><p><a href="http://example.org/wp-admin/admin.php?page=wc-admin&#038;path=%2Fpayments%2Ftransactions%2Fdetails&#038;id=' . $order->get_id() . '&#038;status_is=block&#038;type_is=meta_box" target="_blank" rel="noopener noreferrer">View more details</a></p>' ) );
 	}
 
 	public function test_display_order_fraud_and_risk_meta_box_message_review_with_ruleset_results() {
@@ -278,7 +279,7 @@ class OrderFraudAndRiskMetaBoxTest extends WooPaymentsUnitTestCase {
 		$this->order_fraud_and_risk_meta_box->display_order_fraud_and_risk_meta_box_message( $order );
 
 		// Assert: Check to make sure the expected string, including the fired risk filter, has been output.
-		$this->expectOutputString( $this->compose_fraud_and_risk_actions_block( '<p class="wcpay-fraud-risk-meta-review"><img src="' . plugins_url( 'assets/images/icons/shield-stroke-orange.svg', WCPAY_PLUGIN_FILE ) . '" alt="Orange shield outline"> Held for review</p><p>The payment for this order was held for review by your risk filtering. You can review the details and determine whether to approve or block the payment.</p><p>Triggered risk filters:</p><ul class="wcpay-fraud-risk-triggered-filters"><li>Place in review if the items count is not in your defined range</li></ul><p><a href="http://example.org/wp-admin/admin.php?page=wc-admin&#038;path=%2Fpayments%2Ftransactions%2Fdetails&#038;id=pi_mock&#038;status_is=review&#038;type_is=meta_box" target="_blank" rel="noopener noreferrer">Review payment</a></p>' ) );
+		$this->expectOutputString( $this->compose_fraud_and_risk_actions_block( '<p class="wcpay-fraud-risk-meta-review"><img src="' . AssetLocator::get_url( 'assets/images/icons/shield-stroke-orange.svg' ) . '" alt="Orange shield outline"> Held for review</p><p>The payment for this order was held for review by your risk filtering. You can review the details and determine whether to approve or block the payment.</p><p>Triggered risk filters:</p><ul class="wcpay-fraud-risk-triggered-filters"><li>Place in review if the items count is not in your defined range</li></ul><p><a href="http://example.org/wp-admin/admin.php?page=wc-admin&#038;path=%2Fpayments%2Ftransactions%2Fdetails&#038;id=pi_mock&#038;status_is=review&#038;type_is=meta_box" target="_blank" rel="noopener noreferrer">Review payment</a></p>' ) );
 	}
 
 	/**
@@ -424,7 +425,7 @@ class OrderFraudAndRiskMetaBoxTest extends WooPaymentsUnitTestCase {
 
 		// Assert: Check to make sure the expected string has been output.
 		$risk_level_block   = $this->compose_fraud_and_risk_level_block( 'normal', 'Normal', 'This payment shows a lower than normal risk of fraudulent activity.' );
-		$risk_actions_block = $this->compose_fraud_and_risk_actions_block( '<p class="wcpay-fraud-risk-meta-allow"><img src="' . plugins_url( 'assets/images/icons/check-green.svg', WCPAY_PLUGIN_FILE ) . '" alt="Green check mark"> No action taken</p><p>The payment for this order passed your risk filtering.</p>' );
+		$risk_actions_block = $this->compose_fraud_and_risk_actions_block( '<p class="wcpay-fraud-risk-meta-allow"><img src="' . AssetLocator::get_url( 'assets/images/icons/check-green.svg' ) . '" alt="Green check mark"> No action taken</p><p>The payment for this order passed your risk filtering.</p>' );
 
 		$this->expectOutputString( $risk_level_block . $risk_actions_block );
 	}
@@ -457,7 +458,7 @@ class OrderFraudAndRiskMetaBoxTest extends WooPaymentsUnitTestCase {
 
 		// Assert: Check to make sure the expected string has been output.
 		$risk_level_block   = $this->compose_fraud_and_risk_level_block( 'elevated', 'Elevated', 'This order has a moderate risk of being fraudulent. We suggest contacting the customer to confirm their details before fulfilling it.' );
-		$risk_actions_block = $this->compose_fraud_and_risk_actions_block( '<p class="wcpay-fraud-risk-meta-allow"><img src="' . plugins_url( 'assets/images/icons/check-green.svg', WCPAY_PLUGIN_FILE ) . '" alt="Green check mark"> No action taken</p><p>The payment for this order passed your risk filtering.</p>' );
+		$risk_actions_block = $this->compose_fraud_and_risk_actions_block( '<p class="wcpay-fraud-risk-meta-allow"><img src="' . AssetLocator::get_url( 'assets/images/icons/check-green.svg' ) . '" alt="Green check mark"> No action taken</p><p>The payment for this order passed your risk filtering.</p>' );
 
 		$this->expectOutputString( $risk_level_block . $risk_actions_block );
 	}
@@ -490,7 +491,7 @@ class OrderFraudAndRiskMetaBoxTest extends WooPaymentsUnitTestCase {
 
 		// Assert: Check to make sure the expected string has been output.
 		$risk_level_block   = $this->compose_fraud_and_risk_level_block( 'highest', 'High', 'This order has a high risk of being fraudulent. We suggest contacting the customer to confirm their details before fulfilling it.' );
-		$risk_actions_block = $this->compose_fraud_and_risk_actions_block( '<p class="wcpay-fraud-risk-meta-allow"><img src="' . plugins_url( 'assets/images/icons/check-green.svg', WCPAY_PLUGIN_FILE ) . '" alt="Green check mark"> No action taken</p><p>The payment for this order passed your risk filtering.</p>' );
+		$risk_actions_block = $this->compose_fraud_and_risk_actions_block( '<p class="wcpay-fraud-risk-meta-allow"><img src="' . AssetLocator::get_url( 'assets/images/icons/check-green.svg' ) . '" alt="Green check mark"> No action taken</p><p>The payment for this order passed your risk filtering.</p>' );
 
 		$this->expectOutputString( $risk_level_block . $risk_actions_block );
 	}
@@ -522,7 +523,7 @@ class OrderFraudAndRiskMetaBoxTest extends WooPaymentsUnitTestCase {
 		$this->order_fraud_and_risk_meta_box->display_order_fraud_and_risk_meta_box_message( $order );
 
 		// Assert: Check to make sure the expected string has been output.
-		$risk_actions_block = $this->compose_fraud_and_risk_actions_block( '<p class="wcpay-fraud-risk-meta-allow"><img src="' . plugins_url( 'assets/images/icons/check-green.svg', WCPAY_PLUGIN_FILE ) . '" alt="Green check mark"> No action taken</p><p>The payment for this order passed your risk filtering.</p>' );
+		$risk_actions_block = $this->compose_fraud_and_risk_actions_block( '<p class="wcpay-fraud-risk-meta-allow"><img src="' . AssetLocator::get_url( 'assets/images/icons/check-green.svg' ) . '" alt="Green check mark"> No action taken</p><p>The payment for this order passed your risk filtering.</p>' );
 
 		$this->expectOutputString( $risk_actions_block );
 	}
@@ -568,13 +569,13 @@ class OrderFraudAndRiskMetaBoxTest extends WooPaymentsUnitTestCase {
 
 		// Assert: The amber block with the refund CTA leads the metabox, before the risk level.
 		$efw_block          = '<div class="wcpay-fraud-risk-efw wcpay-fraud-risk-efw--actionable">'
-			. '<p class="wcpay-fraud-risk-efw__title"><img src="' . plugins_url( 'assets/images/icons/shield-stroke-orange.svg', WCPAY_PLUGIN_FILE ) . '" alt="Orange shield outline"> Early fraud warning</p>'
+			. '<p class="wcpay-fraud-risk-efw__title"><img src="' . AssetLocator::get_url( 'assets/images/icons/shield-stroke-orange.svg' ) . '" alt="Orange shield outline"> Early fraud warning</p>'
 			. '<p class="wcpay-fraud-risk-efw__reason">Reported reason: Made with stolen card</p>'
 			. '<p>The card issuer flagged this payment as likely fraudulent. Refunding it now can prevent a dispute.</p>'
 			. '<p><a href="http://example.org/wp-admin/admin.php?page=wc-admin&#038;path=%2Fpayments%2Ftransactions%2Fdetails&#038;id=pi_mock" class="wcpay-efw-refund-link" target="_blank" rel="noopener noreferrer">Refund this payment</a></p>'
 			. '</div>';
 		$risk_level_block   = $this->compose_fraud_and_risk_level_block( 'normal', 'Normal', 'This payment shows a lower than normal risk of fraudulent activity.' );
-		$risk_actions_block = $this->compose_fraud_and_risk_actions_block( '<p class="wcpay-fraud-risk-meta-allow"><img src="' . plugins_url( 'assets/images/icons/check-green.svg', WCPAY_PLUGIN_FILE ) . '" alt="Green check mark"> No action taken</p><p>The payment for this order passed your risk filtering.</p>' );
+		$risk_actions_block = $this->compose_fraud_and_risk_actions_block( '<p class="wcpay-fraud-risk-meta-allow"><img src="' . AssetLocator::get_url( 'assets/images/icons/check-green.svg' ) . '" alt="Green check mark"> No action taken</p><p>The payment for this order passed your risk filtering.</p>' );
 
 		$this->expectOutputString( $efw_block . $risk_level_block . $risk_actions_block );
 	}
@@ -620,11 +621,11 @@ class OrderFraudAndRiskMetaBoxTest extends WooPaymentsUnitTestCase {
 
 		// Assert: The amber block is output without the "Reported reason" paragraph.
 		$efw_block          = '<div class="wcpay-fraud-risk-efw wcpay-fraud-risk-efw--actionable">'
-			. '<p class="wcpay-fraud-risk-efw__title"><img src="' . plugins_url( 'assets/images/icons/shield-stroke-orange.svg', WCPAY_PLUGIN_FILE ) . '" alt="Orange shield outline"> Early fraud warning</p>'
+			. '<p class="wcpay-fraud-risk-efw__title"><img src="' . AssetLocator::get_url( 'assets/images/icons/shield-stroke-orange.svg' ) . '" alt="Orange shield outline"> Early fraud warning</p>'
 			. '<p>The card issuer flagged this payment as likely fraudulent. Refunding it now can prevent a dispute.</p>'
 			. '<p><a href="http://example.org/wp-admin/admin.php?page=wc-admin&#038;path=%2Fpayments%2Ftransactions%2Fdetails&#038;id=pi_mock" class="wcpay-efw-refund-link" target="_blank" rel="noopener noreferrer">Refund this payment</a></p>'
 			. '</div>';
-		$risk_actions_block = $this->compose_fraud_and_risk_actions_block( '<p class="wcpay-fraud-risk-meta-allow"><img src="' . plugins_url( 'assets/images/icons/check-green.svg', WCPAY_PLUGIN_FILE ) . '" alt="Green check mark"> No action taken</p><p>The payment for this order passed your risk filtering.</p>' );
+		$risk_actions_block = $this->compose_fraud_and_risk_actions_block( '<p class="wcpay-fraud-risk-meta-allow"><img src="' . AssetLocator::get_url( 'assets/images/icons/check-green.svg' ) . '" alt="Green check mark"> No action taken</p><p>The payment for this order passed your risk filtering.</p>' );
 
 		$this->expectOutputString( $efw_block . $risk_actions_block );
 	}
@@ -670,11 +671,11 @@ class OrderFraudAndRiskMetaBoxTest extends WooPaymentsUnitTestCase {
 
 		// Assert: Check to make sure the muted block without a refund CTA has been output.
 		$efw_block          = '<div class="wcpay-fraud-risk-efw wcpay-fraud-risk-efw--resolved">'
-			. '<p class="wcpay-fraud-risk-efw__title"><img src="' . plugins_url( 'assets/images/icons/check-green.svg', WCPAY_PLUGIN_FILE ) . '" alt="Green check mark"> Early fraud warning resolved</p>'
+			. '<p class="wcpay-fraud-risk-efw__title"><img src="' . AssetLocator::get_url( 'assets/images/icons/check-green.svg' ) . '" alt="Green check mark"> Early fraud warning resolved</p>'
 			. '<p class="wcpay-fraud-risk-efw__reason">Reported reason: Made with stolen card</p>'
 			. '<p>This payment was refunded or disputed, so the warning is no longer actionable.</p>'
 			. '</div>';
-		$risk_actions_block = $this->compose_fraud_and_risk_actions_block( '<p class="wcpay-fraud-risk-meta-allow"><img src="' . plugins_url( 'assets/images/icons/check-green.svg', WCPAY_PLUGIN_FILE ) . '" alt="Green check mark"> No action taken</p><p>The payment for this order passed your risk filtering.</p>' );
+		$risk_actions_block = $this->compose_fraud_and_risk_actions_block( '<p class="wcpay-fraud-risk-meta-allow"><img src="' . AssetLocator::get_url( 'assets/images/icons/check-green.svg' ) . '" alt="Green check mark"> No action taken</p><p>The payment for this order passed your risk filtering.</p>' );
 
 		$this->expectOutputString( $efw_block . $risk_actions_block );
 	}
@@ -712,7 +713,7 @@ class OrderFraudAndRiskMetaBoxTest extends WooPaymentsUnitTestCase {
 		$this->order_fraud_and_risk_meta_box->display_order_fraud_and_risk_meta_box_message( $order );
 
 		// Assert: Check to make sure no early fraud warning markup has been output.
-		$risk_actions_block = $this->compose_fraud_and_risk_actions_block( '<p class="wcpay-fraud-risk-meta-allow"><img src="' . plugins_url( 'assets/images/icons/check-green.svg', WCPAY_PLUGIN_FILE ) . '" alt="Green check mark"> No action taken</p><p>The payment for this order passed your risk filtering.</p>' );
+		$risk_actions_block = $this->compose_fraud_and_risk_actions_block( '<p class="wcpay-fraud-risk-meta-allow"><img src="' . AssetLocator::get_url( 'assets/images/icons/check-green.svg' ) . '" alt="Green check mark"> No action taken</p><p>The payment for this order passed your risk filtering.</p>' );
 
 		$this->expectOutputString( $risk_actions_block );
 	}

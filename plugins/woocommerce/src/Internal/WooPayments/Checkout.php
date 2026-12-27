@@ -21,6 +21,7 @@ use Automattic\WooCommerce\Internal\WooPayments\Features;
 use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentMethod;
 use Automattic\WooCommerce\Internal\WooPayments\FraudPrevention\FraudPreventionService;
 use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\PluginManagement\AssetLocator;
 use Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPayUtilities;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\UpePaymentMethod;
 use Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPaySession;
@@ -585,7 +586,7 @@ class Checkout {
 
 				Utils::enqueue_style(
 					'wcpay-upe-checkout',
-					plugins_url( 'dist/checkout.css', WCPAY_PLUGIN_FILE ),
+					AssetLocator::get_url( 'dist/checkout.css' ),
 					[],
 					WooPayments::get_file_version( 'dist/checkout.css' ),
 					'all'

@@ -7,6 +7,7 @@
 
 namespace Automattic\WooCommerce\Internal\WooPayments\Subscriptions;
 
+use Automattic\WooCommerce\Internal\WooPayments\PluginManagement\AssetLocator;
 use Automattic\WooCommerce\Internal\WooPayments\Compatibility\Subscriptions\SubscriptionsUtilities;
 use Automattic\WooCommerce\Internal\WooPayments\Utils;
 use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
@@ -62,7 +63,7 @@ class SubscriptionsPluginNoticeManager {
 
 		wp_register_script(
 			'wcpay-subscriptions-plugin',
-			plugins_url( 'includes/subscriptions/assets/js/plugin-page.js', WCPAY_PLUGIN_FILE ),
+			AssetLocator::get_url( 'includes/subscriptions/assets/js/plugin-page.js' ),
 			[ 'jquery', 'wc-backbone-modal' ],
 			WCPAY_VERSION_NUMBER,
 			true
@@ -72,7 +73,7 @@ class SubscriptionsPluginNoticeManager {
 
 		Utils::enqueue_style(
 			'wcpay-subscriptions-plugin-styles',
-			plugins_url( 'includes/subscriptions/assets/css/plugin-page.css', WCPAY_PLUGIN_FILE ),
+			AssetLocator::get_url( 'includes/subscriptions/assets/css/plugin-page.css' ),
 			[],
 			WCPAY_VERSION_NUMBER,
 			'all'

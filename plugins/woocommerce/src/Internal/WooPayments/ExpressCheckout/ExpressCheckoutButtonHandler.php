@@ -16,6 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 use Automattic\WooCommerce\Blocks\Package;
 use Automattic\WooCommerce\Blocks\Assets\AssetDataRegistry;
 use Automattic\WooCommerce\Internal\WooPayments\FraudPrevention\FraudPreventionService;
+use Automattic\WooCommerce\Internal\WooPayments\PluginManagement\AssetLocator;
 use Automattic\WooCommerce\Internal\WooPayments\Account;
 use Automattic\WooCommerce\Internal\WooPayments\Features;
 use Automattic\WooCommerce\Internal\WooPayments\Gateway;
@@ -331,7 +332,7 @@ class ExpressCheckoutButtonHandler {
 
 		Utils::register_style(
 			'WCPAY_EXPRESS_CHECKOUT_ECE',
-			plugins_url( 'dist/express-checkout.css', WCPAY_PLUGIN_FILE ),
+			AssetLocator::get_url( 'dist/express-checkout.css' ),
 			[],
 			WooPayments::get_file_version( 'dist/express-checkout.css' )
 		);

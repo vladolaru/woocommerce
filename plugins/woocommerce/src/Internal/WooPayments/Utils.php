@@ -15,6 +15,7 @@ use Automattic\WooCommerce\Internal\WooPayments\Exceptions\{ AmountTooSmallExcep
 use Automattic\WooCommerce\Internal\WooPayments\Constants\CountryCode;
 use Automattic\WooCommerce\Internal\WooPayments\Constants\CurrencyCode;
 use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentMethod;
+use Automattic\WooCommerce\Internal\WooPayments\PluginManagement\AssetLocator;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Registry\PaymentMethodDefinitionRegistry;
 use Exception;
 use WC_Order;
@@ -420,7 +421,7 @@ class Utils {
 			return '';
 		}
 
-		$asset_path = WCPAY_ABSPATH . "assets/images/cards/{$asset_name}.svg";
+		$asset_path = AssetLocator::get_path( "assets/images/cards/{$asset_name}.svg" );
 
 		if ( ! file_exists( $asset_path ) ) {
 			return '';

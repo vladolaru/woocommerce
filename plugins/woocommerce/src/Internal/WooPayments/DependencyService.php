@@ -12,6 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 use Automattic\WooCommerce\Internal\WooPayments\DatabaseCache;
+use Automattic\WooCommerce\Internal\WooPayments\PluginManagement\AssetLocator;
 
 /**
  * Validates dependencies (core, plugins, versions) for WCPAY
@@ -180,7 +181,7 @@ class DependencyService {
 	 * @return bool TRUE if assets have been built or FALSE otherwise.
 	 */
 	public function are_assets_built() {
-		return ( file_exists( WCPAY_ABSPATH . 'dist/index.js' ) && file_exists( WCPAY_ABSPATH . 'dist/index.css' ) );
+		return ( file_exists( AssetLocator::get_path( 'dist/index.js' ) ) && file_exists( AssetLocator::get_path( 'dist/index.css' ) ) );
 	}
 
 	/**

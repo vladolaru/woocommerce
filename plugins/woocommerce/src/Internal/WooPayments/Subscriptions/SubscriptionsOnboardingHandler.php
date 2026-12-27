@@ -9,6 +9,7 @@ namespace Automattic\WooCommerce\Internal\WooPayments\Subscriptions;
 
 defined( 'ABSPATH' ) || exit;
 
+use Automattic\WooCommerce\Internal\WooPayments\PluginManagement\AssetLocator;
 use Automattic\WooCommerce\Internal\WooPayments\Tracker;
 use Automattic\WooCommerce\Internal\WooPayments\Account;
 use Automattic\WooCommerce\Internal\WooPayments\Compatibility\Subscriptions\SubscriptionsUtilities;
@@ -211,7 +212,7 @@ class SubscriptionsOnboardingHandler {
 
 		Utils::register_style(
 			'wcpay-subscription-product-onboarding-modal',
-			plugins_url( 'dist/subscription-product-onboarding-modal.css', WCPAY_PLUGIN_FILE ),
+			AssetLocator::get_url( 'dist/subscription-product-onboarding-modal.css' ),
 			[],
 			WooPayments::get_file_version( 'dist/subscription-product-onboarding-modal.css' ),
 			'all'
