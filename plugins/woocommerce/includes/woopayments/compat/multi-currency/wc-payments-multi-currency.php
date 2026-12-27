@@ -70,10 +70,10 @@ if ( ! Features::is_customer_multi_currency_enabled() && ! wcpay_multi_currency_
 
 add_action( 'plugins_loaded', 'WC_Payments_Multi_Currency', 12 );
 
-register_deactivation_hook( WCPAY_PLUGIN_FILE, 'wcpay_multi_currency_deactivated' );
-
 /**
- * Plugin deactivation hook.
+ * Cleans up after multi-currency. Called when WooPayments leaves the store.
+ *
+ * @see \Automattic\WooCommerce\Internal\WooPayments\PluginManagement\StoreLifecycle::leave()
  */
 function wcpay_multi_currency_deactivated() {
 	\Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency::remove_woo_admin_notes();

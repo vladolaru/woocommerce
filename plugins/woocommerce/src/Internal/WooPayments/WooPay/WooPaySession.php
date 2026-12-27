@@ -145,8 +145,6 @@ class WooPaySession {
 		add_filter( 'rest_post_dispatch', [ 'WCPay\\WooPay\\WooPay_Session', 'keep_verified_nonce_on_response' ], 20 );
 		add_filter( 'woocommerce_store_api_disable_nonce_check', [ 'WCPay\\WooPay\\WooPay_Session', 'skip_store_api_nonce_check_for_verified_nonce' ] );
 
-		register_deactivation_hook( WCPAY_PLUGIN_FILE, [ 'WCPay\\WooPay\\WooPay_Session', 'run_and_remove_woopay_restore_order_customer_id_schedules' ] );
-
 		add_filter( 'automatewoo/referrals/referred_order_advocate', [ 'WCPay\\WooPay\\WooPay_Session', 'automatewoo_refer_a_friend_referral_from_parameter' ] );
 	}
 
@@ -488,7 +486,8 @@ class WooPaySession {
 
 		$args = [
 			'meta_key' => 'woopay_merchant_customer_id', //phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
-		'return'       => 'ids',
+			'return'   => 'ids',
+			'limit'    => -1,
 		];
 
 		$order_ids = wc_get_orders( $args );
@@ -499,7 +498,7 @@ class WooPaySession {
 			}
 		}
 
-		wp_clear_scheduled_hook( 'woopay_restore_order_customer_id' );
+		wp_unschedule_hook( 'woopay_restore_order_customer_id' );
 	}
 
 	/**
