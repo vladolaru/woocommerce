@@ -221,6 +221,30 @@
 		{
 			"path": "tests/unit/dev/",
 			"reason": "Tests the extension's folder dev/, which core does not carry."
+		},
+		{
+			"path": "includes/plugin-functions.php",
+			"reason": "Kept for code outside WooPayments that calls these functions, and only the extension keeps them."
+		},
+		{
+			"path": "includes/plugin-functions-wcpay.php",
+			"reason": "Kept for code outside WooPayments that calls these functions, and only the extension keeps them."
+		},
+		{
+			"path": "tests/unit/test-plugin-functions.php",
+			"reason": "Tests those two files."
+		},
+		{
+			"path": "src/Internal/PluginManagement/PluginsScreen.php",
+			"reason": "Only for the extension's own row on the Plugins screen, which the built-in does not have."
+		},
+		{
+			"path": "client/plugins-page/",
+			"reason": "Only for the extension's own row on the Plugins screen, which the built-in does not have."
+		},
+		{
+			"path": "tests/unit/src/Internal/PluginManagement/PluginsScreenTest.php",
+			"reason": "Tests that class."
 		}
 	],
 	"about_made_by_core": "Files that core's build makes itself, from another file that core carries. They come in with the history and go again, like the ones above. A change to one is not ported, and nobody has to do anything about it.",
