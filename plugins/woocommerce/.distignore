@@ -40,6 +40,7 @@ none
 package-lock.json
 package.json
 phpcs.xml
+phpcs-woopayments.xml
 phpunit.xml
 phpunit.xml.dist
 phpunit-*.xml.dist
@@ -52,4 +53,6 @@ webpack.config.js
 /client/
 phpstan.neon
 phpstan-baseline.neon
+phpstan-woopayments.neon
+phpstan-woopayments-baseline.neon
 /php-stubs/
