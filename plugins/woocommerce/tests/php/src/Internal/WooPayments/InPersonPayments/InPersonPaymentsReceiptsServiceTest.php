@@ -9,9 +9,11 @@ namespace Automattic\WooCommerce\Tests\Internal\WooPayments\InPersonPayments;
 
 use Automattic\WooCommerce\Internal\WooPayments\InPersonPayments\InPersonPaymentsReceiptsService;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\OrderHelper;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\PhpunitUtils;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
 use DOMDocument;
 use PHPUnit_Framework_MockObject_MockObject;
+use ReflectionClass;
 use WC_Emails;
 use WC_Order;
 
@@ -341,5 +343,16 @@ class InPersonPaymentsReceiptsServiceTest extends WooPaymentsUnitTestCase {
 				'Error validating receipt information. Missing key: account_type',
 			],
 		];
+	}
+
+	public function test_format_price_uses_the_function_a_store_declares() {
+		// A function cannot be undeclared, so declare it in a process of its own.
+		$result = PhpunitUtils::run_in_fresh_process(
+			'define( "ABSPATH", "/" ); require $argv[1]; function wcpay_format_price_helper( $product, $currency ) { return "$product[price] $currency, by the store"; } echo $argv[2]::format_price( [ "price" => 10 ], "USD" );',
+			( new ReflectionClass( InPersonPaymentsReceiptsService::class ) )->getFileName(),
+			InPersonPaymentsReceiptsService::class
+		);
+
+		$this->assertSame( '10 USD, by the store', $result );
 	}
 }

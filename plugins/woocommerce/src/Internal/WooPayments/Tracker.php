@@ -7,6 +7,8 @@
 
 namespace Automattic\WooCommerce\Internal\WooPayments;
 
+use WC_Tracks;
+
 defined( 'ABSPATH' ) || exit; // block direct access.
 
 /**
@@ -52,6 +54,18 @@ class Tracker {
 	 */
 	public static function get_admin_events() {
 		return self::$admin_events;
+	}
+
+	/**
+	 * Moves all events to WC_Tracks, which sends them.
+	 *
+	 * @return void
+	 */
+	public static function record_admin_events() {
+		foreach ( self::get_admin_events() as $event => $properties ) {
+			WC_Tracks::record_event( $event, $properties );
+			self::remove_admin_event( $event );
+		}
 	}
 }
 

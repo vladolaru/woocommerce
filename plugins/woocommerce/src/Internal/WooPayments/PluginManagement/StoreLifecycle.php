@@ -16,6 +16,7 @@ use Automattic\WooCommerce\Internal\WooPayments\ActionSchedulerService;
 use Automattic\WooCommerce\Internal\WooPayments\OrderService;
 use Automattic\WooCommerce\Internal\WooPayments\WebhookReliabilityService;
 use Automattic\WooCommerce\Internal\WooPayments\Logger;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency;
 use Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPayOrderStatusSync;
 use Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPayScheduler;
 use Automattic\WooCommerce\Internal\WooPayments\WooPay\WooPaySession;
@@ -79,7 +80,7 @@ class StoreLifecycle {
 				WooPayments::remove_woo_admin_notes();
 			},
 			static function () {
-				wcpay_multi_currency_deactivated();
+				MultiCurrency::remove_woo_admin_notes();
 			},
 		];
 

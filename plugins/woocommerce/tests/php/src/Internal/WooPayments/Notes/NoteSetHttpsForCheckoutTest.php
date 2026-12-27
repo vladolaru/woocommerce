@@ -9,6 +9,7 @@ namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Notes;
 
 use Automattic\WooCommerce\Admin\Notes\DataStore;
 use Automattic\WooCommerce\Admin\Notes\Notes;
+use Automattic\WooCommerce\Internal\WooPayments\PluginManagement\StoreLifecycle;
 use Automattic\WooCommerce\Internal\WooPayments\Notes\NoteSetHttpsForCheckout;
 use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
@@ -24,8 +25,7 @@ class NoteSetHttpsForCheckoutTest extends WooPaymentsUnitTestCase {
 		NoteSetHttpsForCheckout::get_note()->save();
 		$this->assertNotSame( [], ( WC_Data_Store::load( 'admin-note' ) )->get_notes_with_name( $note_id ) );
 
-		// Trigger WCPay extension deactivation callback.
-		wcpay_deactivated();
+		StoreLifecycle::leave();
 
 		$this->assertSame( [], ( WC_Data_Store::load( 'admin-note' ) )->get_notes_with_name( $note_id ) );
 	}

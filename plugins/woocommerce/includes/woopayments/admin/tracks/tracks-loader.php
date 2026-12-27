@@ -5,22 +5,9 @@
  * @package WooCommerce\Payments
  */
 
-namespace WCPay;
-
-use WC_Tracks;
-use Automattic\WooCommerce\Internal\WooPayments\Tracker;
+namespace Automattic\WooCommerce\Internal\WooPayments;
 
 defined( 'ABSPATH' ) || exit; // block direct access.
-
-/**
- * Moves all events from Tracker to Tracks loader
- */
-function record_tracker_events() {
-	foreach ( Tracker::get_admin_events() as $event => $properties ) {
-		WC_Tracks::record_event( $event, $properties );
-		Tracker::remove_admin_event( $event );
-	}
-}
 
 // Loaded on admin_init to ensure that we are in admin and that WC_Tracks is loaded.
 add_action(
@@ -31,7 +18,7 @@ add_action(
 		}
 
 		// Move all events with priority 1 just before the admin_footer hook adds footer pixels.
-		add_action( 'admin_footer', 'WCPay\record_tracker_events', 1 );
+		add_action( 'admin_footer', [ 'WCPay\\Tracker', 'record_admin_events' ], 1 );
 
 		/**
 		 * Send all events that were not handled in `admin_footer`.
@@ -42,6 +29,6 @@ add_action(
 		 * side). Anything that is added afterward must be sent from the
 		 * server, but doing it on shutdown means it's not blocking anything.
 		 */
-		add_action( 'shutdown', __NAMESPACE__ . '\\record_tracker_events', 1 );
+		add_action( 'shutdown', [ 'WCPay\\Tracker', 'record_admin_events' ], 1 );
 	}
 );

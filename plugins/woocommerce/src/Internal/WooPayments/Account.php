@@ -3282,7 +3282,7 @@ class Account implements MultiCurrencyAccountInterface {
 		);
 
 		// We're not using Tracker::track_admin() here because
-		// WC_Pay\record_tracker_events() is never triggered due to the redirects.
+		// Tracker::record_admin_events() is never triggered due to the redirects.
 		wc_admin_record_tracks_event( $name, $properties );
 
 		Logger::info( 'Tracks event: ' . $name . ' with data: ' . wp_json_encode( Utils::redact_array( $properties, [ 'woo_country_code' ] ) ) );

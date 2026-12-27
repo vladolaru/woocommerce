@@ -357,11 +357,7 @@ class MultiCurrency {
 	 * @return bool
 	 */
 	public static function is_enabled(): bool {
-		if ( Features::is_customer_multi_currency_enabled() ) {
-			return true;
-		}
-
-		return function_exists( 'wcpay_multi_currency_onboarding_check' ) && wcpay_multi_currency_onboarding_check();
+		return Features::is_customer_multi_currency_enabled() || Features::is_multi_currency_setup();
 	}
 
 	/**

@@ -8,6 +8,7 @@
 namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Notes;
 
 use Automattic\WooCommerce\Admin\Notes\Notes;
+use Automattic\WooCommerce\Internal\WooPayments\PluginManagement\StoreLifecycle;
 use Automattic\WooCommerce\Internal\WooPayments\Notes\NoteKlarnaAutoEnabled;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
 
@@ -81,7 +82,7 @@ class NoteKlarnaAutoEnabledTest extends WooPaymentsUnitTestCase {
 		NoteKlarnaAutoEnabled::get_note()->save();
 		$this->assertNotSame( [], Notes::load_data_store()->get_notes_with_name( 'wc-payments-notes-klarna-auto-enabled' ) );
 
-		wcpay_deactivated();
+		StoreLifecycle::leave();
 
 		$this->assertSame( [], Notes::load_data_store()->get_notes_with_name( 'wc-payments-notes-klarna-auto-enabled' ) );
 	}
