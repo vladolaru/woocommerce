@@ -8,6 +8,8 @@ export default [
 	globalIgnores( [
 		'**/*.min.js',
 		'js/accounting/**',
+		// Imported from the WooPayments extension, and not in core's code style.
+		'js/admin/woopayments-*.js',
 		'js/flexslider/**',
 		'js/jquery-blockui/**',
 		'js/jquery-cookie/**',

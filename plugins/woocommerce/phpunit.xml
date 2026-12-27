@@ -20,6 +20,8 @@
 			<!-- Email-template fixtures are plain PHP that emit markup at
 			     include-time (top-level HTML and `echo`). Exclude to silence them. -->
 			<exclude>./tests/php/src/Internal/EmailEditor/WCTransactionalEmails/fixtures</exclude>
+			<!-- The WooPayments tests need a start-up of their own. -->
+			<exclude>./tests/php/src/Internal/WooPayments</exclude>
 		</testsuite>
 		<testsuite name="wc-phpunit-main-includes">
 			<directory suffix=".php">./tests/php/includes</directory>
@@ -31,6 +33,8 @@
 			<exclude>./tests/php/helpers</exclude>
 			<exclude>./tests/php/src/Blocks/BlockPatterns/patterns</exclude>
 			<exclude>./tests/php/src/Internal/EmailEditor/WCTransactionalEmails/fixtures</exclude>
+			<!-- The WooPayments tests need a start-up of their own. -->
+			<exclude>./tests/php/src/Internal/WooPayments</exclude>
 		</testsuite>
 	</testsuites>
 	<listeners>

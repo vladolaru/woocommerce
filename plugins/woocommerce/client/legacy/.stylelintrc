@@ -6,7 +6,9 @@
 
 	# Vendored upstream file; 159 violations we do not own. This is the single
 	# authoritative exclusion, so a direct `stylelint` run skips it too.
-	"ignoreFiles": [ "css/select2.scss" ],
+	# The other pattern is for files from the WooPayments extension, which are not
+	# in core's code style: a correction here makes later ports collide.
+	"ignoreFiles": [ "css/select2.scss", "css/woopayments-*.scss" ],
 
 	"reportNeedlessDisables": true,
 
