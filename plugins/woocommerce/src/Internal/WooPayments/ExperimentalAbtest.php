@@ -15,6 +15,8 @@
 
 namespace Automattic\WooCommerce\Internal\WooPayments;
 
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
+
 /**
  * This class provides an interface to the Explat A/B tests.
  *
@@ -225,7 +227,7 @@ class ExperimentalAbtest {
 			$url,
 			[
 				'timeout'    => 3,
-				'user-agent' => 'WooPayments/' . WCPAY_VERSION_NUMBER,
+				'user-agent' => 'WooPayments/' . WooPayments::get_code_version(),
 			]
 		);
 

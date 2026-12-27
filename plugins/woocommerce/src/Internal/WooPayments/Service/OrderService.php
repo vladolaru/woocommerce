@@ -8,6 +8,7 @@
 namespace Automattic\WooCommerce\Internal\WooPayments\Service;
 
 use WC_Order;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 use Automattic\WooCommerce\Internal\WooPayments\OrderService as WC_Payments_Order_Service;
 use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentType;
 use Automattic\WooCommerce\Internal\WooPayments\Exceptions\OrderNotFoundException;
@@ -97,7 +98,7 @@ class OrderService {
 			'order_key'            => $order->get_order_key(),
 			'payment_type'         => $payment_type,
 			'checkout_type'        => $order->get_created_via(),
-			'client_version'       => WCPAY_VERSION_NUMBER,
+			'client_version'       => WooPayments::get_code_version(),
 			'subscription_payment' => 'no',
 		];
 

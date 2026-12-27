@@ -14,6 +14,7 @@ use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentMethod;
 use Automattic\WooCommerce\Internal\WooPayments\Gateway;
 use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\OrderHelper;
+use ReflectionProperty;
 use WP_REST_Request;
 use WPDieException;
 
@@ -113,6 +114,32 @@ class WooPaymentsTest extends WooPaymentsUnitTestCase {
 		$this->assertSame( 'no', $unselected_settings['enabled'] ?? null );
 		$this->assertSame( [ 'card', 'bancontact' ], $selected_settings['upe_enabled_payment_method_ids'] ?? null );
 		$this->assertSame( [ 'card', 'bancontact' ], $unselected_settings['upe_enabled_payment_method_ids'] ?? null );
+	}
+
+	public function test_upgrades_follow_the_code_version_and_not_the_reported_one() {
+		$this->restore_captured_option_cache_on_tear_down();
+		$headers = new ReflectionProperty( WooPayments::class, 'plugin_headers' );
+		$headers->setAccessible( true );
+		$original_headers = WooPayments::get_plugin_headers();
+		$headers->setValue( null, array_merge( $original_headers, [ 'Version' => '99.0.0-beta.1' ] ) );
+		update_option( 'woocommerce_woocommerce_payments_version', '98.0.0' );
+
+		try {
+			WooPayments::install_actions();
+		} finally {
+			$headers->setValue( null, $original_headers );
+		}
+
+		$this->assertSame( '99.0.0-beta.1', get_option( 'woocommerce_woocommerce_payments_version' ) );
+	}
+
+	public function test_a_second_start_adds_no_hooks() {
+		global $wp_filter;
+		$callback_count = count( $wp_filter['init']->callbacks, COUNT_RECURSIVE );
+
+		WooPayments::init();
+
+		$this->assertSame( $callback_count, count( $wp_filter['init']->callbacks, COUNT_RECURSIVE ) );
 	}
 
 	/**

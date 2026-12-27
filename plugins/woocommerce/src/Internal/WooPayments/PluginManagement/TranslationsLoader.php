@@ -8,6 +8,7 @@
 namespace Automattic\WooCommerce\Internal\WooPayments\PluginManagement;
 
 use DateTime;
+use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 use Automattic\WooCommerce\Internal\WooPayments\Logging\Logger;
 use Automattic\WooCommerce\Internal\WooPayments\Proxy\HooksProxy;
 
@@ -113,7 +114,7 @@ class TranslationsLoader {
 		];
 
 		$request_body['plugins'][ $plugin_name ] = [
-			'version' => WCPAY_VERSION_NUMBER,
+			'version' => WooPayments::get_code_version(),
 		];
 
 		$raw_response = wp_remote_post(
