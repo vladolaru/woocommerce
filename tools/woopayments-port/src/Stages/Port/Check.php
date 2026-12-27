@@ -88,8 +88,9 @@ final class Check {
 		if ( $changes ) {
 			throw new Stopped( "The checkout has uncommitted changes. Commit or stash them first:\n" . implode( "\n", array_slice( $changes, 0, 10 ) ) );
 		}
-		if ( in_array( $this->branch(), array( 'trunk', 'HEAD' ), true ) ) {
-			throw new Stopped( ( 'HEAD' === $this->branch() ? 'No branch is checked out here' : 'This checkout is on trunk' ) . ", and a port is a commit for a branch of its own. Make one: git switch -c woopayments-port/{$change->short_name()}" );
+		$branch = $this->branch();
+		if ( in_array( $branch, array( 'HEAD', ...$this->tool->extension->texts( 'pull_request_branches_in_core' ) ), true ) ) {
+			throw new Stopped( ( 'HEAD' === $branch ? 'No branch is checked out here' : "This checkout is on $branch" ) . ", and a port is a commit for a branch of its own. Make one: git switch -c woopayments-port/{$change->short_name()}" );
 		}
 	}
 

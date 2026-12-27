@@ -27,7 +27,8 @@ final class CheckTest extends ScenarioTestCase {
 	}
 
 	/**
-	 * A port needs a branch of its own, and the tool prints the command to make one.
+	 * A port needs a branch of its own, and the tool prints the command to make one. No branch that the settings name gets a port,
+	 * and any other one does.
 	 */
 	public function test_the_branch(): void {
 		$this->on->git( 'switch', '-q', 'trunk' );
@@ -35,6 +36,10 @@ final class CheckTest extends ScenarioTestCase {
 		$this->on->git( 'switch', '-q', '--detach' );
 		$this->stops( 'No branch is checked out here', '3' );
 		$this->on->git( 'switch', '-q', 'work' );
+		$this->on->set( 'pull_request_branches_in_core', array( 'trunk', 'feature/long-lived' ) );
+		$this->on->git( 'switch', '-q', '-c', 'feature/long-lived' );
+		$this->stops( 'This checkout is on feature/long-lived, and a port is a commit for a branch of its own. Make one: git switch -c woopayments-port/3', '3' );
+		$this->on->git( 'switch', '-q', '-c', 'feature/long-lived-2' );
 		$this->tool( ExitCode::OK, 'port', '3' );
 	}
 

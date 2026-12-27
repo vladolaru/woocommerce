@@ -111,15 +111,15 @@ final class OutputTest extends ScenarioTestCase {
 	}
 
 	/**
-	 * The text for the pull request of a port.
+	 * The text for the pull request of a port. It is stored as .txt, because core's Markdown lint does not fit a text for GitHub.
 	 */
 	public function test_the_text_for_the_pull_request(): void {
 		$this->tool( ExitCode::OK, 'port', '4' );
 		$text = str_replace( array( $this->on->commits['new-class'], substr( $this->on->git( 'rev-parse', 'HEAD^' ), 0, 12 ), $this->on->git( 'rev-parse', 'HEAD' ) ), array( '<extension commit>', '<core commit>', '<port>' ), $this->content( '.git/woopayments-port-4.md' ) );
 		if ( '1' === getenv( 'ACCEPT' ) ) {
-			Folders::write( TinyExtension::FIXTURES . '/output', array( 'pull-request-text.md' => $text ) );
+			Folders::write( TinyExtension::FIXTURES . '/output', array( 'pull-request-text.txt' => $text ) );
 		}
-		$this->assertStringEqualsFile( TinyExtension::FIXTURES . '/output/pull-request-text.md', $text );
+		$this->assertStringEqualsFile( TinyExtension::FIXTURES . '/output/pull-request-text.txt', $text );
 	}
 
 	/**

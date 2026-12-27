@@ -18,7 +18,10 @@ use Automattic\WooCommerce\WooPaymentsPort\Toolkit;
 final class ImportVerifier {
 
 	/** Said before the check of the merge starts, because it can take long. */
-	private const BEFORE = "This check makes the whole import again. The first one after an update of the tool converts everything again, which takes about 20 minutes. After that it takes seconds.\n";
+	private const BEFORE = "This check makes the whole import again. The first one after an update of the tool, of PHP or of TypeScript converts everything again, which takes about 20 minutes. After that it takes seconds.\n";
+
+	/** How many files the text names. */
+	private const SHOWN = 20;
 
 	private const FOR_PRACTICE = 'This import is for practice. It must not get into core.';
 
@@ -41,15 +44,16 @@ final class ImportVerifier {
 		$parents = '' === $commit ? array() : $git->items( array( 'rev-parse', "$commit^@" ) );
 		$part    = '' === $commit ? null : $this->part( $commit );
 		if ( null === $part && ( 2 !== count( $parents ) || 'removals' !== ( $this->part( $parents[1] )[0] ?? '' ) ) ) {
-			$this->stop_at_the_merge_of_the_pull_request( $commit, $parents );
+			$this->stop_at_a_merge_around_the_import( $commit, $parents );
 			return null;
 		}
 		$workshop = new Workshop( $this->tool );
 
-		[ $tree, $checked, $problems, $notes, $conflicts ] = null === $part ? $this->merge( $workshop, $parents ) : array(
+		[ $tree, $checked, $problems, $notes, $conflicts, $others ] = null === $part ? $this->merge( $workshop, $parents ) : array(
 			( new ImportPlanner( $this->tool, $this->tool->names() ) )->tree( ...$part ),
 			"It is the part \"$part[0]\" of the import. Checked: all of its files, against the whole extension at $part[1]. Not checked: its message and its place in the history. The check of the merge of the import does that.",
 			$this->is_practice( $commit ) ? array( self::FOR_PRACTICE ) : array(),
+			array(),
 			array(),
 			array(),
 		);
@@ -60,6 +64,8 @@ final class ImportVerifier {
 			$text .= 'These files had a conflict. Read them: ' . implode( ', ', $conflicts ) . "\n";
 		} elseif ( $differences ) {
 			$text .= count( $differences ) . " files differ from the tool's output (-), as a person changed them (+):\n\n" . $workshop->git->run( array( 'diff', '--no-renames', '--unified=0', $tree, $commit ) ) . "\n";
+		} elseif ( $others ) {
+			$text .= "The merge adds nothing of its own, but what it brings in is not what this tool makes: see the problem above.\n";
 		} else {
 			$text .= $problems ? "The files are the tool's output, but this commit is not in order: see the problem above.\n" : "Identical to the tool's output, file by file.\n";
 		}
@@ -71,23 +77,29 @@ final class ImportVerifier {
 			'problems'     => $problems,
 			'conflicts'    => $conflicts,
 			'differences'  => $differences,
+			'other_files'  => $others,
 			'for_a_person' => $notes,
 		);
 		return new Result( $facts['identical'] ? ExitCode::OK : ExitCode::FINDINGS, $text, $facts );
 	}
 
 	/**
-	 * The merge that GitHub makes for the import's pull request brings in the merge of the import, and only that one can be
-	 * checked. It is on the main line of the branch, with core's own history beside it.
+	 * The merge of a pull request, or of a long-lived branch into trunk, can bring in the merge of the import, however deep it lies.
+	 * Only that one can be checked, so this names it.
 	 *
 	 * @param string       $commit  Core commit.
 	 * @param list<string> $parents Its parents.
 	 */
-	private function stop_at_the_merge_of_the_pull_request( string $commit, array $parents ): void {
-		$merges = 2 !== count( $parents ) ? array() : $this->tool->core->git->items( array( 'log', '--first-parent', '--merges', '--no-show-signature', '--format=%H', "$parents[0]..$parents[1]" ) );
-		foreach ( $merges as $merge ) {
-			if ( 'removals' === ( $this->part( "$merge^2" )[0] ?? '' ) ) {
-				throw new Stopped( substr( $commit, 0, 12 ) . ' merges a pull request, and the import came in with it. Check the merge of the import itself: tools/woopayments-port/bin/woopayments-port verify ' . substr( $merge, 0, 12 ) );
+	private function stop_at_a_merge_around_the_import( string $commit, array $parents ): void {
+		if ( 2 !== count( $parents ) ) {
+			return;
+		}
+		$found = fn( string ...$options ): array => $this->tool->core->git->items( array( 'log', '--no-show-signature', ...array_values( $options ), "$parents[0]..$parents[1]" ) );
+		$last  = $found( '--format=%H', '--grep=^' . Trailers::IMPORT . ': removals ' );
+		foreach ( $found( '--merges', '--format=%H %P' ) as $merge ) {
+			$ids = explode( ' ', $merge );
+			if ( in_array( $ids[2], $last, true ) ) {
+				throw new Stopped( substr( $commit, 0, 12 ) . ' merges a branch, and the import came in with it. Check the merge of the import itself: tools/woopayments-port/bin/woopayments-port verify ' . substr( $ids[0], 0, 12 ) );
 			}
 		}
 	}
@@ -97,7 +109,7 @@ final class ImportVerifier {
 	 *
 	 * @param Workshop     $workshop The workshop.
 	 * @param list<string> $parents  Core before the merge, and the import.
-	 * @return array{string, string, list<string>, list<string>, list<string>} The tree, what was checked, what is wrong, what a person must do, and the files with a conflict.
+	 * @return array{string, string, list<string>, list<string>, list<string>, list<string>} The tree, what was checked, what is wrong, what a person must do, the files with a conflict, and the files of the import that the tool makes in another way.
 	 */
 	private function merge( Workshop $workshop, array $parents ): array {
 		fwrite( STDERR, self::BEFORE );
@@ -112,8 +124,9 @@ final class ImportVerifier {
 		if ( $conflicts ) {
 			$problems[] = 'The merge of the import must have no conflict, and this one has. Core has something of its own at a path of the import. Move or remove it in core first, and merge again.';
 		}
+		$others = array_map( 'strval', array_keys( $workshop->git->changes( $plan->result, $parents[1] ) ) );
 		if ( $plan->result !== $parents[1] ) {
-			$problems[] = "The import that was merged ends with $parents[1]. The tool makes $plan->result.";
+			$problems[] = $this->another_import( $workshop, $parents[1], $plan->result, $others );
 		}
 		if ( $is_practice ) {
 			$problems[] = self::FOR_PRACTICE;
@@ -131,7 +144,24 @@ final class ImportVerifier {
 		if ( $plan->broken ) {
 			$notes[] = ConvertResult::BROKEN . "\n" . rtrim( OtherFiles::text( $plan->broken ) );
 		}
-		return array( $tree, "It merges the import into core. Checked: every commit of the import up to $plan->result, and that the merge adds nothing to core commit $parents[0] and the import.", $problems, $notes, $conflicts );
+		return array( $tree, "It merges the import into core. Checked: every commit of the import up to $plan->result, and that the merge adds nothing to core commit $parents[0] and the import.", $problems, $notes, $conflicts, $others );
+	}
+
+	/**
+	 * What to say when the tool makes another import than the one that was merged. The tool cannot know why, so it says how to
+	 * find out: the merge has the version of the tool that was there when it was made.
+	 *
+	 * @param Workshop     $workshop The workshop.
+	 * @param string       $merged   Last commit of the import that was merged.
+	 * @param string       $made     Last commit of the one that the tool makes.
+	 * @param list<string> $files    The files that differ.
+	 */
+	private function another_import( Workshop $workshop, string $merged, string $made, array $files ): string {
+		$by    = Trailers::values( $this->tool->core->git->run( array( 'log', '-1', '--no-show-signature', '--format=%B', $merged ) ), Trailers::TOOL )[0] ?? 'no tool that it names';
+		$shown = count( $files ) > self::SHOWN ? array( ...array_slice( $files, 0, self::SHOWN ), 'and ' . ( count( $files ) - self::SHOWN ) . ' more; --json lists all' ) : $files;
+		return "The import that was merged ends with $merged, made by $by. The tool in this checkout, " . Toolkit::VERSION . ", makes $made.\n"
+			. ( $files ? 'Files that differ: ' . count( $files ) . "\n  " . implode( "\n  ", $shown ) . "\nWhat differs, from this tool (-) to the import (+): git -C " . escapeshellarg( $workshop->folder ) . ' diff ' . substr( $made, 0, 12 ) . ' ' . substr( $merged, 0, 12 ) . "\n" : "No file differs at the end of the two. A message, an author, a date or an earlier commit does.\n" )
+			. 'Either the tool, its settings or its names changed after the import, also when the version is the same, or the import is not what the tool made. To find out, check out the merge, run `composer install --working-dir=tools/woopayments-port` and then `verify HEAD`: that uses the tool as it was then.';
 	}
 
 	/**

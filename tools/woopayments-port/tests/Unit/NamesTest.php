@@ -64,7 +64,7 @@ final class NamesTest extends TestCase {
 		$table   = TinyExtension::names();
 		$missing = $table->missing( TinyExtension::tree( array( 'includes/class-new.php' => "<?php\nnamespace WCPay;\nclass Account {}\n" ) ) );
 		$this->expectException( Stopped::class );
-		$this->expectExceptionMessageMatches( '~the name Account, which WC_Payments_Account already has\. Name it by hand: .* goes into trunk first~' );
+		$this->expectExceptionMessageMatches( '~the name Account, which WC_Payments_Account already has\. Name it by hand: .* goes first into the branch that the port is for, in a pull request of its own~' );
 		TinyExtension::proposer()->propose( $missing, $table );
 	}
 

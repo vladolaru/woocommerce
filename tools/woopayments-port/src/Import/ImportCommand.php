@@ -39,8 +39,8 @@ final class ImportCommand implements Command {
 	 * What the pull request of the import needs besides the tool's output. The tool decides none of it. The README says the same.
 	 */
 	public const BESIDES = array(
-		'**PHPUnit:** keep the carried PHP tests, `plugins/woocommerce/tests/php/src/Internal/WooPayments`, out of core\'s suites in `phpunit.xml` until they have a start-up of their own, or bring that start-up in the same pull request: otherwise the first of them that reads `WCPAY_ABSPATH` ends the process, and core\'s own PHPUnit jobs fail for every later pull request.',
-		'**PHPStan, PHPCS and ESLint:** decide how each one treats the carried folders, because all three fail on them; PHPStan then fails for every later pull request that changes PHP, and whoever edits a carried PHP file gets its old errors.',
+		'**PHPUnit:** keep the carried PHP tests, `plugins/woocommerce/tests/php/src/Internal/WooPayments`, out of core\'s suites in `phpunit.xml` until they have a start-up of their own, or bring that start-up in the same pull request: otherwise the first of them that reads `WCPAY_ABSPATH` ends the process, and core\'s own PHPUnit jobs fail for every later pull request into the same branch.',
+		'**PHPStan, PHPCS and ESLint:** decide how each one treats the carried folders, because all three fail on them; PHPStan then fails for every later pull request into the same branch that changes PHP, and whoever edits a carried PHP file gets its old errors.',
 		'**`.gitignore`:** make an exception for `plugins/woocommerce/src/Internal/WooPayments/Vendor/`, because on a Mac core\'s rule `vendor/` hides new files there.',
 		'**New functions:** decide whether `plugins/woocommerce/bin/check-new-functions.php` skips `plugins/woocommerce/includes/woopayments/`, because core allows no new global functions and this check finds the carried ones.',
 		'**Email templates:** decide how PHPCS treats the carried templates with `ipp-receipt` in their names, because they lie among core\'s own in `plugins/woocommerce/templates/emails/` and it finds errors in them.',
@@ -88,7 +88,7 @@ final class ImportCommand implements Command {
 		} else {
 			$new_branch->make( $workshop, $plan->result );
 			$text .= "\nThe import is on the new branch $branch. The tool stops here. To bring it into the current branch, as a merge commit:\n  git merge --no-ff --allow-unrelated-histories " . escapeshellarg( $branch ) . "\nThen check that merge: tools/woopayments-port/bin/woopayments-port verify HEAD\n"
-				. self::after_the_merge( $plan );
+				. self::after_the_merge( $plan, implode( ', ', $tool->extension->texts( 'pull_request_branches_in_core' ) ) );
 		}
 		$text .= "\nTHE PULL REQUEST OF THE IMPORT NEEDS MORE THAN THIS. The tool decides none of it, core's maintainers do:\n\n" . self::besides()
 			. ( $is_practice && ! $is_dry_run ? "\nTHIS IS FOR PRACTICE. Do not merge it into core.\n" : '' );
@@ -168,9 +168,10 @@ final class ImportCommand implements Command {
 	/**
 	 * What a person adds after the merge, with the exact lines. The id of the commit that renames exists only now.
 	 *
-	 * @param ImportPlan $plan The import.
+	 * @param ImportPlan $plan     The import.
+	 * @param string     $branches The branches on which `port` makes no commit.
 	 */
-	private static function after_the_merge( ImportPlan $plan ): string {
+	private static function after_the_merge( ImportPlan $plan, string $branches ): string {
 		return <<<TEXT
 
 After that, in one more commit on the same branch, add these two things.
@@ -187,6 +188,8 @@ To core's AGENTS.md, for engineers and agents:
 - Its code came from the repository `Automattic/woocommerce-payments`, with its history. Later changes there are ported one by one with `tools/woopayments-port`. Its README says how.
 - **Old and new places:** `tools/woopayments-port/config/layout.json` says where each folder went. `tools/woopayments-port/data/name-table*.json` have the old and the new name of each class.
 - **Who wrote a line:** run `git config blame.ignoreRevsFile .git-blame-ignore-revs` once in your clone. GitHub reads that file by itself.
+
+If this goes into a long-lived branch, tools/woopayments-port/config/extension.json must name that branch under "pull_request_branches_in_core". `port` makes no commit on the branches there. They are now: $branches.
 
 TEXT;
 	}
@@ -220,7 +223,7 @@ TEXT;
 			. "- Add `.git-blame-ignore-revs` and the notes in `AGENTS.md`. `import` prints the lines.\n"
 			. "- Run the result in a store, with its tests. The tool does not show that the code works.\n\n"
 			. "**What this pull request needs besides the tool's output**, as decisions for core's maintainers\n" . self::besides() . "\n"
-			. '**How to merge**: with a merge commit, never squashed or rebased. `docs/MERGING.md` in the tool\'s folder says why.';
+			. '**How to merge**: with a merge commit, never squashed or rebased. When this goes into a long-lived branch, the same holds for the merge of that branch into trunk. `docs/MERGING.md` in the tool\'s folder says why.';
 		$steps   = array(
 			'Make the import again: `tools/woopayments-port/bin/woopayments-port import --dry-run' . ( $is_practice ? ' --practice' : '' ) . "`. The last commit must be `$plan->result`.",
 			'Check out the merge commit of the import and run `tools/woopayments-port/bin/woopayments-port verify HEAD`. ' . ( $is_practice ? 'For this import, which is for practice, it must say that the files are the tool\'s output but that the commit is not in order, and end with exit code 1.' : 'It must say that the commit is identical to the tool\'s output.' ),

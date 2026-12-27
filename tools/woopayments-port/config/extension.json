@@ -45,5 +45,10 @@
 			"reason": "This class only sets up products for the bundled engine."
 		}
 	],
+	"pull_request_branches_in_core": [
+		"trunk",
+		"wcpay-rehearsal/2-core-trunk",
+		"wcpay-rehearsal/2-trunk"
+	],
 	"released_in_core": false
 }

@@ -14,8 +14,11 @@ use Automattic\WooCommerce\WooPaymentsPort\Toolkit;
  */
 final class TreeStore {
 
-	/** What decides a result, besides the commit and the names: the tool, the parser that Composer installed, and its data. */
-	private const DECIDES = array( 'src', 'templates', 'config', 'data', 'composer.lock', 'vendor/composer', 'vendor/nikic' );
+	/**
+	 * What decides a result, besides the commit and the names: the tool, its settings and data, and the parser of PHP. The files
+	 * that Composer generates are left out, because `composer install` writes core's current commit into one of them.
+	 */
+	private const DECIDES = array( 'src', 'templates', 'config', 'data', 'composer.lock', 'vendor/nikic' );
 
 	/**
 	 * The repository that has the results.
