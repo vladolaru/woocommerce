@@ -1,0 +1,4 @@
+Significance: patch
+Type: dev
+Comment: Name the result of a failed refund before it goes into the order note; no change for merchants.
+
