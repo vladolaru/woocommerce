@@ -3613,6 +3613,8 @@ class OrderService {
 			$this->handle_insufficient_balance_for_refund( $order, $amount );
 		} else {
 
+			$result = $is_cancelled ? __( 'cancelled', 'woocommerce' ) : __( 'unsuccessful', 'woocommerce' );
+
 			$note = sprintf(
 				Utils::esc_interpolated_html(
 					/* translators: %1$s: the refund amount, %2$s: status (cancelled/unsuccessful), %3$s: WooPayments, %4$s: ID of the refund, %5$s: failure message or period */
@@ -3623,7 +3625,7 @@ class OrderService {
 					]
 				),
 				$formatted_amount,
-				$is_cancelled ? __( 'cancelled', 'woocommerce' ) : __( 'unsuccessful', 'woocommerce' ),
+				$result,
 				'WooPayments',
 				$refund_id,
 				$is_cancelled ? '.' : ': ' . RefundFailureReason::get_failure_message( $failure_reason ?? RefundFailureReason::UNKNOWN ),
