@@ -10,8 +10,10 @@ namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Subscriptions;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
 use Automattic\WooCommerce\Internal\WooPayments\Subscriptions\SubscriptionMigrationLogHandler;
 use Automattic\WooCommerce\Internal\WooPayments\Subscriptions\SubscriptionsMigrator;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\PhpunitUtils;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
 use MockObject;
+use ReflectionClass;
 use WC_Log_Levels;
 use WC_Subscription;
 use WC_Subscriptions;
@@ -35,6 +37,16 @@ class SubscriptionsMigratorTest extends WooPaymentsUnitTestCase {
 		parent::set_up();
 
 		$this->mock_api_client = $this->createMock( ApiClient::class );
+	}
+
+	public function test_the_file_loads_without_woocommerce_subscriptions() {
+		// The test suite always has the parent class, so load the file in a process without it.
+		$result = PhpunitUtils::run_in_fresh_process(
+			'define( "ABSPATH", "/" ); require $argv[1]; echo "loaded";',
+			( new ReflectionClass( SubscriptionsMigrator::class ) )->getFileName()
+		);
+
+		$this->assertSame( 'loaded', $result );
 	}
 
 	public function test_payments_subscriptions_migrate_simple() {

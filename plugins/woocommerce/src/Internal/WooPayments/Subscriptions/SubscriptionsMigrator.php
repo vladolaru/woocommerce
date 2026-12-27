@@ -21,6 +21,11 @@ use WC_Subscription;
 use WCS_Background_Repairer;
 use WP_User;
 
+// The parent class comes with the subscriptions code. Where that is not loaded, there is nothing to migrate.
+if ( ! class_exists( 'WCS_Background_Repairer' ) ) {
+	return;
+}
+
 /**
  * Handles migrating WCPay Subscriptions to tokenized subscriptions.
  *
