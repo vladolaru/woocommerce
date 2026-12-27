@@ -833,18 +833,20 @@ jobs:
 
     steps:
       - uses: 'actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0' # v7.0.0
+        with:
+          # The checked out commit merges the pull request into its base. Its first parent is the base.
+          fetch-depth: 2
 
       - uses: './.github/actions/setup-woocommerce-monorepo'
 
       - name: 'Validate - missing entries'
         id: validate_missing
         env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
           # Require entries only in the cases that required them before: code changed and no opt-out.
           ALLOW_MISSING: ${{ ( needs.identify-jobs-to-run.outputs.needs-changelog-validation != 'true' || contains( github.event.pull_request.body, '[x] This Pull Request does not require a changelog' ) ) && '--allow-missing' || '' }}
+        # Compare the commits and not the pull request on GitHub, which gives no diff of more than 300 files.
         run: |
-            passed=$( php tools/monorepo/check-changelogger-use.php --debug $ALLOW_MISSING --pr-number=${{ github.event.pull_request.number }} | tee -a /dev/stderr | grep 'Passed validation' )
+            passed=$( php tools/monorepo/check-changelogger-use.php --debug $ALLOW_MISSING HEAD^1 HEAD | tee -a /dev/stderr | grep 'Passed validation' )
             echo "passed=${passed/Passed validation: /}" >> $GITHUB_OUTPUT
 
       - name: 'Validate - existing entries'
