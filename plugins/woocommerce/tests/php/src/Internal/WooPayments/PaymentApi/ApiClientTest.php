@@ -1739,7 +1739,7 @@ class ApiClientTest extends WooPaymentsUnitTestCase {
 	private function get_mock_compatibility_data( array $args = [] ): array {
 		return array_merge(
 			[
-				'woopayments_version'    => WCPAY_VERSION_NUMBER,
+				'woopayments_version'    => \Automattic\WooCommerce\Internal\WooPayments\WooPayments::get_code_version(),
 				'woocommerce_version'    => WC_VERSION,
 				'woocommerce_permalinks' => get_option( 'woocommerce_permalinks' ),
 				'woocommerce_shop'       => get_permalink( wc_get_page_id( 'shop' ) ),

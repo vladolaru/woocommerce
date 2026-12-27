@@ -13,6 +13,7 @@ use Automattic\WooCommerce\Internal\WooPayments\Constants\CurrencyCode;
 use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentMethod;
 use Automattic\WooCommerce\Internal\WooPayments\Gateway;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentRequestSession;
+use Automattic\WooCommerce\Internal\WooPayments\PluginManagement\AssetLocator;
 use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\OrderHelper;
 use ReflectionProperty;
@@ -104,11 +105,12 @@ class WooPaymentsTest extends WooPaymentsUnitTestCase {
 
 		try {
 			WooPayments::install_actions();
+			$code_version = WooPayments::get_code_version();
 		} finally {
 			$headers->setValue( null, $original_headers );
 		}
 
-		$this->assertSame( '99.0.0-beta.1', get_option( 'woocommerce_woocommerce_payments_version' ) );
+		$this->assertSame( $code_version, get_option( 'woocommerce_woocommerce_payments_version' ) );
 	}
 
 	public function test_a_second_start_adds_no_hooks() {
@@ -148,10 +150,10 @@ class WooPaymentsTest extends WooPaymentsUnitTestCase {
 
 			$this->assertTrue( wp_script_is( 'WCPAY_CART', 'enqueued' ) );
 			$this->assertTrue( wp_script_is( 'WCPAY_BNPL_CART_BLOCK', 'registered' ) );
-			$this->assertStringEndsWith( '/dist/bnpl-cart-block.js', wp_scripts()->registered['WCPAY_BNPL_CART_BLOCK']->src );
+			$this->assertSame( AssetLocator::get_url( 'dist/bnpl-cart-block.js' ), wp_scripts()->registered['WCPAY_BNPL_CART_BLOCK']->src );
 			$this->assertSame( $should_enqueue, wp_script_is( 'WCPAY_BNPL_CART_BLOCK', 'enqueued' ) );
 			$this->assertTrue( wp_style_is( 'WCPAY_CART_BLOCK', 'enqueued' ) );
-			$this->assertStringEndsWith( '/dist/cart-block.css', wp_styles()->registered['WCPAY_CART_BLOCK']->src );
+			$this->assertSame( AssetLocator::get_url( 'dist/cart-block.css' ), wp_styles()->registered['WCPAY_CART_BLOCK']->src );
 		} finally {
 			$GLOBALS['post'] = $previous_post;
 			wp_dequeue_script( 'WCPAY_CART' );
@@ -426,7 +428,7 @@ class WooPaymentsTest extends WooPaymentsUnitTestCase {
 		try {
 			WooPayments::register_script_with_dependencies( $handle, $script, $dependencies );
 
-			$this->assertSame( 'woocommerce-payments', wp_scripts()->registered[ $handle ]->textdomain );
+			$this->assertSame( 'woocommerce', wp_scripts()->registered[ $handle ]->textdomain );
 		} finally {
 			wp_deregister_script( $handle );
 		}
@@ -434,8 +436,8 @@ class WooPaymentsTest extends WooPaymentsUnitTestCase {
 
 	public function scripts_using_wp_i18n() {
 		return [
-			'wp-i18n in the asset manifest' => [ 'tests/unit/fixtures/script-assets/i18n-script', [] ],
-			'wp-i18n passed by the caller'  => [ 'tests/unit/fixtures/script-assets/no-manifest-script', [ 'wp-i18n' ] ],
+			'wp-i18n in the asset manifest' => [ 'tests/php/src/Internal/WooPayments/fixtures/unit/script-assets/i18n-script', [] ],
+			'wp-i18n passed by the caller'  => [ 'tests/php/src/Internal/WooPayments/fixtures/unit/script-assets/no-manifest-script', [ 'wp-i18n' ] ],
 		];
 	}
 
@@ -443,7 +445,7 @@ class WooPaymentsTest extends WooPaymentsUnitTestCase {
 		$handle = 'wcpay-test-no-i18n-script';
 
 		try {
-			WooPayments::register_script_with_dependencies( $handle, 'tests/unit/fixtures/script-assets/no-manifest-script', [ 'jquery' ] );
+			WooPayments::register_script_with_dependencies( $handle, 'tests/php/src/Internal/WooPayments/fixtures/unit/script-assets/no-manifest-script', [ 'jquery' ] );
 
 			$this->assertNull( wp_scripts()->registered[ $handle ]->textdomain );
 			$this->assertNotContains( 'wp-i18n', wp_scripts()->registered[ $handle ]->deps );
@@ -465,7 +467,7 @@ class WooPaymentsTest extends WooPaymentsUnitTestCase {
 		$GLOBALS['wp_version'] = $wp_version;
 
 		try {
-			WooPayments::register_script_with_dependencies( $handle, 'tests/unit/fixtures/script-assets/no-manifest-script', [ 'jquery' ] );
+			WooPayments::register_script_with_dependencies( $handle, 'tests/php/src/Internal/WooPayments/fixtures/unit/script-assets/no-manifest-script', [ 'jquery' ] );
 
 			$this->assertSame( $dependencies, wp_scripts()->registered[ $handle ]->deps );
 		} finally {
@@ -489,7 +491,7 @@ class WooPaymentsTest extends WooPaymentsUnitTestCase {
 		wp_register_script( $handle, 'https://example.org/other-plugin.js', [ 'jquery' ], '1.0', true );
 
 		try {
-			WooPayments::register_script_with_dependencies( $handle, 'tests/unit/fixtures/script-assets/i18n-script' );
+			WooPayments::register_script_with_dependencies( $handle, 'tests/php/src/Internal/WooPayments/fixtures/unit/script-assets/i18n-script' );
 
 			$this->assertSame( 'https://example.org/other-plugin.js', wp_scripts()->registered[ $handle ]->src );
 			$this->assertNull( wp_scripts()->registered[ $handle ]->textdomain );
@@ -542,7 +544,7 @@ class WooPaymentsTest extends WooPaymentsUnitTestCase {
 		WooPayments::init();
 
 		$callbacks = array_column( $GLOBALS['wp_filter']['woocommerce_session_handler']->callbacks[20], 'function' );
-		$this->assertSame( [ WooPaySession::class, 'add_woopay_store_api_session_handler' ], $callbacks[0] );
+		$this->assertSame( [ 'WCPay\WooPay\WooPay_Session', 'add_woopay_store_api_session_handler' ], $callbacks[0] );
 		$this->assertInstanceOf( PaymentRequestSession::class, $callbacks[1][0] );
 	}
 }

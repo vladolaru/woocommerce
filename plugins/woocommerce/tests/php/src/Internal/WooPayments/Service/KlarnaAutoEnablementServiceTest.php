@@ -592,6 +592,7 @@ class KlarnaAutoEnablementServiceTest extends WooPaymentsUnitTestCase {
 		if ( ! class_exists( \WC_Email_Admin_Payment_Gateway_Enabled::class ) ) {
 			$this->markTestSkipped( 'WooCommerce sends this email as a WooCommerce email from 10.7.' );
 		}
+		$this->enable_transactional_emails();
 		$this->set_requested_state();
 		$this->sut->init_hooks();
 		$enabled_gateway                        = null;

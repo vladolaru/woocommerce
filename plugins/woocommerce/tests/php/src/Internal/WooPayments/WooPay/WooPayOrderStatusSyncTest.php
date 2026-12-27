@@ -44,7 +44,7 @@ class WooPayOrderStatusSyncTest extends WC_Unit_Test_Case {
 	/**
 	 * @var \Automattic\WooCommerce\Internal\WooPayments\DatabaseCache
 	 */
-	private $cache;
+	private $real_cache;
 
 	/**
 	 * @var \Automattic\WooCommerce\Internal\WooPayments\DatabaseCache|MockObject
@@ -65,7 +65,7 @@ class WooPayOrderStatusSyncTest extends WC_Unit_Test_Case {
 		$this->webhook_sync_mock->init_hooks();
 
 		// Mock the main class's cache service.
-		$this->cache      = WooPayments::get_database_cache();
+		$this->real_cache = WooPayments::get_database_cache();
 		$this->mock_cache = $this->createMock( \Automattic\WooCommerce\Internal\WooPayments\DatabaseCache::class );
 		WooPayments::set_database_cache( $this->mock_cache );
 
@@ -78,7 +78,7 @@ class WooPayOrderStatusSyncTest extends WC_Unit_Test_Case {
 
 	public function tear_down() {
 		// Restore the cache service in the main class.
-		WooPayments::set_database_cache( $this->cache );
+		WooPayments::set_database_cache( $this->real_cache );
 		WooPayments::get_gateway()->settings = $this->original_gateway_settings;
 		parent::tear_down();
 	}

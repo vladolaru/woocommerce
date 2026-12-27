@@ -166,9 +166,9 @@ class PaymentMethodMessagingElementTest extends WooPaymentsUnitTestCase {
 
 		$this->assertSame( '<div id="payment-method-message"></div>', $result );
 		$this->assertTrue( wp_script_is( 'WCPAY_BNPL_SITE_MESSAGING', 'enqueued' ) );
-		$this->assertStringEndsWith( '/dist/bnpl-site-messaging.js', wp_scripts()->registered['WCPAY_BNPL_SITE_MESSAGING']->src );
+		$this->assertSame( \Automattic\WooCommerce\Internal\WooPayments\PluginManagement\AssetLocator::get_url( 'dist/bnpl-site-messaging.js' ), wp_scripts()->registered['WCPAY_BNPL_SITE_MESSAGING']->src );
 		$this->assertTrue( wp_style_is( 'wcpay-bnpl-site-messaging', 'enqueued' ) );
-		$this->assertStringEndsWith( '/dist/bnpl-site-messaging.css', wp_styles()->registered['wcpay-bnpl-site-messaging']->src );
+		$this->assertSame( \Automattic\WooCommerce\Internal\WooPayments\PluginManagement\AssetLocator::get_url( 'dist/bnpl-site-messaging.css' ), wp_styles()->registered['wcpay-bnpl-site-messaging']->src );
 		$payment_methods = $script_data['paymentMethods'];
 		$this->assertSame( [ 0, 1 ], array_keys( $payment_methods ) );
 		sort( $payment_methods, SORT_STRING );

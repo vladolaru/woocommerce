@@ -463,7 +463,7 @@ class WooPaymentsSubscriptionChangePaymentMethodTest extends WooPaymentsUnitTest
 				} );
 			}
 
-			$handler = new WC_Payments_Subscription_Change_Payment_Method_Handler();
+			$handler = new \Automattic\WooCommerce\Internal\WooPayments\Subscriptions\SubscriptionChangePaymentMethodHandler();
 			$handler->init_hooks();
 			echo json_encode( false !== has_action( 'woocommerce_before_pay_action', [ $handler, 'redirect_pay_action_to_update_payment_method' ] ) );
 			PHP,

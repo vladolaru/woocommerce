@@ -97,7 +97,7 @@ class TranslationsLoaderTest extends WooPaymentsUnitTestCase {
 
 	public function test_load_wcpay_translations_keeps_transient_when_language_pack_is_not_an_array() {
 		// Valid JSON of an unexpected shape: reading 'wp_locale' from the string "x" is a TypeError on PHP 8.
-		$this->response_body = wp_json_encode( [ 'data' => [ 'woocommerce-payments' => [ 'x' ] ] ] );
+		$this->response_body = wp_json_encode( [ 'data' => [ 'woocommerce' => [ 'x' ] ] ] );
 		$transient           = (object) [ 'translations' => [ [ 'slug' => 'other-plugin' ] ] ];
 
 		$this->mock_logger

@@ -36,7 +36,7 @@ use WP_Http;
  *
  * Class WP_UnitTestCase
  */
-class WooPaymentsUnitTestCase extends WC_Unit_Test_Case {
+abstract class WooPaymentsUnitTestCase extends WC_Unit_Test_Case {
 	/**
 	 * Copy of the shared `WC_Payments::mode()` state, restored after each test.
 	 *
@@ -192,7 +192,7 @@ class WooPaymentsUnitTestCase extends WC_Unit_Test_Case {
 			if ( ! isset( $defaults[ $helper ] ) ) {
 				$defaults[ $helper ] = [];
 				$class               = new ReflectionClass( $helper );
-				if ( dirname( (string) $class->getFileName() ) === __DIR__ . '/unit/helpers' ) {
+				if ( dirname( (string) $class->getFileName() ) === dirname( __DIR__, 3 ) . '/helpers/WooPayments/Stubs' ) {
 					$declared = $class->getDefaultProperties();
 					foreach ( $class->getProperties( ReflectionProperty::IS_STATIC ) as $property ) {
 						if ( $property->isPublic() && $property->getDeclaringClass()->getName() === $helper ) {

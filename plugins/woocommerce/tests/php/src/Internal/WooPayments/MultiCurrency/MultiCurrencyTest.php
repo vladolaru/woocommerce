@@ -5265,7 +5265,7 @@ class MultiCurrencyTest extends WooPaymentsUnitTestCase {
 	public function test_register_script_with_dependencies_sets_script_translations() {
 		$this->multi_currency->register_script_with_dependencies( 'wcpay-test-multi-currency', 'dist/multi-currency' );
 
-		$this->assertSame( 'woocommerce-payments', wp_scripts()->registered['wcpay-test-multi-currency']->textdomain );
+		$this->assertSame( 'woocommerce', wp_scripts()->registered['wcpay-test-multi-currency']->textdomain );
 
 		wp_deregister_script( 'wcpay-test-multi-currency' );
 	}
@@ -5283,7 +5283,7 @@ class MultiCurrencyTest extends WooPaymentsUnitTestCase {
 		$GLOBALS['wp_version'] = $wp_version;
 
 		try {
-			$this->multi_currency->register_script_with_dependencies( $handle, 'tests/unit/fixtures/script-assets/no-manifest-script' );
+			$this->multi_currency->register_script_with_dependencies( $handle, 'tests/php/src/Internal/WooPayments/fixtures/unit/script-assets/no-manifest-script' );
 
 			$this->assertSame( $has_polyfill, in_array( 'wp-polyfill', wp_scripts()->registered[ $handle ]->deps, true ) );
 		} finally {

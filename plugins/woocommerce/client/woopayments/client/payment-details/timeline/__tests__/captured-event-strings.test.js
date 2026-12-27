@@ -82,7 +82,7 @@ describe( 'Strings in captured events', () => {
 		const dir = path.join(
 			__dirname,
 			'../../../../',
-			'tests/fixtures/captured-payments'
+			'../../tests/php/src/Internal/WooPayments/fixtures/captured-payments'
 		);
 		return fs
 			.readdirSync( dir )

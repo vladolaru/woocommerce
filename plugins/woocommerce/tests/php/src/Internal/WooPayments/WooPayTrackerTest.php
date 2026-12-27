@@ -50,7 +50,7 @@ class WooPayTrackerTest extends WooPaymentsUnitTestCase {
 	/**
 	 * @var \Automattic\WooCommerce\Internal\WooPayments\DatabaseCache
 	 */
-	private $cache;
+	private $real_cache;
 
 	private const TRACKER_ADMIN_SCREEN = 'wcpay-tracker-admin';
 
@@ -93,7 +93,7 @@ class WooPayTrackerTest extends WooPaymentsUnitTestCase {
 		$this->tracker = new WooPayTracker( $this->http_client_stub );
 		$this->tracker->init_hooks();
 
-		$this->cache      = WooPayments::get_database_cache();
+		$this->real_cache = WooPayments::get_database_cache();
 		$this->mock_cache = $this->createMock( \Automattic\WooCommerce\Internal\WooPayments\DatabaseCache::class );
 		WooPayments::set_database_cache( $this->mock_cache );
 		$gateway = WooPayments::get_gateway();
@@ -107,7 +107,7 @@ class WooPayTrackerTest extends WooPaymentsUnitTestCase {
 	public function tearDown(): void {
 		try {
 			$this->tear_down_checkout_endpoint_fixture();
-			WooPayments::set_database_cache( $this->cache );
+			WooPayments::set_database_cache( $this->real_cache );
 			parent::tearDown();
 		} finally {
 			if ( $this->screen_registry ) {

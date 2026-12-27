@@ -455,7 +455,7 @@ class GatewaySubscriptionsTraitTest extends WooPaymentsUnitTestCase {
 			}
 
 			$checker = new class() {
-				use WC_Payments_Subscriptions_Utilities;
+				use \Automattic\WooCommerce\Internal\WooPayments\Compatibility\Subscriptions\SubscriptionsUtilities;
 			};
 			$_GET['change_payment_method'] = '123';
 			echo json_encode( [ $checker->is_changing_payment_method_for_subscription(), $checker->is_changing_payment_method_for_subscription( 123 ) ] );

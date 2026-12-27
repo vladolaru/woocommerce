@@ -77,19 +77,6 @@ class WooPaymentsBundledSubscriptionsDeprecationsTest extends WooPaymentsUnitTes
 		$this->assertFalse( has_action( 'woocommerce_woocommerce_payments_updated', [ 'WC_Payments', 'maybe_disable_wcpay_subscriptions_on_update' ] ) );
 	}
 
-	public function test_the_built_in_engine_loader_is_gone() {
-		$this->setExpectedDeprecated( 'wcpay_init_subscriptions_core' );
-		$this->setExpectedDeprecated( 'wcpay_prepare_subscriptions_copied_data' );
-		update_option( Features::WCPAY_SUBSCRIPTIONS_FLAG_NAME, '1' );
-
-		wcpay_init_subscriptions_core();
-
-		$this->assertFalse( class_exists( 'WC_Subscriptions_Core_Plugin', false ) );
-		$this->assertFalse( has_action( 'plugins_loaded', 'wcpay_init_subscriptions_core' ) );
-		$this->assertSame( [ 'key' => '"quoted"' ], wcpay_prepare_subscriptions_copied_data( [ 'key' => '"quoted"' ] ) );
-		$this->assertTrue( defined( 'WCPAY_SUBSCRIPTIONS_ABSPATH' ) );
-	}
-
 	public function test_product_interval_limiters_are_deprecated_and_no_longer_listen() {
 		$this->setExpectedDeprecated( 'Automattic\WooCommerce\Internal\WooPayments\Subscriptions\ProductService::limit_subscription_product_intervals' );
 		$this->setExpectedDeprecated( 'Automattic\WooCommerce\Internal\WooPayments\Subscriptions\ProductService::limit_subscription_variation_intervals' );

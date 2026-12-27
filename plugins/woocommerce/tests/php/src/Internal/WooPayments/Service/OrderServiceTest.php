@@ -128,7 +128,7 @@ class OrderServiceTest extends WooPaymentsUnitTestCase {
 			'order_key'            => $order_key,
 			'payment_type'         => 'single',
 			'checkout_type'        => $created_via,
-			'client_version'       => WCPAY_VERSION_NUMBER,
+			'client_version'       => \Automattic\WooCommerce\Internal\WooPayments\WooPayments::get_code_version(),
 			'subscription_payment' => 'no',
 		];
 

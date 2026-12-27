@@ -844,7 +844,7 @@ class WooPaySessionTest extends WooPaymentsUnitTestCase {
 		$request = WooPaySession::get_init_session_request();
 
 		$this->assertArrayHasKey( 'wcpay_version', $request );
-		$this->assertSame( WCPAY_VERSION_NUMBER, $request['wcpay_version'] );
+		$this->assertSame( \Automattic\WooCommerce\Internal\WooPayments\WooPayments::get_code_version(), $request['wcpay_version'] );
 	}
 
 	public function test_is_valid_request_with_cart_token_is_false_when_cart_token_is_invalid() {

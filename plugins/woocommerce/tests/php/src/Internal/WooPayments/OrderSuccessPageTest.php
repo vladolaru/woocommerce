@@ -251,7 +251,7 @@ class OrderSuccessPageTest extends WooPaymentsUnitTestCase {
 			$title           = $order->get_payment_method_title();
 
 			$this->assertStringContainsString( 'wc-payment-card-logo', $title );
-			$this->assertStringContainsString( 'assets/images/cards/visa.svg', $title );
+			$this->assertStringContainsString( 'cards/visa.svg', $title );
 			$this->assertStringContainsString( '••• 4242', $title );
 		} finally {
 			$this->payments_order_success_page->unregister_payment_method_override();

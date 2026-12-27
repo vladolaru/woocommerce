@@ -310,7 +310,7 @@ class ExperimentalAbtestTest extends WooPaymentsUnitTestCase {
 		( new \Automattic\WooCommerce\Internal\WooPayments\ExperimentalAbtest( 'jetpack:anonJ', 'woocommerce', true ) )->get_variation( 'some_test' );
 
 		$this->assertSame(
-			'WooPayments/' . WCPAY_VERSION_NUMBER,
+			'WooPayments/' . \Automattic\WooCommerce\Internal\WooPayments\WooPayments::get_code_version(),
 			$captured['user-agent'] ?? null,
 			'The default WordPress user agent is bot-filtered by the ExPlat assigner, so no assignment would ever be created.'
 		);

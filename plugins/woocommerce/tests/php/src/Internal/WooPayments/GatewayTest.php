@@ -4820,7 +4820,7 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 	 */
 	public function test_form_field_labels_are_translated_after_init() {
 		$translate = function ( $translation, $text, $domain ) {
-			return 'woocommerce-payments' === $domain && 'Manual capture' === $text ? 'Captura manual' : $translation;
+			return 'woocommerce' === $domain && 'Manual capture' === $text ? 'Captura manual' : $translation;
 		};
 		add_filter( 'gettext', $translate, 10, 3 );
 
@@ -4861,7 +4861,7 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 	 * @return string
 	 */
 	public function translate_woopay_message_to_spanish( $translation, $text, $domain ) {
-		if ( 'woocommerce-payments' === $domain && 'By placing this order, you agree to our [terms] and understand our [privacy_policy].' === $text ) {
+		if ( 'woocommerce' === $domain && 'By placing this order, you agree to our [terms] and understand our [privacy_policy].' === $text ) {
 			return 'Al realizar este pedido, aceptas nuestros [términos] y entiendes nuestra [política_privacidad].';
 		}
 
@@ -4883,7 +4883,7 @@ class GatewayTest extends WooPaymentsUnitTestCase {
 			}
 		);
 
-		$this->assertNotContains( 'woocommerce-payments', $domains );
+		$this->assertNotContains( 'woocommerce', $domains );
 	}
 
 	/**

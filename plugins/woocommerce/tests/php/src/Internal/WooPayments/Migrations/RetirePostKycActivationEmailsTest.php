@@ -65,7 +65,7 @@ class RetirePostKycActivationEmailsTest extends WooPaymentsUnitTestCase {
 		\Automattic\WooCommerce\Internal\WooPayments\WooPayments::install_actions();
 
 		$this->assertFalse( as_has_scheduled_action( 'wcpay_post_kyc_activation_email_send', [ 14 ], 'woocommerce-payments' ) );
-		$this->assertSame( WCPAY_VERSION_NUMBER, get_option( 'woocommerce_woocommerce_payments_version' ) );
+		$this->assertSame( \Automattic\WooCommerce\Internal\WooPayments\WooPayments::get_code_version(), get_option( 'woocommerce_woocommerce_payments_version' ) );
 	}
 
 	public function test_upgrade_clears_the_retired_notice_caches(): void {

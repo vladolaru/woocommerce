@@ -8,6 +8,7 @@
 namespace Automattic\WooCommerce\Tests\Internal\WooPayments\Notes;
 
 use Automattic\WooCommerce\Internal\WooPayments\Notes\NoteInstantDepositsEligible;
+use Automattic\WooCommerce\Internal\WooPayments\PluginManagement\StoreLifecycle;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
 use WC_Data_Store;
 
@@ -22,7 +23,7 @@ class NoteInstantDepositsEligibleTest extends WooPaymentsUnitTestCase {
 		$this->assertNotSame( [], ( WC_Data_Store::load( 'admin-note' ) )->get_notes_with_name( $note_id ) );
 
 		// Trigger WCPay extension deactivation callback.
-		wcpay_deactivated();
+		StoreLifecycle::leave();
 
 		$this->assertSame( [], ( WC_Data_Store::load( 'admin-note' ) )->get_notes_with_name( $note_id ) );
 	}

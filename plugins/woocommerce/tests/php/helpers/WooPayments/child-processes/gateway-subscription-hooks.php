@@ -19,7 +19,8 @@ use Automattic\WooCommerce\Internal\WooPayments\TokenService;
 
 define( 'ABSPATH', $argv[1] );
 define( 'WPINC', 'wp-includes' );
-define( 'WCPAY_PLUGIN_FILE', $argv[2] . '/woocommerce-payments.php' );
+define( 'WC_PLUGIN_FILE', $argv[2] . '/woocommerce.php' );
+define( 'WCPAY_PLUGIN_FILE', WC_PLUGIN_FILE );
 define( 'WP_PLUGIN_DIR', dirname( $argv[2] ) );
 define( 'WPMU_PLUGIN_DIR', ABSPATH . 'wp-content/mu-plugins' );
 define( 'WP_PLUGIN_URL', 'https://example.test/wp-content/plugins' );

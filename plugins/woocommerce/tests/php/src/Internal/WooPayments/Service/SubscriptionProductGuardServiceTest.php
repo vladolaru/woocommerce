@@ -253,6 +253,7 @@ class SubscriptionProductGuardServiceTest extends WooPaymentsUnitTestCase {
 			$this->forget_product( $product_id );
 		}
 		$placeholder = wc_get_product( $variable_id );
+		$this->forget_product( $variable_id );
 
 		$this->extension_active = true;
 		$simple                 = wc_get_product( $simple_id );

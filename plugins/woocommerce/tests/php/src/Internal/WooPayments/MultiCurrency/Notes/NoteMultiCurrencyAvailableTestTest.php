@@ -10,6 +10,7 @@ namespace Automattic\WooCommerce\Tests\Internal\WooPayments\MultiCurrency\Notes;
 use Automattic\WooCommerce\Admin\Notes\DataStore;
 use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Notes\NoteMultiCurrencyAvailable;
 use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\Interfaces\MultiCurrencyAccountInterface;
+use Automattic\WooCommerce\Internal\WooPayments\MultiCurrency\MultiCurrency;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
 use ReflectionProperty;
 
@@ -42,7 +43,7 @@ class NoteMultiCurrencyAvailableTestTest extends WooPaymentsUnitTestCase {
 		$data_store = new DataStore();
 		$this->assertContains( $note->get_id(), array_map( 'intval', $data_store->get_notes_with_name( NoteMultiCurrencyAvailable::NOTE_NAME ) ) );
 
-		wcpay_multi_currency_deactivated();
+		MultiCurrency::remove_woo_admin_notes();
 
 		$this->assertSame( [], $data_store->get_notes_with_name( NoteMultiCurrencyAvailable::NOTE_NAME ) );
 	}

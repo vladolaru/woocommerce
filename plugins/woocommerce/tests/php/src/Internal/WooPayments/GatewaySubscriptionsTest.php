@@ -1887,7 +1887,7 @@ class GatewaySubscriptionsTest extends WooPaymentsUnitTestCase {
 		$modern = PhpunitUtils::run_file_in_fresh_process(
 			'gateway-subscription-hooks.php',
 			ABSPATH,
-			dirname( __DIR__, 2 ),
+			dirname( __DIR__, 5 ),
 			...$class_paths
 		);
 

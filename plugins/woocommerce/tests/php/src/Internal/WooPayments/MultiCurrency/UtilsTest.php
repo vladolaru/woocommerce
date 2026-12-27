@@ -72,7 +72,7 @@ class UtilsTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_is_call_in_backtrace_return_true() {
-		$this->assertTrue( $this->utils->is_call_in_backtrace( [ 'WCPay_Multi_Currency_Utils_Tests->test_is_call_in_backtrace_return_true' ] ) );
+		$this->assertTrue( $this->utils->is_call_in_backtrace( [ self::class . '->test_is_call_in_backtrace_return_true' ] ) );
 	}
 
 	public function test_is_page_with_vars_return_false() {
