@@ -304,6 +304,8 @@ class TrackingTest extends WooPaymentsUnitTestCase {
 	 * Seed rated and unrated orders across the eligible statuses and an unknown status.
 	 */
 	private function add_mock_orders_with_meta() {
+		// save_order() writes posts, so that an order can lack a payment method.
+		$this->set_order_storage( false );
 		$groups = [
 			[ CurrencyCode::BURUNDIAN_FRANC, 'woocommerce_payments', 12345, self::POSTED_EXCHANGE_RATE ],
 			[ CurrencyCode::BURUNDIAN_FRANC, 'stripe', 12345, self::POSTED_EXCHANGE_RATE ],

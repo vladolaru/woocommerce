@@ -80,6 +80,8 @@ class SessionServiceTest extends WooPaymentsUnitTestCase {
 		$this->session_service = new SessionService( $this->mock_api_client );
 
 		$this->mock_session_handler = $this->createMock( WC_Session_Handler::class );
+		// The service starts a new session unless the current one is of the filtered class.
+		add_filter( 'woocommerce_session_handler', static fn() => WC_Session_Handler::class );
 
 		add_filter( 'pre_option_' . SessionService::SESSION_STORE_ID_OPTION, [ $this, 'mock_session_store_id' ] );
 	}
@@ -330,6 +332,7 @@ class SessionServiceTest extends WooPaymentsUnitTestCase {
 		WC()->session = $this->mock_session_handler;
 
 		$this->mock_session_handler
+			->expects( $this->once() )
 			->method( 'get_session_cookie' )
 			->willReturn( false );
 

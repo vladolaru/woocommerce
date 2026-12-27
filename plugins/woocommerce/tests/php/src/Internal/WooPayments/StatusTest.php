@@ -259,21 +259,9 @@ class StatusTest extends WooPaymentsUnitTestCase {
 	 * Test delete_test_orders when no test orders exist.
 	 */
 	public function test_delete_test_orders_with_no_orders() {
-		// Mock wc_get_orders to return empty array.
-		$filter_callback = function ( $query, $query_vars ) {
-			if ( isset( $query_vars['meta_key'] ) && '_wcpay_mode' === $query_vars['meta_key'] ) {
-				$query['post__in'] = [ 0 ]; // Force no results.
-			}
-			return $query;
-		};
-		add_filter( 'woocommerce_order_data_store_cpt_get_orders_query', $filter_callback, 10, 2 );
-
 		$result = $this->status->delete_test_orders();
 
 		$this->assertEquals( 'No test orders found.', $result );
-
-		// Clean up filter.
-		remove_filter( 'woocommerce_order_data_store_cpt_get_orders_query', $filter_callback, 10 );
 	}
 
 	/**
@@ -485,7 +473,7 @@ class StatusTest extends WooPaymentsUnitTestCase {
 		$filter_callback = function () {
 			throw new Exception( 'Database error' );
 		};
-		add_filter( 'woocommerce_order_data_store_cpt_get_orders_query', $filter_callback, 10, 2 );
+		add_filter( 'woocommerce_order_query_args', $filter_callback );
 
 		$result = $this->status->delete_test_orders();
 
@@ -493,7 +481,7 @@ class StatusTest extends WooPaymentsUnitTestCase {
 		$this->assertStringContainsString( 'Database error', $result );
 
 		// Clean up filter.
-		remove_filter( 'woocommerce_order_data_store_cpt_get_orders_query', $filter_callback, 10 );
+		remove_filter( 'woocommerce_order_query_args', $filter_callback );
 	}
 
 	/**
