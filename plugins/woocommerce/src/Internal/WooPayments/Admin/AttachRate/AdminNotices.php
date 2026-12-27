@@ -56,7 +56,7 @@ class AdminNotices {
 
 	/**
 	 * Dispatches init_hooks() to every notice. Gated to admin context by the
-	 * caller in WC_Payments::init().
+	 * caller at WooPayments start-up.
 	 *
 	 * @return void
 	 */

@@ -401,6 +401,19 @@ class WooPayments {
 	 * Entry point to the initialization logic.
 	 */
 	public static function init() {
+		self::init_services();
+
+		// These two start even when the rest stops early, for example because WooCommerce is too old.
+		// WooPay_Session needs to start as soon as possible. Check https://github.com/Automattic/woocommerce-payments/issues/4759.
+		WooPaySession::init();
+		// The other only acts on product-page express checkout requests: Store API calls with its session nonce header, and its marked receipt URL.
+		( new PaymentRequestSession() )->init();
+	}
+
+	/**
+	 * Starts everything that needs WooCommerce, if its version and the environment allow it.
+	 */
+	private static function init_services() {
 		static $is_initialized = false;
 
 		// in TeamCity tests, there might be multiple instances of WC_Payments initialized.

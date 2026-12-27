@@ -12,6 +12,7 @@ use Automattic\WooCommerce\Internal\WooPayments\Constants\CountryCode;
 use Automattic\WooCommerce\Internal\WooPayments\Constants\CurrencyCode;
 use Automattic\WooCommerce\Internal\WooPayments\Constants\PaymentMethod;
 use Automattic\WooCommerce\Internal\WooPayments\Gateway;
+use Automattic\WooCommerce\Internal\WooPayments\PaymentRequestSession;
 use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\OrderHelper;
 use ReflectionProperty;
@@ -555,5 +556,16 @@ class WooPaymentsTest extends WooPaymentsUnitTestCase {
 			}
 			$previous_position = $position;
 		}
+	}
+
+	public function test_init_starts_the_sessions_even_when_it_stops_early() {
+		remove_all_filters( 'woocommerce_session_handler' );
+
+		// It already ran in the test setup, so everything else stays as it is.
+		WooPayments::init();
+
+		$callbacks = array_column( $GLOBALS['wp_filter']['woocommerce_session_handler']->callbacks[20], 'function' );
+		$this->assertSame( [ WooPaySession::class, 'add_woopay_store_api_session_handler' ], $callbacks[0] );
+		$this->assertInstanceOf( PaymentRequestSession::class, $callbacks[1][0] );
 	}
 }
