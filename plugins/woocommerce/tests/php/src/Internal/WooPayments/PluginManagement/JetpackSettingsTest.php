@@ -8,6 +8,7 @@
 namespace Automattic\WooCommerce\Tests\Internal\WooPayments\PluginManagement;
 
 use Automattic\Jetpack\Identity_Crisis;
+use Automattic\Jetpack\Sync\Modules;
 use Jetpack_Options;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
 use Automattic\WooCommerce\Internal\WooPayments\PluginManagement\JetpackSettings;
@@ -16,6 +17,38 @@ use Automattic\WooCommerce\Internal\WooPayments\PluginManagement\JetpackSettings
  * JetpackSettings unit tests.
  */
 class JetpackSettingsTest extends WooPaymentsUnitTestCase {
+	public function test_init_registers_safe_mode_for_woopayments() {
+		remove_all_filters( 'jetpack_idc_consumers' );
+
+		JetpackSettings::init();
+
+		$consumers = apply_filters( 'jetpack_idc_consumers', [] );
+		$this->assertCount( 1, $consumers );
+		$this->assertSame( 'woocommerce-payments', $consumers[0]['slug'] );
+		$this->assertSame( 'Safe Mode', $consumers[0]['customContent']()['headerText'] );
+	}
+
+	/**
+	 * @dataProvider provider_first_full_sync
+	 */
+	public function test_first_full_sync_starts_only_without_a_recent_stored_version( $stored_version, bool $expected ) {
+		$this->connect_jetpack();
+		remove_all_actions( 'woocommerce_woocommerce_payments_updated' );
+		update_option( 'woocommerce_woocommerce_payments_version', $stored_version );
+		JetpackSettings::init();
+
+		do_action( 'woocommerce_woocommerce_payments_updated' );
+
+		$this->assertSame( $expected, Modules::get_module( 'full-sync' )->is_started() );
+	}
+
+	public function provider_first_full_sync(): array {
+		return [
+			'first start on a store' => [ false, true ],
+			'recent version'         => [ '11.0.0', false ],
+		];
+	}
+
 	public function test_sync_settings_add_to_what_jetpack_always_sends() {
 		$settings = JetpackSettings::get_sync_settings();
 
@@ -25,8 +58,7 @@ class JetpackSettingsTest extends WooPaymentsUnitTestCase {
 	}
 
 	public function test_safe_mode_text_names_both_addresses_of_a_copied_store() {
-		Jetpack_Options::update_option( 'id', 123 );
-		Jetpack_Options::update_option( 'blog_token', 'token.secret' );
+		$this->connect_jetpack();
 		Jetpack_Options::update_option(
 			'sync_error_idc',
 			array_merge(
@@ -46,5 +78,10 @@ class JetpackSettingsTest extends WooPaymentsUnitTestCase {
 
 		$this->assertStringContainsString( 'from <hostname>original.example</hostname> to this site <hostname>example.org</hostname>', $text['migrateCardBodyText'] );
 		$this->assertStringContainsString( 'for <hostname>example.org</hostname>', $text['startFreshCardBodyText'] );
+	}
+
+	private function connect_jetpack() {
+		Jetpack_Options::update_option( 'id', 123 );
+		Jetpack_Options::update_option( 'blog_token', 'token.secret' );
 	}
 }
