@@ -63,7 +63,6 @@ class AdminSettings {
 		add_action( 'woocommerce_woocommerce_payments_admin_notices', [ $this, 'maybe_show_test_mode_notice' ] );
 		add_action( 'woocommerce_woocommerce_payments_admin_notices', [ $this, 'maybe_show_test_account_notice' ] );
 		add_action( 'woocommerce_woocommerce_payments_admin_notices', [ $this, 'maybe_show_sandbox_account_notice' ] );
-		add_filter( 'plugin_action_links_' . plugin_basename( WCPAY_PLUGIN_FILE ), [ $this, 'add_plugin_links' ] );
 		add_action( 'admin_init', [ $this, 'maybe_redirect_payment_method_settings' ], 16 );
 	}
 
@@ -311,18 +310,17 @@ class AdminSettings {
 	}
 
 	/**
-	 * Adds links to the plugin's row in the "Plugins" Wp-Admin page.
+	 * Added the "Settings" link to the row of the WooPayments extension on the Plugins screen.
 	 *
-	 * @see https://codex.wordpress.org/Plugin_API/Filter_Reference/plugin_action_links_(plugin_file_name)
-	 * @param array $links The existing list of links that will be rendered.
-	 * @return array The list of links that will be rendered, after adding some links specific to this plugin.
+	 * @deprecated 11.5.0 The WooPayments in WooCommerce has no row there. Returns the links unchanged.
+	 *
+	 * @param array $links The existing links.
+	 * @return array The same links.
 	 */
 	public function add_plugin_links( $links ) {
-		$plugin_links = [
-			'<a href="' . esc_attr( self::get_settings_url() ) . '">' . esc_html__( 'Settings', 'woocommerce' ) . '</a>',
-		];
+		wc_deprecated_function( __METHOD__, '11.5.0' );
 
-		return array_merge( $plugin_links, $links );
+		return $links;
 	}
 
 	/**

@@ -14,9 +14,6 @@ use Automattic\WooCommerce\Internal\WooPayments\Admin\AdminSettings;
 use Automattic\WooCommerce\Internal\WooPayments\Gateway;
 use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\WooPaymentsUnitTestCase;
-use DOMDocument;
-use DOMElement;
-use DOMXPath;
 use ReflectionProperty;
 
 /**
@@ -658,34 +655,6 @@ class AdminSettingsTest extends WooPaymentsUnitTestCase {
 		$this->assertStringContainsString( '<b>Your store is in development mode, so payments are simulated.</b> Real payments only work on your live store.', $result );
 		$this->assertStringNotContainsString( 'You are using a sandbox test account.', $result );
 		$this->assertStringNotContainsString( 'reset your account', $result );
-	}
-
-	public function test_it_adds_plugin_links() {
-		$links = $this->payments_admin_settings->add_plugin_links( [ '<a href="#some-link">Mock link</a>' ] );
-
-		$this->assertCount( 2, $links );
-		$this->assertSame( '<a href="#some-link">Mock link</a>', $links[1] );
-
-		$document = new DOMDocument();
-		$document->loadHTML( $links[0] );
-		$anchors = $document->getElementsByTagName( 'a' );
-		$this->assertCount( 1, $anchors );
-		$link = $anchors->item( 0 );
-		$this->assertInstanceOf( DOMElement::class, $link );
-		$xpath = new DOMXPath( $document );
-		$this->assertSame( 'Settings', $xpath->evaluate( 'normalize-space(.)', $link ) );
-
-		$query = explode( '?', $link->getAttribute( 'href' ), 2 )[1] ?? '';
-		parse_str( $query, $arguments );
-		ksort( $arguments );
-		$this->assertSame(
-			[
-				'page'    => 'wc-settings',
-				'section' => 'woocommerce_payments',
-				'tab'     => 'checkout',
-			],
-			$arguments
-		);
 	}
 
 	public function test_maybe_redirect_payment_method_settings_redirects_payment_method_urls() {

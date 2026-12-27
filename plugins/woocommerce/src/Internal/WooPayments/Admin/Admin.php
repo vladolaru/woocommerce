@@ -770,17 +770,6 @@ class Admin {
 			'all'
 		);
 
-		WooPayments::register_script_with_dependencies( 'WCPAY_PLUGINS_PAGE', 'dist/plugins-page', [ 'wp-api-request', 'wp-components' ] );
-		wp_set_script_translations( 'WCPAY_PLUGINS_PAGE', 'woocommerce' );
-
-		Utils::register_style(
-			'WCPAY_PLUGINS_PAGE',
-			AssetLocator::get_url( 'dist/plugins-page.css' ),
-			[ 'wp-components', 'wc-components' ],
-			WooPayments::get_file_version( 'dist/plugins-page.css' ),
-			'all'
-		);
-
 		WooPayments::register_script_with_dependencies( 'WCPAY_WC_PAYMENTS_SETTINGS_SPOTLIGHT', 'dist/wc-payments-settings-spotlight' );
 		wp_set_script_translations( 'WCPAY_WC_PAYMENTS_SETTINGS_SPOTLIGHT', 'woocommerce' );
 
@@ -878,22 +867,6 @@ class Admin {
 
 		$screen = get_current_screen();
 
-		// Only enqueue the scripts on the plugins page.
-		if ( in_array( $screen->id, [ 'plugins' ], true ) ) {
-			// Localize before actually enqueuing to avoid unnecessary settings generation.
-			// Most importantly, the destructive error transient handling.
-			wp_localize_script(
-				'WCPAY_PLUGINS_PAGE',
-				'wcpayPluginsSettings',
-				$this->get_plugins_page_js_settings()
-			);
-
-			wp_enqueue_script( 'WCPAY_PLUGINS_PAGE' );
-			wp_enqueue_style( 'WCPAY_PLUGINS_PAGE' );
-
-			add_action( 'admin_footer', [ $this, 'load_plugins_page_wrapper' ] );
-		}
-
 		if ( in_array( $screen->id, [ 'shop_order', 'woocommerce_page_wc-orders' ], true ) ) {
 			$order = wc_get_order();
 
@@ -956,21 +929,6 @@ class Admin {
 		}
 	}
 
-	/**
-	 * Outputs the wrapper for the plugin modal
-	 * Contents are loaded by React script
-	 *
-	 * @return void
-	 */
-	public function load_plugins_page_wrapper() {
-		wc_get_template(
-			'plugins-page/plugins-page-wrapper.php',
-			[],
-			'',
-			WCPAY_ABSPATH . 'templates/'
-		);
-	}
-
 
 	/**
 	 * Adds the account data and styles the existing settings controls need to the settings screen's script.
@@ -1000,6 +958,17 @@ class Admin {
 				'locale'         => Utils::convert_to_stripe_locale( get_locale() ),
 			],
 		];
+	}
+
+	/**
+	 * Printed the element for the survey that the WooPayments extension shows when a merchant deactivates it.
+	 *
+	 * @deprecated 11.5.0 The WooPayments in WooCommerce is no plugin that a merchant deactivates, so it has no such survey. Prints nothing.
+	 *
+	 * @return void
+	 */
+	public function load_plugins_page_wrapper() {
+		wc_deprecated_function( __METHOD__, '11.5.0' );
 	}
 
 	/**
@@ -1179,24 +1148,6 @@ class Admin {
 		 * @since 6.1.0
 		 */
 		return apply_filters( 'wcpay_js_settings', $this->wcpay_js_settings );
-	}
-
-	/**
-	 * Get the WCPay plugins page settings to be sent to JS.
-	 *
-	 * @return array
-	 */
-	private function get_plugins_page_js_settings(): array {
-		$plugins_page_settings = [
-			'exitSurveyLastShown' => get_option( 'wcpay_exit_survey_last_shown', null ),
-		];
-
-		/**
-		 * Filter the plugins page settings.
-		 *
-		 * @since 7.8.0
-		 */
-		return apply_filters( 'wcpay_plugins_page_js_settings', $plugins_page_settings );
 	}
 
 	/**
