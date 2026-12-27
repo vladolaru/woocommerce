@@ -181,10 +181,11 @@ class SettingsRestController extends BaseRestController {
 						'type'              => 'boolean',
 						'validate_callback' => 'rest_validate_request_arg',
 					],
+					// Deprecated: accepted for existing clients and ignored. WooPayments no longer includes a subscriptions feature.
 					'is_wcpay_subscriptions_enabled'       => [
 						'description'       => sprintf(
 							/* translators: %s: WooPayments */
-							__( '%s Subscriptions feature flag setting.', 'woocommerce' ),
+							__( 'Deprecated. %s no longer includes a subscriptions feature, so this setting is ignored.', 'woocommerce' ),
 							'WooPayments'
 						),
 						'type'              => 'boolean',
@@ -576,9 +577,11 @@ class SettingsRestController extends BaseRestController {
 				'is_test_mode_onboarding'                => WooPayments::mode()->is_test_mode_onboarding(),
 				'is_dev_mode_enabled'                    => WooPayments::mode()->is_dev(),
 				'is_multi_currency_enabled'              => Features::is_customer_multi_currency_enabled(),
-				'is_wcpay_subscriptions_enabled'         => Features::is_wcpay_subscriptions_enabled(),
+				// Deprecated, always false: WooPayments no longer includes a subscriptions feature.
+				'is_wcpay_subscriptions_enabled'         => false,
 				'is_stripe_billing_enabled'              => Features::is_stripe_billing_enabled(),
-				'is_wcpay_subscriptions_eligible'        => Features::is_wcpay_subscriptions_eligible(),
+				// Deprecated, always false: WooPayments no longer includes a subscriptions feature.
+				'is_wcpay_subscriptions_eligible'        => false,
 				'is_subscriptions_plugin_active'         => $this->wcpay_gateway->is_subscriptions_plugin_active(),
 				'is_woopay_global_theme_support_enabled' => $this->wcpay_gateway->is_woopay_global_theme_support_enabled(),
 				'account_country'                        => $this->wcpay_gateway->get_option( 'account_country' ),
@@ -661,7 +664,6 @@ class SettingsRestController extends BaseRestController {
 		$this->update_is_test_mode_enabled( $request );
 		$this->update_is_debug_log_enabled( $request );
 		$this->update_is_multi_currency_enabled( $request );
-		$this->update_is_wcpay_subscriptions_enabled( $request );
 		$this->update_is_payment_request_enabled( $request );
 		$this->update_is_express_checkout_in_payment_methods_enabled( $request );
 		$this->update_payment_request_appearance( $request );
@@ -943,25 +945,6 @@ class SettingsRestController extends BaseRestController {
 		$is_multi_currency_enabled = $request->get_param( 'is_multi_currency_enabled' );
 
 		update_option( '_wcpay_feature_customer_multi_currency', $is_multi_currency_enabled ? '1' : '0' );
-	}
-
-	/**
-	 * Updates the WCPay Subscriptions feature status.
-	 *
-	 * @param WP_REST_Request $request Request object.
-	 */
-	private function update_is_wcpay_subscriptions_enabled( WP_REST_Request $request ) {
-		if ( ! $request->has_param( 'is_wcpay_subscriptions_enabled' ) ) {
-			return;
-		}
-
-		$is_wcpay_subscriptions_enabled = $request->get_param( 'is_wcpay_subscriptions_enabled' );
-
-		// Prevent enabling bundled subscriptions - feature has been removed in 10.2.0.
-		// Only allow disabling the feature if it was previously enabled.
-		if ( ! $is_wcpay_subscriptions_enabled ) {
-			update_option( Features::WCPAY_SUBSCRIPTIONS_FLAG_NAME, '0' );
-		}
 	}
 
 	/**

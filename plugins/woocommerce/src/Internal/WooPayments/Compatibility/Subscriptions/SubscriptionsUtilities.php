@@ -48,8 +48,13 @@ trait SubscriptionsUtilities {
 	 * @return bool
 	 */
 	public function is_changing_payment_method_for_subscription( $order = null ) {
+		// Without a subscriptions engine there is no subscription to change, and `wcs_is_subscription()` is undefined.
+		if ( ! function_exists( 'wcs_is_subscription' ) ) {
+			return false;
+		}
+
 		// A subscription only ever reaches the gateway to change its payment method.
-		if ( null !== $order && function_exists( 'wcs_is_subscription' ) && wcs_is_subscription( $order ) ) {
+		if ( null !== $order && wcs_is_subscription( $order ) ) {
 			return true;
 		}
 
@@ -153,6 +158,11 @@ trait SubscriptionsUtilities {
 	 * @return null|string The version number of subscriptions-core or null if not active.
 	 */
 	public function get_subscriptions_core_version() {
+		// WooCommerce Subscriptions loads the library; WooPayments no longer bundles it.
+		if ( ! class_exists( 'WC_Subscriptions_Core_Plugin' ) ) {
+			return null;
+		}
+
 		$subscriptions_core_instance = WC_Subscriptions_Core_Plugin::instance();
 
 		// For backwards compatibility with older versions of WC Subscriptions, we need to do an existence check.

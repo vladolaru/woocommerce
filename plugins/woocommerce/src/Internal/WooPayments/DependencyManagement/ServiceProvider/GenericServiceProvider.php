@@ -24,6 +24,8 @@ use Automattic\WooCommerce\Internal\WooPayments\Service\OrderService;
 use Automattic\WooCommerce\Internal\WooPayments\Service\PaymentMethodCapabilityRequestService;
 use Automattic\WooCommerce\Internal\WooPayments\Service\SessionService;
 use Automattic\WooCommerce\Internal\WooPayments\Service\SettingsScreenService;
+use Automattic\WooCommerce\Internal\WooPayments\Service\StripeBillingOrderPaymentGuardService;
+use Automattic\WooCommerce\Internal\WooPayments\Service\SubscriptionProductGuardService;
 use Automattic\WooCommerce\Internal\WooPayments\PluginManagement\TranslationsLoader;
 
 /**
@@ -47,6 +49,8 @@ class GenericServiceProvider extends AbstractServiceProvider {
 		TranslationsLoader::class,
 		KlarnaAutoEnablementService::class,
 		SettingsScreenService::class,
+		StripeBillingOrderPaymentGuardService::class,
+		SubscriptionProductGuardService::class,
 	];
 
 	/**
@@ -101,6 +105,12 @@ class GenericServiceProvider extends AbstractServiceProvider {
 			->addArgument( Mode::class )
 			->addArgument( LegacyProxy::class )
 			->addArgument( Logger::class );
+
+		$container->addShared( StripeBillingOrderPaymentGuardService::class )
+			->addArgument( LegacyProxy::class );
+
+		$container->addShared( SubscriptionProductGuardService::class )
+			->addArgument( LegacyProxy::class );
 	}
 }
 

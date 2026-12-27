@@ -54,7 +54,6 @@ use Automattic\WooCommerce\Internal\WooPayments\Notes\NoteKlarnaAutoEnabled;
 use Automattic\WooCommerce\Internal\WooPayments\Notes\NoteQualitativeFeedback;
 use Automattic\WooCommerce\Internal\WooPayments\Notes\NoteSetHttpsForCheckout;
 use Automattic\WooCommerce\Internal\WooPayments\Notes\NoteSetUpStripeLink;
-use Automattic\WooCommerce\Internal\WooPayments\Notes\NoteStripeBillingDeprecation;
 use Automattic\WooCommerce\Internal\WooPayments\Notes\RemoteNoteService;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\ApiClient;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentApi\Http;
@@ -102,6 +101,7 @@ use Jetpack_Options;
 use WC_AJAX;
 use WC_Data_Store;
 use WC_Order;
+use WC_Product;
 use WC_Subscriptions_Cart;
 use WC_Subscriptions_Product;
 use WP_REST_Request;
@@ -682,6 +682,7 @@ class WooPayments {
 		$amazon_pay_fee_repair = new \Automattic\WooCommerce\Internal\WooPayments\Migrations\RepairAmazonPayZeroTransactionFees( self::$account );
 		$amazon_pay_fee_repair->init();
 		add_action( 'woocommerce_woocommerce_payments_updated', [ $amazon_pay_fee_repair, 'maybe_migrate' ] );
+		add_action( 'woocommerce_woocommerce_payments_updated', [ new \Automattic\WooCommerce\Internal\WooPayments\Migrations\BundledSubscriptionsLeftoversRemoval(), 'maybe_migrate' ] );
 		add_action( 'woocommerce_woocommerce_payments_updated', [ 'WC_Payments_Styles_Cache', 'handle_theme_change' ] );
 
 		ExplicitPriceFormatter::init();
@@ -722,23 +723,12 @@ class WooPayments {
 			$wcpay_order_frt_meta_box = new \Automattic\WooCommerce\Internal\WooPayments\FraudPrevention\OrderFraudAndRiskMetaBox( self::$order_service );
 			$wcpay_order_frt_meta_box->init_hooks();
 
-			// Initialize Stripe Billing deprecation notices.
 			$wcpay_subscriptions_admin_notices = new SubscriptionsAdminNotices();
 			$wcpay_subscriptions_admin_notices->init_hooks();
 		}
 
 		// Load Stripe Billing subscription integration.
 		Subscriptions::init( self::$api_client, self::$customer_service, self::$order_service, self::$account, self::$token_service );
-
-		// Add hook to remove Stripe Billing deprecation note when WooCommerce Subscriptions is installed.
-		add_action( 'activated_plugin', [ 'WC_Payments', 'maybe_remove_stripe_billing_deprecation_note' ], 10, 1 );
-
-		if ( defined( 'WC_VERSION' ) && version_compare( WC_VERSION, '7.9.0', '<' ) ) {
-			add_action( 'woocommerce_onboarding_profile_data_updated', 'WC_Payments_Features::maybe_enable_wcpay_subscriptions_after_onboarding', 10, 2 );
-		}
-
-		add_action( 'woocommerce_woocommerce_payments_updated', [ 'WC_Payments', 'maybe_disable_wcpay_subscriptions_on_update' ] );
-		add_action( 'woocommerce_woocommerce_payments_updated', [ 'WC_Payments', 'maybe_update_stripe_billing_deprecation_note' ] );
 
 		add_action( 'rest_api_init', [ 'WC_Payments', 'init_rest_api' ] );
 		add_action( 'woocommerce_woocommerce_payments_updated', [ 'WC_Payments', 'set_plugin_activation_timestamp' ] );
@@ -752,6 +742,8 @@ class WooPayments {
 		self::$duplicate_payment_prevention_service->init( self::$card_gateway, self::$order_service );
 
 		wcpay_get_container()->get( \Automattic\WooCommerce\Internal\WooPayments\PluginManagement\TranslationsLoader::class )->init_hooks();
+		wcpay_get_container()->get( \Automattic\WooCommerce\Internal\WooPayments\Service\StripeBillingOrderPaymentGuardService::class )->init_hooks();
+		wcpay_get_container()->get( \Automattic\WooCommerce\Internal\WooPayments\Service\SubscriptionProductGuardService::class )->init_hooks();
 	}
 
 	/**
@@ -1480,8 +1472,6 @@ class WooPayments {
 			NoteSetUpStripeLink::set_gateway( self::get_gateway() );
 			NoteSetUpStripeLink::possibly_add_note();
 
-			NoteStripeBillingDeprecation::possibly_add_note();
-
 			NoteCanceledAuthRemediation::possibly_add_note();
 		}
 
@@ -1541,8 +1531,6 @@ class WooPayments {
 			NoteInstantDepositsEligible::possibly_delete_note();
 
 			NoteSetUpStripeLink::possibly_delete_note();
-
-			NoteStripeBillingDeprecation::possibly_delete_note();
 
 			NoteCanceledAuthRemediation::possibly_delete_note();
 
@@ -1928,10 +1916,13 @@ class WooPayments {
 		$is_subscription            = false;
 		$cart_contains_subscription = false;
 		$are_subscriptions_enabled  = class_exists( 'WC_Subscriptions' ) || class_exists( 'WC_Subscriptions_Core_Plugin' );
+		global $product;
 		if ( $are_subscriptions_enabled ) {
-			global $product;
 			$is_subscription            = $product && WC_Subscriptions_Product::is_subscription( $product );
 			$cart_contains_subscription = is_cart() && WC_Subscriptions_Cart::cart_contains_subscription();
+		} elseif ( $product instanceof WC_Product ) {
+			// Without a subscriptions engine, subscription products stay on the store but can't be bought.
+			$is_subscription = wcpay_get_container()->get( \Automattic\WooCommerce\Internal\WooPayments\Service\SubscriptionProductGuardService::class )->is_unavailable( $product );
 		}
 
 		if ( ! $is_subscription && ! $cart_contains_subscription ) {
@@ -2057,19 +2048,12 @@ class WooPayments {
 	}
 
 	/**
-	 * Disable the WCPay Subscriptions feature on WooPayments plugin update if it's enabled and the store is no longer eligible.
+	 * Turned the built-in subscriptions option off on plugin update once the store no longer needed it.
 	 *
-	 * @see Features::is_wcpay_subscriptions_eligible() for eligibility criteria.
+	 * @deprecated 11.5.0 WooPayments no longer includes a subscriptions feature. The option is kept as it is.
 	 */
 	public static function maybe_disable_wcpay_subscriptions_on_update() {
-		// Requests that activate plugins run without a subscriptions engine, so they can't tell whether the store has subscriptions.
-		if ( ! function_exists( 'wcs_get_subscriptions' ) ) {
-			return;
-		}
-
-		if ( Features::is_wcpay_subscriptions_enabled() && ( class_exists( 'WC_Subscriptions' ) || ! Features::is_wcpay_subscriptions_eligible() ) ) {
-			update_option( Features::WCPAY_SUBSCRIPTIONS_FLAG_NAME, '0' );
-		}
+		wc_deprecated_function( __METHOD__, '11.5.0' );
 	}
 
 	/**
@@ -2086,28 +2070,23 @@ class WooPayments {
 	}
 
 	/**
-	 * Removes the Stripe Billing deprecation note when WooCommerce Subscriptions is installed.
+	 * Removed the Stripe Billing deprecation note when WooCommerce Subscriptions was activated.
+	 *
+	 * @deprecated 11.5.0 The note is no longer added, and an update migration deletes any stored copy.
 	 *
 	 * @param string $plugin The plugin being activated.
 	 */
-	public static function maybe_remove_stripe_billing_deprecation_note( $plugin ) {
-		if ( 'woocommerce-subscriptions/woocommerce-subscriptions.php' === $plugin || 'woocommerce-com-woocommerce-subscriptions/woocommerce-subscriptions.php' === $plugin ) {
-			NoteStripeBillingDeprecation::possibly_delete_note();
-		}
+	public static function maybe_remove_stripe_billing_deprecation_note( $plugin ) { // phpcs:ignore VariableAnalysis.CodeAnalysis.VariableAnalysis.UnusedVariable -- The signature stays for callers.
+		wc_deprecated_function( __METHOD__, '11.5.0' );
 	}
 
 	/**
-	 * Update the Stripe Billing deprecation note.
+	 * Updated the Stripe Billing deprecation note.
+	 *
+	 * @deprecated 11.5.0 The note is no longer added, and an update migration deletes any stored copy.
 	 */
 	public static function maybe_update_stripe_billing_deprecation_note() {
-		// If bundled subscriptions are not enabled or WooCommerce Subscriptions is active, do not update the note.
-		$has_bundled_subs = Features::is_wcpay_subscriptions_enabled() || Features::is_stripe_billing_enabled();
-
-		if ( ! $has_bundled_subs || class_exists( 'WC_Subscriptions' ) ) {
-			return;
-		}
-
-		NoteStripeBillingDeprecation::possibly_update_note();
+		wc_deprecated_function( __METHOD__, '11.5.0' );
 	}
 
 	/**

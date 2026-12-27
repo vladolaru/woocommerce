@@ -18,7 +18,9 @@ use Automattic\WooCommerce\Internal\WooPayments\Subscriptions\ProductService;
 use Automattic\WooCommerce\Internal\WooPayments\Subscriptions\SubscriptionChangePaymentMethodHandler;
 use Automattic\WooCommerce\Internal\WooPayments\Subscriptions\SubscriptionService;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\OrderHelper;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\PhpunitUtils;
 use Exception;
+use ReflectionClass;
 use WC_Customer;
 use WC_Order;
 use WC_Subscription;
@@ -436,6 +438,51 @@ class WooPaymentsSubscriptionChangePaymentMethodTest extends WooPaymentsUnitTest
 		);
 
 		$this->assertNull( $location );
+	}
+
+	/**
+	 * A store left on the built-in option without WooCommerce Subscriptions may run its linked subscriptions on another
+	 * copy of the subscriptions core, so it keeps the recovery flow. The Stripe Billing setting alone needs WooCommerce
+	 * Subscriptions. The suite defines WC_Subscriptions, so this runs in a process without it.
+	 *
+	 * @dataProvider provider_built_in_option
+	 */
+	public function test_registers_without_woocommerce_subscriptions_only_on_stores_left_on_the_built_in_option( string $built_in_option, string $stripe_billing, bool $expected ) {
+		$output = PhpunitUtils::run_in_fresh_process(
+			<<<'PHP'
+			define( 'ABSPATH', $argv[1] );
+			define( 'WPINC', 'wp-includes' );
+			foreach ( [ 'compat', 'plugin', 'load', 'functions' ] as $file ) {
+				require ABSPATH . WPINC . '/' . $file . '.php';
+			}
+			require_once $argv[2];
+			require_once $argv[3];
+			foreach ( [ '_wcpay_feature_subscriptions' => $argv[4], '_wcpay_feature_stripe_billing' => $argv[5] ] as $option => $value ) {
+				add_filter( 'pre_option_' . $option, static function () use ( $value ) {
+					return $value;
+				} );
+			}
+
+			$handler = new WC_Payments_Subscription_Change_Payment_Method_Handler();
+			$handler->init_hooks();
+			echo json_encode( false !== has_action( 'woocommerce_before_pay_action', [ $handler, 'redirect_pay_action_to_update_payment_method' ] ) );
+			PHP,
+			ABSPATH,
+			( new ReflectionClass( Features::class ) )->getFileName(),
+			( new ReflectionClass( SubscriptionChangePaymentMethodHandler::class ) )->getFileName(),
+			$built_in_option,
+			$stripe_billing
+		);
+
+		$this->assertSame( $expected, json_decode( $output, true ) );
+	}
+
+	public function provider_built_in_option() {
+		return [
+			'built-in option on'  => [ '1', '0', true ],
+			'built-in option off' => [ '0', '0', false ],
+			'Stripe Billing setting on, built-in option off' => [ '0', '1', false ],
+		];
 	}
 
 	/**

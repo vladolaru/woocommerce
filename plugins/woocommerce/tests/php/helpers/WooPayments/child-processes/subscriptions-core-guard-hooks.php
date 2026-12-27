@@ -5,8 +5,6 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use Automattic\WooCommerce\Internal\WooPayments\Subscriptions\SubscriptionsCorePaymentGuard;
-
 // phpcs:disable VariableAnalysis, PSR2.Methods.MethodDeclaration.Underscore -- Globals WordPress reads, and a stand-in for wpdb.
 
 define( 'ABSPATH', $argv[1] );
@@ -59,7 +57,7 @@ $registered = [];
 foreach ( [ 'wp_loaded', 'woocommerce_subscription_needs_payment', 'rest_dispatch_request' ] as $hook ) {
 	foreach ( $GLOBALS['wp_filter'][ $hook ]->callbacks ?? [] as $priority => $callbacks ) {
 		foreach ( $callbacks as $callback ) {
-			if ( is_array( $callback['function'] ) && $callback['function'][0] instanceof SubscriptionsCorePaymentGuard ) {
+			if ( is_array( $callback['function'] ) && $callback['function'][0] instanceof WC_Payments_Subscriptions_Core_Payment_Guard ) {
 				$registered[] = $hook . ':' . $priority . ':' . $callback['function'][1];
 			}
 		}

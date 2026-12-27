@@ -14,14 +14,18 @@ use Automattic\WooCommerce\Internal\WooPayments\Core\Server\Request\CreateAndCon
 use Automattic\WooCommerce\Internal\WooPayments\PaymentMethods\Configs\Definitions\AmazonPayDefinition;
 use Automattic\WooCommerce\Internal\WooPayments\Compatibility\Subscriptions\EmailFailedRenewalAuthentication;
 use Automattic\WooCommerce\Internal\WooPayments\Compatibility\Subscriptions\GatewaySubscriptionsTrait;
+use Automattic\WooCommerce\Internal\WooPayments\Compatibility\Subscriptions\SubscriptionsUtilities;
 use Automattic\WooCommerce\Internal\WooPayments\Gateway;
 use Automattic\WooCommerce\Internal\WooPayments\PaymentTokens\AmazonPayToken;
 use Automattic\WooCommerce\Internal\WooPayments\WooPayments;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\IntentionHelper;
+use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\PhpunitUtils;
 use Automattic\WooCommerce\Tests\Internal\WooPayments\Helpers\TokenHelper;
 use DOMDocument;
 use DOMXPath;
 use PHPUnit_Framework_MockObject_MockObject;
+use ReflectionClass;
+use ReflectionFunction;
 use WC_Order;
 use WC_Payment_Token_CC;
 use WC_Session_Handler;
@@ -433,5 +437,46 @@ class GatewaySubscriptionsTraitTest extends WooPaymentsUnitTestCase {
 		$this->assertFalse( $this->mock_wcpay_subscriptions_trait->is_changing_payment_method_for_subscription() );
 
 		WC_Subscriptions::set_wcs_is_subscription( null );
+	}
+
+	/**
+	 * An old "change payment method" link opened on a store with no subscriptions engine must not end in a fatal
+	 * error. The suite defines `wcs_is_subscription()`, so this runs in a process without it.
+	 */
+	public function test_is_changing_payment_method_for_subscription_is_false_without_a_subscriptions_engine() {
+		$output = PhpunitUtils::run_in_fresh_process(
+			<<<'PHP'
+			define( 'ABSPATH', $argv[1] );
+			define( 'WPINC', 'wp-includes' );
+			// WooCommerce's formatting functions add filters when loaded.
+			require ABSPATH . WPINC . '/plugin.php';
+			foreach ( array_slice( $argv, 2 ) as $file ) {
+				require_once $file;
+			}
+
+			$checker = new class() {
+				use WC_Payments_Subscriptions_Utilities;
+			};
+			$_GET['change_payment_method'] = '123';
+			echo json_encode( [ $checker->is_changing_payment_method_for_subscription(), $checker->is_changing_payment_method_for_subscription( 123 ) ] );
+			PHP,
+			ABSPATH,
+			( new ReflectionFunction( 'wp_unslash' ) )->getFileName(),
+			( new ReflectionFunction( 'wc_clean' ) )->getFileName(),
+			( new ReflectionClass( SubscriptionsUtilities::class ) )->getFileName()
+		);
+
+		$this->assertSame( [ false, false ], json_decode( $output, true ) );
+	}
+
+	/**
+	 * WooPayments no longer bundles the subscriptions library, and only WooCommerce Subscriptions loads it now.
+	 */
+	public function test_get_subscriptions_core_version_is_null_without_the_subscriptions_library() {
+		$utilities = new class() {
+			use SubscriptionsUtilities;
+		};
+
+		$this->assertNull( $utilities->get_subscriptions_core_version() );
 	}
 }

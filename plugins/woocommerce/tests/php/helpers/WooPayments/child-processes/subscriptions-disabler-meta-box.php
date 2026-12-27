@@ -5,8 +5,6 @@
  * @package WooCommerce\Payments\Tests
  */
 
-use Automattic\WooCommerce\Internal\WooPayments\Subscriptions\SubscriptionsDisabler;
-
 // phpcs:disable VariableAnalysis -- Globals WordPress writes.
 
 define( 'ABSPATH', $argv[1] );
@@ -30,7 +28,7 @@ $screen_id = 'wc-orders--shop_order';
 add_meta_box( 'subscription_renewal_orders', 'Related Orders', '__return_true', $screen_id, 'normal', 'low' );
 $was_added = isset( $wp_meta_boxes[ $screen_id ]['normal']['low']['subscription_renewal_orders'] );
 
-( new SubscriptionsDisabler() )->remove_related_orders_meta_box( 'shop_order', null );
+( new WC_Payments_Subscriptions_Disabler() )->remove_related_orders_meta_box( 'shop_order', null );
 
 echo json_encode(
 	[
